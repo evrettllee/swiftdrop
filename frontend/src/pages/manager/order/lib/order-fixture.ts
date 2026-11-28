@@ -1,7 +1,19 @@
 import { ORDER_STATUS } from '@/shared/api';
 import type { ManagerOrderDetails } from '@/shared/staff-api';
 
-export const START_MS = Date.parse('2026-10-26T11:47:00Z');
+const FIXTURE_YEAR = 2026;
+const FIXTURE_MONTH_INDEX = 9;
+const FIXTURE_DAY = 26;
+const FIXTURE_HOUR = 14;
+const FIXTURE_MINUTE = 47;
+
+export const START_MS = new Date(
+  FIXTURE_YEAR,
+  FIXTURE_MONTH_INDEX,
+  FIXTURE_DAY,
+  FIXTURE_HOUR,
+  FIXTURE_MINUTE,
+).getTime();
 export const MINUTE = 60_000;
 
 export function at(minutes: number): Date {
