@@ -37,10 +37,12 @@ test('should count the couriers the order was offered to while it waits for a ma
   });
 });
 
+const EXPECTED_DELIVERY_OFFSET_MINUTES = 73;
+
 test('should say who assigned the courier by hand and when the parcel is expected', () => {
   const order = managerOrder({
     status: ORDER_STATUS.COURIER_ASSIGNED,
-    estimatedDeliveryAt: new Date('2026-10-26T13:00:00Z'),
+    estimatedDeliveryAt: at(EXPECTED_DELIVERY_OFFSET_MINUTES),
     history: [assignedBy('staff', 37)],
   });
   const line = getStatusLine({ order, pickupEtaAt: at(46), nowMs: START_MS + 37 * MINUTE });
