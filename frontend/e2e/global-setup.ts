@@ -15,13 +15,22 @@ const BACKEND_DIR = '../backend';
 const SEED_TIMEOUT_MS = 180_000;
 
 function seedStand(): void {
-  execFileSync('npm', ['run', 'e2e:seed'], {
-    cwd: BACKEND_DIR,
-    env: { ...process.env, ...STAND_ENV },
-    stdio: 'inherit',
-    shell: true,
-    timeout: SEED_TIMEOUT_MS,
-  });
+  execFileSync(
+    process.execPath,
+    [
+      '-r',
+      'tsconfig-paths/register',
+      '-r',
+      'ts-node/register/transpile-only',
+      'test/support/e2e-stand-seed.ts',
+    ],
+    {
+      cwd: BACKEND_DIR,
+      env: { ...process.env, ...STAND_ENV },
+      stdio: 'inherit',
+      timeout: SEED_TIMEOUT_MS,
+    },
+  );
 }
 
 async function signInCourier(baseURL: string): Promise<void> {
