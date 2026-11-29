@@ -4,6 +4,7 @@ import { ROW_LOCK_UPDATE } from '@/common/constants/database.constants';
 import { ADMIN_ACTION } from '@/common/enums/admin-action.enum';
 import type { Transaction } from '@/database/database.module';
 import {
+  addresses,
   courierProfiles,
   emailVerificationTokens,
   notifications,
@@ -38,6 +39,7 @@ async function anonymize(tx: Transaction, userId: number): Promise<void> {
     })
     .where(eq(users.userId, userId));
   await tx.delete(userOauthAccounts).where(eq(userOauthAccounts.userId, userId));
+  await tx.delete(addresses).where(eq(addresses.userId, userId));
   await tx.delete(notifications).where(eq(notifications.userId, userId));
   await tx.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, userId));
 
