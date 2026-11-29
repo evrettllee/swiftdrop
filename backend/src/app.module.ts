@@ -19,6 +19,7 @@ import { CsrfGuard } from '@/common/guards/csrf.guard';
 import { ENV_FILE_PATH } from '@/config/env.constants';
 import { validateEnv } from '@/config/env.validation';
 import { DatabaseModule } from '@/database/database.module';
+import { StorageModule } from '@/integrations/storage/storage.module';
 import { AssignmentModule } from '@/modules/assignment/assignment.module';
 import { ChatModule } from '@/modules/chat/chat.module';
 import { CouriersModule } from '@/modules/couriers/couriers.module';
@@ -47,6 +48,7 @@ import { ZonesModule } from '@/modules/zones/zones.module';
       errorMessage: THROTTLE_ERROR_MESSAGE,
     }),
     DatabaseModule,
+    StorageModule,
     AuthModule,
     NotificationsModule,
     ProfileModule,

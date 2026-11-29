@@ -13,6 +13,7 @@ import {
   STRIPE_SECRET_KEY_PREFIX,
   STRIPE_WEBHOOK_SECRET_PREFIX,
 } from './env.constants';
+import { validateStorage } from './storage-env.validation';
 
 function requireString(
   config: Record<string, unknown>,
@@ -137,6 +138,7 @@ export function validateEnv(config: Record<string, unknown>) {
   requireWithPrefix(config, ENV_KEYS.STRIPE_SECRET_KEY, STRIPE_SECRET_KEY_PREFIX);
   requireWithPrefix(config, ENV_KEYS.STRIPE_WEBHOOK_SECRET, STRIPE_WEBHOOK_SECRET_PREFIX);
   const mail = validateMail(config, nodeEnv);
+  const storage = validateStorage(config, nodeEnv);
 
-  return { ...config, ...mail, [ENV_KEYS.PORT]: port };
+  return { ...config, ...mail, ...storage, [ENV_KEYS.PORT]: port };
 }

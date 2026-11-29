@@ -23,6 +23,14 @@ export const ENV_KEYS = {
   MAIL_USER: 'MAIL_USER',
   MAIL_PASSWORD: 'MAIL_PASSWORD',
   MAIL_FROM: 'MAIL_FROM',
+  S3_ENDPOINT: 'S3_ENDPOINT',
+  S3_REGION: 'S3_REGION',
+  S3_BUCKET: 'S3_BUCKET',
+  S3_ACCESS_KEY: 'S3_ACCESS_KEY',
+  S3_SECRET_KEY: 'S3_SECRET_KEY',
+  S3_FORCE_PATH_STYLE: 'S3_FORCE_PATH_STYLE',
+  S3_TIMEOUT_MS: 'S3_TIMEOUT_MS',
+  S3_SIGNED_URL_TTL_SECONDS: 'S3_SIGNED_URL_TTL_SECONDS',
 } as const;
 
 export const NODE_ENV_PRODUCTION = 'production';
@@ -44,3 +52,18 @@ export const STRIPE_WEBHOOK_SECRET_PREFIX = 'whsec_';
 
 export const MAIL_SECURE_TRUE = 'true';
 export const MAIL_SECURE_VALUES = [MAIL_SECURE_TRUE, 'false'] as const;
+
+export const S3_BOOLEAN_TRUE = 'true';
+export const S3_BOOLEAN_VALUES = [S3_BOOLEAN_TRUE, 'false'] as const;
+export const S3_DEFAULT_FORCE_PATH_STYLE = true;
+export const S3_DEFAULT_TIMEOUT_MS = 10_000;
+export const S3_TIMEOUT_MIN_MS = 1_000;
+export const S3_TIMEOUT_MAX_MS = 60_000;
+export const S3_DEFAULT_SIGNED_URL_TTL_SECONDS = 60;
+export const S3_SIGNED_URL_TTL_MIN_SECONDS = 1;
+export const S3_SIGNED_URL_TTL_MAX_SECONDS = 300;
+export const S3_HTTP_PROTOCOL = 'http:';
+export const S3_HTTPS_PROTOCOL = 'https:';
+export const S3_BUCKET_NAME_PATTERN = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
+export const S3_DISALLOWED_BUCKET_DOTS = '..';
+export const S3_KNOWN_DEV_CREDENTIALS = ['swiftdrop', 'swiftdrop123'] as const;

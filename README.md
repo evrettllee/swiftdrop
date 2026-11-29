@@ -67,9 +67,13 @@ SwiftDrop: веб-приложение и информационная сист�
 | `DATABASE_URL`          | Подключение backend и drizzle-kit к базе                                 | `postgresql://swiftdrop:swiftdrop@localhost:5432/swiftdrop`      |
 | `TEST_DATABASE_URL`     | База для тестов, имя должно оканчиваться на `_test`                      | `postgresql://swiftdrop:swiftdrop@localhost:5432/swiftdrop_test` |
 | `S3_ENDPOINT`           | Адрес S3-хранилища                                                       | `http://localhost:9000`                                          |
+| `S3_REGION`             | Регион S3 для подписи SigV4                                              | `us-east-1`                                                      |
 | `S3_ACCESS_KEY`         | Ключ доступа хранилища (контейнер `storage`)                             | `swiftdrop`                                                      |
 | `S3_SECRET_KEY`         | Секретный ключ хранилища (контейнер `storage`)                           | `swiftdrop123`                                                   |
 | `S3_BUCKET`             | Имя бакета                                                               | `swiftdrop`                                                      |
+| `S3_FORCE_PATH_STYLE`   | Path-style адресация S3 (`true` для RustFS)                              | `true`                                                           |
+| `S3_TIMEOUT_MS`         | Таймаут операций S3 в миллисекундах (1000–60000)                         | `10000`                                                          |
+| `S3_SIGNED_URL_TTL_SECONDS` | Время жизни временной ссылки GET в секундах (1–300)                  | `60`                                                             |
 | `OSRM_URL`              | Адрес сервиса маршрутизации OSRM                                         | `https://routing.openstreetmap.de`                               |
 | `SEED_ADMIN_EMAIL`      | Email администратора, которого создаёт `db:seed`                         | `admin@swiftdrop.local`                                          |
 | `SEED_ADMIN_PASSWORD`   | Пароль этого администратора                                              | `Admin12345`                                                     |

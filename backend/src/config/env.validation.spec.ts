@@ -37,6 +37,14 @@ const MAIL_KEYS = [
   ENV_KEYS.MAIL_FROM,
 ];
 
+const STORAGE_CONFIG: Record<string, unknown> = {
+  [ENV_KEYS.S3_ENDPOINT]: 'https://storage.example.com',
+  [ENV_KEYS.S3_REGION]: 'eu-central-1',
+  [ENV_KEYS.S3_BUCKET]: 'swiftdrop-prod',
+  [ENV_KEYS.S3_ACCESS_KEY]: 'prod-access-key',
+  [ENV_KEYS.S3_SECRET_KEY]: 'prod-secret-key',
+};
+
 function without(config: Record<string, unknown>, key: string): Record<string, unknown> {
   return Object.fromEntries(Object.entries(config).filter(([name]) => name !== key));
 }
@@ -44,12 +52,22 @@ function without(config: Record<string, unknown>, key: string): Record<string, u
 describe('validateEnv', () => {
   it.each(NODE_ENV_VALUES)('should accept NODE_ENV=%s', (nodeEnv) => {
     expect(() =>
-      validateEnv({ ...VALID_CONFIG, ...MAIL_CONFIG, [ENV_KEYS.NODE_ENV]: nodeEnv }),
+      validateEnv({
+        ...VALID_CONFIG,
+        ...MAIL_CONFIG,
+        ...STORAGE_CONFIG,
+        [ENV_KEYS.NODE_ENV]: nodeEnv,
+      }),
     ).not.toThrow();
   });
 
   it.each(MAIL_KEYS)('should refuse to start in production when %s is missing', (key) => {
-    const config = { ...VALID_CONFIG, ...MAIL_CONFIG, [ENV_KEYS.NODE_ENV]: 'production' };
+    const config = {
+      ...VALID_CONFIG,
+      ...MAIL_CONFIG,
+      ...STORAGE_CONFIG,
+      [ENV_KEYS.NODE_ENV]: 'production',
+    };
 
     expect(() => validateEnv(without(config, key))).toThrow(key);
   });
@@ -57,7 +75,12 @@ describe('validateEnv', () => {
   it.each(['', '   '])(
     'should refuse to start in production when MAIL_HOST is %j instead of logging mails',
     (host) => {
-      const config = { ...VALID_CONFIG, ...MAIL_CONFIG, [ENV_KEYS.NODE_ENV]: 'production' };
+      const config = {
+        ...VALID_CONFIG,
+        ...MAIL_CONFIG,
+        ...STORAGE_CONFIG,
+        [ENV_KEYS.NODE_ENV]: 'production',
+      };
 
       expect(() => validateEnv({ ...config, [ENV_KEYS.MAIL_HOST]: host })).toThrow(
         ENV_KEYS.MAIL_HOST,
@@ -107,7 +130,7 @@ describe('validateEnv', () => {
 
   it('should refuse to start in production when OTP_HMAC_SECRET is missing', () => {
     const config = without(
-      { ...VALID_CONFIG, ...MAIL_CONFIG, [ENV_KEYS.NODE_ENV]: 'production' },
+      { ...VALID_CONFIG, ...MAIL_CONFIG, ...STORAGE_CONFIG, [ENV_KEYS.NODE_ENV]: 'production' },
       ENV_KEYS.OTP_HMAC_SECRET,
     );
 
@@ -120,6 +143,7 @@ describe('validateEnv', () => {
       const config = {
         ...VALID_CONFIG,
         ...MAIL_CONFIG,
+        ...STORAGE_CONFIG,
         [ENV_KEYS.NODE_ENV]: 'production',
         [ENV_KEYS.OTP_HMAC_SECRET]: secret,
       };
