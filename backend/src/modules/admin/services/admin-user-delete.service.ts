@@ -9,6 +9,7 @@ import {
   emailVerificationTokens,
   notifications,
   userOauthAccounts,
+  userSettings,
   users,
   vehicles,
 } from '@/database/schema';
@@ -41,6 +42,7 @@ async function anonymize(tx: Transaction, userId: number): Promise<void> {
   await tx.delete(userOauthAccounts).where(eq(userOauthAccounts.userId, userId));
   await tx.delete(addresses).where(eq(addresses.userId, userId));
   await tx.delete(notifications).where(eq(notifications.userId, userId));
+  await tx.delete(userSettings).where(eq(userSettings.userId, userId));
   await tx.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, userId));
 
   const [profile] = await tx

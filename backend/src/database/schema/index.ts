@@ -1,5 +1,6 @@
 export * from './roles';
 export * from './users';
+export * from './user-settings';
 export * from './user-oauth-accounts';
 export * from './courier-profiles';
 export * from './vehicles';
