@@ -232,6 +232,13 @@
       "when": 1795074074003,
       "tag": "0032_drop_orders_courier_id_index",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795908510804,
+      "tag": "0033_password_recovery_and_email_verification",
+      "breakpoints": true
     }
   ]
 }

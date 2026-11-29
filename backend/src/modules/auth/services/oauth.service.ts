@@ -15,6 +15,7 @@ import { OAUTH_ERROR_MESSAGES } from '../constants/oauth.constants';
 import { InvitePendingException } from '../errors/invite-pending.exception';
 import type { OAuthProfile } from '../types/auth.types';
 import { isInvitedStaff } from '../utils/invited-staff';
+import { EmailVerificationService } from './email-verification.service';
 import { TokensService } from './tokens.service';
 
 @Injectable()
@@ -25,6 +26,7 @@ export class OAuthService {
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly usersService: UsersService,
     private readonly tokensService: TokensService,
+    private readonly emailVerification: EmailVerificationService,
   ) {}
 
   async resolveUser(profile: OAuthProfile): Promise<UserWithRole> {
@@ -95,8 +97,12 @@ export class OAuthService {
   // The provider has proven ownership of the address, so credentials set earlier by anyone else are revoked.
   private async claimIfUnverified(user: UserWithRole, tx: Transaction): Promise<UserWithRole> {
     if (user.emailVerifiedAt === null) {
-      await this.usersService.verifyEmailAndClearPassword(user.userId, tx);
+      const emailVerifiedAt = await this.usersService.verifyEmailAndClearPassword(user.userId, tx);
+
+      await this.emailVerification.invalidateAll(tx, user.userId);
       await this.tokensService.revokeAllForUser(user.userId, tx);
+
+      return { ...user, emailVerifiedAt, passwordHash: null };
     }
 
     return user;

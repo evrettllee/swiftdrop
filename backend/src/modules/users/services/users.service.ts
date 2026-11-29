@@ -5,7 +5,7 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
-import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { SINGLE_ROW_LIMIT, ROW_LOCK_NO_KEY_UPDATE } from '@/common/constants/database.constants';
 import { getUniqueViolationConstraint } from '@/common/database/pg-errors';
 import type { RoleName } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
@@ -26,6 +26,18 @@ export class UsersService {
     return this.findActiveWithRole(eq(users.userId, userId));
   }
 
+  async lockActiveById(userId: number, tx: Transaction): Promise<UserWithRole | null> {
+    const [row] = await tx
+      .select({ user: users, roleName: roles.name })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.roleId))
+      .where(and(eq(users.userId, userId), isNull(users.deletedAt)))
+      .limit(SINGLE_ROW_LIMIT)
+      .for(ROW_LOCK_NO_KEY_UPDATE, { of: users });
+
+    return row ? { ...row.user, roleName: row.roleName } : null;
+  }
+
   async create(input: CreateUserInput, executor: Database | Transaction = this.db): Promise<User> {
     const { roleName, ...fields } = input;
     const roleId = await this.findRoleId(roleName);
@@ -39,11 +51,15 @@ export class UsersService {
   async verifyEmailAndClearPassword(
     userId: number,
     executor: Database | Transaction = this.db,
-  ): Promise<void> {
+  ): Promise<Date> {
+    const emailVerifiedAt = new Date();
+
     await executor
       .update(users)
-      .set({ emailVerifiedAt: new Date(), passwordHash: null })
+      .set({ emailVerifiedAt, passwordHash: null })
       .where(eq(users.userId, userId));
+
+    return emailVerifiedAt;
   }
 
   async updateFields(

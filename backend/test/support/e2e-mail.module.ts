@@ -1,4 +1,5 @@
 import { Controller, Get, Module, NotFoundException, Query } from '@nestjs/common';
+import { MAIL_KIND } from '@/integrations/mail/constants/mail.constants';
 import { MailGateway } from '@/integrations/mail/contracts/mail.gateway';
 import { MailModule } from '@/integrations/mail/mail.module';
 import { Public } from '@/modules/auth/decorators/public.decorator';
@@ -12,9 +13,15 @@ export const E2E_MAIL_ROUTES = {
 } as const;
 
 const NO_MAIL_MESSAGE = 'No mail to this address';
-const SET_PASSWORD_LINK = new RegExp(`https?://\\S+${SET_PASSWORD_PATH}/[A-Za-z0-9_-]+`);
+const AUTH_ACTION_LINK = new RegExp(`https?://\\S+${SET_PASSWORD_PATH}/[A-Za-z0-9_-]+`);
+const VERIFICATION_CODE = /\b(\d{6})\b/;
 
-export type E2eLastMail = { subject: string; text: string; link: string | null };
+export type E2eLastMail = {
+  subject: string;
+  text: string;
+  link: string | null;
+  code: string | null;
+};
 
 @Controller(E2E_MAIL_ROUTES.BASE)
 export class E2eMailController {
@@ -35,7 +42,11 @@ export class E2eMailController {
     return {
       subject: found.subject,
       text: found.text,
-      link: SET_PASSWORD_LINK.exec(found.text)?.[0] ?? null,
+      link: AUTH_ACTION_LINK.exec(found.text)?.[0] ?? null,
+      code:
+        found.kind === MAIL_KIND.EMAIL_VERIFICATION
+          ? (VERIFICATION_CODE.exec(found.text)?.[1] ?? null)
+          : null,
     };
   }
 }

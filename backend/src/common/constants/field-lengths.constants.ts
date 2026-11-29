@@ -31,6 +31,7 @@ export const ROLE_FIELD_LENGTH = {
 // Refresh, password reset and email verification tokens are kept as hashes of the same length.
 export const TOKEN_FIELD_LENGTH = {
   HASH: 64,
+  OTP_SALT: 32,
 } as const;
 
 export const COURIER_PROFILE_FIELD_LENGTH = {

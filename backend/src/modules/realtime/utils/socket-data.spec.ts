@@ -15,6 +15,7 @@ function session(role: RoleName): SocketSession {
       email: 'anna@example.com',
       phone: null,
       role,
+      emailVerified: true,
     },
     expiresAtMs: EXPIRES_AT_MS,
   };

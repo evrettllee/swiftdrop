@@ -26,6 +26,23 @@ export const AUTH_MAIL_TEXTS = {
     INTRO: 'Администратор сбросил ваш пароль, старый больше не работает.',
     ACTION: 'Создайте новый по ссылке:',
   },
+  PASSWORD_RECOVERY: {
+    SUBJECT: 'Восстановление пароля SwiftDrop',
+    INTRO: 'Вы запросили восстановление пароля для аккаунта SwiftDrop.',
+    ACTION: 'Установите новый пароль по ссылке:',
+    BUTTON: 'Сбросить пароль',
+    EXPIRY: (expiresAt: string, minutes: number) =>
+      `Ссылка действует ${minutes} минут (до ${expiresAt}) и только один раз.`,
+    OUTRO: 'Если вы не запрашивали восстановление пароля, просто проигнорируйте это письмо.',
+  },
+  EMAIL_VERIFICATION: {
+    SUBJECT: 'Подтверждение email в SwiftDrop',
+    INTRO: 'Введите этот код для подтверждения email в SwiftDrop:',
+    EXPIRY: (expiresAt: string, minutes: number) =>
+      `Код действует ${minutes} минут (до ${expiresAt}). Никому не сообщайте этот код.`,
+    OUTRO:
+      'Если вы не регистрировались в SwiftDrop и не запрашивали код подтверждения, просто проигнорируйте это письмо.',
+  },
 } as const;
 
 export const AUTH_MAIL_STYLE = {

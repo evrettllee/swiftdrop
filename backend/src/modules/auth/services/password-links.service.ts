@@ -1,9 +1,10 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, eq, gt, inArray, isNull, sql, type SQL } from 'drizzle-orm';
-import { ROW_LOCK_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { passwordResetTokens, roles, users } from '@/database/schema';
+import { passwordResetTokens, users } from '@/database/schema';
+import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import type { UserWithRole } from '@/modules/users/types/users.types';
 import {
   PASSWORD_LINK_LOG_MESSAGES as LOG,
@@ -17,24 +18,19 @@ import type {
   IssuePasswordLinkInput,
   PasswordLinkInfo,
 } from '../types/password-links.types';
+import { isInvitedStaff } from '../utils/invited-staff';
 import { generateOpaqueToken, hashOpaqueToken } from '../utils/opaque-token';
+import {
+  findActivePasswordLinkRow,
+  lockActivePasswordToken,
+  lockPasswordLinkUser,
+} from '../utils/password-link-queries';
 import { TokensService } from './tokens.service';
 
 const NOW = sql`now()`;
 
 export function isWellFormedLinkToken(token: string): boolean {
   return PASSWORD_LINK_TOKEN_PATTERN.test(token);
-}
-
-function usableLink(token: string): SQL | undefined {
-  return and(
-    eq(passwordResetTokens.tokenHash, hashOpaqueToken(token)),
-    isNull(passwordResetTokens.usedAt),
-    gt(passwordResetTokens.expiresAt, NOW),
-    isNull(users.deletedAt),
-    eq(users.isBlocked, false),
-    inArray(roles.name, PASSWORD_LINK_ROLES),
-  );
 }
 
 @Injectable()
@@ -44,20 +40,27 @@ export class PasswordLinksService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly tokens: TokensService,
+    private readonly realtime: RealtimeEventsService,
   ) {}
 
   async issue(tx: Transaction, input: IssuePasswordLinkInput): Promise<IssuedPasswordLink> {
+    if (input.kind === TOKEN_KIND.RECOVERY && !input.targetEmail) {
+      throw new InternalServerErrorException();
+    }
+
     const token = generateOpaqueToken(PASSWORD_LINK_TOKEN_BYTES);
     const expiresAt = new Date(Date.now() + PASSWORD_LINK_TTL_MS[input.kind]);
-
-    await this.invalidateAll(tx, input.userId);
-    await tx.insert(passwordResetTokens).values({
+    const values = {
       userId: input.userId,
       kind: input.kind,
       createdBy: input.createdBy,
       tokenHash: hashOpaqueToken(token),
       expiresAt,
-    });
+      ...(input.targetEmail !== undefined ? { targetEmail: input.targetEmail } : {}),
+    };
+
+    await this.invalidateAll(tx, input.userId);
+    await tx.insert(passwordResetTokens).values(values);
     this.logger.log(`${LOG.ISSUED}: user ${input.userId}, ${input.kind}`);
 
     return { token, expiresAt };
@@ -68,24 +71,25 @@ export class PasswordLinksService {
       return null;
     }
 
-    const [row] = await this.db
-      .select({
-        kind: passwordResetTokens.kind,
-        firstName: users.firstName,
-        email: users.email,
-        role: roles.name,
-      })
-      .from(passwordResetTokens)
-      .innerJoin(users, eq(users.userId, passwordResetTokens.userId))
-      .innerJoin(roles, eq(roles.roleId, users.roleId))
-      .where(usableLink(token))
-      .limit(SINGLE_ROW_LIMIT);
-
+    const row = await findActivePasswordLinkRow(this.db, token);
     const role = PASSWORD_LINK_ROLES.find((allowed) => allowed === row?.role);
 
-    return row && role
-      ? { kind: row.kind, firstName: row.firstName, email: row.email, role }
-      : null;
+    if (!row || !role) {
+      return null;
+    }
+
+    const isPendingRecovery =
+      row.kind === TOKEN_KIND.RECOVERY &&
+      isInvitedStaff({
+        passwordHash: row.passwordHash,
+        lastLoginAt: row.lastLoginAt,
+        deletedAt: row.deletedAt,
+        roleName: role,
+      } as UserWithRole);
+
+    return isPendingRecovery
+      ? null
+      : { kind: row.kind, firstName: row.firstName, email: row.email, role };
   }
 
   async setPassword(token: string, passwordHash: string): Promise<UserWithRole | null> {
@@ -93,31 +97,12 @@ export class PasswordLinksService {
       return null;
     }
 
-    const user = await this.db.transaction(async (tx) => {
-      const [row] = await tx
-        .select({ user: users, roleName: roles.name })
-        .from(passwordResetTokens)
-        .innerJoin(users, eq(users.userId, passwordResetTokens.userId))
-        .innerJoin(roles, eq(roles.roleId, users.roleId))
-        .where(usableLink(token))
-        .limit(SINGLE_ROW_LIMIT)
-        .for(ROW_LOCK_UPDATE, { of: passwordResetTokens });
+    const tokenHash = hashOpaqueToken(token);
+    const user = await this.db.transaction((tx) => this.consumeInTx(tx, tokenHash, passwordHash));
 
-      if (!row) {
-        return null;
-      }
-
-      const { userId } = row.user;
-
-      await tx
-        .update(users)
-        .set({ passwordHash, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
-        .where(eq(users.userId, userId));
-      await this.invalidateAll(tx, userId);
-      await this.tokens.revokeAllForUser(userId, tx);
-
-      return { ...row.user, passwordHash, roleName: row.roleName };
-    });
+    if (user) {
+      this.realtime.disconnectUser(user.userId);
+    }
 
     this.logger.log(user ? `${LOG.USED}: user ${user.userId}` : LOG.REJECTED);
 
@@ -129,5 +114,28 @@ export class PasswordLinksService {
       .update(passwordResetTokens)
       .set({ usedAt: NOW })
       .where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)));
+  }
+
+  private async consumeInTx(
+    tx: Transaction,
+    tokenHash: string,
+    passwordHash: string,
+  ): Promise<UserWithRole | null> {
+    const locked = await lockPasswordLinkUser(tx, tokenHash);
+
+    if (!locked || !(await lockActivePasswordToken(tx, tokenHash, locked.user, locked.roleName))) {
+      return null;
+    }
+
+    const [updated] = await tx
+      .update(users)
+      .set({ passwordHash, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+      .where(eq(users.userId, locked.user.userId))
+      .returning();
+
+    await this.invalidateAll(tx, locked.user.userId);
+    const sessionsValidAfter = await this.tokens.endAllSessions(locked.user.userId, tx);
+
+    return { ...updated, sessionsValidAfter, roleName: locked.roleName };
   }
 }

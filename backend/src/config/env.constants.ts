@@ -8,6 +8,7 @@ export const ENV_KEYS = {
   DATABASE_URL: 'DATABASE_URL',
   OSRM_URL: 'OSRM_URL',
   JWT_ACCESS_SECRET: 'JWT_ACCESS_SECRET',
+  OTP_HMAC_SECRET: 'OTP_HMAC_SECRET',
   GOOGLE_CLIENT_ID: 'GOOGLE_CLIENT_ID',
   GOOGLE_CLIENT_SECRET: 'GOOGLE_CLIENT_SECRET',
   GOOGLE_CALLBACK_URL: 'GOOGLE_CALLBACK_URL',
@@ -34,6 +35,7 @@ export const PORT_MAX = 65535;
 
 export const MIN_REQUIRED_LENGTH = 1;
 export const JWT_SECRET_MIN_LENGTH = 32;
+export const OTP_HMAC_SECRET_MIN_LENGTH = 32;
 
 // Secret keys of Stripe start with sk_, webhook signing secrets with whsec_.
 // A publishable key (pk_) pasted by mistake is caught at startup.

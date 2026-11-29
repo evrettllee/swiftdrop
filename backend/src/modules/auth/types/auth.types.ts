@@ -16,6 +16,7 @@ export type AuthUser = {
   email: string;
   phone: string | null;
   role: RoleName;
+  emailVerified: boolean;
 };
 
 export type AuthResult = {

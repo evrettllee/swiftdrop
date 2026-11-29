@@ -10,5 +10,6 @@ export function toAuthUser(user: User, role: RoleName): AuthUser {
     email: user.email,
     phone: user.phone,
     role,
+    emailVerified: user.emailVerifiedAt !== null,
   };
 }

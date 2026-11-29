@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
-import { ENV_FILE_PATH } from '@/config/env.constants';
-import { TEST_DATABASE_ENV_NAME, TEST_DB_NAME_SUFFIX } from './constants';
+import { ENV_FILE_PATH, ENV_KEYS } from '@/config/env.constants';
+import { TEST_DATABASE_ENV_NAME, TEST_DB_NAME_SUFFIX, TEST_OTP_HMAC_SECRET } from './constants';
 
 // Loads the root .env without overriding variables already set, then points the app at the test database.
 export function loadTestEnv(): void {
@@ -21,4 +21,7 @@ export function loadTestEnv(): void {
   }
 
   process.env.DATABASE_URL = testDatabaseUrl;
+  if (!process.env[ENV_KEYS.OTP_HMAC_SECRET]?.trim()) {
+    process.env[ENV_KEYS.OTP_HMAC_SECRET] = TEST_OTP_HMAC_SECRET;
+  }
 }

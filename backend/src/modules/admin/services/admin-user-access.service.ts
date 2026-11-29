@@ -4,6 +4,7 @@ import { ROW_LOCK_UPDATE } from '@/common/constants/database.constants';
 import { ADMIN_ACTION } from '@/common/enums/admin-action.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { users } from '@/database/schema';
+import { EmailVerificationService } from '@/modules/auth/services/email-verification.service';
 import { PasswordLinksService } from '@/modules/auth/services/password-links.service';
 import {
   ADMIN_ACCESS_LOG_MESSAGES as LOG,
@@ -45,6 +46,7 @@ export class AdminUserAccessService {
   constructor(
     private readonly effects: AdminAccessEffectsService,
     private readonly links: PasswordLinksService,
+    private readonly emailVerification: EmailVerificationService,
     private readonly cards: AdminUserCardService,
   ) {}
 
@@ -63,6 +65,7 @@ export class AdminUserAccessService {
       await tx.update(users).set({ isBlocked: true }).where(eq(users.userId, userId));
       await this.effects.endSessions(tx, userId);
       await this.links.invalidateAll(tx, userId);
+      await this.emailVerification.invalidateAll(tx, userId);
       await recordUserAction(tx, {
         actorId: adminId,
         targetUserId: userId,

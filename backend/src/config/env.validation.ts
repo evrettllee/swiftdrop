@@ -7,6 +7,7 @@ import {
   MIN_REQUIRED_LENGTH,
   NODE_ENV_PRODUCTION,
   NODE_ENV_VALUES,
+  OTP_HMAC_SECRET_MIN_LENGTH,
   PORT_MAX,
   PORT_MIN,
   STRIPE_SECRET_KEY_PREFIX,
@@ -107,6 +108,18 @@ function validateMail(config: Record<string, unknown>, nodeEnv: string): Record<
   return mail;
 }
 
+function requireSecret(config: Record<string, unknown>, name: string, minLength: number): string {
+  const value = config[name];
+
+  if (typeof value !== 'string' || value.trim().length < minLength) {
+    throw new Error(
+      `${name} is required and must contain at least ${minLength} non-whitespace characters`,
+    );
+  }
+
+  return value;
+}
+
 export function validateEnv(config: Record<string, unknown>) {
   const port = requirePort(ENV_KEYS.PORT, config[ENV_KEYS.PORT] ?? DEFAULT_PORT);
   const nodeEnv = requireOneOf(config, ENV_KEYS.NODE_ENV, NODE_ENV_VALUES);
@@ -114,6 +127,7 @@ export function validateEnv(config: Record<string, unknown>) {
   requireString(config, ENV_KEYS.DATABASE_URL);
   requireString(config, ENV_KEYS.OSRM_URL);
   requireString(config, ENV_KEYS.JWT_ACCESS_SECRET, JWT_SECRET_MIN_LENGTH);
+  requireSecret(config, ENV_KEYS.OTP_HMAC_SECRET, OTP_HMAC_SECRET_MIN_LENGTH);
   requireString(config, ENV_KEYS.GOOGLE_CLIENT_ID);
   requireString(config, ENV_KEYS.GOOGLE_CLIENT_SECRET);
   requireString(config, ENV_KEYS.GOOGLE_CALLBACK_URL);

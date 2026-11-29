@@ -8,6 +8,7 @@ const VALID_CONFIG: Record<string, unknown> = {
   [ENV_KEYS.DATABASE_URL]: 'postgresql://user:password@localhost:5432/db',
   [ENV_KEYS.OSRM_URL]: 'http://localhost:5000',
   [ENV_KEYS.JWT_ACCESS_SECRET]: 'unit-test-secret-that-is-long-enough',
+  [ENV_KEYS.OTP_HMAC_SECRET]: 'unit-test-otp-hmac-secret-long-enough',
   [ENV_KEYS.GOOGLE_CLIENT_ID]: 'google-id',
   [ENV_KEYS.GOOGLE_CLIENT_SECRET]: 'google-secret',
   [ENV_KEYS.GOOGLE_CALLBACK_URL]: 'http://localhost:5173/api/auth/google/callback',
@@ -103,4 +104,27 @@ describe('validateEnv', () => {
       ENV_KEYS.NODE_ENV,
     );
   });
+
+  it('should refuse to start in production when OTP_HMAC_SECRET is missing', () => {
+    const config = without(
+      { ...VALID_CONFIG, ...MAIL_CONFIG, [ENV_KEYS.NODE_ENV]: 'production' },
+      ENV_KEYS.OTP_HMAC_SECRET,
+    );
+
+    expect(() => validateEnv(config)).toThrow(ENV_KEYS.OTP_HMAC_SECRET);
+  });
+
+  it.each(['short-secret', ' '.repeat(40)])(
+    'should refuse to start in production when OTP_HMAC_SECRET is invalid (%j)',
+    (secret) => {
+      const config = {
+        ...VALID_CONFIG,
+        ...MAIL_CONFIG,
+        [ENV_KEYS.NODE_ENV]: 'production',
+        [ENV_KEYS.OTP_HMAC_SECRET]: secret,
+      };
+
+      expect(() => validateEnv(config)).toThrow(ENV_KEYS.OTP_HMAC_SECRET);
+    },
+  );
 });

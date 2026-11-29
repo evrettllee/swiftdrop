@@ -23,6 +23,11 @@ import type { AuthResponse, AuthResult, AuthUser, OAuthRequest } from '../types/
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { Public } from '../decorators/public.decorator';
 import { Roles } from '../decorators/roles.decorator';
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordDto,
+  type ForgotPasswordResponse,
+} from '../dto/forgot-password.dto';
 import { loginSchema, type LoginDto } from '../dto/login.dto';
 import { registerSchema, type RegisterDto } from '../dto/register.dto';
 import { OAuthFailureFilter } from '../filters/oauth-failure.filter';
@@ -32,12 +37,14 @@ import {
   YandexAuthGuard,
   YandexCallbackGuard,
 } from '../guards/oauth.guards';
+import { PasswordRecoveryService } from '../services/password-recovery.service';
 
 @Controller(AUTH_ROUTES.BASE)
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly authCookiesService: AuthCookiesService,
+    private readonly passwordRecovery: PasswordRecoveryService,
   ) {}
 
   @Public()
@@ -92,6 +99,16 @@ export class AuthController {
   @Roles(...ROLE_NAMES)
   me(@CurrentUser() user: AuthUser): AuthUser {
     return user;
+  }
+
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @Post(AUTH_ROUTES.FORGOT_PASSWORD)
+  @HttpCode(HttpStatus.OK)
+  forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordSchema)) dto: ForgotPasswordDto,
+  ): Promise<ForgotPasswordResponse> {
+    return this.passwordRecovery.requestRecovery(dto.email);
   }
 
   @Public()

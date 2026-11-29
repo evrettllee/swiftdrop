@@ -41,6 +41,7 @@ jobs:
       APP_URL: http://localhost:5173
       OSRM_URL: http://localhost:5000
       JWT_ACCESS_SECRET: ci-only-jwt-secret-not-used-anywhere-else
+      OTP_HMAC_SECRET: ci-only-otp-hmac-secret-not-used-anywhere-else
       GOOGLE_CLIENT_ID: ci-google-client-id
       GOOGLE_CLIENT_SECRET: ci-google-client-secret
       GOOGLE_CALLBACK_URL: http://localhost:5173/api/auth/google/callback
@@ -107,6 +108,7 @@ jobs:
       APP_URL: http://localhost:5174
       OSRM_URL: http://localhost:5000
       JWT_ACCESS_SECRET: ci-only-jwt-secret-not-used-anywhere-else
+      OTP_HMAC_SECRET: ci-only-otp-hmac-secret-not-used-anywhere-else
       GOOGLE_CLIENT_ID: ci-google-client-id
       GOOGLE_CLIENT_SECRET: ci-google-client-secret
       GOOGLE_CALLBACK_URL: http://localhost:5174/api/auth/google/callback

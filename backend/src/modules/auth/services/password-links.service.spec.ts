@@ -1,4 +1,5 @@
 import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
+import type { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { queueDatabase } from '@test/support/queue-database';
 import { PASSWORD_LINK_TTL_MS } from '../constants/password-links.constants';
 import { hashOpaqueToken } from '../utils/opaque-token';
@@ -19,9 +20,13 @@ describe('PasswordLinksService.issue', () => {
 
   function issueWith() {
     const fake = queueDatabase([[], []]);
-    const service = new PasswordLinksService(fake.db, {} as TokensService);
+    const service = new PasswordLinksService(
+      fake.db,
+      {} as TokensService,
+      { disconnectUser: jest.fn() } as unknown as RealtimeEventsService,
+    );
 
-    return { fake, issue: () => service.issue(fake.tx, INPUT) };
+    return { fake, service, issue: () => service.issue(fake.tx, INPUT) };
   }
 
   it('should mark the active links used before it inserts the new one', async () => {
@@ -53,8 +58,45 @@ describe('PasswordLinksService.issue', () => {
     expect(JSON.stringify(inserted)).not.toContain(token);
   });
 
-  it('should give a link 72 hours of life for both kinds', () => {
+  it('should store targetEmail and use 30-minute expiry for recovery links', async () => {
+    const { fake, service } = issueWith();
+
+    const { token, expiresAt } = await service.issue(fake.tx, {
+      userId: 9,
+      kind: TOKEN_KIND.RECOVERY,
+      createdBy: null,
+      targetEmail: 'client@example.com',
+    });
+    const inserted = fake.calls.find((call) => call.method === 'values')?.args[0];
+
+    expect(isWellFormedLinkToken(token)).toBe(true);
+    expect(expiresAt.getTime()).toBe(NOW_MS + PASSWORD_LINK_TTL_MS[TOKEN_KIND.RECOVERY]);
+    expect(inserted).toEqual({
+      userId: 9,
+      kind: TOKEN_KIND.RECOVERY,
+      createdBy: null,
+      targetEmail: 'client@example.com',
+      tokenHash: hashOpaqueToken(token),
+      expiresAt,
+    });
+  });
+
+  it('should reject issuing a recovery link without targetEmail', async () => {
+    const { fake, service } = issueWith();
+
+    await expect(
+      service.issue(fake.tx, {
+        userId: 9,
+        kind: TOKEN_KIND.RECOVERY,
+        createdBy: null,
+        targetEmail: '',
+      }),
+    ).rejects.toThrow();
+  });
+
+  it('should give 72 hours for admin links and 30 minutes for recovery links', () => {
     expect(PASSWORD_LINK_TTL_MS[TOKEN_KIND.INVITE]).toBe(72 * 60 * 60 * 1000);
     expect(PASSWORD_LINK_TTL_MS[TOKEN_KIND.RESET]).toBe(72 * 60 * 60 * 1000);
+    expect(PASSWORD_LINK_TTL_MS[TOKEN_KIND.RECOVERY]).toBe(30 * 60 * 1000);
   });
 });
