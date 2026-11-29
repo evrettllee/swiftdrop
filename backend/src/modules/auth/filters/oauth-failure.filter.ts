@@ -31,7 +31,6 @@ function describeFailure(exception: unknown): string {
   return exception instanceof Error ? exception.name : OAUTH_ERROR_MESSAGES.UNKNOWN_ERROR;
 }
 
-// Browser redirects cannot show JSON errors, so failures send the user back to the site instead.
 @Catch()
 export class OAuthFailureFilter implements ExceptionFilter {
   private readonly logger = new Logger(OAuthFailureFilter.name);
@@ -39,7 +38,7 @@ export class OAuthFailureFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
 
-    this.logger.warn(`OAuth login failed: ${describeFailure(exception)}`);
+    this.logger.warn(`OAuth callback failed: ${describeFailure(exception)}`);
     response.redirect(redirectOf(exception));
   }
 }

@@ -12,10 +12,12 @@ import { UsersService } from '@/modules/users/services/users.service';
 import type { User, UserWithRole } from '@/modules/users/types/users.types';
 import { AUTH_ERROR_MESSAGES } from '../constants/access.constants';
 import { PASSWORD_LINK_INVALID_MESSAGE } from '../constants/password-links.constants';
+import { SESSION_ID_BYTES } from '../constants/tokens.constants';
 import { toAuthUser } from '../mappers/auth-user.mapper';
 import type { AuthResult, OAuthProfile } from '../types/auth.types';
 import type { LoginDto } from '../dto/login.dto';
 import type { RegisterDto } from '../dto/register.dto';
+import { generateOpaqueToken } from '../utils/opaque-token';
 import { EmailVerificationService } from './email-verification.service';
 import { OAuthService } from './oauth.service';
 import { isWellFormedLinkToken, PasswordLinksService } from './password-links.service';
@@ -116,13 +118,13 @@ export class AuthService {
     const session = await this.db.transaction(async (tx) => {
       const ownerId = await this.tokensService.findRefreshTokenUserId(refreshToken, tx);
       const user = ownerId === null ? null : await this.usersService.lockActiveById(ownerId, tx);
-      const consumedUserId = await this.tokensService.consumeRefreshToken(refreshToken, tx);
+      const consumed = await this.tokensService.consumeRefreshToken(refreshToken, tx);
 
-      if (consumedUserId === null || !user || user.isBlocked) {
+      if (consumed === null || !user || user.isBlocked) {
         return null;
       }
 
-      return this.buildAuthResult(user, user.roleName, tx);
+      return this.buildAuthResult(user, user.roleName, tx, consumed.sessionId ?? undefined);
     });
 
     if (!session) {
@@ -138,6 +140,14 @@ export class AuthService {
     }
   }
 
+  issueFreshSession(
+    user: User,
+    role: RoleName,
+    executor: Database | Transaction = this.db,
+  ): Promise<AuthResult> {
+    return this.buildAuthResult(user, role, executor);
+  }
+
   private ensureNotBlocked(user: UserWithRole): void {
     if (user.isBlocked) {
       throw new ForbiddenException(AUTH_ERROR_MESSAGES.ACCOUNT_BLOCKED);
@@ -148,15 +158,18 @@ export class AuthService {
     user: User,
     role: RoleName,
     executor: Database | Transaction = this.db,
+    existingSessionId?: string,
   ): Promise<AuthResult> {
+    const sid = existingSessionId ?? generateOpaqueToken(SESSION_ID_BYTES);
     const accessToken = await this.tokensService.signAccessToken(
       {
         sub: String(user.userId),
         role,
+        sid,
       },
       user.sessionsValidAfter,
     );
-    const refreshToken = await this.tokensService.createRefreshToken(user.userId, executor);
+    const refreshToken = await this.tokensService.createRefreshToken(user.userId, executor, sid);
 
     return { user: toAuthUser(user, role), accessToken, refreshToken };
   }

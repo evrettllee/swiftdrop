@@ -17,7 +17,6 @@ import {
 } from '../constants/oauth.constants';
 import { OAuthStateService } from '../services/oauth-state.service';
 
-// Starts the redirect to the provider and issues the state value that the callback will check.
 export function createOAuthInitiateGuard(
   strategyName: string,
   provider: OAuthProvider,
@@ -38,7 +37,6 @@ export function createOAuthInitiateGuard(
   return mixin(OAuthInitiateGuard);
 }
 
-// Verifies the state first, so a forged callback never reaches the token exchange.
 export function createOAuthCallbackGuard(
   strategyName: string,
   provider: OAuthProvider,
@@ -51,13 +49,10 @@ export function createOAuthCallbackGuard(
 
     canActivate(context: ExecutionContext) {
       const http = context.switchToHttp();
-      const isStateValid = this.oauthStateService.verify(
-        http.getRequest<Request>(),
-        http.getResponse<Response>(),
-        provider,
-      );
+      const request = http.getRequest<Request>();
+      const response = http.getResponse<Response>();
 
-      if (!isStateValid) {
+      if (!this.oauthStateService.verify(request, response, provider)) {
         throw new UnauthorizedException(OAUTH_ERROR_MESSAGES.INVALID_STATE);
       }
 
@@ -76,26 +71,19 @@ export function createOAuthCallbackGuard(
   return mixin(OAuthCallbackGuard);
 }
 
-@Injectable()
-export class GoogleAuthGuard extends createOAuthInitiateGuard(
+export const GoogleAuthGuard = createOAuthInitiateGuard(
   GOOGLE_STRATEGY_NAME,
   OAUTH_PROVIDER.GOOGLE,
-) {}
-
-@Injectable()
-export class GoogleCallbackGuard extends createOAuthCallbackGuard(
+);
+export const GoogleCallbackGuard = createOAuthCallbackGuard(
   GOOGLE_STRATEGY_NAME,
   OAUTH_PROVIDER.GOOGLE,
-) {}
-
-@Injectable()
-export class YandexAuthGuard extends createOAuthInitiateGuard(
+);
+export const YandexAuthGuard = createOAuthInitiateGuard(
   YANDEX_STRATEGY_NAME,
   OAUTH_PROVIDER.YANDEX,
-) {}
-
-@Injectable()
-export class YandexCallbackGuard extends createOAuthCallbackGuard(
+);
+export const YandexCallbackGuard = createOAuthCallbackGuard(
   YANDEX_STRATEGY_NAME,
   OAUTH_PROVIDER.YANDEX,
-) {}
+);

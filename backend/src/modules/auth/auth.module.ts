@@ -10,6 +10,7 @@ import { AuthCookiesService } from './services/auth-cookies.service';
 import { ACCESS_TOKEN_TTL_SECONDS } from './constants/tokens.constants';
 import { AuthController } from './controllers/auth.controller';
 import { EmailVerificationController } from './controllers/email-verification.controller';
+import { OAuthController } from './controllers/oauth.controller';
 import { PasswordLinksController } from './controllers/password-links.controller';
 import { AuthService } from './services/auth.service';
 import { EmailVerificationService } from './services/email-verification.service';
@@ -18,6 +19,7 @@ import { OAuthStateService } from './services/oauth-state.service';
 import { PasswordLinksService } from './services/password-links.service';
 import { PasswordRecoveryService } from './services/password-recovery.service';
 import { PasswordService } from './services/password.service';
+import { ReauthService } from './services/reauth.service';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { YandexStrategy } from './strategies/yandex.strategy';
@@ -39,7 +41,12 @@ import { TokensService } from './services/tokens.service';
       }),
     }),
   ],
-  controllers: [AuthController, EmailVerificationController, PasswordLinksController],
+  controllers: [
+    AuthController,
+    EmailVerificationController,
+    OAuthController,
+    PasswordLinksController,
+  ],
   providers: [
     AuthService,
     AuthCookiesService,
@@ -51,11 +58,20 @@ import { TokensService } from './services/tokens.service';
     PasswordLinksService,
     PasswordRecoveryService,
     PasswordService,
+    ReauthService,
     TokensCleanupJob,
     TokensCleanupService,
     TokensService,
     YandexStrategy,
   ],
-  exports: [EmailVerificationService, PasswordLinksService, TokensService],
+  exports: [
+    AuthCookiesService,
+    AuthService,
+    EmailVerificationService,
+    PasswordLinksService,
+    PasswordService,
+    ReauthService,
+    TokensService,
+  ],
 })
 export class AuthModule {}

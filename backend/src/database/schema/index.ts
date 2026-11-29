@@ -7,6 +7,7 @@ export * from './courier-shifts';
 export * from './refresh-tokens';
 export * from './password-reset-tokens';
 export * from './email-verification-tokens';
+export * from './reauth-tokens';
 export * from './tariffs';
 export * from './service-zones';
 export * from './addresses';

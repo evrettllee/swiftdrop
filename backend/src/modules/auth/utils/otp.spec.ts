@@ -1,5 +1,12 @@
 import { EMAIL_VERIFICATION_PURPOSE } from '@/common/enums/email-verification-purpose.enum';
-import { computeOtpDigest, generateNumericOtp, generateOtpSalt, verifyOtpDigest } from './otp';
+import { REAUTH_OPERATION } from '@/common/enums/reauth-operation.enum';
+import {
+  computeOtpDigest,
+  computeReauthOtpDigest,
+  generateNumericOtp,
+  generateOtpSalt,
+  verifyOtpDigest,
+} from './otp';
 
 const SECRET = 'unit-test-otp-hmac-secret-at-least-32-chars';
 
@@ -50,5 +57,51 @@ describe('OTP utilities', () => {
       false,
     );
     expect(verifyOtpDigest(baseline, 'short')).toBe(false);
+  });
+
+  it('should bind reauth OTP digests to secret, user, sourceEmail, sessionHash, operation, targetEmail, salt, and code', () => {
+    const base = {
+      userId: 7,
+      sourceEmail: 'old@example.com',
+      sessionHash: 'c'.repeat(64),
+      operation: REAUTH_OPERATION.CHANGE_EMAIL,
+      targetEmail: 'new@example.com',
+      challengeSalt: 'a'.repeat(32),
+      code: '004219',
+    };
+    const baseline = computeReauthOtpDigest(SECRET, base);
+
+    expect(verifyOtpDigest(baseline, baseline)).toBe(true);
+    expect(
+      verifyOtpDigest(
+        baseline,
+        computeReauthOtpDigest(SECRET, { ...base, sourceEmail: 'x@example.com' }),
+      ),
+    ).toBe(false);
+    expect(
+      verifyOtpDigest(
+        baseline,
+        computeReauthOtpDigest(SECRET, { ...base, sessionHash: 'd'.repeat(64) }),
+      ),
+    ).toBe(false);
+    expect(
+      verifyOtpDigest(
+        baseline,
+        computeReauthOtpDigest(SECRET, {
+          ...base,
+          operation: REAUTH_OPERATION.SET_PASSWORD,
+          targetEmail: null,
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      verifyOtpDigest(
+        baseline,
+        computeReauthOtpDigest(SECRET, { ...base, targetEmail: 'other@example.com' }),
+      ),
+    ).toBe(false);
+    expect(
+      verifyOtpDigest(baseline, computeReauthOtpDigest(SECRET, { ...base, code: '004218' })),
+    ).toBe(false);
   });
 });

@@ -27,6 +27,7 @@ import { SupportModule } from '@/modules/support/support.module';
 import { OrdersModule } from '@/modules/orders/orders.module';
 import { PaymentsModule } from '@/modules/payments/payments.module';
 import { PricingModule } from '@/modules/pricing/pricing.module';
+import { ProfileModule } from '@/modules/profile/profile.module';
 import { RoutingModule } from '@/modules/routing/routing.module';
 import { ZonesModule } from '@/modules/zones/zones.module';
 
@@ -44,6 +45,7 @@ import { ZonesModule } from '@/modules/zones/zones.module';
     }),
     DatabaseModule,
     AuthModule,
+    ProfileModule,
     ZonesModule,
     PricingModule,
     OrdersModule,

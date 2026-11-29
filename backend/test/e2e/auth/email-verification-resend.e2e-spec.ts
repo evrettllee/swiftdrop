@@ -12,9 +12,11 @@ import { AUTH_ROUTES } from '@/modules/auth/constants/routes.constants';
 import { AuthService } from '@/modules/auth/services/auth.service';
 import { createTestApp } from '@test/support/app';
 import {
+  accessCookie,
   buildOAuthProfile,
   COOKIE_HEADER,
   postAuth,
+  refreshCookie,
   registerUser,
   validRegistration,
 } from '@test/support/auth';
@@ -106,11 +108,15 @@ describe('Email verification resend (e2e)', () => {
       email: 'oauth.resend@example.com',
       phone: '+375291112233',
     });
-    await app
+    const claimed = await app
       .get(AuthService)
       .loginWithOAuth(buildOAuthProfile({ email: 'oauth.resend@example.com' }));
     await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_RESEND)
       .set(COOKIE_HEADER, oauthUser.cookies)
+      .expect(HttpStatus.UNAUTHORIZED);
+    const claimedCookies = `${accessCookie(claimed.accessToken)}; ${refreshCookie(claimed.refreshToken)}`;
+    await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_RESEND)
+      .set(COOKIE_HEADER, claimedCookies)
       .expect(HttpStatus.CONFLICT);
 
     const retryUser = await registerUser(app, {

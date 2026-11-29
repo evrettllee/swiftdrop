@@ -1,5 +1,9 @@
 import { and, eq, gt, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
-import { ROW_LOCK_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import {
+  ROW_LOCK_NO_KEY_UPDATE,
+  ROW_LOCK_UPDATE,
+  SINGLE_ROW_LIMIT,
+} from '@/common/constants/database.constants';
 import type { RoleName } from '@/common/enums/role.enum';
 import { TOKEN_KIND, type TokenKind } from '@/common/enums/token-kind.enum';
 import type { Database, Transaction } from '@/database/database.module';
@@ -122,4 +126,19 @@ export async function lockActivePasswordToken(
     .for(ROW_LOCK_UPDATE, { of: passwordResetTokens });
 
   return active !== undefined && isPasswordTokenBoundToUser(active, user, roleName);
+}
+
+export async function lockRecoveryCandidateByEmail(
+  tx: Transaction,
+  email: string,
+): Promise<UserWithRole | undefined> {
+  const [row] = await tx
+    .select({ user: users, roleName: roles.name })
+    .from(users)
+    .innerJoin(roles, eq(users.roleId, roles.roleId))
+    .where(and(eq(users.email, email), isNull(users.deletedAt)))
+    .limit(SINGLE_ROW_LIMIT)
+    .for(ROW_LOCK_NO_KEY_UPDATE, { of: users });
+
+  return row ? { ...row.user, roleName: row.roleName } : undefined;
 }

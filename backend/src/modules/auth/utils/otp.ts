@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import type { EmailVerificationPurpose } from '@/common/enums/email-verification-purpose.enum';
+import type { ReauthOperation } from '@/common/enums/reauth-operation.enum';
 import {
   EMAIL_VERIFICATION_OTP_HMAC_ALGORITHM,
   EMAIL_VERIFICATION_OTP_HMAC_ENCODING,
@@ -8,11 +9,22 @@ import {
   EMAIL_VERIFICATION_OTP_RANGE,
   EMAIL_VERIFICATION_OTP_SALT_BYTES,
 } from '../constants/email-verification.constants';
+import { REAUTH_OTP_DOMAIN } from '../constants/reauth.constants';
 
 export type OtpDigestInput = {
   userId: number;
   purpose: EmailVerificationPurpose;
   targetEmail: string;
+  challengeSalt: string;
+  code: string;
+};
+
+export type ReauthOtpDigestInput = {
+  userId: number;
+  sourceEmail: string;
+  sessionHash: string;
+  operation: ReauthOperation;
+  targetEmail: string | null;
   challengeSalt: string;
   code: string;
 };
@@ -31,6 +43,23 @@ export function generateOtpSalt(): string {
 
 export function computeOtpDigest(secret: string, input: OtpDigestInput): string {
   const payload = `${input.userId}:${input.purpose}:${input.targetEmail}:${input.challengeSalt}:${input.code}`;
+
+  return createHmac(EMAIL_VERIFICATION_OTP_HMAC_ALGORITHM, secret)
+    .update(payload)
+    .digest(EMAIL_VERIFICATION_OTP_HMAC_ENCODING);
+}
+
+export function computeReauthOtpDigest(secret: string, input: ReauthOtpDigestInput): string {
+  const payload = [
+    REAUTH_OTP_DOMAIN,
+    String(input.userId),
+    input.sourceEmail,
+    input.sessionHash,
+    input.operation,
+    input.targetEmail ?? '',
+    input.challengeSalt,
+    input.code,
+  ].join('\0');
 
   return createHmac(EMAIL_VERIFICATION_OTP_HMAC_ALGORITHM, secret)
     .update(payload)

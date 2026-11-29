@@ -10,6 +10,7 @@ export const refreshTokens = pgTable(
       .notNull()
       .references(() => users.userId),
     tokenHash: varchar({ length: TOKEN_FIELD_LENGTH.HASH }).notNull().unique(),
+    sessionId: varchar({ length: TOKEN_FIELD_LENGTH.HASH }),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     revokedAt: timestamp({ withTimezone: true }),
     // Set when the token was replaced by a rotation, not when a logout or a theft revoked it: for a

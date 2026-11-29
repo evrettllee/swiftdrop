@@ -1,7 +1,10 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
 import { eq, sql } from 'drizzle-orm';
-import { EMAIL_VERIFICATION_PURPOSE } from '@/common/enums/email-verification-purpose.enum';
+import {
+  EMAIL_VERIFICATION_PURPOSE,
+  type EmailVerificationPurpose,
+} from '@/common/enums/email-verification-purpose.enum';
 import type { Transaction } from '@/database/database.module';
 import { users } from '@/database/schema';
 import {
@@ -42,21 +45,21 @@ export async function lockEligibleResendRecipient(
   return { userId: user.userId, email: user.email, firstName: user.firstName };
 }
 
-function isChallengeUsable(
+function isUsableChallenge(
   challenge: LockedOtpChallenge | undefined,
-  currentEmail: string,
   now: Date,
+  expectedTargetEmail?: string,
 ): challenge is LockedOtpChallenge & { targetEmail: string; challengeSalt: string } {
   return (
     challenge !== undefined &&
     challenge.targetEmail !== null &&
     challenge.challengeSalt !== null &&
-    challenge.targetEmail === currentEmail &&
+    (expectedTargetEmail === undefined || challenge.targetEmail === expectedTargetEmail) &&
     challenge.expiresAt.getTime() > now.getTime()
   );
 }
 
-async function evaluateChallengeCode(
+export async function evaluateChallengeCode(
   tx: Transaction,
   challenge: LockedOtpChallenge & { targetEmail: string; challengeSalt: string },
   params: { userId: number; code: string; otpSecret: string },
@@ -107,7 +110,7 @@ export async function confirmVerificationInTx(
     EMAIL_VERIFICATION_PURPOSE.VERIFY_EMAIL,
   );
 
-  if (!isChallengeUsable(challenge, user.email, new Date())) {
+  if (!isUsableChallenge(challenge, new Date(), user.email)) {
     return { kind: EMAIL_VERIFICATION_OUTCOME.MISSING_OR_EXPIRED };
   }
 
@@ -122,4 +125,23 @@ export async function confirmVerificationInTx(
   }
 
   return outcome;
+}
+
+export async function confirmPurposeChallengeInTx(
+  tx: Transaction,
+  params: { userId: number; purpose: EmailVerificationPurpose; code: string; otpSecret: string },
+): Promise<{ outcome: EmailVerificationConfirmOutcome; targetEmail: string | null }> {
+  const challenge = await lockLatestActiveOtpChallenge(tx, params.userId, params.purpose);
+
+  if (!isUsableChallenge(challenge, new Date())) {
+    return { outcome: { kind: EMAIL_VERIFICATION_OUTCOME.MISSING_OR_EXPIRED }, targetEmail: null };
+  }
+
+  const outcome = await evaluateChallengeCode(tx, challenge, params);
+
+  return {
+    outcome,
+    targetEmail:
+      outcome.kind === EMAIL_VERIFICATION_OUTCOME.VERIFIED ? challenge.targetEmail : null,
+  };
 }

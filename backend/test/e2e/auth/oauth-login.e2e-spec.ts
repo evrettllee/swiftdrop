@@ -10,26 +10,30 @@ import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { users } from '@/database/schema';
 import {
+  buildOAuthProfile,
   COOKIE_HEADER,
+  getAuth,
   postAuth,
   refreshCookie,
   registerUser,
   validRegistration,
-  buildOAuthProfile,
 } from '@test/support/auth';
 import { createTestApp } from '@test/support/app';
 import { resetTestData } from '@test/support/database';
+import { connectAppSocket, listenTestApp, waitForDisconnect } from '@test/support/sockets';
 import { findLinks, findUsers } from '@test/support/users';
 
 describe('OAuth login (e2e)', () => {
   let app: NestExpressApplication;
   let db: Database;
   let authService: AuthService;
+  let baseUrl: string;
 
   beforeAll(async () => {
     app = await createTestApp();
     db = app.get<Database>(DRIZZLE);
     authService = app.get(AuthService);
+    baseUrl = await listenTestApp(app);
   });
 
   beforeEach(async () => {
@@ -86,8 +90,10 @@ describe('OAuth login (e2e)', () => {
     expect(await findLinks(db)).toHaveLength(2);
   });
 
-  it('should drop the password and revoke sessions when an unverified account is claimed through a provider', async () => {
-    const { body, refreshToken } = await registerUser(app);
+  it('should drop the password and revoke access, refresh, sockets, and login when an unverified account is claimed through a provider', async () => {
+    const { body, cookies, refreshToken } = await registerUser(app);
+    const oldSocket = await connectAppSocket(baseUrl, cookies);
+    const disconnected = waitForDisconnect(oldSocket);
 
     const result = await authService.loginWithOAuth(buildOAuthProfile());
     const [user] = await findUsers(db);
@@ -95,6 +101,9 @@ describe('OAuth login (e2e)', () => {
     expect(result.user.userId).toBe(body.user.userId);
     expect(user.passwordHash).toBeNull();
     expect(user.emailVerifiedAt).not.toBeNull();
+    await disconnected;
+
+    await getAuth(app, AUTH_ROUTES.ME).set(COOKIE_HEADER, cookies).expect(HttpStatus.UNAUTHORIZED);
 
     const passwordLogin = await postAuth(app, AUTH_ROUTES.LOGIN)
       .send({ email: validRegistration.email, password: validRegistration.password })

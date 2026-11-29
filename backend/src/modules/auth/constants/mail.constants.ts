@@ -1,3 +1,4 @@
+import { REAUTH_OPERATION, type ReauthOperation } from '@/common/enums/reauth-operation.enum';
 import { ROLE } from '@/common/enums/role.enum';
 
 export const SET_PASSWORD_PATH = '/set-password';
@@ -9,6 +10,12 @@ export type InvitableRole = (typeof INVITABLE_ROLES)[number];
 export const INVITATION_ROLE_LABELS: Record<InvitableRole, string> = {
   [ROLE.COURIER]: 'курьера',
   [ROLE.MANAGER]: 'менеджера',
+};
+
+export const IDENTITY_VERIFICATION_OPERATION_LABELS: Record<ReauthOperation, string> = {
+  [REAUTH_OPERATION.CHANGE_EMAIL]: 'смены email',
+  [REAUTH_OPERATION.SET_PASSWORD]: 'создания пароля',
+  [REAUTH_OPERATION.END_SESSIONS]: 'завершения других сеансов',
 };
 
 export const AUTH_MAIL_TEXTS = {
@@ -42,6 +49,29 @@ export const AUTH_MAIL_TEXTS = {
       `Код действует ${minutes} минут (до ${expiresAt}). Никому не сообщайте этот код.`,
     OUTRO:
       'Если вы не регистрировались в SwiftDrop и не запрашивали код подтверждения, просто проигнорируйте это письмо.',
+  },
+  EMAIL_CHANGE: {
+    SUBJECT: 'Подтверждение нового email в SwiftDrop',
+    INTRO:
+      'Вы запросили смену email в аккаунте SwiftDrop. Введите этот код для подтверждения нового адреса:',
+    EXPIRY: (expiresAt: string, minutes: number) =>
+      `Код действует ${minutes} минут (до ${expiresAt}). Никому не сообщайте этот код.`,
+    OUTRO: 'Если вы не запрашивали смену email в SwiftDrop, просто проигнорируйте это письмо.',
+  },
+  IDENTITY_VERIFICATION: {
+    SUBJECT: 'Подтверждение личности в SwiftDrop',
+    INTRO: (operationLabel: string) =>
+      `Вы запросили подтверждение личности для ${operationLabel} в аккаунте SwiftDrop. Введите этот одноразовый код:`,
+    EXPIRY: (expiresAt: string, minutes: number) =>
+      `Код действует ${minutes} минут (до ${expiresAt}). Никому не сообщайте этот код.`,
+    OUTRO:
+      'Если вы не запрашивали эту операцию в SwiftDrop, срочно проверьте активные сеансы и настройки безопасности.',
+  },
+  SECURITY_ALERT_EMAIL_CHANGED: {
+    SUBJECT: 'Email в SwiftDrop изменён',
+    INTRO: 'Адрес электронной почты вашего аккаунта SwiftDrop был успешно изменён.',
+    OUTRO:
+      'Если это были не вы, немедленно обратитесь в поддержку SwiftDrop и смените пароль от связанной почты.',
   },
 } as const;
 

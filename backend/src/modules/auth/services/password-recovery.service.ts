@@ -1,8 +1,6 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerException, ThrottlerStorage } from '@nestjs/throttler';
-import { and, eq, isNull } from 'drizzle-orm';
-import { ROW_LOCK_NO_KEY_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { DEFAULT_THROTTLER_NAME, THROTTLE_ERROR_MESSAGE } from '@/common/constants/http.constants';
 import { SERVICE_NAME } from '@/common/enums/service-name.enum';
 import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
@@ -10,7 +8,6 @@ import { describeError } from '@/common/utils/describe-error';
 import { ENV_KEYS } from '@/config/env.constants';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { roles, users } from '@/database/schema';
 import { MailGateway } from '@/integrations/mail/contracts/mail.gateway';
 import { MailDeliveryError } from '@/integrations/mail/errors/mail-delivery.error';
 import { mailFailureOf } from '@/integrations/mail/utils/mail-failure';
@@ -32,6 +29,7 @@ import { buildPasswordRecoveryMail } from '../mail/password-recovery.mail';
 import { BoundedAsyncDispatcher, withBoundedTimeout } from '../utils/bounded-dispatcher';
 import { isInvitedStaff } from '../utils/invited-staff';
 import { hashOpaqueToken } from '../utils/opaque-token';
+import { lockRecoveryCandidateByEmail } from '../utils/password-link-queries';
 import { buildSetPasswordUrl } from '../utils/set-password-url';
 import { PasswordLinksService } from './password-links.service';
 
@@ -120,14 +118,7 @@ export class PasswordRecoveryService implements OnModuleDestroy {
   }
 
   private async issueIfEligible(tx: Transaction, email: string): Promise<IssuedRecovery | null> {
-    const [row] = await tx
-      .select({ user: users, roleName: roles.name })
-      .from(users)
-      .innerJoin(roles, eq(users.roleId, roles.roleId))
-      .where(and(eq(users.email, email), isNull(users.deletedAt)))
-      .limit(SINGLE_ROW_LIMIT)
-      .for(ROW_LOCK_NO_KEY_UPDATE, { of: users });
-    const candidate = row ? { ...row.user, roleName: row.roleName } : undefined;
+    const candidate = await lockRecoveryCandidateByEmail(tx, email);
 
     if (!isEligibleForRecovery(candidate)) {
       return null;

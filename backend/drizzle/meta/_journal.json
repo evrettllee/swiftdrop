@@ -239,6 +239,13 @@
       "when": 1795908510804,
       "tag": "0033_password_recovery_and_email_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795963516583,
+      "tag": "0034_profile_reauth_and_oauth_index",
+      "breakpoints": true
     }
   ]
 }

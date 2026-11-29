@@ -1,25 +1,10 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Post,
-  Req,
-  Res,
-  UseFilters,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { ROLE_NAMES } from '@/common/enums/role.enum';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
-import { AuthCookiesService } from '../services/auth-cookies.service';
 import { AUTH_THROTTLE } from '../constants/access.constants';
-import { OAUTH_SUCCESS_REDIRECT } from '../constants/oauth.constants';
 import { AUTH_ROUTES } from '../constants/routes.constants';
-import { AuthService } from '../services/auth.service';
-import type { AuthResponse, AuthResult, AuthUser, OAuthRequest } from '../types/auth.types';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { Public } from '../decorators/public.decorator';
 import { Roles } from '../decorators/roles.decorator';
@@ -30,14 +15,10 @@ import {
 } from '../dto/forgot-password.dto';
 import { loginSchema, type LoginDto } from '../dto/login.dto';
 import { registerSchema, type RegisterDto } from '../dto/register.dto';
-import { OAuthFailureFilter } from '../filters/oauth-failure.filter';
-import {
-  GoogleAuthGuard,
-  GoogleCallbackGuard,
-  YandexAuthGuard,
-  YandexCallbackGuard,
-} from '../guards/oauth.guards';
+import { AuthCookiesService } from '../services/auth-cookies.service';
+import { AuthService } from '../services/auth.service';
 import { PasswordRecoveryService } from '../services/password-recovery.service';
+import type { AuthResponse, AuthResult, AuthUser } from '../types/auth.types';
 
 @Controller(AUTH_ROUTES.BASE)
 export class AuthController {
@@ -109,46 +90,6 @@ export class AuthController {
     @Body(new ZodValidationPipe(forgotPasswordSchema)) dto: ForgotPasswordDto,
   ): Promise<ForgotPasswordResponse> {
     return this.passwordRecovery.requestRecovery(dto.email);
-  }
-
-  @Public()
-  @Throttle(AUTH_THROTTLE)
-  @UseGuards(GoogleAuthGuard)
-  @Get(AUTH_ROUTES.GOOGLE)
-  googleLogin(): void {
-    // The guard redirects to Google before this handler runs.
-  }
-
-  // Callbacks are not throttled separately: they need a one-time provider code and a matching state cookie.
-  @Public()
-  @UseGuards(GoogleCallbackGuard)
-  @UseFilters(OAuthFailureFilter)
-  @Get(AUTH_ROUTES.GOOGLE_CALLBACK)
-  async googleCallback(@Req() request: OAuthRequest, @Res() response: Response): Promise<void> {
-    await this.completeOAuthLogin(request, response);
-  }
-
-  @Public()
-  @Throttle(AUTH_THROTTLE)
-  @UseGuards(YandexAuthGuard)
-  @Get(AUTH_ROUTES.YANDEX)
-  yandexLogin(): void {
-    // The guard redirects to Yandex before this handler runs.
-  }
-
-  @Public()
-  @UseGuards(YandexCallbackGuard)
-  @UseFilters(OAuthFailureFilter)
-  @Get(AUTH_ROUTES.YANDEX_CALLBACK)
-  async yandexCallback(@Req() request: OAuthRequest, @Res() response: Response): Promise<void> {
-    await this.completeOAuthLogin(request, response);
-  }
-
-  private async completeOAuthLogin(request: OAuthRequest, response: Response): Promise<void> {
-    const result = await this.authService.loginWithOAuth(request.user);
-
-    this.authCookiesService.setSession(response, result);
-    response.redirect(OAUTH_SUCCESS_REDIRECT);
   }
 
   private respondWithSession(result: AuthResult, response: Response): AuthResponse {

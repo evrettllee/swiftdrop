@@ -37,7 +37,7 @@ export class BoundedAsyncDispatcher<T> {
     this.queue.length = 0;
 
     while (this.activeTasks.size > 0) {
-      await Promise.allSettled([...this.activeTasks]);
+      await Promise.allSettled(this.activeTasks);
     }
 
     this.resolveIdleWaiters();
@@ -53,7 +53,7 @@ export class BoundedAsyncDispatcher<T> {
   }
 
   private startTask(item: T): void {
-    let tracked: Promise<void>;
+    let tracked!: Promise<void>;
     tracked = (async () => {
       try {
         await this.worker(item);

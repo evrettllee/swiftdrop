@@ -16,10 +16,12 @@ import { hashOpaqueToken } from '@/modules/auth/utils/opaque-token';
 import { computeOtpDigest } from '@/modules/auth/utils/otp';
 import { createTestApp } from '@test/support/app';
 import {
+  accessCookie,
   buildOAuthProfile,
   COOKIE_HEADER,
   getAuth,
   postAuth,
+  refreshCookie,
   registerUser,
   validRegistration,
 } from '@test/support/auth';
@@ -31,7 +33,6 @@ import { waitForFailures } from '@test/support/service-failures';
 
 function extractVerificationCode(text: string): string {
   const match = /\b(\d{6})\b/.exec(text);
-
   if (!match) {
     throw new Error('Verification code not found in mail');
   }
@@ -101,12 +102,10 @@ describe('Email verification (e2e)', () => {
     await postApi(app, `${AUTH_ROUTES.BASE}/${AUTH_ROUTES.EMAIL_VERIFICATION}/legacy-token`).expect(
       HttpStatus.NOT_FOUND,
     );
-
     await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_CONFIRM)
       .set(COOKIE_HEADER, reg.cookies)
       .send({ code: '12345', extra: true })
       .expect(HttpStatus.BAD_REQUEST);
-
     await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_CONFIRM)
       .set(COOKIE_HEADER, reg.cookies)
       .send({ code })
@@ -117,7 +116,6 @@ describe('Email verification (e2e)', () => {
       .set(COOKIE_HEADER, reg.cookies)
       .expect(HttpStatus.OK)
       .expect(({ body }) => expect(body.emailVerified).toBe(true));
-
     await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_CONFIRM)
       .set(COOKIE_HEADER, reg.cookies)
       .send({ code })
@@ -141,7 +139,7 @@ describe('Email verification (e2e)', () => {
     expect(orderId).toEqual(expect.any(Number));
   });
 
-  it('should keep OAuth accounts verified and invalidate prior verification OTP when OAuth claims unverified user', async () => {
+  it('should keep OAuth accounts verified and invalidate prior sessions and OTPs on claim', async () => {
     const reg = await registerUser(app);
     const oldCode = extractVerificationCode(
       mailGatewayOf(app).lastMailTo(validRegistration.email)?.text ?? '',
@@ -158,6 +156,12 @@ describe('Email verification (e2e)', () => {
 
     await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_CONFIRM)
       .set(COOKIE_HEADER, reg.cookies)
+      .send({ code: oldCode })
+      .expect(HttpStatus.UNAUTHORIZED);
+    const claimedCookies = `${accessCookie(claimed.accessToken)}; ${refreshCookie(claimed.refreshToken)}`;
+    await getAuth(app, AUTH_ROUTES.ME).set(COOKIE_HEADER, claimedCookies).expect(HttpStatus.OK);
+    await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_CONFIRM)
+      .set(COOKIE_HEADER, claimedCookies)
       .send({ code: oldCode })
       .expect(HttpStatus.CONFLICT);
   });

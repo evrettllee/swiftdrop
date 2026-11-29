@@ -1,105 +1,124 @@
-import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   EMAIL_VERIFICATION_PURPOSE,
   type EmailVerificationPurpose,
 } from '@/common/enums/email-verification-purpose.enum';
-import { SERVICE_NAME } from '@/common/enums/service-name.enum';
 import { ENV_KEYS } from '@/config/env.constants';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { MailGateway } from '@/integrations/mail/contracts/mail.gateway';
-import { mailFailureOf } from '@/integrations/mail/utils/mail-failure';
 import { ServiceFailuresService } from '@/modules/service-failures/services/service-failures.service';
 import {
   EMAIL_VERIFICATION_LOG_MESSAGES as LOG,
   EMAIL_VERIFICATION_MESSAGES,
-  EMAIL_VERIFICATION_TTL_MS,
 } from '../constants/email-verification.constants';
-import { buildEmailVerificationMail } from '../mail/email-verification.mail';
+import {
+  deliverOtpMail,
+  sendEmailChangeAlertBestEffort,
+  type VerificationMailDeps,
+} from '../mail/verification-mail.sender';
 import type {
+  EmailVerificationConfirmOutcome,
   EmailVerificationConfirmResult,
   EmailVerificationRecipient,
   EmailVerificationResendResult,
   IssuedEmailVerification,
 } from '../types/email-verification.types';
 import { emailVerificationError } from '../utils/email-verification-error';
+import { issueOtpChallenge } from '../utils/email-verification-issue';
 import {
-  insertVerificationChallenge,
+  hasRecentVerificationToken,
   invalidateVerificationTokens,
 } from '../utils/email-verification-queries';
 import {
+  confirmPurposeChallengeInTx,
   confirmVerificationInTx,
   lockEligibleResendRecipient,
 } from '../utils/email-verification-transactions';
-import { computeOtpDigest, generateNumericOtp, generateOtpSalt } from '../utils/otp';
 
 @Injectable()
 export class EmailVerificationService {
   private readonly logger = new Logger(EmailVerificationService.name);
+  private readonly mailDeps: VerificationMailDeps;
 
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly mail: MailGateway,
     private readonly config: ConfigService,
     private readonly failures: ServiceFailuresService,
-  ) {}
+  ) {
+    this.mailDeps = { mail: this.mail, failures: this.failures, logger: this.logger };
+  }
 
   async issue(
     tx: Transaction,
     userId: number,
     targetEmail: string,
     purpose: EmailVerificationPurpose = EMAIL_VERIFICATION_PURPOSE.VERIFY_EMAIL,
+    expiresAt?: Date,
   ): Promise<IssuedEmailVerification> {
-    const code = generateNumericOtp();
-    const challengeSalt = generateOtpSalt();
-    const expiresAt = new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS);
-    const tokenHash = computeOtpDigest(this.getOtpSecret(), {
+    const issued = await issueOtpChallenge(tx, {
+      otpSecret: this.getOtpSecret(),
       userId,
-      purpose,
       targetEmail,
-      challengeSalt,
-      code,
-    });
-
-    await insertVerificationChallenge(tx, {
-      userId,
       purpose,
-      targetEmail,
-      challengeSalt,
-      tokenHash,
       expiresAt,
     });
     this.logger.log(`${LOG.ISSUED}: user ${userId}, ${purpose}`);
 
-    return { code, expiresAt };
+    return issued;
   }
 
-  async deliverBestEffort(
+  hasRecentChallenge(
+    tx: Transaction,
+    userId: number,
+    purpose: EmailVerificationPurpose,
+  ): Promise<boolean> {
+    return hasRecentVerificationToken(tx, userId, purpose);
+  }
+
+  deliverBestEffort(
     recipient: EmailVerificationRecipient,
     issued: IssuedEmailVerification,
   ): Promise<void> {
-    try {
-      await this.sendVerificationMail(recipient, issued);
-    } catch (error) {
-      await this.recordMailFailure(recipient.userId, error);
-    }
+    return deliverOtpMail(
+      this.mailDeps,
+      recipient,
+      issued,
+      EMAIL_VERIFICATION_PURPOSE.VERIFY_EMAIL,
+      false,
+    );
+  }
+
+  deliverOtpOrThrow(
+    recipient: EmailVerificationRecipient,
+    issued: IssuedEmailVerification,
+    purpose: EmailVerificationPurpose,
+  ): Promise<void> {
+    return deliverOtpMail(this.mailDeps, recipient, issued, purpose, true);
+  }
+
+  deliverEmailChangeSecurityAlert(
+    userId: number,
+    previousEmail: string,
+    firstName: string,
+  ): Promise<void> {
+    return sendEmailChangeAlertBestEffort(this.mailDeps, userId, previousEmail, firstName);
   }
 
   async resend(userId: number): Promise<EmailVerificationResendResult> {
     const issued = await this.db.transaction(async (tx) => {
       const recipient = await lockEligibleResendRecipient(tx, userId);
-      const challenge = await this.issue(tx, userId, recipient.email);
 
-      return { recipient, challenge };
+      return { recipient, challenge: await this.issue(tx, userId, recipient.email) };
     });
 
-    try {
-      await this.sendVerificationMail(issued.recipient, issued.challenge);
-    } catch (error) {
-      await this.recordMailFailure(userId, error);
-      throw new ServiceUnavailableException(EMAIL_VERIFICATION_MESSAGES.DELIVERY_FAILED);
-    }
+    await this.deliverOtpOrThrow(
+      issued.recipient,
+      issued.challenge,
+      EMAIL_VERIFICATION_PURPOSE.VERIFY_EMAIL,
+    );
 
     return { message: EMAIL_VERIFICATION_MESSAGES.RESEND_SUCCESS };
   }
@@ -118,10 +137,20 @@ export class EmailVerificationService {
 
     this.logger.log(`${LOG.CONFIRMED}: user ${userId}`);
 
-    return {
-      message: EMAIL_VERIFICATION_MESSAGES.VERIFIED_SUCCESS,
-      emailVerified: true,
-    };
+    return { message: EMAIL_VERIFICATION_MESSAGES.VERIFIED_SUCCESS, emailVerified: true };
+  }
+
+  confirmEmailChangeOtpInTx(
+    tx: Transaction,
+    userId: number,
+    code: string,
+  ): Promise<{ outcome: EmailVerificationConfirmOutcome; targetEmail: string | null }> {
+    return confirmPurposeChallengeInTx(tx, {
+      userId,
+      purpose: EMAIL_VERIFICATION_PURPOSE.CHANGE_EMAIL,
+      code,
+      otpSecret: this.getOtpSecret(),
+    });
   }
 
   invalidateAll(
@@ -134,26 +163,5 @@ export class EmailVerificationService {
 
   private getOtpSecret(): string {
     return this.config.getOrThrow<string>(ENV_KEYS.OTP_HMAC_SECRET);
-  }
-
-  private async sendVerificationMail(
-    recipient: EmailVerificationRecipient,
-    issued: IssuedEmailVerification,
-  ): Promise<void> {
-    await this.mail.send(
-      buildEmailVerificationMail({
-        to: recipient.email,
-        firstName: recipient.firstName,
-        code: issued.code,
-        expiresAt: issued.expiresAt,
-      }),
-    );
-  }
-
-  private async recordMailFailure(userId: number, error: unknown): Promise<void> {
-    const failure = mailFailureOf(error);
-
-    this.logger.error(`${LOG.MAIL_FAILED}: user ${userId}, ${failure.message}`);
-    await this.failures.record(SERVICE_NAME.MAIL, failure.code, failure.message);
   }
 }

@@ -9,6 +9,11 @@ import {
   OAUTH_STATE_TTL_MS,
 } from '../constants/oauth.constants';
 import {
+  REAUTH_GRANT_COOKIE_NAME,
+  REAUTH_GRANT_COOKIE_PATH,
+  REAUTH_TTL_MS,
+} from '../constants/reauth.constants';
+import {
   ACCESS_COOKIE_NAME,
   ACCESS_COOKIE_PATH,
   ACCESS_TOKEN_TTL_MS,
@@ -60,6 +65,21 @@ export class AuthCookiesService {
 
   getOAuthState(request: Request, provider: OAuthProvider): string | undefined {
     return readCookie(request, this.buildStateCookieName(provider));
+  }
+
+  setReauthGrant(response: Response, grant: string): void {
+    response.cookie(REAUTH_GRANT_COOKIE_NAME, grant, {
+      ...this.buildBaseOptions(REAUTH_GRANT_COOKIE_PATH),
+      maxAge: REAUTH_TTL_MS,
+    });
+  }
+
+  getReauthGrant(request: Request): string | undefined {
+    return readCookie(request, REAUTH_GRANT_COOKIE_NAME);
+  }
+
+  clearReauthGrant(response: Response): void {
+    response.clearCookie(REAUTH_GRANT_COOKIE_NAME, this.buildBaseOptions(REAUTH_GRANT_COOKIE_PATH));
   }
 
   private buildStateCookieName(provider: OAuthProvider): string {

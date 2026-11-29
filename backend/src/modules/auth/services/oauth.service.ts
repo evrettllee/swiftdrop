@@ -9,6 +9,7 @@ import { ROLE } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { userOauthAccounts } from '@/database/schema';
+import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { UsersService } from '@/modules/users/services/users.service';
 import type { UserWithRole } from '@/modules/users/types/users.types';
 import { OAUTH_ERROR_MESSAGES } from '../constants/oauth.constants';
@@ -27,6 +28,7 @@ export class OAuthService {
     private readonly usersService: UsersService,
     private readonly tokensService: TokensService,
     private readonly emailVerification: EmailVerificationService,
+    private readonly realtime: RealtimeEventsService,
   ) {}
 
   async resolveUser(profile: OAuthProfile): Promise<UserWithRole> {
@@ -75,15 +77,20 @@ export class OAuthService {
     }
 
     try {
-      return await this.db.transaction(async (tx) => {
-        const user = existingUser
-          ? await this.claimIfUnverified(existingUser, tx)
-          : await this.createClient(profile, tx);
+      const outcome = await this.db.transaction(async (tx) => {
+        const claimed = existingUser ? await this.claimIfUnverified(existingUser, tx) : null;
+        const user = claimed ? claimed.user : await this.createClient(profile, tx);
 
         await this.linkAccount(tx, user.userId, profile);
 
-        return user;
+        return { user, claimed: claimed?.claimed ?? false };
       });
+
+      if (outcome.claimed) {
+        this.realtime.disconnectUser(outcome.user.userId);
+      }
+
+      return outcome.user;
     } catch (error) {
       if (getUniqueViolationConstraint(error) === USER_OAUTH_ACCOUNTS_PROVIDER_USER_UNIQUE) {
         this.logger.warn(`OAuth account of ${profile.provider} is linked to another account`);
@@ -95,17 +102,23 @@ export class OAuthService {
   }
 
   // The provider has proven ownership of the address, so credentials set earlier by anyone else are revoked.
-  private async claimIfUnverified(user: UserWithRole, tx: Transaction): Promise<UserWithRole> {
+  private async claimIfUnverified(
+    user: UserWithRole,
+    tx: Transaction,
+  ): Promise<{ user: UserWithRole; claimed: boolean }> {
     if (user.emailVerifiedAt === null) {
       const emailVerifiedAt = await this.usersService.verifyEmailAndClearPassword(user.userId, tx);
 
       await this.emailVerification.invalidateAll(tx, user.userId);
-      await this.tokensService.revokeAllForUser(user.userId, tx);
+      const sessionsValidAfter = await this.tokensService.endAllSessions(user.userId, tx);
 
-      return { ...user, emailVerifiedAt, passwordHash: null };
+      return {
+        user: { ...user, emailVerifiedAt, passwordHash: null, sessionsValidAfter },
+        claimed: true,
+      };
     }
 
-    return user;
+    return { user, claimed: false };
   }
 
   private async createClient(profile: OAuthProfile, tx: Transaction): Promise<UserWithRole> {

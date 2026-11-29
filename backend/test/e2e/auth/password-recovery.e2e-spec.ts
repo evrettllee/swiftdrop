@@ -163,17 +163,14 @@ describe('Password recovery (e2e)', () => {
     const invited = await createInvitedStaff(db, ROLE.COURIER);
     await issueLink(app, invited.userId, TOKEN_KIND.INVITE);
     const [inviteRow] = await findLinks(db, invited.userId);
-    expect(inviteRow.expiresAt.getTime() - inviteRow.createdAt.getTime()).toBeCloseTo(
-      PASSWORD_LINK_TTL_HOURS * MS_PER_HOUR,
-      -3,
-    );
-
     const managerId = await seedVerifiedUser(ROLE.MANAGER, 'mgr.ttl@example.com');
     await issueLink(app, managerId, TOKEN_KIND.RESET);
     const [resetRow] = await findLinks(db, managerId);
-    expect(resetRow.expiresAt.getTime() - resetRow.createdAt.getTime()).toBeCloseTo(
-      PASSWORD_LINK_TTL_HOURS * MS_PER_HOUR,
+    const expectedMs = PASSWORD_LINK_TTL_HOURS * MS_PER_HOUR;
+    expect(inviteRow.expiresAt.getTime() - inviteRow.createdAt.getTime()).toBeCloseTo(
+      expectedMs,
       -3,
     );
+    expect(resetRow.expiresAt.getTime() - resetRow.createdAt.getTime()).toBeCloseTo(expectedMs, -3);
   });
 });

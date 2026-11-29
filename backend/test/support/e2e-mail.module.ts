@@ -44,7 +44,9 @@ export class E2eMailController {
       text: found.text,
       link: AUTH_ACTION_LINK.exec(found.text)?.[0] ?? null,
       code:
-        found.kind === MAIL_KIND.EMAIL_VERIFICATION
+        found.kind === MAIL_KIND.EMAIL_VERIFICATION ||
+        found.kind === MAIL_KIND.EMAIL_CHANGE ||
+        found.kind === MAIL_KIND.IDENTITY_VERIFICATION
           ? (VERIFICATION_CODE.exec(found.text)?.[1] ?? null)
           : null,
     };

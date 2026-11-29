@@ -8,7 +8,7 @@ import { UsersService } from '@/modules/users/services/users.service';
 import { AUTH_ERROR_MESSAGES, JWT_STRATEGY_NAME } from '../constants/access.constants';
 import { ACCESS_COOKIE_NAME } from '../constants/tokens.constants';
 import { toAuthUser } from '../mappers/auth-user.mapper';
-import type { AuthUser, IssuedAccessTokenPayload } from '../types/auth.types';
+import type { AuthenticatedRequest, AuthUser, IssuedAccessTokenPayload } from '../types/auth.types';
 import { readCookie } from '../utils/request-cookies';
 import { isIssuedBeforeCutoff } from '../utils/session-cutoff';
 
@@ -23,16 +23,23 @@ export class JwtStrategy extends PassportStrategy(Strategy, JWT_STRATEGY_NAME) {
       jwtFromRequest: (request: Request) => readCookie(request, ACCESS_COOKIE_NAME) ?? null,
       ignoreExpiration: false,
       secretOrKey: config.getOrThrow<string>(ENV_KEYS.JWT_ACCESS_SECRET),
+      passReqToCallback: true,
     });
   }
 
   // Reads the user on every request, so blocking or deleting an account takes effect immediately.
-  async validate(payload: IssuedAccessTokenPayload): Promise<AuthUser> {
+  async validate(
+    request: AuthenticatedRequest,
+    payload: IssuedAccessTokenPayload,
+  ): Promise<AuthUser> {
     const user = await this.usersService.findById(Number(payload.sub));
 
     if (!user || user.isBlocked || isIssuedBeforeCutoff(payload.iat, user.sessionsValidAfter)) {
       throw new UnauthorizedException(AUTH_ERROR_MESSAGES.INVALID_SESSION);
     }
+
+    request.authSessionId =
+      typeof payload.sid === 'string' && payload.sid.length > 0 ? payload.sid : undefined;
 
     return toAuthUser(user, user.roleName);
   }
