@@ -23,6 +23,11 @@ describe('updateUserSettingsSchema', () => {
         notifications: { [CONFIGURABLE_NOTIFICATION_CATEGORY.REVIEWS]: false },
       }),
     ).toEqual({ notifications: { reviews: false } });
+    expect(
+      updateUserSettingsSchema.parse({
+        notifications: { [CONFIGURABLE_NOTIFICATION_CATEGORY.CHAT]: false },
+      }),
+    ).toEqual({ notifications: { chat: false } });
   });
 
   it('should reject empty payloads when no setting field is provided', () => {

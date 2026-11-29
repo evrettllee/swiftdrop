@@ -16,11 +16,11 @@ import { getMySettings, patchMySettings } from '@test/support/user-settings';
 
 const EXPECTED_DEFAULTS: Record<RoleName, Record<string, unknown>> = {
   [ROLE.CLIENT]: {
-    notifications: { orders: true, payments: true, support: true, security: true },
+    notifications: { orders: true, payments: true, chat: true, support: true, security: true },
     soundEnabled: true,
   },
   [ROLE.COURIER]: {
-    notifications: { orders: true, support: true, reviews: true, security: true },
+    notifications: { orders: true, chat: true, support: true, reviews: true, security: true },
     soundEnabled: true,
   },
   [ROLE.MANAGER]: {
@@ -92,7 +92,7 @@ describe('User settings API access and serialization (e2e)', () => {
 
     const synced = await getMySettings(app, secondCookies).expect(HttpStatus.OK);
     expect(synced.body).toEqual({
-      notifications: { orders: false, payments: true, support: true, security: true },
+      notifications: { orders: false, payments: true, chat: true, support: true, security: true },
       soundEnabled: false,
     });
   });

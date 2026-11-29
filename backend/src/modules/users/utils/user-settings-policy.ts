@@ -107,12 +107,14 @@ export function resolveRoleNotificationPreferences(
       return {
         orders: readCategoryFlag(record, NOTIFICATION_CATEGORY.ORDERS),
         payments: readCategoryFlag(record, NOTIFICATION_CATEGORY.PAYMENTS),
+        chat: readCategoryFlag(record, NOTIFICATION_CATEGORY.CHAT),
         support: readCategoryFlag(record, NOTIFICATION_CATEGORY.SUPPORT),
         security: USER_SETTINGS_DEFAULTS.SECURITY_ENABLED,
       };
     case ROLE.COURIER:
       return {
         orders: readCategoryFlag(record, NOTIFICATION_CATEGORY.ORDERS),
+        chat: readCategoryFlag(record, NOTIFICATION_CATEGORY.CHAT),
         support: readCategoryFlag(record, NOTIFICATION_CATEGORY.SUPPORT),
         reviews: readCategoryFlag(record, NOTIFICATION_CATEGORY.REVIEWS),
         security: USER_SETTINGS_DEFAULTS.SECURITY_ENABLED,

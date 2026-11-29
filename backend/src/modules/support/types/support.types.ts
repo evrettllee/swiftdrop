@@ -89,7 +89,8 @@ export type SupportTicketState = {
 
 export type SupportPendingEvent =
   | { kind: 'message'; ticket: SupportTicketState; message: TicketMessageRow; fromStaff: boolean }
-  | { kind: 'created' | 'closed'; ticket: SupportTicketState };
+  | { kind: 'created'; ticket: SupportTicketState }
+  | { kind: 'closed'; ticket: SupportTicketState; fromStaff?: boolean };
 
 export type SupportTransaction = {
   tx: Transaction;

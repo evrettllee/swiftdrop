@@ -2,10 +2,14 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { ROW_LOCK_UPDATE } from '@/common/constants/database.constants';
 import { ADMIN_ACTION } from '@/common/enums/admin-action.enum';
+import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { users } from '@/database/schema';
 import { EmailVerificationService } from '@/modules/auth/services/email-verification.service';
 import { PasswordLinksService } from '@/modules/auth/services/password-links.service';
+import { NotificationsService } from '@/modules/notifications/services/notifications.service';
+import type { PublishedNotification } from '@/modules/notifications/types/notifications.types';
+import { buildSecurityNotificationInput } from '@/modules/notifications/utils/security-notification';
 import {
   ADMIN_ACCESS_LOG_MESSAGES as LOG,
   ADMIN_ACCESS_MESSAGES,
@@ -48,6 +52,7 @@ export class AdminUserAccessService {
     private readonly links: PasswordLinksService,
     private readonly emailVerification: EmailVerificationService,
     private readonly cards: AdminUserCardService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async block(adminId: number, userId: number, reason: string): Promise<AdminUserCard> {
@@ -105,32 +110,50 @@ export class AdminUserAccessService {
   }
 
   async endSessions(adminId: number, userId: number): Promise<AdminUserCard> {
-    const stop = await this.effects.inLockedTransaction(userId, async (tx) => {
-      const user = await lockTargetUser(tx, userId);
+    const { stop, pendingNotifications } = await this.effects.inLockedTransaction(
+      userId,
+      async (tx) => {
+        const user = await lockTargetUser(tx, userId);
 
-      refuseByStatus(user, SESSIONS_REFUSALS);
+        refuseByStatus(user, SESSIONS_REFUSALS);
 
-      const profile = user.roleName === ROLE.COURIER ? await lockCourierProfile(tx, userId) : null;
-      const shiftStop = (await hasActiveCourierOrder(tx, profile))
-        ? null
-        : await this.effects.takeOffShift(tx, profile);
+        const profile =
+          user.roleName === ROLE.COURIER ? await lockCourierProfile(tx, userId) : null;
+        const shiftStop = (await hasActiveCourierOrder(tx, profile))
+          ? null
+          : await this.effects.takeOffShift(tx, profile);
 
-      await this.effects.endSessions(tx, userId);
-      await recordUserAction(tx, {
-        actorId: adminId,
-        targetUserId: userId,
-        action: ADMIN_ACTION.SESSIONS_ENDED,
-        details: {},
-      });
+        await this.effects.endSessions(tx, userId);
+        await recordUserAction(tx, {
+          actorId: adminId,
+          targetUserId: userId,
+          action: ADMIN_ACTION.SESSIONS_ENDED,
+          details: {},
+        });
 
-      return shiftStop;
-    });
+        const pending = await this.notifications.createInTx(
+          tx,
+          buildSecurityNotificationInput(
+            userId,
+            NOTIFICATION_EVENT_TYPE.SECURITY_ADMIN_SESSIONS_REVOKED,
+          ),
+        );
 
-    return this.finish(userId, stop, LOG.SESSIONS_ENDED);
+        return { stop: shiftStop, pendingNotifications: pending };
+      },
+    );
+
+    return this.finish(userId, stop, LOG.SESSIONS_ENDED, pendingNotifications);
   }
 
-  private async finish(userId: number, stop: ShiftStop | null, log: string) {
+  private async finish(
+    userId: number,
+    stop: ShiftStop | null,
+    log: string,
+    pendingNotifications: readonly PublishedNotification[] = [],
+  ) {
     await this.effects.afterCommit(userId, stop);
+    this.notifications.publish(pendingNotifications);
     this.logger.log(`${log}: user ${userId}`);
 
     return this.cards.get(userId);

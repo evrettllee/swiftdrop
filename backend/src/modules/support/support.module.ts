@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { RealtimeModule } from '@/modules/realtime/realtime.module';
 import { SupportStaffController } from './controllers/support-staff.controller';
 import { SupportTicketsController } from './controllers/support-tickets.controller';
@@ -11,7 +12,7 @@ import { SupportTicketMessagesService } from './services/support-ticket-messages
 import { SupportTicketsService } from './services/support-tickets.service';
 
 @Module({
-  imports: [RealtimeModule],
+  imports: [RealtimeModule, NotificationsModule],
   controllers: [SupportTicketsController, SupportStaffController],
   providers: [
     SupportTicketsService,

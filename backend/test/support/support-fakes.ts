@@ -1,4 +1,5 @@
 import type { Database, Transaction } from '@/database/database.module';
+import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import type { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { SupportEventsService } from '@/modules/support/services/support-events.service';
 import { SupportMessageWriterService } from '@/modules/support/services/support-message-writer.service';
@@ -53,7 +54,11 @@ export function setUpSupport(results: unknown[][], failure?: Error) {
     toUser: jest.fn(record('user')),
   } as unknown as RealtimeEventsService;
   const events = new SupportEventsService(realtime);
-  const writer = new SupportMessageWriterService(db, events);
+  const notifications = {
+    createManyInTx: jest.fn().mockResolvedValue([]),
+    publish: jest.fn(),
+  } as unknown as NotificationsService;
+  const writer = new SupportMessageWriterService(db, events, notifications);
   const service = new SupportTicketMessagesService(db, writer, events);
   const closing = new SupportTicketClosingService(writer);
 

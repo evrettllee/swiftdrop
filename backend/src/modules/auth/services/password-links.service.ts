@@ -1,9 +1,13 @@
 import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
+import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { passwordResetTokens, users } from '@/database/schema';
+import { NotificationsService } from '@/modules/notifications/services/notifications.service';
+import type { PublishedNotification } from '@/modules/notifications/types/notifications.types';
+import { buildSecurityNotificationInput } from '@/modules/notifications/utils/security-notification';
 import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import type { UserWithRole } from '@/modules/users/types/users.types';
 import {
@@ -41,6 +45,7 @@ export class PasswordLinksService {
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly tokens: TokensService,
     private readonly realtime: RealtimeEventsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async issue(tx: Transaction, input: IssuePasswordLinkInput): Promise<IssuedPasswordLink> {
@@ -98,10 +103,13 @@ export class PasswordLinksService {
     }
 
     const tokenHash = hashOpaqueToken(token);
-    const user = await this.db.transaction((tx) => this.consumeInTx(tx, tokenHash, passwordHash));
+    const { user, pendingNotifications } = await this.db.transaction((tx) =>
+      this.consumeInTx(tx, tokenHash, passwordHash),
+    );
 
     if (user) {
       this.realtime.disconnectUser(user.userId);
+      this.notifications.publish(pendingNotifications);
     }
 
     this.logger.log(user ? `${LOG.USED}: user ${user.userId}` : LOG.REJECTED);
@@ -120,11 +128,14 @@ export class PasswordLinksService {
     tx: Transaction,
     tokenHash: string,
     passwordHash: string,
-  ): Promise<UserWithRole | null> {
+  ): Promise<{ user: UserWithRole | null; pendingNotifications: PublishedNotification[] }> {
     const locked = await lockPasswordLinkUser(tx, tokenHash);
+    const activeToken = locked
+      ? await lockActivePasswordToken(tx, tokenHash, locked.user, locked.roleName)
+      : null;
 
-    if (!locked || !(await lockActivePasswordToken(tx, tokenHash, locked.user, locked.roleName))) {
-      return null;
+    if (!locked || !activeToken) {
+      return { user: null, pendingNotifications: [] };
     }
 
     const [updated] = await tx
@@ -135,7 +146,27 @@ export class PasswordLinksService {
 
     await this.invalidateAll(tx, locked.user.userId);
     const sessionsValidAfter = await this.tokens.endAllSessions(locked.user.userId, tx);
+    const securityEventType =
+      activeToken.kind === TOKEN_KIND.RECOVERY
+        ? NOTIFICATION_EVENT_TYPE.SECURITY_PASSWORD_RECOVERED
+        : activeToken.kind === TOKEN_KIND.RESET
+          ? NOTIFICATION_EVENT_TYPE.SECURITY_PASSWORD_RESET_COMPLETED
+          : null;
+    const pendingNotifications =
+      securityEventType !== null
+        ? await this.notifications.createInTx(
+            tx,
+            buildSecurityNotificationInput(
+              locked.user.userId,
+              securityEventType,
+              activeToken.resetTokenId,
+            ),
+          )
+        : [];
 
-    return { ...updated, sessionsValidAfter, roleName: locked.roleName };
+    return {
+      user: { ...updated, sessionsValidAfter, roleName: locked.roleName },
+      pendingNotifications,
+    };
   }
 }

@@ -10,6 +10,7 @@ import type { ConfigService } from '@nestjs/config';
 import { EMAIL_VERIFICATION_PURPOSE } from '@/common/enums/email-verification-purpose.enum';
 import type { Database, Transaction } from '@/database/database.module';
 import type { MailGateway } from '@/integrations/mail/contracts/mail.gateway';
+import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import type { ServiceFailuresService } from '@/modules/service-failures/services/service-failures.service';
 import { queueDatabase } from '@test/support/queue-database';
 import {
@@ -36,6 +37,10 @@ describe('EmailVerificationService confirm', () => {
         { send: jest.fn() } as unknown as MailGateway,
         { getOrThrow: () => OTP_SECRET } as unknown as ConfigService,
         { record: jest.fn() } as unknown as ServiceFailuresService,
+        {
+          createInTx: jest.fn().mockResolvedValue([]),
+          publish: jest.fn(),
+        } as unknown as NotificationsService,
       ),
     };
   }

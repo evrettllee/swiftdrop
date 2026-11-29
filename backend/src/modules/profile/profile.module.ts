@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '@/modules/auth/auth.module';
+import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { RealtimeModule } from '@/modules/realtime/realtime.module';
 import { UsersModule } from '@/modules/users/users.module';
 import { ProfileReauthController } from './controllers/profile-reauth.controller';
@@ -9,7 +10,7 @@ import { ProfileSecurityService } from './services/profile-security.service';
 import { ProfileService } from './services/profile.service';
 
 @Module({
-  imports: [AuthModule, UsersModule, RealtimeModule],
+  imports: [AuthModule, NotificationsModule, UsersModule, RealtimeModule],
   controllers: [ProfileController, ProfileReauthController],
   providers: [ProfileService, ProfileEmailChangeService, ProfileSecurityService],
 })

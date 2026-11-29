@@ -1,10 +1,14 @@
 import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
+import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { payments } from '@/database/schema';
+import { orders, payments } from '@/database/schema';
+import { NOTIFICATION_EVENT_TEMPLATES } from '@/modules/notifications/constants/notification-texts.constants';
+import { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import { PaymentGateway } from '../contracts/payment-gateway.contract';
 import { PAYMENTS_ERROR_MESSAGES } from '../constants/payments.constants';
 
@@ -15,6 +19,7 @@ export class PaymentRefundService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly gateway: PaymentGateway,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // Returns the money of a paid payment, a payment in any other status is left alone,
@@ -34,10 +39,41 @@ export class PaymentRefundService {
       }
 
       await this.gateway.refund(payment.paymentRef);
-      await this.db
-        .update(payments)
-        .set({ status: PAYMENT_STATUS.REFUNDED, refundedAt: sql`now()` })
-        .where(and(eq(payments.paymentId, paymentId), eq(payments.status, PAYMENT_STATUS.PAID)));
+      const pending = await this.db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(payments)
+          .set({ status: PAYMENT_STATUS.REFUNDED, refundedAt: sql`now()` })
+          .where(and(eq(payments.paymentId, paymentId), eq(payments.status, PAYMENT_STATUS.PAID)))
+          .returning({ orderId: payments.orderId });
+
+        if (!updated) {
+          return [];
+        }
+
+        const [order] = await tx
+          .select({ clientId: orders.clientId })
+          .from(orders)
+          .where(eq(orders.orderId, updated.orderId))
+          .limit(SINGLE_ROW_LIMIT);
+
+        if (!order) {
+          return [];
+        }
+
+        const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.PAYMENT_REFUNDED];
+
+        return this.notifications.createInTx(tx, {
+          userId: order.clientId,
+          category: NOTIFICATION_CATEGORY.PAYMENTS,
+          eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_REFUNDED,
+          title: template.title,
+          body: template.body(updated.orderId),
+          payload: { orderId: updated.orderId, paymentId },
+          eventKey: `payment_refunded:${paymentId}`,
+        });
+      });
+
+      this.notifications.publish(pending);
       this.logger.log(`Payment ${paymentId} refunded`);
       isRefunded = true;
     }

@@ -12,12 +12,13 @@ import { PasswordService } from '@/modules/auth/services/password.service';
 import { ReauthService } from '@/modules/auth/services/reauth.service';
 import { TokensService } from '@/modules/auth/services/tokens.service';
 import { emailVerificationError } from '@/modules/auth/utils/email-verification-error';
+import { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { PROFILE_LOG_MESSAGES as LOG, PROFILE_MESSAGES } from '../constants/profile.constants';
 import type { RequestEmailChangeDto } from '../dto/email-change.dto';
 import type { ProfileEmailChangePendingResponse, ProfileResponse } from '../types/profile.types';
+import { confirmEmailChangeInTx } from '../utils/email-change-confirm';
 import {
-  confirmEmailChangeInTx,
   type EmailChangeTxDeps,
   issueEmailChangeInTx,
   resendEmailChangeInTx,
@@ -41,6 +42,7 @@ export class ProfileEmailChangeService {
     authService: AuthService,
     private readonly authCookies: AuthCookiesService,
     private readonly realtime: RealtimeEventsService,
+    private readonly notifications: NotificationsService,
   ) {
     this.txDeps = {
       profileService,
@@ -50,6 +52,7 @@ export class ProfileEmailChangeService {
       passwordLinks,
       tokensService,
       authService,
+      notifications: this.notifications,
     };
   }
 
@@ -117,6 +120,7 @@ export class ProfileEmailChangeService {
     this.realtime.disconnectUser(userId);
     this.authCookies.clearReauthGrant(response);
     this.authCookies.setSession(response, txResult.session);
+    this.notifications.publish(txResult.pendingNotifications);
     this.logger.log(`${LOG.EMAIL_CHANGE_CONFIRMED}: user ${userId}`);
 
     if (txResult.alert) {

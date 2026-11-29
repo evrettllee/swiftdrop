@@ -107,9 +107,10 @@ export async function lockActivePasswordToken(
   tokenHash: string,
   user: User,
   roleName: RoleName,
-): Promise<boolean> {
+): Promise<{ resetTokenId: number; kind: TokenKind } | null> {
   const [active] = await tx
     .select({
+      resetTokenId: passwordResetTokens.resetTokenId,
       kind: passwordResetTokens.kind,
       targetEmail: passwordResetTokens.targetEmail,
     })
@@ -125,7 +126,9 @@ export async function lockActivePasswordToken(
     .limit(SINGLE_ROW_LIMIT)
     .for(ROW_LOCK_UPDATE, { of: passwordResetTokens });
 
-  return active !== undefined && isPasswordTokenBoundToUser(active, user, roleName);
+  return active !== undefined && isPasswordTokenBoundToUser(active, user, roleName)
+    ? { resetTokenId: active.resetTokenId, kind: active.kind }
+    : null;
 }
 
 export async function lockRecoveryCandidateByEmail(

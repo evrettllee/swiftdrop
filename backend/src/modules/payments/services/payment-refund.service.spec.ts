@@ -1,6 +1,7 @@
 import { is, SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
-import type { Database } from '@/database/database.module';
+import type { Database, Transaction } from '@/database/database.module';
+import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import type { PaymentGateway } from '../contracts/payment-gateway.contract';
 import { PaymentRefundService } from './payment-refund.service';
 
@@ -8,10 +9,15 @@ const dialect = new PgDialect({ casing: 'snake_case' });
 
 function fakeDatabase(payment: { status: string; paymentRef: string | null } | undefined) {
   const sets: Record<string, unknown>[] = [];
+  let selectCount = 0;
   const selectChain = {
     from: () => selectChain,
     where: () => selectChain,
-    limit: () => Promise.resolve(payment ? [payment] : []),
+    limit: () => {
+      selectCount += 1;
+
+      return Promise.resolve(selectCount === 1 ? (payment ? [payment] : []) : [{ clientId: 99 }]);
+    },
   };
   const updateChain = {
     set: (values: Record<string, unknown>) => {
@@ -19,9 +25,14 @@ function fakeDatabase(payment: { status: string; paymentRef: string | null } | u
 
       return updateChain;
     },
-    where: () => Promise.resolve(),
+    where: () => updateChain,
+    returning: () => Promise.resolve([{ orderId: 10 }]),
   };
-  const db = { select: () => selectChain, update: () => updateChain } as unknown as Database;
+  const db = {
+    select: () => selectChain,
+    update: () => updateChain,
+    transaction: <T>(work: (tx: Transaction) => Promise<T>) => work(db as unknown as Transaction),
+  } as unknown as Database;
 
   return { db, sets };
 }
@@ -29,8 +40,16 @@ function fakeDatabase(payment: { status: string; paymentRef: string | null } | u
 function service(db: Database) {
   const refund = jest.fn().mockResolvedValue(undefined);
   const gateway = { refund } as unknown as PaymentGateway;
+  const createInTx = jest.fn().mockResolvedValue([]);
+  const publish = jest.fn();
+  const notifications = { createInTx, publish } as unknown as NotificationsService;
 
-  return { refunds: new PaymentRefundService(db, gateway), refund };
+  return {
+    refunds: new PaymentRefundService(db, gateway, notifications),
+    refund,
+    createInTx,
+    publish,
+  };
 }
 
 describe('PaymentRefundService', () => {

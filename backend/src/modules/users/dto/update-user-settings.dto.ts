@@ -7,6 +7,7 @@ const notificationCategoriesPatchSchema = z
   .strictObject({
     orders: settingsBooleanSchema.optional(),
     payments: settingsBooleanSchema.optional(),
+    chat: settingsBooleanSchema.optional(),
     support: settingsBooleanSchema.optional(),
     reviews: settingsBooleanSchema.optional(),
     operations: settingsBooleanSchema.optional(),

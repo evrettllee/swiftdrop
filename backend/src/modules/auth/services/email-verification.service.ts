@@ -8,6 +8,7 @@ import { ENV_KEYS } from '@/config/env.constants';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { MailGateway } from '@/integrations/mail/contracts/mail.gateway';
+import { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import { ServiceFailuresService } from '@/modules/service-failures/services/service-failures.service';
 import {
   EMAIL_VERIFICATION_LOG_MESSAGES as LOG,
@@ -25,17 +26,17 @@ import type {
   EmailVerificationResendResult,
   IssuedEmailVerification,
 } from '../types/email-verification.types';
+import {
+  confirmEmailVerificationTransaction,
+  issueResendChallengeTransaction,
+} from '../utils/email-verification-confirm';
 import { emailVerificationError } from '../utils/email-verification-error';
 import { issueOtpChallenge } from '../utils/email-verification-issue';
 import {
   hasRecentVerificationToken,
   invalidateVerificationTokens,
 } from '../utils/email-verification-queries';
-import {
-  confirmPurposeChallengeInTx,
-  confirmVerificationInTx,
-  lockEligibleResendRecipient,
-} from '../utils/email-verification-transactions';
+import { confirmPurposeChallengeInTx } from '../utils/email-verification-transactions';
 
 @Injectable()
 export class EmailVerificationService {
@@ -47,6 +48,7 @@ export class EmailVerificationService {
     private readonly mail: MailGateway,
     private readonly config: ConfigService,
     private readonly failures: ServiceFailuresService,
+    private readonly notifications: NotificationsService,
   ) {
     this.mailDeps = { mail: this.mail, failures: this.failures, logger: this.logger };
   }
@@ -108,25 +110,19 @@ export class EmailVerificationService {
   }
 
   async resend(userId: number): Promise<EmailVerificationResendResult> {
-    const issued = await this.db.transaction(async (tx) => {
-      const recipient = await lockEligibleResendRecipient(tx, userId);
-
-      return { recipient, challenge: await this.issue(tx, userId, recipient.email) };
-    });
-
-    await this.deliverOtpOrThrow(
-      issued.recipient,
-      issued.challenge,
-      EMAIL_VERIFICATION_PURPOSE.VERIFY_EMAIL,
+    const issued = await issueResendChallengeTransaction(this.db, userId, (tx, uid, email) =>
+      this.issue(tx, uid, email),
     );
+    await this.deliverOtpOrThrow(issued.recipient, issued.challenge, issued.purpose);
 
     return { message: EMAIL_VERIFICATION_MESSAGES.RESEND_SUCCESS };
   }
 
   async confirm(userId: number, code: string): Promise<EmailVerificationConfirmResult> {
-    const otpSecret = this.getOtpSecret();
-    const outcome = await this.db.transaction((tx) =>
-      confirmVerificationInTx(tx, { userId, code, otpSecret }),
+    const { outcome, pendingNotifications } = await confirmEmailVerificationTransaction(
+      this.db,
+      this.notifications,
+      { userId, code, otpSecret: this.getOtpSecret() },
     );
     const error = emailVerificationError(outcome);
 
@@ -135,6 +131,7 @@ export class EmailVerificationService {
       throw error;
     }
 
+    this.notifications.publish(pendingNotifications);
     this.logger.log(`${LOG.CONFIRMED}: user ${userId}`);
 
     return { message: EMAIL_VERIFICATION_MESSAGES.VERIFIED_SUCCESS, emailVerified: true };

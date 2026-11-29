@@ -5,6 +5,7 @@ import { SERVICE_NAME } from '@/common/enums/service-name.enum';
 import type { Database, Transaction } from '@/database/database.module';
 import type { MailGateway } from '@/integrations/mail/contracts/mail.gateway';
 import { MailDeliveryError } from '@/integrations/mail/errors/mail-delivery.error';
+import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import type { ServiceFailuresService } from '@/modules/service-failures/services/service-failures.service';
 import { queueDatabase } from '@test/support/queue-database';
 import {
@@ -31,6 +32,10 @@ describe('EmailVerificationService issue and resend', () => {
       { send: sendMail } as unknown as MailGateway,
       { getOrThrow: () => OTP_SECRET } as unknown as ConfigService,
       { record: recordFailure } as unknown as ServiceFailuresService,
+      {
+        createInTx: jest.fn().mockResolvedValue([]),
+        publish: jest.fn(),
+      } as unknown as NotificationsService,
     );
 
     return { fake, service };

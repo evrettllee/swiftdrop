@@ -2,12 +2,16 @@ import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 import { and, asc, eq } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { transitionOrderStatus } from '@/common/database/order-status-transition';
+import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
+import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { orders, payments } from '@/database/schema';
+import { NOTIFICATION_EVENT_TEMPLATES } from '@/modules/notifications/constants/notification-texts.constants';
 import { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
+import { addOrderTransactionNotifications } from '@/modules/tracking/utils/order-transaction-context';
 import { PaymentGateway } from '../contracts/payment-gateway.contract';
 import { PaymentRefundService } from './payment-refund.service';
 import { PaymentSettlementService } from './payment-settlement.service';
@@ -58,6 +62,29 @@ export class PaymentWebhookService {
         });
 
         if (confirmed) {
+          const [order] = await orderTx.tx
+            .select({ clientId: orders.clientId })
+            .from(orders)
+            .where(eq(orders.orderId, confirmed.orderId))
+            .limit(SINGLE_ROW_LIMIT);
+
+          if (order) {
+            const template =
+              NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED];
+
+            addOrderTransactionNotifications(orderTx, [
+              {
+                userId: order.clientId,
+                category: NOTIFICATION_CATEGORY.PAYMENTS,
+                eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED,
+                title: template.title,
+                body: template.body(payment.orderId),
+                payload: { orderId: payment.orderId, paymentId: payment.paymentId },
+                eventKey: `payment_paid:${payment.paymentId}`,
+              },
+            ]);
+          }
+
           this.logger.log(`Order ${confirmed.orderId} confirmed by payment`);
         }
       }

@@ -95,3 +95,10 @@ export const REVIEW_RATING_BOUNDS = {
   MIN: 1,
   MAX: 5,
 } as const;
+
+export const NOTIFICATION_FIELD_LENGTH = {
+  EVENT_TYPE: 64,
+  EVENT_KEY: 128,
+  TITLE: 120,
+  BODY: 300,
+} as const;

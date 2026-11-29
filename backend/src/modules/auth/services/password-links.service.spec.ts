@@ -1,4 +1,5 @@
 import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
+import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import type { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { queueDatabase } from '@test/support/queue-database';
 import { PASSWORD_LINK_TTL_MS } from '../constants/password-links.constants';
@@ -24,6 +25,10 @@ describe('PasswordLinksService.issue', () => {
       fake.db,
       {} as TokensService,
       { disconnectUser: jest.fn() } as unknown as RealtimeEventsService,
+      {
+        createInTx: jest.fn().mockResolvedValue([]),
+        publish: jest.fn(),
+      } as unknown as NotificationsService,
     );
 
     return { fake, service, issue: () => service.issue(fake.tx, INPUT) };

@@ -267,6 +267,20 @@
       "when": 1795978165373,
       "tag": "0037_user_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795979971109,
+      "tag": "0038_notifications_center_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795980002156,
+      "tag": "0039_notifications_center_finalize",
+      "breakpoints": true
     }
   ]
 }

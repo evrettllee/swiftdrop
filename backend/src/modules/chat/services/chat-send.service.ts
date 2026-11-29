@@ -5,10 +5,15 @@ import {
   type OrderParticipantActor,
   participantActor,
 } from '@/common/database/order-participant';
+import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
+import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import type { RoleName } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { messages } from '@/database/schema';
+import { NOTIFICATION_EVENT_TEMPLATES } from '@/modules/notifications/constants/notification-texts.constants';
+import { NotificationsService } from '@/modules/notifications/services/notifications.service';
+import type { PublishedNotification } from '@/modules/notifications/types/notifications.types';
 import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.constants';
 import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { CHAT_ERROR_MESSAGES } from '../constants/chat.constants';
@@ -20,10 +25,9 @@ export class ChatSendService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly events: RealtimeEventsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
-  // The message is saved while the order row is held, so it lands either before the order is
-  // delivered or cancelled, or not at all (409). The room hears of it only after the commit.
   async send(
     user: { role: RoleName; userId: number },
     orderId: number,
@@ -35,11 +39,12 @@ export class ChatSendService {
       throw new NotFoundException(CHAT_ERROR_MESSAGES.ORDER_NOT_FOUND);
     }
 
-    const message = await withLockConflict(
+    const { message, pendingNotifications } = await withLockConflict(
       () => this.db.transaction((tx) => this.save(tx, actor, orderId, content)),
       CHAT_ERROR_MESSAGES.BUSY,
     );
     this.publish(orderId, message);
+    this.notifications.publish(pendingNotifications);
 
     return { message };
   }
@@ -49,7 +54,7 @@ export class ChatSendService {
     actor: OrderParticipantActor,
     orderId: number,
     content: string,
-  ): Promise<ChatMessage> {
+  ): Promise<{ message: ChatMessage; pendingNotifications: PublishedNotification[] }> {
     const participant = await orderParticipant(tx, orderId, actor, { lockOrder: true });
     const receiverId = participant?.counterpartUserId ?? null;
 
@@ -71,8 +76,21 @@ export class ChatSendService {
         sentAt: messages.sentAt,
         isRead: messages.isRead,
       });
+    const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE];
+    const pendingNotifications =
+      receiverId === actor.userId
+        ? []
+        : await this.notifications.createInTx(tx, {
+            userId: receiverId,
+            category: NOTIFICATION_CATEGORY.CHAT,
+            eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
+            title: template.title,
+            body: template.body(orderId),
+            payload: { orderId, messageId: row.messageId },
+            eventKey: `chat_message:${row.messageId}`,
+          });
 
-    return toChatMessage(row, participant.clientUserId);
+    return { message: toChatMessage(row, participant.clientUserId), pendingNotifications };
   }
 
   // A room that cannot be told does not undo a saved message: the other side reads it with the

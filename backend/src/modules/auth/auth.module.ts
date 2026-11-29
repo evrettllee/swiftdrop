@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ENV_KEYS } from '@/config/env.constants';
 import { MailModule } from '@/integrations/mail/mail.module';
+import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { RealtimeModule } from '@/modules/realtime/realtime.module';
 import { UsersModule } from '@/modules/users/users.module';
 import { AuthCookiesService } from './services/auth-cookies.service';
@@ -30,6 +31,7 @@ import { TokensService } from './services/tokens.service';
 @Module({
   imports: [
     MailModule,
+    NotificationsModule,
     RealtimeModule,
     UsersModule,
     PassportModule,
