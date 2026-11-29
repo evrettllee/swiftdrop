@@ -1,3 +1,4 @@
+import { APP_CURRENCY } from '@/shared/config';
 import type { PluralForms } from '@/shared/lib/format';
 
 export const ORDER_FORMS: PluralForms = { one: 'заказ', few: 'заказа', many: 'заказов' };
@@ -110,4 +111,16 @@ export const SORT_LABELS = {
   'hoursOnline:asc': 'Меньше на линии',
   'name:asc': 'Имя от А до Я',
   'name:desc': 'Имя от Я до А',
+} as const;
+
+export const ZONE_TEXTS = {
+  TITLE: 'По зонам',
+  SUBTITLE: 'Зона по адресу забора',
+  EMPTY: 'За период заказов по зонам не было',
+  COL_ZONE: 'Зона',
+  COL_ORDERS: 'Заказов',
+  COL_ON_TIME: 'Вовремя',
+  COL_AVG_TIME: 'Среднее время',
+  COL_MANUAL: 'Вручную назначено',
+  COL_REVENUE: `Выручка, ${APP_CURRENCY}`,
 } as const;

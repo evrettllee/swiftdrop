@@ -13,6 +13,7 @@ import { AnalyticsHeader } from './AnalyticsHeader';
 import { CouriersView } from './CouriersView';
 import { KpiGrid } from './KpiGrid';
 import { LoadFailure } from './LoadFailure';
+import { ZonesSection } from './ZonesSection';
 
 function withSearch(path: string, search: string): string {
   return search === '' ? path : `${path}?${search}`;
@@ -46,6 +47,7 @@ export function ManagerAnalyticsPage() {
         <>
           <KpiGrid kpis={data?.kpis ?? null} />
           <AnalyticsCharts summary={data} isDesktop={isDesktop} />
+          <ZonesSection zones={data?.zones ?? null} />
         </>
       ) : (
         <LoadFailure message={summary.failure} onRetry={summary.retry} />
