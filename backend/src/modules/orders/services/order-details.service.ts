@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { CURRENCY } from '@/common/constants/money.constants';
+import { findOrderReview } from '@/common/database/order-review';
 import { findOpenOrderTicket } from '@/common/database/order-support-ticket';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
@@ -24,10 +25,11 @@ export class OrderDetailsService {
     }
 
     // Read only after the order proved to be the client's, and at once: they do not depend on each other.
-    const [historyRows, payment, supportTicket] = await Promise.all([
+    const [historyRows, payment, supportTicket, review] = await Promise.all([
       this.findHistory(orderId),
       this.findLatestPayment(orderId),
       findOpenOrderTicket(this.db, clientId, orderId),
+      findOrderReview(this.db, orderId, clientId),
     ]);
     const { recipientName, recipientPhone, price, ...rest } = row;
 
@@ -39,6 +41,7 @@ export class OrderDetailsService {
       ...toOrderHistory(historyRows, clientId),
       payment,
       supportTicket,
+      review,
     };
   }
 

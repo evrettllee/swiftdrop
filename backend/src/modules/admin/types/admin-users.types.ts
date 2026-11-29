@@ -71,6 +71,8 @@ export type AdminUserCourier = {
   cancelledCount: number;
   isAvailable: boolean;
   activeOrderId: number | null;
+  ratingAverage: number | null;
+  ratingCount: number;
 };
 
 export type AdminUserHistoryEntry = {

@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { EMPTY_COURIER_RATING, findCourierRatingSummary } from '@/common/database/courier-ratings';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { courierProfiles, orders, users, vehicles } from '@/database/schema';
@@ -20,6 +21,7 @@ export class ClientOrderCourierService {
   async find(clientId: number, orderId: number): Promise<ClientOrderCourier> {
     const [row] = await this.db
       .select({
+        courierId: orders.courierId,
         status: orders.status,
         otpCode: orders.otpCode,
         firstName: users.firstName,
@@ -43,6 +45,11 @@ export class ClientOrderCourierService {
       throw new NotFoundException(DELIVERIES_ERROR_MESSAGES.ORDER_NOT_FOUND);
     }
 
-    return toClientOrderCourier(row);
+    const rating =
+      row.courierId === null
+        ? EMPTY_COURIER_RATING
+        : await findCourierRatingSummary(this.db, row.courierId);
+
+    return toClientOrderCourier(row, rating);
   }
 }

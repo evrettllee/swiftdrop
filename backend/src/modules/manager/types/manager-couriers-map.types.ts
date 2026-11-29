@@ -30,6 +30,8 @@ export type CourierMapItem = {
   state: CourierMapState;
   activeOrder: { orderId: number; status: OrderStatus } | null;
   openOfferOrderId: number | null;
+  ratingAverage: number | null;
+  ratingCount: number;
 };
 
 export type CouriersMap = {

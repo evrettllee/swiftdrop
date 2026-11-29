@@ -89,7 +89,13 @@ describe('Order courier for the client (e2e)', () => {
     const response = await getOrderCourier(clientCookies).expect(HttpStatus.OK);
 
     expect(response.body).toEqual({
-      courier: { name: 'Дмитрий С.', vehicle: CAR, phone: COURIER_ACCOUNT.phone },
+      courier: {
+        name: 'Дмитрий С.',
+        vehicle: CAR,
+        ratingAverage: null,
+        ratingCount: 0,
+        phone: COURIER_ACCOUNT.phone,
+      },
       deliveryCode: null,
     });
   });
@@ -103,6 +109,8 @@ describe('Order courier for the client (e2e)', () => {
     expect(response.body.courier).toEqual({
       name: 'Дмитрий С.',
       vehicle: CAR,
+      ratingAverage: null,
+      ratingCount: 0,
       phone: COURIER_ACCOUNT.phone,
     });
   });

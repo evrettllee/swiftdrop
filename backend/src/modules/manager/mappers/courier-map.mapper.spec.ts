@@ -31,6 +31,8 @@ describe('toCourierMapItem', () => {
       state: 'on_order',
       activeOrder: { orderId: 42, status: 'picked_up' },
       openOfferOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
     });
   });
 

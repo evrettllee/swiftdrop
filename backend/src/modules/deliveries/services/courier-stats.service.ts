@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, eq, gte, type SQL, sql } from 'drizzle-orm';
 import { APP_TIME_ZONE } from '@/common/constants/time.constants';
+import { findCourierRatingSummary } from '@/common/database/courier-ratings';
 import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
@@ -15,9 +16,10 @@ export class CourierStatsService {
   // The two counts do not depend on each other, so they are read at once.
   async today(courierProfileId: number, now: Date = new Date()): Promise<CourierTodayStats> {
     const dayStart = this.dayStart(now);
-    const [deliveries, offers] = await Promise.all([
+    const [deliveries, offers, ratings] = await Promise.all([
       this.countDeliveries(courierProfileId, dayStart),
       this.countOffers(courierProfileId, dayStart),
+      findCourierRatingSummary(this.db, courierProfileId),
     ]);
 
     return {
@@ -25,7 +27,8 @@ export class CourierStatsService {
       distanceKm: deliveries?.distanceKm ?? 0,
       offersReceived: offers?.received ?? 0,
       offersAccepted: offers?.accepted ?? 0,
-      rating: null,
+      rating: ratings.ratingAverage,
+      ratingCount: ratings.ratingCount,
     };
   }
 

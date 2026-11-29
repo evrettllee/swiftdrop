@@ -73,6 +73,7 @@ export type HandoverOutcome =
 // An order with its courier as the query returns it: the courier columns are null when there is none.
 // The phone is read only while the client may get it, otherwise it is null.
 export type ClientOrderCourierRow = {
+  courierId: number | null;
   status: OrderStatus;
   otpCode: string | null;
   firstName: string | null;
@@ -87,7 +88,13 @@ export type ClientOrderCourierRow = {
 // What the client sees about the courier of an order. The phone key is absent, not null, when the
 // client may not call the courier or the courier has no phone.
 export type ClientOrderCourier = {
-  courier: { name: string; vehicle: CourierVehicle | null; phone?: string } | null;
+  courier: {
+    name: string;
+    vehicle: CourierVehicle | null;
+    ratingAverage: number | null;
+    ratingCount: number;
+    phone?: string;
+  } | null;
   deliveryCode: string | null;
 };
 
@@ -138,6 +145,6 @@ export type CourierTodayStats = {
   distanceKm: number;
   offersReceived: number;
   offersAccepted: number;
-  // Reviews come with their own part of the app; until then there is no rating.
   rating: number | null;
+  ratingCount: number;
 };

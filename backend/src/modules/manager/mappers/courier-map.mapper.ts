@@ -1,3 +1,4 @@
+import { type CourierRatingSummary, EMPTY_COURIER_RATING } from '@/common/database/courier-ratings';
 import { fullPersonName } from '@/common/utils/person-name';
 import { MS_PER_SECOND } from '@/common/constants/time.constants';
 import {
@@ -6,7 +7,10 @@ import {
 } from '../constants/manager-couriers-map.constants';
 import type { CourierMapItem, CourierMapRow } from '../types/manager-couriers-map.types';
 
-export function toCourierMapItem(row: CourierMapRow): CourierMapItem {
+export function toCourierMapItem(
+  row: CourierMapRow,
+  rating: CourierRatingSummary = EMPTY_COURIER_RATING,
+): CourierMapItem {
   return {
     courierId: row.courierId,
     name: fullPersonName(row.firstName, row.lastName),
@@ -23,6 +27,8 @@ export function toCourierMapItem(row: CourierMapRow): CourierMapItem {
         ? null
         : { orderId: row.activeOrderId, status: row.activeOrderStatus },
     openOfferOrderId: row.openOfferOrderId,
+    ratingAverage: rating.ratingAverage,
+    ratingCount: rating.ratingCount,
   };
 }
 

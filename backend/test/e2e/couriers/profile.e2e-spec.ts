@@ -40,7 +40,13 @@ describe('Courier profile (e2e)', () => {
 
     const response = await getCourierMe(app, cookies).expect(HttpStatus.OK);
 
-    expect(response.body).toEqual({ isAvailable: false, vehicle: null, activeOrderId: null });
+    expect(response.body).toEqual({
+      isAvailable: false,
+      vehicle: null,
+      activeOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
+    });
     expect(await db.select().from(courierProfiles)).toHaveLength(1);
   });
 

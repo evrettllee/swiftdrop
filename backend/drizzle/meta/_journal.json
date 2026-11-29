@@ -253,6 +253,13 @@
       "when": 1795965969600,
       "tag": "0035_saved_addresses_defaults_and_timestamps",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795968200686,
+      "tag": "0036_reviews_courier_and_client",
+      "breakpoints": true
     }
   ]
 }

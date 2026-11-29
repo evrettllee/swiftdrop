@@ -6,6 +6,7 @@ import { toClientOrderCourier } from './client-order-courier.mapper';
 const PHONE = '+375331112233';
 
 const ROW: ClientOrderCourierRow = {
+  courierId: 3,
   status: ORDER_STATUS.COURIER_ASSIGNED,
   otpCode: '4821',
   firstName: 'Дмитрий',
@@ -52,7 +53,12 @@ describe('toClientOrderCourier', () => {
   it('should leave the phone key out when the courier has no phone', () => {
     const view = toClientOrderCourier({ ...ROW, phone: null });
 
-    expect(Object.keys(view.courier ?? {})).toEqual(['name', 'vehicle']);
+    expect(Object.keys(view.courier ?? {})).toEqual([
+      'name',
+      'vehicle',
+      'ratingAverage',
+      'ratingCount',
+    ]);
   });
 
   it('should show the code once the parcel is picked up', () => {

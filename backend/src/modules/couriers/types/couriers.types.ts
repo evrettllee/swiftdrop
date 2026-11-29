@@ -12,6 +12,8 @@ export type CourierMe = {
   isAvailable: boolean;
   vehicle: CourierVehicle | null;
   activeOrderId: number | null;
+  ratingAverage: number | null;
+  ratingCount: number;
 };
 
 // A profile held by its row lock for the rest of a transaction.

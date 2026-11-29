@@ -1,24 +1,25 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { eq, type SQL } from 'drizzle-orm';
+import { EMPTY_COURIER_RATING, findCourierRatingSummary } from '@/common/database/courier-ratings';
 import { ADMIN_ACTION, type AdminAction } from '@/common/enums/admin-action.enum';
 import { OAUTH_PROVIDER } from '@/common/enums/oauth-provider.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { orders } from '@/database/schema';
 import {
   MANAGED_ROLES,
   USER_NOT_FOUND_MESSAGE,
   USER_STATUS,
 } from '../constants/admin-users.constants';
-import { parseActionDetails } from '../schemas/admin-action-details.schema';
-import type {
-  AdminUserCard,
-  AdminUserCourier,
-  AdminUserHistoryEntry,
-  AdminUserOrders,
-  PersonName,
-} from '../types/admin-users.types';
+import {
+  blockOf,
+  type CardUser,
+  courierOf,
+  EMPTY_ORDERS,
+  historyEntryOf,
+  orderOwner,
+  personOf,
+} from '../mappers/admin-user-card.mapper';
+import type { AdminUserCard, AdminUserOrders } from '../types/admin-users.types';
 import {
   countOrders,
   findActiveInvite,
@@ -30,63 +31,6 @@ import {
   findRecentOrders,
 } from '../utils/admin-user-card-queries';
 import { deriveUserStatus } from '../utils/user-status';
-
-type CardUser = NonNullable<Awaited<ReturnType<typeof findCardUser>>>;
-type ActionRow = NonNullable<Awaited<ReturnType<typeof findLatestAction>>>;
-type HistoryRow = Awaited<ReturnType<typeof findHistory>>[number];
-
-const EMPTY_ORDERS: AdminUserOrders = { total: 0, delivered: 0, cancelled: 0, recent: [] };
-
-function personOf(row: PersonName): PersonName {
-  return { firstName: row.firstName, lastName: row.lastName };
-}
-
-function blockOf(row: ActionRow | null): AdminUserCard['block'] {
-  if (!row) {
-    return null;
-  }
-
-  const details = parseActionDetails(ADMIN_ACTION.USER_BLOCKED, row.details);
-
-  return {
-    reason: 'reason' in details ? details.reason : null,
-    at: row.at,
-    by: personOf(row),
-  };
-}
-
-function courierOf(
-  user: CardUser,
-  stats: AdminUserOrders,
-  activeOrderId: number | null,
-): AdminUserCourier {
-  return {
-    vehicleType: user.vehicleType,
-    deliveredCount: stats.delivered,
-    cancelledCount: stats.cancelled,
-    isAvailable: user.isAvailable ?? false,
-    activeOrderId,
-  };
-}
-
-function historyEntryOf(row: HistoryRow): AdminUserHistoryEntry {
-  return {
-    action: row.action,
-    at: row.at,
-    actor: personOf(row),
-    details: parseActionDetails(row.action, row.details),
-  };
-}
-
-function orderOwner(user: CardUser): SQL | null {
-  if (user.roleName === ROLE.CLIENT) {
-    return eq(orders.clientId, user.userId);
-  }
-
-  return user.roleName === ROLE.COURIER && user.courierProfileId !== null
-    ? eq(orders.courierId, user.courierProfileId)
-    : null;
-}
 
 @Injectable()
 export class AdminUserCardService {
@@ -101,7 +45,7 @@ export class AdminUserCardService {
     }
 
     const status = deriveUserStatus(user);
-    const [providers, block, deletion, invite, orderStats, activeOrderId, history] =
+    const [providers, block, deletion, invite, orderStats, activeOrderId, rating, history] =
       await Promise.all([
         findProviders(this.db, userId),
         this.latestIf(user.isBlocked && user.deletedAt === null, userId, ADMIN_ACTION.USER_BLOCKED),
@@ -109,6 +53,9 @@ export class AdminUserCardService {
         status === USER_STATUS.INVITED ? findActiveInvite(this.db, userId) : null,
         this.ordersOf(user),
         user.courierProfileId === null ? null : findActiveOrderId(this.db, user.courierProfileId),
+        role === ROLE.COURIER && user.courierProfileId !== null
+          ? findCourierRatingSummary(this.db, user.courierProfileId)
+          : Promise.resolve(EMPTY_COURIER_RATING),
         findHistory(this.db, userId),
       ]);
     const providerSet = new Set(providers.map((row) => row.provider));
@@ -131,7 +78,7 @@ export class AdminUserCardService {
       block: blockOf(block),
       invite,
       deletion: deletion ? { at: deletion.at, by: personOf(deletion) } : null,
-      courier: role === ROLE.COURIER ? courierOf(user, orderStats, activeOrderId) : null,
+      courier: role === ROLE.COURIER ? courierOf(user, orderStats, activeOrderId, rating) : null,
       orders: orderStats,
       history: history.map(historyEntryOf),
     };

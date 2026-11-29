@@ -29,6 +29,7 @@ import { PaymentsModule } from '@/modules/payments/payments.module';
 import { PricingModule } from '@/modules/pricing/pricing.module';
 import { AddressesModule } from '@/modules/addresses/addresses.module';
 import { ProfileModule } from '@/modules/profile/profile.module';
+import { ReviewsModule } from '@/modules/reviews/reviews.module';
 import { RoutingModule } from '@/modules/routing/routing.module';
 import { ZonesModule } from '@/modules/zones/zones.module';
 
@@ -55,6 +56,7 @@ import { ZonesModule } from '@/modules/zones/zones.module';
     CouriersModule,
     AssignmentModule,
     DeliveriesModule,
+    ReviewsModule,
     RoutingModule,
     ChatModule,
     ManagerModule,

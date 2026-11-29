@@ -49,7 +49,13 @@ describe('Courier availability (e2e)', () => {
       HttpStatus.OK,
     );
 
-    expect(response.body).toEqual({ isAvailable: true, vehicle: CAR, activeOrderId: null });
+    expect(response.body).toEqual({
+      isAvailable: true,
+      vehicle: CAR,
+      activeOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
+    });
   });
 
   it('should clear the position when the courier goes off shift', async () => {

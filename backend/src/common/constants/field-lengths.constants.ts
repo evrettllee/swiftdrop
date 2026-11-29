@@ -86,3 +86,12 @@ export const SERVICE_FAILURE_FIELD_LENGTH = {
   CODE: 64,
   MESSAGE: 300,
 } as const;
+
+export const REVIEW_FIELD_LENGTH = {
+  COMMENT: 500,
+} as const;
+
+export const REVIEW_RATING_BOUNDS = {
+  MIN: 1,
+  MAX: 5,
+} as const;

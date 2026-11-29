@@ -119,6 +119,7 @@ describe('Courier history and today stats (e2e)', () => {
       offersReceived: 2,
       offersAccepted: 1,
       rating: null,
+      ratingCount: 0,
     });
   });
 

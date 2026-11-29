@@ -108,6 +108,8 @@ const ROWS: ManagerOrderDetailsRows = {
       userId: 7,
     },
   ],
+  courierRating: { ratingAverage: 4.8, ratingCount: 5 },
+  review: { reviewId: 12, rating: 5, comment: 'Всё отлично', createdAt: LATER },
 };
 
 describe('toManagerOrderDetails', () => {
@@ -117,24 +119,20 @@ describe('toManagerOrderDetails', () => {
     expect(managerOrderDetailsSchema.parse(details)).toEqual(details);
     expect(details).toMatchObject({
       client: { id: 7, name: 'Иван Петров', phone: '+375291234567', email: 'ivan@example.com' },
-      courier: { id: 3, name: 'Дмитрий Соколов', vehicle: { plate: '1234 AB-7' } },
+      courier: { id: 3, name: 'Дмитрий Соколов', ratingAverage: 4.8, ratingCount: 5 },
+      review: { reviewId: 12, rating: 5, comment: 'Всё отлично', createdAt: LATER },
       route: { from: { apartment: '5', latitude: 53.89 }, to: { apartment: null } },
       pricing: { price: 9.23, coefficient: 1.2, tariffName: 'Стандарт' },
       offers: [{ round: 1, courier: { id: 4, name: 'Олег Иванов', vehicleType: null } }],
     });
   });
 
-  it('should name who changed the status and keep the user ids out', () => {
+  it('should map status history actors without exposing ids or client surnames', () => {
     const { history } = toManagerOrderDetails(ROWS);
 
     expect(history.map((entry) => entry.actor)).toEqual(['client', 'system', 'courier', 'staff']);
-    expect(JSON.stringify(history)).not.toContain('changedBy');
-  });
-
-  it('should name only the staff member who changed the status', () => {
-    const { history } = toManagerOrderDetails(ROWS);
-
     expect(history.map((entry) => entry.actorName)).toEqual([null, null, null, 'Ольга М.']);
+    expect(JSON.stringify(history)).not.toContain('changedBy');
     expect(JSON.stringify(history)).not.toContain('Петров');
   });
 

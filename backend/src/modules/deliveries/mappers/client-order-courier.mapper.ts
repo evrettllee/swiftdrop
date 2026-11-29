@@ -1,3 +1,4 @@
+import { type CourierRatingSummary, EMPTY_COURIER_RATING } from '@/common/database/courier-ratings';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
 import { shortPersonName } from '@/common/utils/person-name';
 import { toCourierVehicle } from '@/modules/couriers/mappers/courier-profile.mapper';
@@ -18,7 +19,10 @@ function contact(row: ClientOrderCourierRow): { phone?: string } {
   return row.phone !== null && contactVisible.has(row.status) ? { phone: row.phone } : {};
 }
 
-export function toClientOrderCourier(row: ClientOrderCourierRow): ClientOrderCourier {
+export function toClientOrderCourier(
+  row: ClientOrderCourierRow,
+  rating: CourierRatingSummary = EMPTY_COURIER_RATING,
+): ClientOrderCourier {
   const { firstName, lastName, vehicleType } = row;
   const showCourier = courierVisible.has(row.status) && firstName !== null && lastName !== null;
 
@@ -34,6 +38,8 @@ export function toClientOrderCourier(row: ClientOrderCourierRow): ClientOrderCou
                 licensePlate: row.licensePlate,
               })
             : null,
+          ratingAverage: rating.ratingAverage,
+          ratingCount: rating.ratingCount,
           ...contact(row),
         }
       : null,
