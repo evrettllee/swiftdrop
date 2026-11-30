@@ -33,14 +33,41 @@ export class ChatSendService {
     orderId: number,
     content: string,
   ): Promise<SentChatMessage> {
+    return this.saveAndPublish(user, orderId, content, null);
+  }
+
+  async saveWithAttachment(
+    actor: OrderParticipantActor,
+    orderId: number,
+    content: string | null,
+    attachmentKey: string,
+  ): Promise<SentChatMessage> {
+    return this.commitAndPublish(actor, orderId, content, attachmentKey);
+  }
+
+  private async saveAndPublish(
+    user: { role: RoleName; userId: number },
+    orderId: number,
+    content: string | null,
+    attachmentUrl: string | null,
+  ): Promise<SentChatMessage> {
     const actor = participantActor(user.role, user.userId);
 
     if (!actor) {
       throw new NotFoundException(CHAT_ERROR_MESSAGES.ORDER_NOT_FOUND);
     }
 
+    return this.commitAndPublish(actor, orderId, content, attachmentUrl);
+  }
+
+  private async commitAndPublish(
+    actor: OrderParticipantActor,
+    orderId: number,
+    content: string | null,
+    attachmentUrl: string | null,
+  ): Promise<SentChatMessage> {
     const { message, pendingNotifications } = await withLockConflict(
-      () => this.db.transaction((tx) => this.save(tx, actor, orderId, content)),
+      () => this.db.transaction((tx) => this.save(tx, actor, orderId, content, attachmentUrl)),
       CHAT_ERROR_MESSAGES.BUSY,
     );
     this.publish(orderId, message);
@@ -53,7 +80,8 @@ export class ChatSendService {
     tx: Transaction,
     actor: OrderParticipantActor,
     orderId: number,
-    content: string,
+    content: string | null,
+    attachmentUrl: string | null,
   ): Promise<{ message: ChatMessage; pendingNotifications: PublishedNotification[] }> {
     const participant = await orderParticipant(tx, orderId, actor, { lockOrder: true });
     const receiverId = participant?.counterpartUserId ?? null;
@@ -68,11 +96,12 @@ export class ChatSendService {
 
     const [row] = await tx
       .insert(messages)
-      .values({ senderId: actor.userId, receiverId, orderId, content })
+      .values({ senderId: actor.userId, receiverId, orderId, content, attachmentUrl })
       .returning({
         messageId: messages.messageId,
         senderId: messages.senderId,
         content: messages.content,
+        attachmentUrl: messages.attachmentUrl,
         sentAt: messages.sentAt,
         isRead: messages.isRead,
       });
@@ -90,11 +119,12 @@ export class ChatSendService {
             eventKey: `chat_message:${row.messageId}`,
           });
 
-    return { message: toChatMessage(row, participant.clientUserId), pendingNotifications };
+    return {
+      message: toChatMessage(row, participant.clientUserId, orderId),
+      pendingNotifications,
+    };
   }
 
-  // A room that cannot be told does not undo a saved message: the other side reads it with the
-  // history. The log names ids only, never the text.
   private publish(orderId: number, message: ChatMessage): void {
     const event: MessageNewEvent = { orderId, message };
 

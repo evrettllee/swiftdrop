@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import type { ROLE } from '@/common/enums/role.enum';
 
 export type ChatSenderRole = typeof ROLE.CLIENT | typeof ROLE.COURIER;
@@ -7,6 +8,7 @@ export type ChatMessageRow = {
   messageId: number;
   senderId: number;
   content: string | null;
+  attachmentUrl: string | null;
   sentAt: Date;
   isRead: boolean;
 };
@@ -16,8 +18,16 @@ export type ChatMessage = {
   messageId: number;
   senderRole: ChatSenderRole;
   content: string;
+  attachmentUrl: string | null;
   sentAt: string;
   isRead: boolean;
+};
+
+export type ChatAttachmentStream = {
+  stream: Readable;
+  contentType: string;
+  sizeBytes: number;
+  filename: string;
 };
 
 export type ChatHistoryPage = {

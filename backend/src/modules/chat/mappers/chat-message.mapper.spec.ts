@@ -3,21 +3,26 @@ import { ROLE } from '@/common/enums/role.enum';
 import type { ChatMessageRow } from '../types/chat.types';
 import { canSendInOrder, toChatHistoryPage, toChatMessage } from './chat-message.mapper';
 
+const ORDER_ID = 77;
 const CLIENT_USER_ID = 10;
 const COURIER_USER_ID = 20;
 const SENT_AT = '2026-10-22T12:00:00.000Z';
 
-function row(messageId: number, senderId = CLIENT_USER_ID): ChatMessageRow {
+function row(
+  messageId: number,
+  senderId = CLIENT_USER_ID,
+  attachmentUrl: string | null = null,
+): ChatMessageRow {
   return {
     messageId,
     senderId,
-    content: `text ${messageId}`,
+    content: attachmentUrl && messageId === 99 ? null : `text ${messageId}`,
+    attachmentUrl,
     sentAt: new Date(SENT_AT),
     isRead: false,
   };
 }
 
-// Newest first, as the query reads them.
 function rowsDown(from: number, to: number): ChatMessageRow[] {
   return Array.from({ length: from - to + 1 }, (_, index) => row(from - index));
 }
@@ -26,20 +31,42 @@ describe('toChatMessage', () => {
   it.each([
     [CLIENT_USER_ID, ROLE.CLIENT],
     [COURIER_USER_ID, ROLE.COURIER],
-  ])('should tell the side of sender %i: %s, without user ids', (senderId, senderRole) => {
-    expect(toChatMessage(row(1, senderId), CLIENT_USER_ID)).toEqual({
-      messageId: 1,
-      senderRole,
-      content: 'text 1',
+  ])(
+    'should tell the side of sender %i: %s, with null attachmentUrl for text',
+    (senderId, senderRole) => {
+      expect(toChatMessage(row(1, senderId), CLIENT_USER_ID, ORDER_ID)).toEqual({
+        messageId: 1,
+        senderRole,
+        content: 'text 1',
+        attachmentUrl: null,
+        sentAt: SENT_AT,
+        isRead: false,
+      });
+    },
+  );
+
+  it('should map opaque storage key to authorized retrieval route without exposing raw key', () => {
+    const mapped = toChatMessage(
+      row(99, COURIER_USER_ID, 'chat/orders/2026/11/secret-uuid.jpg'),
+      CLIENT_USER_ID,
+      ORDER_ID,
+    );
+
+    expect(mapped).toEqual({
+      messageId: 99,
+      senderRole: ROLE.COURIER,
+      content: '',
+      attachmentUrl: `/api/orders/${ORDER_ID}/messages/99/attachment`,
       sentAt: SENT_AT,
       isRead: false,
     });
+    expect(mapped.attachmentUrl).not.toContain('secret-uuid');
   });
 });
 
 describe('toChatHistoryPage', () => {
   it('should drop the extra row, put the oldest first and point at it', () => {
-    const page = toChatHistoryPage(rowsDown(10, 7), 3, CLIENT_USER_ID);
+    const page = toChatHistoryPage(rowsDown(10, 7), 3, CLIENT_USER_ID, ORDER_ID);
 
     expect(page.items.map((item) => item.messageId)).toEqual([8, 9, 10]);
     expect(page.nextBeforeId).toBe(8);
@@ -49,14 +76,17 @@ describe('toChatHistoryPage', () => {
     ['the page is full', 3],
     ['the page is short', 2],
   ])('should end the history when %s and nothing is left', (_, size) => {
-    const page = toChatHistoryPage(rowsDown(size, 1), 3, CLIENT_USER_ID);
+    const page = toChatHistoryPage(rowsDown(size, 1), 3, CLIENT_USER_ID, ORDER_ID);
 
     expect(page.items).toHaveLength(size);
     expect(page.nextBeforeId).toBeNull();
   });
 
   it('should give an empty page for an empty chat', () => {
-    expect(toChatHistoryPage([], 3, CLIENT_USER_ID)).toEqual({ items: [], nextBeforeId: null });
+    expect(toChatHistoryPage([], 3, CLIENT_USER_ID, ORDER_ID)).toEqual({
+      items: [],
+      nextBeforeId: null,
+    });
   });
 });
 

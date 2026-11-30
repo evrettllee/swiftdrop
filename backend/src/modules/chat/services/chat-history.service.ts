@@ -38,7 +38,7 @@ export class ChatHistoryService {
     ]);
 
     return {
-      ...toChatHistoryPage(rows, query.limit, participant.clientUserId),
+      ...toChatHistoryPage(rows, query.limit, participant.clientUserId, orderId),
       unreadCount,
       canSend: canSendInOrder(participant.status, participant.counterpartUserId !== null),
     };
@@ -55,6 +55,7 @@ export class ChatHistoryService {
         messageId: messages.messageId,
         senderId: messages.senderId,
         content: messages.content,
+        attachmentUrl: messages.attachmentUrl,
         sentAt: messages.sentAt,
         isRead: messages.isRead,
       })
