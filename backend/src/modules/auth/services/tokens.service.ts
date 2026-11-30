@@ -1,25 +1,41 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { and, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { MS_PER_SECOND } from '@/common/constants/time.constants';
+import type { RoleName } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { refreshTokens, users } from '@/database/schema';
+import { refreshTokens } from '@/database/schema';
+import type { User } from '@/modules/users/types/users.types';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   MIN_ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_BYTES,
   REFRESH_TOKEN_TTL_MS,
+  SESSION_ID_BYTES,
 } from '../constants/tokens.constants';
-import type { AccessTokenPayload, IssuedAccessTokenPayload } from '../types/auth.types';
+import { toAuthUser } from '../mappers/auth-user.mapper';
+import type { AccessTokenPayload, AuthResult, IssuedAccessTokenPayload } from '../types/auth.types';
 import { generateOpaqueToken, hashOpaqueToken } from '../utils/opaque-token';
 import {
-  findRecentlyRotatedRefreshOwner,
+  consumeActiveRefreshToken,
+  consumeRecentlyRotatedRefreshOwner,
+  deleteUserRefreshTokens,
   findRefreshTokenOwner,
   findReusedRevokedRefreshOwner,
-  invalidateSessionAuthorizations,
+  revokeRefreshTokenByHash,
+  revokeUserRefreshTokens,
   type RefreshSessionOwner,
 } from '../utils/refresh-token-queries';
+import {
+  advanceSessionsValidAfter,
+  invalidateReauthTokensForSession,
+  invalidateSessionAuthorizations,
+} from '../utils/session-authorization-queries';
+
+export type ConsumeRefreshTokenResult = {
+  owner: RefreshSessionOwner | null;
+  revokedAllForUserId: number | null;
+};
 
 @Injectable()
 export class TokensService {
@@ -74,6 +90,22 @@ export class TokensService {
     return token;
   }
 
+  async issueSessionTokens(
+    user: User,
+    role: RoleName,
+    executor: Database | Transaction = this.db,
+    existingSessionId?: string,
+  ): Promise<AuthResult> {
+    const sid = existingSessionId ?? generateOpaqueToken(SESSION_ID_BYTES);
+    const accessToken = await this.signAccessToken(
+      { sub: String(user.userId), role, sid },
+      user.sessionsValidAfter,
+    );
+    const refreshToken = await this.createRefreshToken(user.userId, executor, sid);
+
+    return { user: toAuthUser(user, role), accessToken, refreshToken };
+  }
+
   async findRefreshTokenUserId(
     token: string,
     executor: Database | Transaction = this.db,
@@ -86,82 +118,51 @@ export class TokensService {
   async consumeRefreshToken(
     token: string,
     executor: Database | Transaction = this.db,
-  ): Promise<RefreshSessionOwner | null> {
+  ): Promise<ConsumeRefreshTokenResult> {
     const tokenHash = hashOpaqueToken(token);
     const now = new Date();
-
-    const [consumed] = await executor
-      .update(refreshTokens)
-      .set({ revokedAt: now, rotatedAt: now })
-      .where(
-        and(
-          eq(refreshTokens.tokenHash, tokenHash),
-          isNull(refreshTokens.revokedAt),
-          gt(refreshTokens.expiresAt, now),
-        ),
-      )
-      .returning({ userId: refreshTokens.userId, sessionId: refreshTokens.sessionId });
-    let owner: RefreshSessionOwner | null = consumed ?? null;
+    let owner = await consumeActiveRefreshToken(executor, tokenHash, now);
 
     if (owner === null) {
-      owner = await findRecentlyRotatedRefreshOwner(executor, tokenHash, now);
+      owner = await consumeRecentlyRotatedRefreshOwner(executor, tokenHash, now);
     }
 
-    if (owner === null) {
-      const reusedOwner = await findReusedRevokedRefreshOwner(executor, tokenHash);
-      if (reusedOwner !== null) {
-        await this.revokeAllForUser(reusedOwner, executor);
-      }
+    if (owner !== null) {
+      return { owner, revokedAllForUserId: null };
     }
 
-    return owner;
+    const reusedOwner = await findReusedRevokedRefreshOwner(executor, tokenHash);
+    if (reusedOwner !== null) {
+      await this.endAllSessions(reusedOwner, executor);
+      return { owner: null, revokedAllForUserId: reusedOwner };
+    }
+
+    return { owner: null, revokedAllForUserId: null };
   }
 
   async revokeRefreshToken(token: string): Promise<void> {
-    const [revoked] = await this.db
-      .update(refreshTokens)
-      .set({ revokedAt: new Date() })
-      .where(
-        and(eq(refreshTokens.tokenHash, hashOpaqueToken(token)), isNull(refreshTokens.revokedAt)),
-      )
-      .returning({ userId: refreshTokens.userId });
+    const now = new Date();
+    const revoked = await revokeRefreshTokenByHash(this.db, hashOpaqueToken(token), now);
 
-    if (revoked) {
-      await this.db
-        .update(refreshTokens)
-        .set({ rotatedAt: null })
-        .where(and(eq(refreshTokens.userId, revoked.userId), isNotNull(refreshTokens.rotatedAt)));
+    if (revoked?.sessionId) {
+      await invalidateReauthTokensForSession(
+        this.db,
+        revoked.userId,
+        hashOpaqueToken(revoked.sessionId),
+        now,
+      );
     }
   }
 
   async endAllSessions(userId: number, executor: Database | Transaction = this.db): Promise<Date> {
     const now = new Date();
-    await this.revokeAllForUser(userId, executor);
+    await deleteUserRefreshTokens(executor, userId);
     await invalidateSessionAuthorizations(executor, userId, now);
 
-    const [updated] = await executor
-      .update(users)
-      .set({
-        sessionsValidAfter: sql`GREATEST(date_trunc('second', clock_timestamp()), COALESCE(date_trunc('second', ${users.sessionsValidAfter}), '-infinity'::timestamptz)) + interval '1 second'`,
-      })
-      .where(eq(users.userId, userId))
-      .returning({ sessionsValidAfter: users.sessionsValidAfter });
-
-    return updated?.sessionsValidAfter ?? now;
+    return (await advanceSessionsValidAfter(executor, userId)) ?? now;
   }
 
-  async revokeAllForUser(
-    userId: number,
-    executor: Database | Transaction = this.db,
-  ): Promise<void> {
-    await executor
-      .update(refreshTokens)
-      .set({ revokedAt: sql`coalesce(${refreshTokens.revokedAt}, ${new Date()})`, rotatedAt: null })
-      .where(
-        and(
-          eq(refreshTokens.userId, userId),
-          or(isNull(refreshTokens.revokedAt), isNotNull(refreshTokens.rotatedAt)),
-        ),
-      );
+  revokeAllForUser(userId: number, executor: Database | Transaction = this.db): Promise<void> {
+    return revokeUserRefreshTokens(executor, userId, new Date());
   }
 }

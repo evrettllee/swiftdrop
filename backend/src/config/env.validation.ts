@@ -127,7 +127,7 @@ export function validateEnv(config: Record<string, unknown>) {
   requireUrl(config, ENV_KEYS.APP_URL);
   requireString(config, ENV_KEYS.DATABASE_URL);
   requireString(config, ENV_KEYS.OSRM_URL);
-  requireString(config, ENV_KEYS.JWT_ACCESS_SECRET, JWT_SECRET_MIN_LENGTH);
+  requireSecret(config, ENV_KEYS.JWT_ACCESS_SECRET, JWT_SECRET_MIN_LENGTH);
   requireSecret(config, ENV_KEYS.OTP_HMAC_SECRET, OTP_HMAC_SECRET_MIN_LENGTH);
   requireString(config, ENV_KEYS.GOOGLE_CLIENT_ID);
   requireString(config, ENV_KEYS.GOOGLE_CLIENT_SECRET);

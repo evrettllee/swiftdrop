@@ -103,20 +103,12 @@ describe('Email verification resend (e2e)', () => {
       .send({ code: latestCode })
       .expect(HttpStatus.OK);
 
-    const oauthUser = await registerUser(app, {
-      ...validRegistration,
-      email: 'oauth.resend@example.com',
-      phone: '+375291112233',
-    });
-    const claimed = await app
+    const oauthOnly = await app
       .get(AuthService)
       .loginWithOAuth(buildOAuthProfile({ email: 'oauth.resend@example.com' }));
+    const oauthCookies = `${accessCookie(oauthOnly.accessToken)}; ${refreshCookie(oauthOnly.refreshToken)}`;
     await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_RESEND)
-      .set(COOKIE_HEADER, oauthUser.cookies)
-      .expect(HttpStatus.UNAUTHORIZED);
-    const claimedCookies = `${accessCookie(claimed.accessToken)}; ${refreshCookie(claimed.refreshToken)}`;
-    await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_RESEND)
-      .set(COOKIE_HEADER, claimedCookies)
+      .set(COOKIE_HEADER, oauthCookies)
       .expect(HttpStatus.CONFLICT);
 
     const retryUser = await registerUser(app, {

@@ -25,7 +25,7 @@ const REQUEST = {
   reason: 'Курьер попал в пробку',
   now: new Date(),
 };
-const SUCCESS = [[ORDER], [{ offerId: 6, courierId: 3 }], [FAKE_COURIER_ROW], [CHANGED], []];
+const SUCCESS = [[ORDER], [FAKE_COURIER_ROW], [{ offerId: 6, courierId: 3 }], [CHANGED], []];
 
 function setUp(results: unknown[][], failure?: Error) {
   const fakes = fakeAssignment(results, failure);
@@ -67,9 +67,7 @@ describe('ManagerOrderReassignmentService', () => {
 
   it('should answer 404 for a missing order and for an unknown courier', async () => {
     await expect(setUp([[]]).service.reassign(REQUEST)).rejects.toThrow(NotFoundException);
-    await expect(setUp([[ORDER], [], []]).service.reassign(REQUEST)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(setUp([[ORDER], []]).service.reassign(REQUEST)).rejects.toThrow(NotFoundException);
   });
 
   it.each(ORDER_STATUS_VALUES.filter((status) => status !== ORDER_STATUS.COURIER_ASSIGNED))(
@@ -115,7 +113,7 @@ describe('ManagerOrderReassignmentService', () => {
     [{ free: false }, 'busy'],
     [{ vehicleFits: false }, 'vehicle_mismatch'],
   ])('should refuse a new courier with %j as COURIER_NOT_AVAILABLE %s', async (failed, reason) => {
-    const { service, notifier } = setUp([[ORDER], [], [{ ...FAKE_COURIER_ROW, ...failed }]]);
+    const { service, notifier } = setUp([[ORDER], [{ ...FAKE_COURIER_ROW, ...failed }]]);
 
     const error = await rejection(service.reassign(REQUEST));
 
@@ -135,7 +133,7 @@ describe('ManagerOrderReassignmentService', () => {
   });
 
   it('should answer busy when the order left its status under the lock', async () => {
-    const { service } = setUp([[ORDER], [], [FAKE_COURIER_ROW], []]);
+    const { service } = setUp([[ORDER], [FAKE_COURIER_ROW], [], []]);
 
     const error = await rejection(service.reassign(REQUEST));
 

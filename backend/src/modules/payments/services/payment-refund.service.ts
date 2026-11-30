@@ -39,7 +39,7 @@ export class PaymentRefundService {
       }
 
       await this.gateway.refund(payment.paymentRef);
-      const pending = await this.db.transaction(async (tx) => {
+      const outcome = await this.db.transaction(async (tx) => {
         const [updated] = await tx
           .update(payments)
           .set({ status: PAYMENT_STATUS.REFUNDED, refundedAt: sql`now()` })
@@ -47,7 +47,7 @@ export class PaymentRefundService {
           .returning({ orderId: payments.orderId });
 
         if (!updated) {
-          return [];
+          return { updated: false, notifications: [] };
         }
 
         const [order] = await tx
@@ -57,12 +57,11 @@ export class PaymentRefundService {
           .limit(SINGLE_ROW_LIMIT);
 
         if (!order) {
-          return [];
+          return { updated: true, notifications: [] };
         }
 
         const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.PAYMENT_REFUNDED];
-
-        return this.notifications.createInTx(tx, {
+        const notifications = await this.notifications.createInTx(tx, {
           userId: order.clientId,
           category: NOTIFICATION_CATEGORY.PAYMENTS,
           eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_REFUNDED,
@@ -71,11 +70,15 @@ export class PaymentRefundService {
           payload: { orderId: updated.orderId, paymentId },
           eventKey: `payment_refunded:${paymentId}`,
         });
+
+        return { updated: true, notifications };
       });
 
-      this.notifications.publish(pending);
-      this.logger.log(`Payment ${paymentId} refunded`);
-      isRefunded = true;
+      if (outcome.updated) {
+        this.notifications.publish(outcome.notifications);
+        this.logger.log(`Payment ${paymentId} refunded`);
+        isRefunded = true;
+      }
     }
 
     return isRefunded;

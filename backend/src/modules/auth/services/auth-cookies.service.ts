@@ -43,6 +43,7 @@ export class AuthCookiesService {
   clearSession(response: Response): void {
     response.clearCookie(ACCESS_COOKIE_NAME, this.buildBaseOptions(ACCESS_COOKIE_PATH));
     response.clearCookie(REFRESH_COOKIE_NAME, this.buildBaseOptions(REFRESH_COOKIE_PATH));
+    this.clearReauthGrant(response);
   }
 
   getRefreshToken(request: Request): string | undefined {

@@ -5,6 +5,8 @@ import { URL_SAFE_ENCODING } from './tokens.constants';
 
 export const GOOGLE_STRATEGY_NAME = 'google';
 export const GOOGLE_SCOPES = ['openid', 'email', 'profile'];
+export const GOOGLE_GMAIL_DOMAIN_SUFFIX = '@gmail.com';
+export const GOOGLE_HOSTED_DOMAIN_PREFIX = '@';
 
 export const OAUTH_STATE_COOKIE_PREFIX = 'oauth_state_';
 export const OAUTH_STATE_COOKIE_BASE_PATH = `/${GLOBAL_PREFIX}/${AUTH_ROUTES.BASE}`;
@@ -23,6 +25,7 @@ export const OAUTH_ERROR_MESSAGES = {
   EMAIL_NOT_VERIFIED: 'Email не подтверждён у провайдера',
   INVALID_STATE: 'Недействительный параметр state',
   INVITE_PENDING: 'Сначала создайте пароль по ссылке из письма',
+  EXISTING_ACCOUNT_SIGN_IN: 'Аккаунт с этим email уже существует. Войдите прежним способом',
   LOGIN_FAILED: 'Не удалось войти через провайдера',
   UNKNOWN_ERROR: 'Неизвестная ошибка',
 } as const;

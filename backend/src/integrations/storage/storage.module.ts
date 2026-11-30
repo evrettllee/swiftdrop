@@ -57,6 +57,7 @@ export function createS3Client(storageConfig: StorageConfig): S3Client {
     requestHandler: {
       connectionTimeout: storageConfig.timeoutMs,
       requestTimeout: storageConfig.timeoutMs,
+      throwOnRequestTimeout: true,
     },
   });
 }

@@ -47,12 +47,13 @@ export class ManagerOrderAssignmentService {
   ): Promise<RevokedOffer[]> {
     const { tx } = orderTx;
     const order = await loadAssignableOrder(tx, orderId, true);
+
+    await this.locks.lockAvailableCourier(tx, order, courierId, now);
+
     const revoked = [
       ...(await this.locks.revokeOpenOffers(tx, eq(orderOffers.orderId, orderId))),
       ...(await this.locks.revokeOpenOffers(tx, eq(orderOffers.courierId, courierId))),
     ];
-
-    await this.locks.lockAvailableCourier(tx, order, courierId, now);
 
     const promise = await firstPromiseChanges(tx, orderId, now);
     const assigned = await transitionOrderStatus(orderTx, {

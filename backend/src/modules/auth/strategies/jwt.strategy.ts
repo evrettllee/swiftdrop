@@ -32,7 +32,13 @@ export class JwtStrategy extends PassportStrategy(Strategy, JWT_STRATEGY_NAME) {
     request: AuthenticatedRequest,
     payload: IssuedAccessTokenPayload,
   ): Promise<AuthUser> {
-    const user = await this.usersService.findById(Number(payload.sub));
+    const userId = Number(payload.sub);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      throw new UnauthorizedException(AUTH_ERROR_MESSAGES.INVALID_SESSION);
+    }
+
+    const user = await this.usersService.findById(userId);
 
     if (!user || user.isBlocked || isIssuedBeforeCutoff(payload.iat, user.sessionsValidAfter)) {
       throw new UnauthorizedException(AUTH_ERROR_MESSAGES.INVALID_SESSION);

@@ -14,24 +14,22 @@ import { extractS3ErrorCode, isS3NoPolicyError, isS3UnsupportedError } from './s
 const POLICY_ALLOW_EFFECT = 'Allow';
 const POLICY_WILDCARD_PRINCIPAL = '*';
 
+const policyStatementSchema = z.object({
+  Effect: z.string().optional(),
+  Principal: z.unknown().optional(),
+});
+
 const policyDocumentSchema = z.object({
-  Statement: z
-    .array(
-      z.object({
-        Effect: z.string().optional(),
-        Principal: z.unknown().optional(),
-      }),
-    )
-    .optional(),
+  Statement: z.union([policyStatementSchema, z.array(policyStatementSchema)]).optional(),
 });
 
 function hasWildcardPrincipal(principal: unknown): boolean {
-  if (principal === POLICY_WILDCARD_PRINCIPAL) {
-    return true;
+  if (typeof principal === 'string') {
+    return principal.includes(POLICY_WILDCARD_PRINCIPAL);
   }
 
   if (Array.isArray(principal)) {
-    return principal.includes(POLICY_WILDCARD_PRINCIPAL);
+    return principal.some((item) => hasWildcardPrincipal(item));
   }
 
   if (typeof principal === 'object' && principal !== null && 'AWS' in principal) {
@@ -39,6 +37,36 @@ function hasWildcardPrincipal(principal: unknown): boolean {
   }
 
   return false;
+}
+
+function parsePolicyStatements(rawPolicy: string) {
+  let rawJson: unknown;
+
+  try {
+    rawJson = JSON.parse(rawPolicy);
+  } catch {
+    throw new StorageOperationError(
+      STORAGE_ERROR_CODE.BUCKET_NOT_PRIVATE,
+      STORAGE_MESSAGES.BUCKET_NOT_PRIVATE,
+    );
+  }
+
+  const parsed = policyDocumentSchema.safeParse(rawJson);
+
+  if (!parsed.success) {
+    throw new StorageOperationError(
+      STORAGE_ERROR_CODE.BUCKET_NOT_PRIVATE,
+      STORAGE_MESSAGES.BUCKET_NOT_PRIVATE,
+    );
+  }
+
+  const statements = parsed.data.Statement;
+
+  if (!statements) {
+    return [];
+  }
+
+  return Array.isArray(statements) ? statements : [statements];
 }
 
 export async function verifyBucketPolicyPrivate(
@@ -50,15 +78,14 @@ export async function verifyBucketPolicyPrivate(
     const response = await client.send(new GetBucketPolicyCommand({ Bucket: config.bucket }), {
       abortSignal: AbortSignal.timeout(config.timeoutMs),
     });
-    const parsed = response.Policy
-      ? policyDocumentSchema.safeParse(JSON.parse(response.Policy))
-      : null;
+    const rawPolicy = response.Policy?.trim();
 
-    if (!parsed?.success) {
+    if (!rawPolicy) {
       return;
     }
 
-    const hasPublicStatement = (parsed.data.Statement ?? []).some(
+    const statements = parsePolicyStatements(rawPolicy);
+    const hasPublicStatement = statements.some(
       (statement) =>
         statement.Effect === POLICY_ALLOW_EFFECT && hasWildcardPrincipal(statement.Principal),
     );

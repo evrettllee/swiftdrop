@@ -26,16 +26,23 @@ export class UsersService {
     return this.findActiveWithRole(eq(users.userId, userId));
   }
 
-  async lockActiveById(userId: number, tx: Transaction): Promise<UserWithRole | null> {
-    const [row] = await tx
+  async findAnyById(userId: number): Promise<UserWithRole | null> {
+    const [row] = await this.db
       .select({ user: users, roleName: roles.name })
       .from(users)
       .innerJoin(roles, eq(users.roleId, roles.roleId))
-      .where(and(eq(users.userId, userId), isNull(users.deletedAt)))
-      .limit(SINGLE_ROW_LIMIT)
-      .for(ROW_LOCK_NO_KEY_UPDATE, { of: users });
+      .where(eq(users.userId, userId))
+      .limit(SINGLE_ROW_LIMIT);
 
     return row ? { ...row.user, roleName: row.roleName } : null;
+  }
+
+  async lockActiveById(userId: number, tx: Transaction): Promise<UserWithRole | null> {
+    return this.lockActiveWithRole(eq(users.userId, userId), tx);
+  }
+
+  async lockActiveByEmail(email: string, tx: Transaction): Promise<UserWithRole | null> {
+    return this.lockActiveWithRole(eq(users.email, email), tx);
   }
 
   async create(input: CreateUserInput, executor: Database | Transaction = this.db): Promise<User> {
@@ -44,22 +51,6 @@ export class UsersService {
     const createdUser = await this.insertUser({ ...fields, roleId }, executor);
 
     return createdUser;
-  }
-
-  // Used when an unverified account is claimed through a verified provider email:
-  // the password may belong to someone who only knew the address, so it is dropped.
-  async verifyEmailAndClearPassword(
-    userId: number,
-    executor: Database | Transaction = this.db,
-  ): Promise<Date> {
-    const emailVerifiedAt = new Date();
-
-    await executor
-      .update(users)
-      .set({ emailVerifiedAt, passwordHash: null })
-      .where(eq(users.userId, userId));
-
-    return emailVerifiedAt;
   }
 
   async updateFields(
@@ -98,6 +89,18 @@ export class UsersService {
       .innerJoin(roles, eq(users.roleId, roles.roleId))
       .where(and(condition, isNull(users.deletedAt)))
       .limit(SINGLE_ROW_LIMIT);
+
+    return row ? { ...row.user, roleName: row.roleName } : null;
+  }
+
+  private async lockActiveWithRole(condition: SQL, tx: Transaction): Promise<UserWithRole | null> {
+    const [row] = await tx
+      .select({ user: users, roleName: roles.name })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.roleId))
+      .where(and(condition, isNull(users.deletedAt)))
+      .limit(SINGLE_ROW_LIMIT)
+      .for(ROW_LOCK_NO_KEY_UPDATE, { of: users });
 
     return row ? { ...row.user, roleName: row.roleName } : null;
   }

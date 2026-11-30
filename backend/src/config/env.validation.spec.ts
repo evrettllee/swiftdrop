@@ -151,4 +151,10 @@ describe('validateEnv', () => {
       expect(() => validateEnv(config)).toThrow(ENV_KEYS.OTP_HMAC_SECRET);
     },
   );
+
+  it('should refuse to start when JWT_ACCESS_SECRET is only whitespace', () => {
+    expect(() =>
+      validateEnv({ ...VALID_CONFIG, [ENV_KEYS.JWT_ACCESS_SECRET]: ' '.repeat(40) }),
+    ).toThrow(ENV_KEYS.JWT_ACCESS_SECRET);
+  });
 });

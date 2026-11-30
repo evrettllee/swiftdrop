@@ -16,12 +16,10 @@ import { hashOpaqueToken } from '@/modules/auth/utils/opaque-token';
 import { computeOtpDigest } from '@/modules/auth/utils/otp';
 import { createTestApp } from '@test/support/app';
 import {
-  accessCookie,
   buildOAuthProfile,
   COOKIE_HEADER,
   getAuth,
   postAuth,
-  refreshCookie,
   registerUser,
   validRegistration,
 } from '@test/support/auth';
@@ -139,30 +137,18 @@ describe('Email verification (e2e)', () => {
     expect(orderId).toEqual(expect.any(Number));
   });
 
-  it('should keep OAuth accounts verified and invalidate prior sessions and OTPs on claim', async () => {
+  it('should not claim an unverified local account on OAuth collision and keep prior sessions and OTPs', async () => {
     const reg = await registerUser(app);
-    const oldCode = extractVerificationCode(
+    const code = extractVerificationCode(
       mailGatewayOf(app).lastMailTo(validRegistration.email)?.text ?? '',
     );
 
-    const claimed = await app.get(AuthService).loginWithOAuth(buildOAuthProfile());
-    expect(claimed.user.emailVerified).toBe(true);
+    await expect(app.get(AuthService).loginWithOAuth(buildOAuthProfile())).rejects.toThrow();
 
-    const rows = await db
-      .select()
-      .from(emailVerificationTokens)
-      .where(eq(emailVerificationTokens.userId, reg.body.user.userId));
-    expect(rows.every((row) => row.usedAt !== null)).toBe(true);
-
+    await getAuth(app, AUTH_ROUTES.ME).set(COOKIE_HEADER, reg.cookies).expect(HttpStatus.OK);
     await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_CONFIRM)
       .set(COOKIE_HEADER, reg.cookies)
-      .send({ code: oldCode })
-      .expect(HttpStatus.UNAUTHORIZED);
-    const claimedCookies = `${accessCookie(claimed.accessToken)}; ${refreshCookie(claimed.refreshToken)}`;
-    await getAuth(app, AUTH_ROUTES.ME).set(COOKIE_HEADER, claimedCookies).expect(HttpStatus.OK);
-    await postAuth(app, AUTH_ROUTES.EMAIL_VERIFICATION_CONFIRM)
-      .set(COOKIE_HEADER, claimedCookies)
-      .send({ code: oldCode })
-      .expect(HttpStatus.CONFLICT);
+      .send({ code })
+      .expect(HttpStatus.OK);
   });
 });

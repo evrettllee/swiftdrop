@@ -118,4 +118,22 @@ describe('ChatImageService', () => {
     expect(service.getActiveCount()).toBe(0);
     expect(service.getQueuedCount()).toBe(0);
   });
+
+  it('should transfer freed slots without exceeding concurrency limit when new callers arrive during release', async () => {
+    const png = await createSolidPng(16, 16);
+    const localService = new ChatImageService();
+    const firstWave = Array.from({ length: CHAT_IMAGE_CONCURRENCY_LIMIT + 1 }, () =>
+      localService.process(png),
+    );
+    expect(localService.getActiveCount()).toBe(CHAT_IMAGE_CONCURRENCY_LIMIT);
+    expect(localService.getQueuedCount()).toBe(1);
+
+    await Promise.race(firstWave);
+    expect(localService.getActiveCount()).toBeLessThanOrEqual(CHAT_IMAGE_CONCURRENCY_LIMIT);
+    const intruder = localService.process(png);
+    expect(localService.getActiveCount()).toBeLessThanOrEqual(CHAT_IMAGE_CONCURRENCY_LIMIT);
+
+    await Promise.all([...firstWave, intruder]);
+    expect(localService.getActiveCount()).toBe(0);
+  });
 });

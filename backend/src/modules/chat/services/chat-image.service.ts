@@ -42,14 +42,14 @@ export class ChatImageService {
     await new Promise<void>((resolve) => {
       this.waiters.push(resolve);
     });
-    this.activeCount += 1;
   }
 
   private releaseSlot(): void {
-    this.activeCount -= 1;
     const next = this.waiters.shift();
     if (next) {
       next();
+    } else {
+      this.activeCount -= 1;
     }
   }
 }

@@ -4,6 +4,7 @@ import { NotificationsModule } from '@/modules/notifications/notifications.modul
 import { RealtimeModule } from '@/modules/realtime/realtime.module';
 import { ChatMessagesController } from './controllers/chat-messages.controller';
 import { OrderChatWritableGuard } from './guards/order-chat-writable.guard';
+import { ChatAttachmentAdmissionInterceptor } from './interceptors/chat-attachment-admission.interceptor';
 import { ChatAttachmentService } from './services/chat-attachment.service';
 import { ChatHistoryService } from './services/chat-history.service';
 import { ChatImageService } from './services/chat-image.service';
@@ -20,6 +21,7 @@ import { ChatUnreadService } from './services/chat-unread.service';
     ChatSendService,
     ChatImageService,
     ChatAttachmentService,
+    ChatAttachmentAdmissionInterceptor,
     ChatReadService,
     OrderChatWritableGuard,
   ],

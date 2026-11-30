@@ -20,14 +20,18 @@ class FreeController {
 }
 
 function contextOf(
-  userId: number,
+  userId: number | null,
   controller: new () => object,
   handler: () => void,
+  type = 'http',
 ): ExecutionContext {
   return {
+    getType: () => type,
     getClass: () => controller,
     getHandler: () => handler,
-    switchToHttp: () => ({ getRequest: () => ({ user: { userId } }) }),
+    switchToHttp: () => ({
+      getRequest: () => (userId === null ? {} : { user: { userId } }),
+    }),
   } as unknown as ExecutionContext;
 }
 
@@ -88,6 +92,16 @@ describe('UserThrottle', () => {
     const { guard, increment } = setUp();
 
     await expect(guard.canActivate(contextOf(7, FreeController, open))).resolves.toBe(true);
+    expect(increment).not.toHaveBeenCalled();
+  });
+
+  it('should allow non-HTTP contexts and fail closed when HTTP request lacks user', async () => {
+    const { guard, increment } = setUp();
+
+    await expect(guard.canActivate(contextOf(7, LimitedController, send, 'ws'))).resolves.toBe(
+      true,
+    );
+    await expect(guard.canActivate(contextOf(null, LimitedController, send))).rejects.toThrow();
     expect(increment).not.toHaveBeenCalled();
   });
 });

@@ -28,6 +28,7 @@ export type OrderEtaEvent = {
 export type OrderEtaEntry = {
   // When the routing service was last asked for this order, 0 before the first time.
   computedAtMs: number;
+  generation: number;
   inFlight: boolean;
   // A new status came while an estimate was running: one more runs right after it.
   forceQueued: boolean;

@@ -75,9 +75,9 @@ export class ManagerOrderReassignmentService {
       throw conflict(SAME_COURIER_CODE, MANAGER_ASSIGNMENT_MESSAGES.SAME_COURIER);
     }
 
-    const revoked = await this.locks.revokeOpenOffers(tx, eq(orderOffers.courierId, courierId));
-
     await this.locks.lockAvailableCourier(tx, order, courierId, now);
+
+    const revoked = await this.locks.revokeOpenOffers(tx, eq(orderOffers.courierId, courierId));
 
     const changed = await changeOrderCourier(orderTx, {
       orderId,

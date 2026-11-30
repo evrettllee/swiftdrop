@@ -7,7 +7,10 @@ import { PaymentRefundService } from './payment-refund.service';
 
 const dialect = new PgDialect({ casing: 'snake_case' });
 
-function fakeDatabase(payment: { status: string; paymentRef: string | null } | undefined) {
+function fakeDatabase(
+  payment: { status: string; paymentRef: string | null } | undefined,
+  updatedRows: { orderId: number }[] = [{ orderId: 10 }],
+) {
   const sets: Record<string, unknown>[] = [];
   let selectCount = 0;
   const selectChain = {
@@ -26,7 +29,7 @@ function fakeDatabase(payment: { status: string; paymentRef: string | null } | u
       return updateChain;
     },
     where: () => updateChain,
-    returning: () => Promise.resolve([{ orderId: 10 }]),
+    returning: () => Promise.resolve(updatedRows),
   };
   const db = {
     select: () => selectChain,
@@ -83,5 +86,15 @@ describe('PaymentRefundService', () => {
 
     expect(refund).not.toHaveBeenCalled();
     expect(sets).toEqual([]);
+  });
+
+  it('should return false when a concurrent refund already transitioned the row', async () => {
+    const { db } = fakeDatabase({ status: 'paid', paymentRef: 'pi_1' }, []);
+    const { refunds, refund, publish } = service(db);
+
+    await expect(refunds.refundPayment(5)).resolves.toBe(false);
+
+    expect(refund).toHaveBeenCalledWith('pi_1');
+    expect(publish).not.toHaveBeenCalled();
   });
 });

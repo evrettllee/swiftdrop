@@ -46,5 +46,20 @@ describe('validateNotificationInput', () => {
         eventKey: 'k1',
       }),
     ).toThrow(InternalServerErrorException);
+
+    const invalidRuntimeInput: Parameters<typeof validateNotificationInput>[0] = JSON.parse(
+      JSON.stringify({
+        userId: 5,
+        category: NOTIFICATION_CATEGORY.ORDERS,
+        eventType: 'unknown_event_type',
+        title: 'Заголовок',
+        body: 'Текст',
+        eventKey: 'k1',
+      }),
+    );
+
+    expect(() => validateNotificationInput(invalidRuntimeInput)).toThrow(
+      InternalServerErrorException,
+    );
   });
 });

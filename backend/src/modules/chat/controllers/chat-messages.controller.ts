@@ -44,6 +44,7 @@ import {
 import { type SendAttachmentDto, sendAttachmentSchema } from '../dto/send-attachment.dto';
 import { type SendMessageDto, sendMessageSchema } from '../dto/send-message.dto';
 import { OrderChatWritableGuard } from '../guards/order-chat-writable.guard';
+import { ChatAttachmentAdmissionInterceptor } from '../interceptors/chat-attachment-admission.interceptor';
 import { ChatAttachmentService } from '../services/chat-attachment.service';
 import { ChatHistoryService } from '../services/chat-history.service';
 import { ChatReadService } from '../services/chat-read.service';
@@ -85,6 +86,7 @@ export class ChatMessagesController {
   @UserThrottle(CHAT_SEND_THROTTLE)
   @UseGuards(OrderChatWritableGuard)
   @UseInterceptors(
+    ChatAttachmentAdmissionInterceptor,
     FileInterceptor(CHAT_ATTACHMENT_FILE_FIELD, {
       storage: memoryStorage(),
       limits: {
