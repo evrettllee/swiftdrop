@@ -13,6 +13,7 @@ import {
   orders,
   passwordResetTokens,
   roles,
+  userAvatars,
   userOauthAccounts,
   users,
   vehicles,
@@ -28,18 +29,35 @@ export async function findCardUser(db: Database, userId: number) {
   const [row] = await db
     .select({
       ...USER_ROW_COLUMNS,
+      avatarUpdatedAt: userAvatars.updatedAt,
       courierProfileId: courierProfiles.courierProfileId,
       isAvailable: courierProfiles.isAvailable,
       vehicleType: vehicles.type,
     })
     .from(users)
     .innerJoin(roles, eq(roles.roleId, users.roleId))
+    .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
     .leftJoin(courierProfiles, eq(courierProfiles.userId, users.userId))
     .leftJoin(vehicles, eq(vehicles.courierProfileId, courierProfiles.courierProfileId))
     .where(and(eq(users.userId, userId), managedRole))
     .limit(SINGLE_ROW_LIMIT);
 
   return row ?? null;
+}
+
+export async function findManagedUserAvatarKey(
+  db: Database,
+  userId: number,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ objectKey: userAvatars.objectKey })
+    .from(users)
+    .innerJoin(roles, eq(roles.roleId, users.roleId))
+    .innerJoin(userAvatars, eq(userAvatars.userId, users.userId))
+    .where(and(eq(users.userId, userId), managedRole, isNull(users.deletedAt)))
+    .limit(SINGLE_ROW_LIMIT);
+
+  return row?.objectKey ?? null;
 }
 
 export function findProviders(db: Database, userId: number) {

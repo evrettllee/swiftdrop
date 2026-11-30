@@ -1,10 +1,15 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res, StreamableFile } from '@nestjs/common';
+import type { Response } from 'express';
 import { ROLE } from '@/common/enums/role.enum';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
+import { MEDIA_CACHE_CONTROL_NO_STORE } from '@/integrations/media/constants/media.constants';
+import { streamPrivateImageResponse } from '@/integrations/media/utils/http-image-stream.util';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
 import { MANAGER_COURIERS_ROUTES } from '../constants/manager-couriers-map.constants';
+import { type CourierIdParamDto, courierIdParamSchema } from '../dto/manager-courier-avatar.dto';
 import { type CourierLookupDto, courierLookupSchema } from '../dto/manager-courier-lookup.dto';
 import { type CouriersMapDto, couriersMapSchema } from '../dto/manager-couriers-map.dto';
+import { ManagerCourierAvatarService } from '../services/manager-courier-avatar.service';
 import { ManagerCourierLookupService } from '../services/manager-courier-lookup.service';
 import { ManagerCouriersMapService } from '../services/manager-couriers-map.service';
 import type { CourierLookupItem } from '../types/manager-courier-lookup.types';
@@ -16,6 +21,7 @@ export class ManagerCouriersController {
   constructor(
     private readonly map: ManagerCouriersMapService,
     private readonly lookup: ManagerCourierLookupService,
+    private readonly avatars: ManagerCourierAvatarService,
   ) {}
 
   @Get(MANAGER_COURIERS_ROUTES.MAP)
@@ -30,5 +36,15 @@ export class ManagerCouriersController {
     @Query(new ZodValidationPipe(courierLookupSchema)) query: CourierLookupDto,
   ): Promise<CourierLookupItem[]> {
     return this.lookup.find(query);
+  }
+
+  @Get(MANAGER_COURIERS_ROUTES.AVATAR)
+  async getCourierAvatar(
+    @Param(new ZodValidationPipe(courierIdParamSchema)) params: CourierIdParamDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const avatar = await this.avatars.getAvatarStream(params.courierId);
+
+    return streamPrivateImageResponse(res, avatar, MEDIA_CACHE_CONTROL_NO_STORE);
   }
 }

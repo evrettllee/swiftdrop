@@ -16,6 +16,7 @@ function session(role: RoleName): SocketSession {
       phone: null,
       role,
       emailVerified: true,
+      avatarUrl: null,
     },
     expiresAtMs: EXPIRES_AT_MS,
   };

@@ -1,55 +1,38 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ImageProcessingService } from '@/integrations/media/services/image-processing.service';
+import type {
+  ImageProcessingPolicy,
+  NormalizedImage,
+} from '@/integrations/media/types/media.types';
 import {
-  CHAT_ERROR_MESSAGES,
-  CHAT_IMAGE_CONCURRENCY_LIMIT,
-  CHAT_IMAGE_QUEUE_LIMIT,
+  CHAT_IMAGE_ALLOWED_MIME_TYPES,
+  CHAT_IMAGE_MAX_BYTES,
+  CHAT_IMAGE_MAX_HEIGHT,
+  CHAT_IMAGE_MAX_PIXELS,
+  CHAT_IMAGE_MAX_WIDTH,
+  CHAT_IMAGE_MIN_DIMENSION,
+  CHAT_IMAGE_OUTPUT_QUALITY,
+  CHAT_IMAGE_PNG_COMPRESSION_LEVEL,
 } from '../constants/chat.constants';
-import { type NormalizedChatImage, normalizeChatImage } from '../utils/chat-image-processor.util';
+
+const CHAT_IMAGE_POLICY: ImageProcessingPolicy = {
+  maxInputBytes: CHAT_IMAGE_MAX_BYTES,
+  allowedMimeTypes: CHAT_IMAGE_ALLOWED_MIME_TYPES,
+  minDimension: CHAT_IMAGE_MIN_DIMENSION,
+  maxWidth: CHAT_IMAGE_MAX_WIDTH,
+  maxHeight: CHAT_IMAGE_MAX_HEIGHT,
+  maxPixels: CHAT_IMAGE_MAX_PIXELS,
+  quality: CHAT_IMAGE_OUTPUT_QUALITY,
+  pngCompressionLevel: CHAT_IMAGE_PNG_COMPRESSION_LEVEL,
+};
 
 @Injectable()
 export class ChatImageService {
-  private activeCount = 0;
-  private readonly waiters: Array<() => void> = [];
+  constructor(@Optional() private readonly media?: ImageProcessingService) {}
 
-  async process(buffer: Buffer): Promise<NormalizedChatImage> {
-    await this.acquireSlot();
+  process(buffer: Buffer): Promise<NormalizedImage> {
+    const processor = this.media ?? new ImageProcessingService();
 
-    try {
-      return await normalizeChatImage(buffer);
-    } finally {
-      this.releaseSlot();
-    }
-  }
-
-  getActiveCount(): number {
-    return this.activeCount;
-  }
-
-  getQueuedCount(): number {
-    return this.waiters.length;
-  }
-
-  private async acquireSlot(): Promise<void> {
-    if (this.activeCount < CHAT_IMAGE_CONCURRENCY_LIMIT) {
-      this.activeCount += 1;
-      return;
-    }
-
-    if (this.waiters.length >= CHAT_IMAGE_QUEUE_LIMIT) {
-      throw new ServiceUnavailableException(CHAT_ERROR_MESSAGES.STORAGE_UNAVAILABLE);
-    }
-
-    await new Promise<void>((resolve) => {
-      this.waiters.push(resolve);
-    });
-  }
-
-  private releaseSlot(): void {
-    const next = this.waiters.shift();
-    if (next) {
-      next();
-    } else {
-      this.activeCount -= 1;
-    }
+    return processor.process(buffer, CHAT_IMAGE_POLICY);
   }
 }

@@ -5,6 +5,7 @@ import { DeliveriesModule } from '@/modules/deliveries/deliveries.module';
 import { OrdersModule } from '@/modules/orders/orders.module';
 import { RealtimeModule } from '@/modules/realtime/realtime.module';
 import { TrackingModule } from '@/modules/tracking/tracking.module';
+import { UsersModule } from '@/modules/users/users.module';
 import { ManagerAnalyticsExportController } from './controllers/manager-analytics-export.controller';
 import { ManagerAnalyticsController } from './controllers/manager-analytics.controller';
 import { ManagerOrderAssignmentController } from './controllers/manager-order-assignment.controller';
@@ -16,6 +17,7 @@ import { ManagerAnalyticsExportService } from './services/manager-analytics-expo
 import { ManagerAnalyticsService } from './services/manager-analytics.service';
 import { ManagerOrderCountsService } from './services/manager-order-counts.service';
 import { ManagerOrderDetailsService } from './services/manager-order-details.service';
+import { ManagerCourierAvatarService } from './services/manager-courier-avatar.service';
 import { ManagerCourierCandidatesService } from './services/manager-courier-candidates.service';
 import { ManagerCourierLookupService } from './services/manager-courier-lookup.service';
 import { ManagerExportLimits } from './services/manager-export-limits';
@@ -38,6 +40,7 @@ import { ManagerZonesService } from './services/manager-zones.service';
     TrackingModule,
     OrdersModule,
     RealtimeModule,
+    UsersModule,
   ],
   controllers: [
     ManagerOrdersController,
@@ -54,6 +57,7 @@ import { ManagerZonesService } from './services/manager-zones.service';
     ManagerOrderDetailsService,
     ManagerOrdersExportService,
     ManagerExportLimits,
+    ManagerCourierAvatarService,
     ManagerCourierCandidatesService,
     ManagerCourierLockService,
     ManagerOrderAssignmentService,

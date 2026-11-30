@@ -1,20 +1,13 @@
-import {
-  type CallHandler,
-  type ExecutionContext,
-  Injectable,
-  type NestInterceptor,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { Response } from 'express';
 import { Observable, type Subscription, defer, finalize, throwError } from 'rxjs';
-import { HTTP_CONTEXT_TYPE } from '@/common/constants/http.constants';
 import {
-  CHAT_ERROR_MESSAGES,
-  CHAT_IMAGE_CONCURRENCY_LIMIT,
-  CHAT_IMAGE_QUEUE_LIMIT,
-} from '../constants/chat.constants';
+  MEDIA_IMAGE_CONCURRENCY_LIMIT,
+  MEDIA_IMAGE_QUEUE_LIMIT,
+  MEDIA_UNAVAILABLE_MESSAGE,
+} from '../constants/media.constants';
 
-type QueuedAdmission = {
+type QueuedWaiter = {
   grant: () => void;
   reject: (error: Error) => void;
   cleanup: () => void;
@@ -22,30 +15,23 @@ type QueuedAdmission = {
 };
 
 @Injectable()
-export class ChatAttachmentAdmissionInterceptor implements NestInterceptor {
+export class ImageAdmissionService {
   private activeCount = 0;
-  private readonly waiters: QueuedAdmission[] = [];
+  private readonly waiters: QueuedWaiter[] = [];
 
-  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    if (context.getType() !== HTTP_CONTEXT_TYPE) {
-      return next.handle();
-    }
-
-    if (this.activeCount < CHAT_IMAGE_CONCURRENCY_LIMIT) {
+  admit(response: Response | undefined, execute: () => Observable<unknown>): Observable<unknown> {
+    if (this.activeCount < MEDIA_IMAGE_CONCURRENCY_LIMIT) {
       this.activeCount += 1;
-      return this.runHeld(next);
+      return this.runHeld(execute);
     }
 
-    if (this.waiters.length >= CHAT_IMAGE_QUEUE_LIMIT) {
-      return throwError(
-        () => new ServiceUnavailableException(CHAT_ERROR_MESSAGES.STORAGE_UNAVAILABLE),
-      );
+    if (this.waiters.length >= MEDIA_IMAGE_QUEUE_LIMIT) {
+      return throwError(() => new ServiceUnavailableException(MEDIA_UNAVAILABLE_MESSAGE));
     }
 
-    const response = context.switchToHttp().getResponse<Response>();
     const waiter = this.enqueueWaiter(response);
 
-    return this.observeQueued(waiter, next);
+    return this.observeQueued(waiter, execute);
   }
 
   getActiveCount(): number {
@@ -56,7 +42,22 @@ export class ChatAttachmentAdmissionInterceptor implements NestInterceptor {
     return this.waiters.length;
   }
 
-  private observeQueued(waiter: QueuedAdmission, next: CallHandler): Observable<unknown> {
+  private runHeld(execute: () => Observable<unknown>): Observable<unknown> {
+    let released = false;
+    const releaseOnce = (): void => {
+      if (!released) {
+        released = true;
+        this.releaseSlot();
+      }
+    };
+
+    return defer(execute).pipe(finalize(releaseOnce));
+  }
+
+  private observeQueued(
+    waiter: QueuedWaiter,
+    execute: () => Observable<unknown>,
+  ): Observable<unknown> {
     return new Observable<unknown>((subscriber) => {
       if (waiter.abortedError) {
         subscriber.error(waiter.abortedError);
@@ -73,7 +74,7 @@ export class ChatAttachmentAdmissionInterceptor implements NestInterceptor {
           this.releaseSlot();
           return;
         }
-        activeSubscription = defer(() => next.handle())
+        activeSubscription = defer(execute)
           .pipe(
             finalize(() => {
               if (ownsSlot) {
@@ -99,21 +100,9 @@ export class ChatAttachmentAdmissionInterceptor implements NestInterceptor {
     });
   }
 
-  private runHeld(next: CallHandler): Observable<unknown> {
-    let released = false;
-    const releaseOnce = (): void => {
-      if (!released) {
-        released = true;
-        this.releaseSlot();
-      }
-    };
-
-    return defer(() => next.handle()).pipe(finalize(releaseOnce));
-  }
-
-  private enqueueWaiter(response: Response | undefined): QueuedAdmission {
+  private enqueueWaiter(response: Response | undefined): QueuedWaiter {
     const noop = (): void => undefined;
-    const waiter: QueuedAdmission = {
+    const waiter: QueuedWaiter = {
       grant: noop,
       reject: noop,
       cleanup: noop,
@@ -125,7 +114,7 @@ export class ChatAttachmentAdmissionInterceptor implements NestInterceptor {
         return;
       }
       if (this.removeWaiter(waiter)) {
-        const error = new ServiceUnavailableException(CHAT_ERROR_MESSAGES.STORAGE_UNAVAILABLE);
+        const error = new ServiceUnavailableException(MEDIA_UNAVAILABLE_MESSAGE);
         waiter.abortedError = error;
         waiter.reject(error);
       }
@@ -140,7 +129,7 @@ export class ChatAttachmentAdmissionInterceptor implements NestInterceptor {
     return waiter;
   }
 
-  private removeWaiter(waiter: QueuedAdmission): boolean {
+  private removeWaiter(waiter: QueuedWaiter): boolean {
     const index = this.waiters.indexOf(waiter);
     if (index === -1) {
       return false;

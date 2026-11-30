@@ -10,7 +10,7 @@ import { getUniqueViolationConstraint } from '@/common/database/pg-errors';
 import type { RoleName } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { roles, users } from '@/database/schema';
+import { roles, userAvatars, users } from '@/database/schema';
 import { USERS_CONFLICT_MESSAGES, USERS_ERROR_MESSAGES } from '../constants/users.constants';
 import type { CreateUserInput, User, UserWithRole } from '../types/users.types';
 
@@ -28,13 +28,16 @@ export class UsersService {
 
   async findAnyById(userId: number): Promise<UserWithRole | null> {
     const [row] = await this.db
-      .select({ user: users, roleName: roles.name })
+      .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
       .from(users)
       .innerJoin(roles, eq(users.roleId, roles.roleId))
+      .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
       .where(eq(users.userId, userId))
       .limit(SINGLE_ROW_LIMIT);
 
-    return row ? { ...row.user, roleName: row.roleName } : null;
+    return row
+      ? { ...row.user, roleName: row.roleName, avatarUpdatedAt: row.avatarUpdatedAt ?? null }
+      : null;
   }
 
   async lockActiveById(userId: number, tx: Transaction): Promise<UserWithRole | null> {
@@ -84,25 +87,31 @@ export class UsersService {
 
   private async findActiveWithRole(condition: SQL): Promise<UserWithRole | null> {
     const [row] = await this.db
-      .select({ user: users, roleName: roles.name })
+      .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
       .from(users)
       .innerJoin(roles, eq(users.roleId, roles.roleId))
+      .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
       .where(and(condition, isNull(users.deletedAt)))
       .limit(SINGLE_ROW_LIMIT);
 
-    return row ? { ...row.user, roleName: row.roleName } : null;
+    return row
+      ? { ...row.user, roleName: row.roleName, avatarUpdatedAt: row.avatarUpdatedAt ?? null }
+      : null;
   }
 
   private async lockActiveWithRole(condition: SQL, tx: Transaction): Promise<UserWithRole | null> {
     const [row] = await tx
-      .select({ user: users, roleName: roles.name })
+      .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
       .from(users)
       .innerJoin(roles, eq(users.roleId, roles.roleId))
+      .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
       .where(and(condition, isNull(users.deletedAt)))
       .limit(SINGLE_ROW_LIMIT)
       .for(ROW_LOCK_NO_KEY_UPDATE, { of: users });
 
-    return row ? { ...row.user, roleName: row.roleName } : null;
+    return row
+      ? { ...row.user, roleName: row.roleName, avatarUpdatedAt: row.avatarUpdatedAt ?? null }
+      : null;
   }
 
   private async insertUser(

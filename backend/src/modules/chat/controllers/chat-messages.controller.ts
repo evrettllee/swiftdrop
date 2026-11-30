@@ -19,6 +19,7 @@ import { memoryStorage } from 'multer';
 import { ROLE } from '@/common/enums/role.enum';
 import { UserThrottle } from '@/common/guards/user-throttle.guard';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
+import { ImageUploadAdmissionInterceptor } from '@/integrations/media/interceptors/image-upload-admission.interceptor';
 import { STORAGE_CACHE_CONTROL_PRIVATE } from '@/integrations/storage/constants/storage.constants';
 import { CurrentUser } from '@/modules/auth/decorators/current-user.decorator';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
@@ -44,7 +45,6 @@ import {
 import { type SendAttachmentDto, sendAttachmentSchema } from '../dto/send-attachment.dto';
 import { type SendMessageDto, sendMessageSchema } from '../dto/send-message.dto';
 import { OrderChatWritableGuard } from '../guards/order-chat-writable.guard';
-import { ChatAttachmentAdmissionInterceptor } from '../interceptors/chat-attachment-admission.interceptor';
 import { ChatAttachmentService } from '../services/chat-attachment.service';
 import { ChatHistoryService } from '../services/chat-history.service';
 import { ChatReadService } from '../services/chat-read.service';
@@ -86,7 +86,7 @@ export class ChatMessagesController {
   @UserThrottle(CHAT_SEND_THROTTLE)
   @UseGuards(OrderChatWritableGuard)
   @UseInterceptors(
-    ChatAttachmentAdmissionInterceptor,
+    ImageUploadAdmissionInterceptor,
     FileInterceptor(CHAT_ATTACHMENT_FILE_FIELD, {
       storage: memoryStorage(),
       limits: {

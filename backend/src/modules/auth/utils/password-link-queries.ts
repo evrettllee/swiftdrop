@@ -7,7 +7,7 @@ import {
 import type { RoleName } from '@/common/enums/role.enum';
 import { TOKEN_KIND, type TokenKind } from '@/common/enums/token-kind.enum';
 import type { Database, Transaction } from '@/database/database.module';
-import { passwordResetTokens, roles, users } from '@/database/schema';
+import { passwordResetTokens, roles, userAvatars, users } from '@/database/schema';
 import type { User, UserWithRole } from '@/modules/users/types/users.types';
 import { PASSWORD_LINK_ROLES } from '../constants/password-links.constants';
 import { isInvitedStaff } from './invited-staff';
@@ -92,9 +92,10 @@ export async function lockPasswordLinkUser(tx: Transaction, tokenHash: string) {
   }
 
   const [locked] = await tx
-    .select({ user: users, roleName: roles.name })
+    .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.roleId))
+    .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
     .where(eq(users.userId, candidate.userId))
     .limit(SINGLE_ROW_LIMIT)
     .for(ROW_LOCK_UPDATE, { of: users });

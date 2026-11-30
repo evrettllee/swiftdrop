@@ -1,4 +1,5 @@
 import type { OAuthProvider } from '@/common/enums/oauth-provider.enum';
+import { buildOwnAvatarUrl } from '@/modules/users/utils/avatar-url';
 import type {
   ProfilePendingEmailChange,
   ProfileResponse,
@@ -17,6 +18,7 @@ export function toProfileResponse(
     email: user.email,
     phone: user.phone,
     role: user.roleName,
+    avatarUrl: buildOwnAvatarUrl(user.avatarUpdatedAt),
     emailVerified: user.emailVerifiedAt !== null,
     hasPassword: user.passwordHash !== null,
     oauthProviders,

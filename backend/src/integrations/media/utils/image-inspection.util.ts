@@ -10,11 +10,7 @@ import {
 import { StorageValidationError } from '@/integrations/storage/errors/storage.error';
 import type { StorageMimeType } from '@/integrations/storage/types/storage.types';
 import { assertAllowedMagicMimeType } from '@/integrations/storage/utils/magic-bytes.util';
-import {
-  CHAT_IMAGE_ALLOWED_MIME_TYPES,
-  CHAT_IMAGE_MAX_BYTES,
-  CHAT_VALIDATION_MESSAGES,
-} from '../constants/chat.constants';
+import { MEDIA_VALIDATION_MESSAGES } from '../constants/media.constants';
 
 const PNG_SIGNATURE_BYTES = 8;
 const PNG_CHUNK_HEADER_BYTES = 8;
@@ -35,9 +31,7 @@ function assertNotAnimatedPng(buffer: Buffer): void {
     const chunkType = buffer.subarray(offset + 4, offset + 8).toString('ascii');
 
     if ((PNG_ANIMATED_CHUNKS as readonly string[]).includes(chunkType)) {
-      throw new UnsupportedMediaTypeException(
-        CHAT_VALIDATION_MESSAGES.ATTACHMENT_ANIMATED_UNSUPPORTED,
-      );
+      throw new UnsupportedMediaTypeException(MEDIA_VALIDATION_MESSAGES.IMAGE_ANIMATED_UNSUPPORTED);
     }
 
     const nextOffset = offset + PNG_CHUNK_HEADER_BYTES + chunkLength + PNG_CRC_BYTES;
@@ -58,15 +52,13 @@ function assertNotAnimatedWebp(buffer: Buffer): void {
     const dataStart = offset + RIFF_CHUNK_HEADER_BYTES;
 
     if ((WEBP_ANIMATION_CHUNK_NAMES as readonly string[]).includes(chunkType)) {
-      throw new UnsupportedMediaTypeException(
-        CHAT_VALIDATION_MESSAGES.ATTACHMENT_ANIMATED_UNSUPPORTED,
-      );
+      throw new UnsupportedMediaTypeException(MEDIA_VALIDATION_MESSAGES.IMAGE_ANIMATED_UNSUPPORTED);
     }
 
     if (chunkType === WEBP_EXTENDED_CHUNK && dataStart < buffer.byteLength) {
       if ((buffer[dataStart] & WEBP_ANIMATION_FLAG) !== 0) {
         throw new UnsupportedMediaTypeException(
-          CHAT_VALIDATION_MESSAGES.ATTACHMENT_ANIMATED_UNSUPPORTED,
+          MEDIA_VALIDATION_MESSAGES.IMAGE_ANIMATED_UNSUPPORTED,
         );
       }
     }
@@ -81,25 +73,28 @@ function assertNotAnimatedWebp(buffer: Buffer): void {
   }
 }
 
-export function inspectIncomingImageBuffer(buffer: Buffer): StorageMimeType {
+export function inspectIncomingImageBuffer(
+  buffer: Buffer,
+  options: { maxInputBytes: number; allowedMimeTypes: readonly StorageMimeType[] },
+): StorageMimeType {
   if (buffer.byteLength === 0) {
-    throw new BadRequestException(CHAT_VALIDATION_MESSAGES.ATTACHMENT_EMPTY);
+    throw new BadRequestException(MEDIA_VALIDATION_MESSAGES.IMAGE_EMPTY);
   }
 
-  if (buffer.byteLength > CHAT_IMAGE_MAX_BYTES) {
-    throw new PayloadTooLargeException(CHAT_VALIDATION_MESSAGES.ATTACHMENT_TOO_LARGE);
+  if (buffer.byteLength > options.maxInputBytes) {
+    throw new PayloadTooLargeException(MEDIA_VALIDATION_MESSAGES.IMAGE_TOO_LARGE);
   }
 
   let mimeType: StorageMimeType;
 
   try {
-    mimeType = assertAllowedMagicMimeType(buffer, CHAT_IMAGE_ALLOWED_MIME_TYPES);
+    mimeType = assertAllowedMagicMimeType(buffer, options.allowedMimeTypes);
   } catch (error) {
     if (error instanceof StorageValidationError && error.code === STORAGE_ERROR_CODE.EMPTY_FILE) {
-      throw new BadRequestException(CHAT_VALIDATION_MESSAGES.ATTACHMENT_EMPTY);
+      throw new BadRequestException(MEDIA_VALIDATION_MESSAGES.IMAGE_EMPTY);
     }
 
-    throw new UnsupportedMediaTypeException(CHAT_VALIDATION_MESSAGES.ATTACHMENT_UNSUPPORTED_FORMAT);
+    throw new UnsupportedMediaTypeException(MEDIA_VALIDATION_MESSAGES.IMAGE_UNSUPPORTED_FORMAT);
   }
 
   if (mimeType === STORAGE_MIME_TYPE.PNG) {

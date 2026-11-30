@@ -5,6 +5,9 @@ import { OAUTH_PROVIDER } from '@/common/enums/oauth-provider.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
+import type { PrivateImageStream } from '@/integrations/media/utils/http-image-stream.util';
+import { UserAvatarsService } from '@/modules/users/services/user-avatars.service';
+import { buildAdminAvatarUrl } from '@/modules/users/utils/avatar-url';
 import {
   MANAGED_ROLES,
   USER_NOT_FOUND_MESSAGE,
@@ -27,6 +30,7 @@ import {
   findCardUser,
   findHistory,
   findLatestAction,
+  findManagedUserAvatarKey,
   findProviders,
   findRecentOrders,
 } from '../utils/admin-user-card-queries';
@@ -34,7 +38,20 @@ import { deriveUserStatus } from '../utils/user-status';
 
 @Injectable()
 export class AdminUserCardService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
+    private readonly userAvatars: UserAvatarsService,
+  ) {}
+
+  async getAvatarStream(userId: number): Promise<PrivateImageStream> {
+    const objectKey = await findManagedUserAvatarKey(this.db, userId);
+
+    if (!objectKey) {
+      throw new NotFoundException(USER_NOT_FOUND_MESSAGE);
+    }
+
+    return this.userAvatars.streamByObjectKey(objectKey);
+  }
 
   async get(userId: number): Promise<AdminUserCard> {
     const user = await findCardUser(this.db, userId);
@@ -68,6 +85,7 @@ export class AdminUserCardService {
       lastName: user.lastName,
       email: user.email,
       phone: user.phone,
+      avatarUrl: buildAdminAvatarUrl(user.userId, user.avatarUpdatedAt ?? null),
       createdAt: user.createdAt,
       lastLoginAt: user.lastLoginAt,
       login: {

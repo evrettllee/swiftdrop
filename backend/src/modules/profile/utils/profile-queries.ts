@@ -9,7 +9,13 @@ import { getUniqueViolationConstraint } from '@/common/database/pg-errors';
 import { EMAIL_VERIFICATION_PURPOSE } from '@/common/enums/email-verification-purpose.enum';
 import type { OAuthProvider } from '@/common/enums/oauth-provider.enum';
 import type { Database, Transaction } from '@/database/database.module';
-import { emailVerificationTokens, roles, userOauthAccounts, users } from '@/database/schema';
+import {
+  emailVerificationTokens,
+  roles,
+  userAvatars,
+  userOauthAccounts,
+  users,
+} from '@/database/schema';
 import { AUTH_ERROR_MESSAGES } from '@/modules/auth/constants/access.constants';
 import { USERS_CONSTRAINTS, USERS_ERROR_MESSAGES } from '@/modules/users/constants/users.constants';
 import type { User } from '@/modules/users/types/users.types';
@@ -22,9 +28,10 @@ export async function findActiveProfileRecord(
   userId: number,
 ): Promise<ProfileUserRecord | null> {
   const [row] = await executor
-    .select({ user: users, roleName: roles.name })
+    .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.roleId))
+    .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
     .where(and(eq(users.userId, userId), isNull(users.deletedAt)))
     .limit(SINGLE_ROW_LIMIT);
 
@@ -32,7 +39,7 @@ export async function findActiveProfileRecord(
     return null;
   }
 
-  return { ...row.user, roleName: row.roleName };
+  return { ...row.user, roleName: row.roleName, avatarUpdatedAt: row.avatarUpdatedAt ?? null };
 }
 
 export async function lockActiveProfileUser(
@@ -41,9 +48,10 @@ export async function lockActiveProfileUser(
   lock: ProfileLockStrength = ROW_LOCK_UPDATE,
 ): Promise<ProfileUserRecord> {
   const [row] = await tx
-    .select({ user: users, roleName: roles.name })
+    .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
     .from(users)
     .innerJoin(roles, eq(users.roleId, roles.roleId))
+    .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
     .where(eq(users.userId, userId))
     .limit(SINGLE_ROW_LIMIT)
     .for(lock, { of: users });
@@ -52,7 +60,7 @@ export async function lockActiveProfileUser(
     throw new UnauthorizedException(AUTH_ERROR_MESSAGES.INVALID_SESSION);
   }
 
-  return { ...row.user, roleName: row.roleName };
+  return { ...row.user, roleName: row.roleName, avatarUpdatedAt: row.avatarUpdatedAt ?? null };
 }
 
 export async function readUserOAuthProviders(

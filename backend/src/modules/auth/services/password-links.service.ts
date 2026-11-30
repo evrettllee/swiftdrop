@@ -1,6 +1,5 @@
 import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
@@ -13,6 +12,7 @@ import type { UserWithRole } from '@/modules/users/types/users.types';
 import {
   PASSWORD_LINK_LOG_MESSAGES as LOG,
   PASSWORD_LINK_ROLES,
+  PASSWORD_LINK_SECURITY_EVENTS,
   PASSWORD_LINK_TOKEN_BYTES,
   PASSWORD_LINK_TOKEN_PATTERN,
   PASSWORD_LINK_TTL_MS,
@@ -146,12 +146,7 @@ export class PasswordLinksService {
 
     await this.invalidateAll(tx, locked.user.userId);
     const sessionsValidAfter = await this.tokens.endAllSessions(locked.user.userId, tx);
-    const securityEventType =
-      activeToken.kind === TOKEN_KIND.RECOVERY
-        ? NOTIFICATION_EVENT_TYPE.SECURITY_PASSWORD_RECOVERED
-        : activeToken.kind === TOKEN_KIND.RESET
-          ? NOTIFICATION_EVENT_TYPE.SECURITY_PASSWORD_RESET_COMPLETED
-          : null;
+    const securityEventType = PASSWORD_LINK_SECURITY_EVENTS[activeToken.kind] ?? null;
     const pendingNotifications =
       securityEventType !== null
         ? await this.notifications.createInTx(
@@ -165,7 +160,12 @@ export class PasswordLinksService {
         : [];
 
     return {
-      user: { ...updated, sessionsValidAfter, roleName: locked.roleName },
+      user: {
+        ...updated,
+        sessionsValidAfter,
+        roleName: locked.roleName,
+        avatarUpdatedAt: locked.avatarUpdatedAt ?? null,
+      },
       pendingNotifications,
     };
   }

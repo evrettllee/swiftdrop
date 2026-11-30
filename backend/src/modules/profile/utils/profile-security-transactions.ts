@@ -35,7 +35,12 @@ export async function applyNewPasswordInTx(
   await deps.passwordLinks.invalidateAll(tx, user.userId);
   const sessionsValidAfter = await deps.tokensService.endAllSessions(user.userId, tx);
 
-  return { ...updated, roleName: user.roleName, sessionsValidAfter };
+  return {
+    ...updated,
+    roleName: user.roleName,
+    sessionsValidAfter,
+    avatarUpdatedAt: user.avatarUpdatedAt ?? null,
+  };
 }
 
 export async function issuePasswordSessionWithNotificationInTx(
@@ -78,7 +83,7 @@ export async function revokeOtherSessionsWithNotificationInTx(
 ): Promise<{ session: AuthResult; pendingNotifications: PublishedNotification[] }> {
   const sessionsValidAfter = await deps.tokensService.endAllSessions(user.userId, tx);
   const session = await deps.authService.issueFreshSession(
-    { ...user, sessionsValidAfter },
+    { ...user, sessionsValidAfter, avatarUpdatedAt: user.avatarUpdatedAt ?? null },
     user.roleName,
     tx,
   );

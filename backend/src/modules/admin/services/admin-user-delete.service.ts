@@ -8,12 +8,14 @@ import {
   courierProfiles,
   emailVerificationTokens,
   notifications,
+  userAvatars,
   userOauthAccounts,
   userSettings,
   users,
   vehicles,
 } from '@/database/schema';
 import { PasswordLinksService } from '@/modules/auth/services/password-links.service';
+import { UserAvatarsService } from '@/modules/users/services/user-avatars.service';
 import {
   ADMIN_DELETE_LOG_MESSAGES as LOG,
   ADMIN_DELETE_MESSAGES,
@@ -27,7 +29,9 @@ import { lockTargetUser } from '../utils/admin-target-lock';
 import { AdminAccessEffectsService } from './admin-access-effects.service';
 import { AdminUserCardService } from './admin-user-card.service';
 
-async function anonymize(tx: Transaction, userId: number): Promise<void> {
+const AVATAR_DELETED_CLEANUP_REASON = 'user_deleted';
+
+async function anonymize(tx: Transaction, userId: number): Promise<string | null> {
   await tx
     .update(users)
     .set({
@@ -45,6 +49,11 @@ async function anonymize(tx: Transaction, userId: number): Promise<void> {
   await tx.delete(userSettings).where(eq(userSettings.userId, userId));
   await tx.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, userId));
 
+  const [removedAvatar] = await tx
+    .delete(userAvatars)
+    .where(eq(userAvatars.userId, userId))
+    .returning({ objectKey: userAvatars.objectKey });
+
   const [profile] = await tx
     .update(courierProfiles)
     .set({ avatarUrl: null })
@@ -57,6 +66,8 @@ async function anonymize(tx: Transaction, userId: number): Promise<void> {
       .set({ licensePlate: null })
       .where(eq(vehicles.courierProfileId, profile.courierProfileId));
   }
+
+  return removedAvatar?.objectKey ?? null;
 }
 
 @Injectable()
@@ -67,32 +78,39 @@ export class AdminUserDeleteService {
     private readonly effects: AdminAccessEffectsService,
     private readonly links: PasswordLinksService,
     private readonly cards: AdminUserCardService,
+    private readonly userAvatars: UserAvatarsService,
   ) {}
 
   async delete(adminId: number, userId: number): Promise<AdminUserCard> {
-    const stop = await this.effects.inLockedTransaction(userId, async (tx) => {
-      const user = await lockTargetUser(tx, userId, ROW_LOCK_UPDATE);
+    const { shiftStop, removedAvatarKey } = await this.effects.inLockedTransaction(
+      userId,
+      async (tx) => {
+        const user = await lockTargetUser(tx, userId, ROW_LOCK_UPDATE);
 
-      if (user.deletedAt !== null) {
-        throw new ConflictException(ADMIN_DELETE_MESSAGES.ALREADY_DELETED);
-      }
+        if (user.deletedAt !== null) {
+          throw new ConflictException(ADMIN_DELETE_MESSAGES.ALREADY_DELETED);
+        }
 
-      const shiftStop = await this.effects.stopUser(tx, user, ADMIN_DELETE_MESSAGES.ACTIVE_ORDER);
+        const stop = await this.effects.stopUser(tx, user, ADMIN_DELETE_MESSAGES.ACTIVE_ORDER);
+        const avatarKey = await anonymize(tx, userId);
 
-      await anonymize(tx, userId);
-      await this.effects.endSessions(tx, userId);
-      await this.links.invalidateAll(tx, userId);
-      await recordUserAction(tx, {
-        actorId: adminId,
-        targetUserId: userId,
-        action: ADMIN_ACTION.USER_DELETED,
-        details: {},
-      });
+        await this.effects.endSessions(tx, userId);
+        await this.links.invalidateAll(tx, userId);
+        await recordUserAction(tx, {
+          actorId: adminId,
+          targetUserId: userId,
+          action: ADMIN_ACTION.USER_DELETED,
+          details: {},
+        });
 
-      return shiftStop;
-    });
+        return { shiftStop: stop, removedAvatarKey: avatarKey };
+      },
+    );
 
-    await this.effects.afterCommit(userId, stop);
+    await this.effects.afterCommit(userId, shiftStop);
+    if (removedAvatarKey !== null) {
+      await this.userAvatars.deleteObjectSafely(removedAvatarKey, AVATAR_DELETED_CLEANUP_REASON);
+    }
     this.logger.log(`${LOG.USER_DELETED}: user ${userId}`);
 
     return this.cards.get(userId);

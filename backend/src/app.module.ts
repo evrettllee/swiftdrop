@@ -19,6 +19,7 @@ import { CsrfGuard } from '@/common/guards/csrf.guard';
 import { ENV_FILE_PATH } from '@/config/env.constants';
 import { validateEnv } from '@/config/env.validation';
 import { DatabaseModule } from '@/database/database.module';
+import { MediaModule } from '@/integrations/media/media.module';
 import { StorageModule } from '@/integrations/storage/storage.module';
 import { AssignmentModule } from '@/modules/assignment/assignment.module';
 import { ChatModule } from '@/modules/chat/chat.module';
@@ -49,6 +50,7 @@ import { ZonesModule } from '@/modules/zones/zones.module';
     }),
     DatabaseModule,
     StorageModule,
+    MediaModule,
     AuthModule,
     NotificationsModule,
     ProfileModule,

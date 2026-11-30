@@ -45,7 +45,12 @@ export async function confirmEmailChangeInTx(
   await deps.emailVerification.invalidateAll(tx, userId);
   await deps.passwordLinks.invalidateAll(tx, userId);
   const sessionsValidAfter = await deps.tokensService.endAllSessions(userId, tx);
-  const updatedRecord = { ...updatedRow, roleName: user.roleName, sessionsValidAfter };
+  const updatedRecord = {
+    ...updatedRow,
+    roleName: user.roleName,
+    sessionsValidAfter,
+    avatarUpdatedAt: user.avatarUpdatedAt ?? null,
+  };
   const pendingNotifications = await deps.notifications.createInTx(
     tx,
     buildSecurityNotificationInput(userId, NOTIFICATION_EVENT_TYPE.SECURITY_EMAIL_CHANGED),

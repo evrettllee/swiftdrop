@@ -14,6 +14,7 @@ export type ProfileResponse = {
   email: string;
   phone: string | null;
   role: RoleName;
+  avatarUrl: string | null;
   emailVerified: boolean;
   hasPassword: boolean;
   oauthProviders: OAuthProvider[];

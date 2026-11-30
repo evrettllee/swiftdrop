@@ -5,7 +5,7 @@ import type { RoleName } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { refreshTokens } from '@/database/schema';
-import type { User } from '@/modules/users/types/users.types';
+import type { UserWithAvatar } from '@/modules/users/types/users.types';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   MIN_ACCESS_TOKEN_TTL_SECONDS,
@@ -91,7 +91,7 @@ export class TokensService {
   }
 
   async issueSessionTokens(
-    user: User,
+    user: UserWithAvatar,
     role: RoleName,
     executor: Database | Transaction = this.db,
     existingSessionId?: string,

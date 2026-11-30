@@ -34,6 +34,10 @@ export const TOKEN_FIELD_LENGTH = {
   OTP_SALT: 32,
 } as const;
 
+export const USER_AVATAR_FIELD_LENGTH = {
+  OBJECT_KEY: 255,
+} as const;
+
 export const COURIER_PROFILE_FIELD_LENGTH = {
   AVATAR_URL: 500,
 } as const;

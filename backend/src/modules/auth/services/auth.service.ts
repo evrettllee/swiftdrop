@@ -10,7 +10,7 @@ import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { UsersService } from '@/modules/users/services/users.service';
-import type { User, UserWithRole } from '@/modules/users/types/users.types';
+import type { UserWithAvatar, UserWithRole } from '@/modules/users/types/users.types';
 import { AUTH_ERROR_MESSAGES } from '../constants/access.constants';
 import { PASSWORD_LINK_INVALID_MESSAGE } from '../constants/password-links.constants';
 import type { AuthResult, OAuthProfile } from '../types/auth.types';
@@ -154,7 +154,7 @@ export class AuthService {
   }
 
   issueFreshSession(
-    user: User,
+    user: UserWithAvatar,
     role: RoleName,
     executor: Database | Transaction = this.db,
   ): Promise<AuthResult> {

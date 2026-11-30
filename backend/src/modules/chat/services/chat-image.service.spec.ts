@@ -15,7 +15,7 @@ import {
   createSolidPng,
   createSolidWebp,
 } from '@test/support/chat-images';
-import { CHAT_IMAGE_CONCURRENCY_LIMIT, CHAT_IMAGE_MAX_BYTES } from '../constants/chat.constants';
+import { CHAT_IMAGE_MAX_BYTES } from '../constants/chat.constants';
 import { ChatImageService } from './chat-image.service';
 
 describe('ChatImageService', () => {
@@ -101,39 +101,5 @@ describe('ChatImageService', () => {
     ).rejects.toBeInstanceOf(UnsupportedMediaTypeException);
     await expect(service.process(truncatedJpeg)).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.process(oversizedDimensions)).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('should bound concurrent image processing to configured concurrency limit', async () => {
-    const png = await createSolidPng(32, 32);
-    let maxObserved = 0;
-    const tasks = Array.from({ length: CHAT_IMAGE_CONCURRENCY_LIMIT + 3 }, async () => {
-      const promise = service.process(png);
-      maxObserved = Math.max(maxObserved, service.getActiveCount());
-      return promise;
-    });
-
-    const results = await Promise.all(tasks);
-    expect(results).toHaveLength(CHAT_IMAGE_CONCURRENCY_LIMIT + 3);
-    expect(maxObserved).toBeLessThanOrEqual(CHAT_IMAGE_CONCURRENCY_LIMIT);
-    expect(service.getActiveCount()).toBe(0);
-    expect(service.getQueuedCount()).toBe(0);
-  });
-
-  it('should transfer freed slots without exceeding concurrency limit when new callers arrive during release', async () => {
-    const png = await createSolidPng(16, 16);
-    const localService = new ChatImageService();
-    const firstWave = Array.from({ length: CHAT_IMAGE_CONCURRENCY_LIMIT + 1 }, () =>
-      localService.process(png),
-    );
-    expect(localService.getActiveCount()).toBe(CHAT_IMAGE_CONCURRENCY_LIMIT);
-    expect(localService.getQueuedCount()).toBe(1);
-
-    await Promise.race(firstWave);
-    expect(localService.getActiveCount()).toBeLessThanOrEqual(CHAT_IMAGE_CONCURRENCY_LIMIT);
-    const intruder = localService.process(png);
-    expect(localService.getActiveCount()).toBeLessThanOrEqual(CHAT_IMAGE_CONCURRENCY_LIMIT);
-
-    await Promise.all([...firstWave, intruder]);
-    expect(localService.getActiveCount()).toBe(0);
   });
 });

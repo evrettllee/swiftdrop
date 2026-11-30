@@ -8,6 +8,7 @@ export const ADMIN_ROUTES = {
   USERS: USERS_SEGMENT,
   USERS_COUNTS: `${USERS_SEGMENT}/counts`,
   USER: `${USERS_SEGMENT}/:userId`,
+  USER_AVATAR: `${USERS_SEGMENT}/:userId/avatar`,
 } as const;
 
 export const USER_ID_PARAM = 'userId';

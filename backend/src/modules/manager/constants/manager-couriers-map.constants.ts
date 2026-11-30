@@ -2,7 +2,14 @@ export const MANAGER_COURIERS_ROUTES = {
   BASE: 'manager/couriers',
   MAP: 'map',
   LOOKUP: 'lookup',
+  AVATAR: ':courierId/avatar',
 } as const;
+
+export const MANAGER_COURIER_VALIDATION_MESSAGES = {
+  COURIER_ID_INVALID: 'Некорректный номер курьера',
+} as const;
+
+export const MANAGER_COURIER_NOT_FOUND_MESSAGE = 'Курьер или аватар не найден';
 
 export const COURIERS_MAP_LIMIT = 500;
 
