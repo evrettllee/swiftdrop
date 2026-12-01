@@ -12,6 +12,15 @@ import type {
 
 const ticketId = z.number().int().positive();
 
+export const supportMessageAttachmentSchema = z.strictObject({
+  id: z.number().int().positive(),
+  url: z.string().min(1),
+  mimeType: z.string().min(1),
+  sizeBytes: z.number().int().positive(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+
 export const supportMessageEventSchema = z.strictObject({
   ticketId,
   message: z.strictObject({
@@ -21,6 +30,7 @@ export const supportMessageEventSchema = z.strictObject({
     fromStaff: z.boolean(),
     authorName: z.string(),
     isRead: z.boolean(),
+    attachments: z.array(supportMessageAttachmentSchema),
   }),
 }) satisfies z.ZodType<SupportMessageEvent>;
 

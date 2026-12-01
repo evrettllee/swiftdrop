@@ -18,12 +18,14 @@ import { MediaModule } from '../media.module';
 import { ImageAdmissionService } from '../services/image-admission.service';
 import { ImageUploadAdmissionInterceptor } from './image-upload-admission.interceptor';
 
-function mockHttpContext() {
+function mockHttpContext(contentType?: string) {
   const response = new EventEmitter() as EventEmitter & { writableFinished: boolean };
   response.writableFinished = false;
+  const request =
+    contentType === undefined ? undefined : { headers: { 'content-type': contentType } };
   const context = {
     getType: () => 'http',
-    switchToHttp: () => ({ getResponse: () => response }),
+    switchToHttp: () => ({ getResponse: () => response, getRequest: () => request }),
   } as unknown as ExecutionContext;
 
   return { context, response };
@@ -147,6 +149,14 @@ describe('ImageUploadAdmissionInterceptor', () => {
     await queuedPromise;
     expect(queuedHandle).not.toHaveBeenCalled();
     expect(interceptor.getQueuedCount()).toBe(0);
+
+    const jsonHandle = jest.fn(() => of('json-ok'));
+    await expect(
+      lastValueFrom(
+        interceptor.intercept(mockHttpContext('application/json').context, { handle: jsonHandle }),
+      ),
+    ).resolves.toBe('json-ok');
+    expect(jsonHandle).toHaveBeenCalledTimes(1);
 
     for (const subject of active) {
       subject.next();

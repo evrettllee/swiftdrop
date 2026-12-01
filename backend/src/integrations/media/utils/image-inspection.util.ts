@@ -23,6 +23,56 @@ const WEBP_ANIMATION_CHUNK_NAMES = ['ANIM', 'ANMF'] as const;
 const WEBP_EXTENDED_CHUNK = 'VP8X';
 const WEBP_ANIMATION_FLAG = 0x02;
 
+const ISOBMFF_MIN_HEADER_BYTES = 12;
+const ISOBMFF_FTYP_OFFSET = 4;
+const ISOBMFF_FTYP_TAG = 'ftyp';
+const ISOBMFF_MAJOR_BRAND_OFFSET = 8;
+const ISOBMFF_COMPAT_BRANDS_OFFSET = 16;
+const ISOBMFF_BRAND_BYTES = 4;
+const ISOBMFF_MAX_SCAN_BYTES = 64;
+const HEIC_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx']);
+const HEIF_CONTAINER_BRANDS = new Set(['mif1', 'msf1']);
+
+function isHeicBuffer(buffer: Buffer): boolean {
+  if (buffer.byteLength < ISOBMFF_MIN_HEADER_BYTES) {
+    return false;
+  }
+
+  const boxType = buffer
+    .subarray(ISOBMFF_FTYP_OFFSET, ISOBMFF_FTYP_OFFSET + ISOBMFF_BRAND_BYTES)
+    .toString('ascii');
+  if (boxType !== ISOBMFF_FTYP_TAG) {
+    return false;
+  }
+
+  const majorBrand = buffer
+    .subarray(ISOBMFF_MAJOR_BRAND_OFFSET, ISOBMFF_MAJOR_BRAND_OFFSET + ISOBMFF_BRAND_BYTES)
+    .toString('ascii');
+  if (HEIC_BRANDS.has(majorBrand)) {
+    return true;
+  }
+
+  if (!HEIF_CONTAINER_BRANDS.has(majorBrand)) {
+    return false;
+  }
+
+  const boxSize = buffer.readUInt32BE(0);
+  const scanEnd = Math.min(boxSize, buffer.byteLength, ISOBMFF_MAX_SCAN_BYTES);
+
+  for (
+    let offset = ISOBMFF_COMPAT_BRANDS_OFFSET;
+    offset + ISOBMFF_BRAND_BYTES <= scanEnd;
+    offset += ISOBMFF_BRAND_BYTES
+  ) {
+    const compatBrand = buffer.subarray(offset, offset + ISOBMFF_BRAND_BYTES).toString('ascii');
+    if (HEIC_BRANDS.has(compatBrand)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function assertNotAnimatedPng(buffer: Buffer): void {
   let offset = PNG_SIGNATURE_BYTES;
 
@@ -92,6 +142,10 @@ export function inspectIncomingImageBuffer(
   } catch (error) {
     if (error instanceof StorageValidationError && error.code === STORAGE_ERROR_CODE.EMPTY_FILE) {
       throw new BadRequestException(MEDIA_VALIDATION_MESSAGES.IMAGE_EMPTY);
+    }
+
+    if (isHeicBuffer(buffer)) {
+      throw new UnsupportedMediaTypeException(MEDIA_VALIDATION_MESSAGES.IMAGE_HEIC_UNSUPPORTED);
     }
 
     throw new UnsupportedMediaTypeException(MEDIA_VALIDATION_MESSAGES.IMAGE_UNSUPPORTED_FORMAT);

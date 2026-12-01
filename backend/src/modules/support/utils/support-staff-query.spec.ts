@@ -55,6 +55,7 @@ describe('staff ticket rows and counts', () => {
     expect(sql).toMatch(
       /case\s+when "support_tickets"."status" = \$\d+ and "support_tickets"."awaiting_staff"\s+then floor\(extract\(epoch from now\(\) - "support_tickets"."last_message_at"\)\)::int\s+end/,
     );
+    expect(sql).toContain('"last_message"."message_id"');
   });
 
   it('should count the awaiting and the open tickets in one query', () => {

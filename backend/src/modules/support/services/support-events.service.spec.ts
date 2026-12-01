@@ -9,12 +9,14 @@ const ticket = (status: 'open' | 'closed', awaitingStaff: boolean) => ({
 });
 const message = {
   messageId: 1,
+  ticketId: 3,
   senderId: 7,
   content: 'Текст',
   sentAt: new Date(),
   isRead: false,
   senderFirstName: 'Иван',
   senderLastName: 'Петров',
+  attachments: [],
 };
 
 describe('summarizeTickets', () => {

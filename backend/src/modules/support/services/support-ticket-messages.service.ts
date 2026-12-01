@@ -1,31 +1,51 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, max, type SQL, sql } from 'drizzle-orm';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { and, eq, sql } from 'drizzle-orm';
 import { withLockConflict } from '@/common/database/lock-conflict';
-import { mapPageItems, paginate, type ListFetch } from '@/common/database/paginate';
+import { mapPageItems, paginate } from '@/common/database/paginate';
 import {
   type AccessibleTicket,
   findAccessibleTicket,
   isTicketStaff,
+  lockActiveTicketActor,
   type TicketActor,
 } from '@/common/database/ticket-access';
 import { SUPPORT_TICKET_STATUS } from '@/common/enums/support-ticket.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { messages, users } from '@/database/schema';
+import { messages } from '@/database/schema';
+import {
+  SUPPORT_ATTACHMENT_CLEANUP_REASONS,
+  SUPPORT_ATTACHMENT_MESSAGES,
+} from '../constants/support-attachments.constants';
 import { SUPPORT_MESSAGES } from '../constants/support.constants';
 import type { TicketMessagesDto } from '../dto/support.dto';
 import { toTicketMessage } from '../mappers/support.mapper';
-import type { TicketMessage, TicketMessagesPage, TicketReadResult } from '../types/support.types';
+import type {
+  TicketMessage,
+  TicketMessageRow,
+  TicketMessagesPage,
+  TicketReadResult,
+} from '../types/support.types';
+import {
+  fetchTicketMessageRows,
+  findMaxTicketMessageId,
+  loadSupportAttachmentsByMessageIds,
+} from '../utils/support-message-queries';
 import { readerOf, ticketClosedError, unreadFor, viewerOf } from '../utils/support-message-rules';
 import { TICKET_MESSAGES_SORT } from '../utils/support-sort';
+import { SupportAttachmentsService } from './support-attachments.service';
 import { SupportEventsService } from './support-events.service';
-import { SupportMessageWriterService } from './support-message-writer.service';
+import {
+  SupportCommitUncertainError,
+  SupportMessageWriterService,
+} from './support-message-writer.service';
 
 @Injectable()
 export class SupportTicketMessagesService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly writer: SupportMessageWriterService,
+    private readonly attachments: SupportAttachmentsService,
     private readonly events: SupportEventsService,
   ) {}
 
@@ -39,38 +59,80 @@ export class SupportTicketMessagesService {
       whitelist: TICKET_MESSAGES_SORT.whitelist,
       idColumn: messages.messageId,
       where: eq(messages.ticketId, ticketId),
-      fetch: (options) => this.fetch(options),
+      fetch: (options) => fetchTicketMessageRows(this.db, options),
       count: (condition) => this.db.$count(messages, condition),
-      maxId: (condition) => this.maxId(condition),
+      maxId: (condition) => findMaxTicketMessageId(this.db, condition),
       idOf: (row) => row.messageId,
     });
+    const attachmentMap = await loadSupportAttachmentsByMessageIds(
+      this.db,
+      page.items.map((row) => row.messageId),
+    );
+    const viewer = viewerOf(actor);
 
-    return mapPageItems(page, (row) => toTicketMessage(row, ticket.userId, viewerOf(actor)));
+    return mapPageItems(page, (row) =>
+      toTicketMessage(
+        { ...row, ticketId, attachments: attachmentMap.get(row.messageId) ?? [] },
+        ticket.userId,
+        viewer,
+      ),
+    );
   }
 
-  async send(actor: TicketActor, ticketId: number, text: string): Promise<TicketMessage> {
-    const { row, authorId } = await withLockConflict(
-      () =>
-        this.writer.run(async (supportTx) => {
-          const ticket = await this.findOrFail(supportTx.tx, actor, ticketId, true);
+  async send(
+    actor: TicketActor,
+    ticketId: number,
+    text: string | null,
+    files: readonly Express.Multer.File[] = [],
+  ): Promise<TicketMessage> {
+    if (text === null && files.length === 0) {
+      throw new BadRequestException(SUPPORT_ATTACHMENT_MESSAGES.TEXT_OR_PHOTO_REQUIRED);
+    }
 
-          if (ticket.status === SUPPORT_TICKET_STATUS.CLOSED) {
-            throw ticketClosedError();
-          }
+    const prechecked = await this.findOrFail(this.db, actor, ticketId);
+    if (prechecked.status === SUPPORT_TICKET_STATUS.CLOSED) {
+      throw ticketClosedError();
+    }
 
-          const written = await this.writer.write(supportTx, {
-            ticketId,
-            senderId: actor.userId,
-            text,
-            fromStaff: isTicketStaff(actor.role),
-          });
+    const uploaded = await this.attachments.uploadMessageImages(files);
+    let committed: { row: TicketMessageRow; authorId: number };
 
-          return { row: written, authorId: ticket.userId };
-        }),
-      SUPPORT_MESSAGES.BUSY,
-    );
+    try {
+      committed = await withLockConflict(
+        () =>
+          this.writer.run(async (supportTx) => {
+            await lockActiveTicketActor(supportTx.tx, actor);
+            const ticket = await this.findOrFail(supportTx.tx, actor, ticketId, true);
 
-    return toTicketMessage(row, authorId, viewerOf(actor));
+            if (ticket.status === SUPPORT_TICKET_STATUS.CLOSED) {
+              throw ticketClosedError();
+            }
+
+            const written = await this.writer.write(supportTx, {
+              ticketId,
+              senderId: actor.userId,
+              text,
+              fromStaff: isTicketStaff(actor.role),
+              attachments: uploaded,
+            });
+
+            return { row: written, authorId: ticket.userId };
+          }),
+        SUPPORT_MESSAGES.BUSY,
+      );
+    } catch (error) {
+      if (error instanceof SupportCommitUncertainError) {
+        throw error;
+      }
+
+      await this.attachments.cleanupUploaded(
+        uploaded,
+        SUPPORT_ATTACHMENT_CLEANUP_REASONS.PERSIST_FAILED,
+      );
+      throw error;
+    }
+
+    return toTicketMessage(committed.row, committed.authorId, viewerOf(actor));
   }
 
   async markRead(actor: TicketActor, ticketId: number): Promise<TicketReadResult> {
@@ -102,34 +164,5 @@ export class SupportTicketMessagesService {
     }
 
     return ticket;
-  }
-
-  private fetch({ where, orderBy, limit, offset, sortValue }: ListFetch) {
-    return this.db
-      .select({
-        messageId: messages.messageId,
-        senderId: messages.senderId,
-        content: messages.content,
-        sentAt: messages.sentAt,
-        isRead: messages.isRead,
-        senderFirstName: users.firstName,
-        senderLastName: users.lastName,
-        sortValue,
-      })
-      .from(messages)
-      .innerJoin(users, eq(users.userId, messages.senderId))
-      .where(where)
-      .orderBy(...orderBy)
-      .limit(limit)
-      .offset(offset);
-  }
-
-  private async maxId(where: SQL | undefined): Promise<number | null> {
-    const [row] = await this.db
-      .select({ maxId: max(messages.messageId) })
-      .from(messages)
-      .where(where);
-
-    return row?.maxId ?? null;
   }
 }

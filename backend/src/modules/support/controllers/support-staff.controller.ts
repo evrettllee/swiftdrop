@@ -1,26 +1,49 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+  StreamableFile,
+  UploadedFiles,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { ROLE } from '@/common/enums/role.enum';
 import { UserThrottle } from '@/common/guards/user-throttle.guard';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
+import { MEDIA_CACHE_CONTROL_NO_STORE } from '@/integrations/media/constants/media.constants';
+import { streamPrivateImageResponse } from '@/integrations/media/utils/http-image-stream.util';
 import { CurrentUser } from '@/modules/auth/decorators/current-user.decorator';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
 import type { AuthUser } from '@/modules/auth/types/auth.types';
+import { SUPPORT_ATTACHMENT_ROUTES } from '../constants/support-attachments.constants';
 import {
   SUPPORT_STAFF_MESSAGE_THROTTLE,
   SUPPORT_STAFF_ROUTES,
 } from '../constants/support-staff.constants';
+import {
+  type SupportAttachmentParamDto,
+  supportAttachmentParamSchema,
+} from '../dto/support-attachment-param.dto';
+import { parseSendMessageRequest } from '../dto/support-multipart.dto';
 import { type StaffTicketsDto, staffTicketsSchema } from '../dto/support-staff.dto';
 import {
-  type SendTicketMessageDto,
-  sendTicketMessageSchema,
   type TicketIdParamDto,
   ticketIdParamSchema,
   type TicketMessagesDto,
   ticketMessagesSchema,
 } from '../dto/support.dto';
+import { SupportAttachmentsService } from '../services/support-attachments.service';
 import { SupportStaffTicketsService } from '../services/support-staff-tickets.service';
 import { SupportTicketClosingService } from '../services/support-ticket-closing.service';
 import { SupportTicketMessagesService } from '../services/support-ticket-messages.service';
+import { SupportTicketWritableGuard } from '../guards/support-ticket-writable.guard';
 import type {
   StaffTicketDetails,
   StaffTicketsPage,
@@ -29,8 +52,10 @@ import type {
   TicketMessagesPage,
   TicketReadResult,
 } from '../types/support.types';
+import { SupportMessageUpload } from '../utils/support-upload-interceptor';
 
 const ticketParam = new ZodValidationPipe(ticketIdParamSchema);
+const attachmentParam = new ZodValidationPipe(supportAttachmentParamSchema);
 
 @Controller(SUPPORT_STAFF_ROUTES.BASE)
 @Roles(ROLE.MANAGER)
@@ -39,6 +64,7 @@ export class SupportStaffController {
     private readonly tickets: SupportStaffTicketsService,
     private readonly ticketMessages: SupportTicketMessagesService,
     private readonly closing: SupportTicketClosingService,
+    private readonly attachments: SupportAttachmentsService,
   ) {}
 
   @Get(SUPPORT_STAFF_ROUTES.TICKETS)
@@ -69,12 +95,36 @@ export class SupportStaffController {
 
   @Post(SUPPORT_STAFF_ROUTES.MESSAGES)
   @UserThrottle(SUPPORT_STAFF_MESSAGE_THROTTLE)
+  @UseGuards(SupportTicketWritableGuard)
+  @SupportMessageUpload()
   async send(
     @CurrentUser() user: AuthUser,
     @Param(ticketParam) params: TicketIdParamDto,
-    @Body(new ZodValidationPipe(sendTicketMessageSchema)) dto: SendTicketMessageDto,
+    @Req() request: Request,
+    @Body() rawBody: unknown,
+    @UploadedFiles() files: Express.Multer.File[] = [],
   ): Promise<{ message: TicketMessage }> {
-    return { message: await this.ticketMessages.send(user, params.ticketId, dto.text) };
+    const dto = parseSendMessageRequest(request.headers['content-type'], rawBody, files);
+
+    return {
+      message: await this.ticketMessages.send(user, params.ticketId, dto.text, files),
+    };
+  }
+
+  @Get(SUPPORT_ATTACHMENT_ROUTES.STAFF_ATTACHMENT)
+  async getAttachment(
+    @CurrentUser() user: AuthUser,
+    @Param(attachmentParam) params: SupportAttachmentParamDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const attachment = await this.attachments.getAttachmentStream(
+      user,
+      params.ticketId,
+      params.messageId,
+      params.attachmentId,
+    );
+
+    return streamPrivateImageResponse(res, attachment, MEDIA_CACHE_CONTROL_NO_STORE);
   }
 
   @Post(SUPPORT_STAFF_ROUTES.READ)

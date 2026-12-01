@@ -22,6 +22,8 @@ export const MEDIA_VALIDATION_MESSAGES = {
   IMAGE_EMPTY: 'Файл изображения не должен быть пустым',
   IMAGE_TOO_LARGE: 'Размер изображения не должен превышать 5 МБ',
   IMAGE_UNSUPPORTED_FORMAT: 'Поддерживаются только изображения JPEG, PNG и WebP',
+  IMAGE_HEIC_UNSUPPORTED:
+    'Формат HEIC не поддерживается. Загрузите изображение в формате JPEG, PNG или WebP',
   IMAGE_ANIMATED_UNSUPPORTED: 'Анимированные изображения не поддерживаются',
   IMAGE_INVALID: 'Некорректный или повреждённый файл изображения',
   IMAGE_DIMENSIONS_INVALID: 'Размеры изображения превышают допустимый предел',

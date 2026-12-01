@@ -100,9 +100,18 @@ describe('ImageProcessingService (avatar policy)', () => {
     const oversizedDimensions = createOversizedDimensionPngHeader();
     const oversize = Buffer.alloc(MEDIA_IMAGE_MAX_BYTES + 1, 0xff);
 
-    await expect(service.process(heicHeader, AVATAR_TEST_POLICY)).rejects.toBeInstanceOf(
-      UnsupportedMediaTypeException,
-    );
+    await expect(service.process(heicHeader, AVATAR_TEST_POLICY)).rejects.toMatchObject({
+      status: 415,
+      message: expect.stringContaining('HEIC'),
+    });
+    const mif1HeicHeader = Buffer.from([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x69, 0x66, 0x31, 0x00, 0x00, 0x00,
+      0x00, 0x6d, 0x69, 0x66, 0x31, 0x68, 0x65, 0x69, 0x63,
+    ]);
+    await expect(service.process(mif1HeicHeader, AVATAR_TEST_POLICY)).rejects.toMatchObject({
+      status: 415,
+      message: expect.stringContaining('JPEG, PNG или WebP'),
+    });
     await expect(
       service.process(Buffer.from('<svg></svg>'), AVATAR_TEST_POLICY),
     ).rejects.toBeInstanceOf(UnsupportedMediaTypeException);

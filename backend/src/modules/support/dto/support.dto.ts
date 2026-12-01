@@ -20,7 +20,7 @@ import {
 } from '../constants/support.constants';
 import { TICKET_MESSAGES_SORT, TICKETS_SORT } from '../utils/support-sort';
 
-function positiveId(message: string) {
+export function positiveId(message: string) {
   return z
     .number({ error: message })
     .int({ error: message })
@@ -43,7 +43,7 @@ export const supportTextSchema = z
     error: SUPPORT_MESSAGES.TEXT_FORBIDDEN_CHARACTER,
   });
 
-const subjectSchema = z
+export const subjectSchema = z
   .string({ error: SUPPORT_MESSAGES.SUBJECT_INVALID })
   .trim()
   .min(SUPPORT_TEXT_LIMITS.SUBJECT_MIN, { error: SUPPORT_MESSAGES.SUBJECT_INVALID })
@@ -51,6 +51,29 @@ const subjectSchema = z
   .refine((text) => !text.includes(NUL_CHARACTER), {
     error: SUPPORT_MESSAGES.TEXT_FORBIDDEN_CHARACTER,
   });
+
+export function validateSubjectForTopic(
+  body: { topic: (typeof TICKET_TOPIC_VALUES)[number]; subject?: string },
+  ctx: z.RefinementCtx,
+): void {
+  const isOther = body.topic === TICKET_TOPIC.OTHER;
+
+  if (isOther && body.subject === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['subject'],
+      message: SUPPORT_MESSAGES.SUBJECT_REQUIRED,
+    });
+  }
+
+  if (!isOther && body.subject !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['subject'],
+      message: SUPPORT_MESSAGES.SUBJECT_NOT_ALLOWED,
+    });
+  }
+}
 
 export const createTicketSchema = z
   .strictObject(
@@ -62,25 +85,7 @@ export const createTicketSchema = z
     },
     { error: unknownParameterError },
   )
-  .superRefine((body, ctx) => {
-    const isOther = body.topic === TICKET_TOPIC.OTHER;
-
-    if (isOther && body.subject === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['subject'],
-        message: SUPPORT_MESSAGES.SUBJECT_REQUIRED,
-      });
-    }
-
-    if (!isOther && body.subject !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['subject'],
-        message: SUPPORT_MESSAGES.SUBJECT_NOT_ALLOWED,
-      });
-    }
-  })
+  .superRefine(validateSubjectForTopic)
   .transform((body) => ({
     topic: body.topic,
     subject: body.subject ?? null,
