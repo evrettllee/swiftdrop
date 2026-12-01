@@ -9,7 +9,6 @@ const COURIER_NAV_LABELS = [
   COURIER_LAYOUT_TEXTS.NAV_WORK,
   COURIER_LAYOUT_TEXTS.NAV_HISTORY,
   COURIER_LAYOUT_TEXTS.NAV_SUPPORT,
-  COURIER_LAYOUT_TEXTS.NAV_PROFILE,
 ];
 
 test('should open the courier cabinet with its three menu items when a courier signs in', async ({
@@ -26,6 +25,7 @@ test('should open the courier cabinet with its three menu items when a courier s
     'aria-current',
     'page',
   );
+  await expect(page.locator('aside').getByRole('link', { name: /^Профиль:/ })).toBeVisible();
 });
 
 test('should show the 403 page when a client opens the courier cabinet', async ({ page }) => {

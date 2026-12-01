@@ -1,5 +1,6 @@
 import type { Map as LeafletMap } from 'leaflet';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMapResize } from './useMapResize';
 
 const FULLSCREEN_CHANGE_EVENT = 'fullscreenchange';
 
@@ -10,6 +11,8 @@ export function useFullscreenMap(map: LeafletMap | null) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isSupported = document.fullscreenEnabled === true;
+
+  useMapResize(containerRef, map);
 
   useEffect(() => {
     const container = containerRef.current;

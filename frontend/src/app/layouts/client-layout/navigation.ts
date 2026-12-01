@@ -56,7 +56,6 @@ export const CLIENT_NAV_ITEMS: readonly NavItem[] = [
     icon: LifebuoyIcon,
     isExact: false,
   },
-  PROFILE_ITEM,
 ];
 
 export const CLIENT_BOTTOM_NAV_ITEMS: readonly NavItem[] = [

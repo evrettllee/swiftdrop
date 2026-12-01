@@ -15,6 +15,7 @@ export function ClientLayout() {
         navLabel={CLIENT_LAYOUT_TEXTS.NAV_LABEL}
         navItems={CLIENT_NAV_ITEMS}
         bottomNavItems={CLIENT_BOTTOM_NAV_ITEMS}
+        profileTo={APP_ROUTES.PROFILE}
       />
       <ToastViewport />
     </>

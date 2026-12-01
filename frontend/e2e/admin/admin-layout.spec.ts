@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN_LAYOUT_TEXTS } from '../../src/app/layouts/staff-layout/admin-navigation';
 import { AUTH_TEXTS } from '../../src/pages/auth/config/texts';
 import { AUTH_API_PATHS } from '../../src/shared/api/endpoints/auth';
 import { API_BASE_PATH } from '../../src/shared/api/request-config';
@@ -73,8 +72,9 @@ test('should show the three items and the profile block in the admin sidebar', a
     'aria-current',
     'page',
   );
-  const profile = page.getByRole('link', { name: `Анна Тестова ${ADMIN_LAYOUT_TEXTS.ROLE}` });
+  const profile = page.getByRole('link', { name: 'Профиль: Анна Тестова' });
   await expect(profile).toBeVisible();
+  await expect(profile).not.toContainText('Администратор');
 
   await profile.click();
 

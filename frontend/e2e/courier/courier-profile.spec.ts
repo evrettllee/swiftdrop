@@ -42,10 +42,10 @@ test('should show the same profile to the courier inside the cabinet with its me
   await page.goto(APP_ROUTES.COURIER_PROFILE);
 
   await expectProfileContent(page);
-  const menu = page.getByRole('navigation', { name: COURIER_LAYOUT_TEXTS.NAV_LABEL });
-  await expect(menu.getByRole('link', { name: COURIER_LAYOUT_TEXTS.NAV_PROFILE })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  await expect(menu.getByRole('link')).toHaveCount(4);
+  const sidebar = page.locator('aside');
+  const menu = sidebar.getByRole('navigation', { name: COURIER_LAYOUT_TEXTS.NAV_LABEL });
+  await expect(menu.getByRole('link')).toHaveCount(3);
+  await expect(
+    sidebar.getByRole('link', { name: new RegExp(`^${COURIER_LAYOUT_TEXTS.NAV_PROFILE}:`) }),
+  ).toHaveAttribute('aria-current', 'page');
 });

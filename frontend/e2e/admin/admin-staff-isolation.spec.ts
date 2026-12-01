@@ -67,7 +67,9 @@ test('should keep the menu of the manager as it was', async ({ page }) => {
     'Зоны',
     'Аналитика',
   ]);
-  await expect(page.getByText('Менеджер', { exact: true })).toBeVisible();
+  const profile = page.getByRole('link', { name: /^Профиль:/ });
+  await expect(profile).toBeVisible();
+  await expect(profile).not.toContainText('Менеджер');
   await expect(page.getByRole('link', { name: /Администратор/ })).toHaveCount(0);
   await expect.poll(() => counts.orderRequests).toBeGreaterThan(0);
 });

@@ -41,6 +41,7 @@ export function CourierLayout() {
           navLabel={COURIER_LAYOUT_TEXTS.NAV_LABEL}
           navItems={COURIER_NAV_ITEMS}
           bottomNavItems={COURIER_BOTTOM_NAV_ITEMS}
+          profileTo={APP_ROUTES.COURIER_PROFILE}
           headerEnd={<CourierStatusIndicator />}
         />
         <OrderOffer />

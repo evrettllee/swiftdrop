@@ -5,7 +5,6 @@ import type { NavItem } from '../account-shell/nav-item';
 
 export const ADMIN_LAYOUT_TEXTS = {
   NAV_LABEL: 'Меню администратора',
-  ROLE: 'Администратор',
   NAV_USERS: 'Пользователи',
   NAV_TARIFFS: 'Тарифы',
   NAV_ANALYTICS: 'Аналитика',

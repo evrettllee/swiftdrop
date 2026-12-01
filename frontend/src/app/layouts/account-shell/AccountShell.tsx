@@ -10,28 +10,21 @@ import { AccountSidebar } from './AccountSidebar';
 import type { NavItem } from './nav-item';
 
 type AccountShellProps = {
-  // Where the logo leads.
   homeTo: string;
   navLabel: string;
   navItems: readonly NavItem[];
   bottomNavItems?: readonly NavItem[];
   bottomNavEnd?: ReactNode;
-  userCaption?: string;
   profileTo?: string;
-  // Shown at the end of the top bar of the phone.
   headerEnd?: ReactNode;
 };
 
-// The frame of every page of an account area: the sidebar on the desktop, the top bar and the
-// bottom navigation on a phone. A page loads inside the frame, so the menu never disappears.
-// The page fills the width next to the menu, with the same 48px margin on the desktop.
 export function AccountShell({
   homeTo,
   navLabel,
   navItems,
   bottomNavItems = navItems,
   bottomNavEnd,
-  userCaption,
   profileTo,
   headerEnd,
 }: AccountShellProps) {
@@ -41,13 +34,7 @@ export function AccountShell({
   return (
     <div className="flex min-h-dvh">
       <SkipLink />
-      <AccountSidebar
-        homeTo={homeTo}
-        navLabel={navLabel}
-        items={navItems}
-        userCaption={userCaption}
-        profileTo={profileTo}
-      />
+      <AccountSidebar homeTo={homeTo} navLabel={navLabel} items={navItems} profileTo={profileTo} />
       <div className="flex min-w-0 flex-1 flex-col">
         <AccountMobileHeader homeTo={homeTo} end={isChatOpen ? undefined : headerEnd} />
         {/* A column, so that a loader of a page can fill the space between the header and the
