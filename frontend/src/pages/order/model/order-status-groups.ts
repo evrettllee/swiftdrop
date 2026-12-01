@@ -1,3 +1,4 @@
+import { ORDER_SEARCHING_STATUSES } from '@/entities/order';
 import { ORDER_STATUS, type OrderStatus } from '@/shared/api';
 
 // The client may cancel until the courier picks the parcel up (matches CANCELLABLE_STATUSES of
@@ -23,10 +24,7 @@ export const COURIER_ACTIVE_STATUSES: readonly OrderStatus[] = [
 ];
 
 // The order waits for a courier: the page says so and the map pulses at the pickup point.
-export const SEARCHING_STATUSES: readonly OrderStatus[] = [
-  ORDER_STATUS.CONFIRMED,
-  ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
-];
+export const SEARCHING_STATUSES: readonly OrderStatus[] = ORDER_SEARCHING_STATUSES;
 
 // The backend tells who the courier is from the assignment on, also after the delivery.
 export const COURIER_VISIBLE_STATUSES: readonly OrderStatus[] = [

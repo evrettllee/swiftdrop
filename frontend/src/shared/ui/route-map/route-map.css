@@ -172,7 +172,6 @@
 
 /* The position of the courier: a solid dot with two rings that grow out of it in turn. */
 .position-marker {
-  position: relative;
   background: none;
   border: none;
 }
@@ -201,6 +200,7 @@
   --pulse-opacity: 0.35;
 
   background: var(--accent);
+  opacity: 0;
   animation: position-pulse var(--pulse-duration) var(--pulse-easing) infinite;
 }
 

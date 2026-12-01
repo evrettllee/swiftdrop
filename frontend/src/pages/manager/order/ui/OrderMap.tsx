@@ -1,11 +1,16 @@
 import { PackageIcon } from '@phosphor-icons/react';
 import { useMemo } from 'react';
 import { VEHICLE_TYPE_META } from '@/entities/courier';
-import { type OrderTracking, useTrackingState, withCourierLine } from '@/entities/order';
+import {
+  ORDER_SEARCHING_STATUSES,
+  type OrderTracking,
+  useTrackingState,
+  withCourierLine,
+} from '@/entities/order';
 import { ICON_SIZE, ICON_WEIGHT, MAP_FRAME_CLASS } from '@/shared/config';
 import { useRouteLines } from '@/shared/lib/route-lines';
 import { getManagerOrderRoute, type ManagerOrderDetails } from '@/shared/staff-api';
-import { CourierEtaMarker, RouteMapView } from '@/shared/ui/route-map';
+import { CourierEtaMarker, RouteMapView, SearchPulse } from '@/shared/ui/route-map';
 import { COURIER_ON_MAP_STATUSES } from '../config/statuses';
 
 type OrderMapProps = {
@@ -39,6 +44,7 @@ export function OrderMap({ order, tracking }: OrderMapProps) {
       courierPoint={courierPoint}
       className={MAP_FRAME_CLASS}
     >
+      {ORDER_SEARCHING_STATUSES.includes(status) ? <SearchPulse point={route.from} /> : null}
       {courierPoint === null ? null : (
         <CourierEtaMarker
           point={courierPoint}

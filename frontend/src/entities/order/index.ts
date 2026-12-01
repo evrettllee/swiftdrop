@@ -8,7 +8,11 @@ export { type CancelEntry, cancelledLine, deliveredLine } from './lib/order-outc
 export { COURIER_POSITION_STALE_MS } from './config/tracking';
 export { PAYMENT_VIEW, PAYMENT_VIEW_LABELS, type PaymentView } from './config/payment-view';
 export type { ProgressSpec, ProgressStep } from './model/order-progress';
-export { getOrderStatusMeta, STATUS_AUDIENCE } from './model/order-status';
+export {
+  getOrderStatusMeta,
+  ORDER_SEARCHING_STATUSES,
+  STATUS_AUDIENCE,
+} from './model/order-status';
 export { OrderTracking } from './model/order-tracking';
 export {
   type CourierPosition,
