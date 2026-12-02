@@ -40,6 +40,8 @@ test('should send an admin to the users after signing in with a password', async
           email: 'admin@example.com',
           phone: null,
           role: ROLE.ADMIN,
+          emailVerified: true,
+          avatarUrl: null,
         },
       },
     }),
@@ -80,7 +82,7 @@ test('should show the three items and the profile block in the admin sidebar', a
 
   await expect(page).toHaveURL(APP_ROUTES.ADMIN_PROFILE);
   await expect(page.getByRole('heading', { level: 1, name: 'Профиль' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Выйти из аккаунта' })).toBeVisible();
 });
 
 test('should sign an admin out from the profile page', async ({ page }) => {
@@ -90,7 +92,8 @@ test('should sign an admin out from the profile page', async ({ page }) => {
   );
   await page.goto(APP_ROUTES.ADMIN_PROFILE);
 
-  await page.getByRole('button', { name: 'Выйти' }).click();
+  await page.getByRole('button', { name: 'Выйти из аккаунта' }).click();
+  await page.getByRole('dialog', { name: 'Выйти из аккаунта?' }).getByRole('button', { name: 'Выйти' }).click();
 
   await expect(page).toHaveURL(new RegExp(APP_ROUTES.AUTH));
   await expect(page.getByLabel(AUTH_TEXTS.LABEL_EMAIL, { exact: true })).toBeVisible();

@@ -1,9 +1,10 @@
 import { type FormEvent, useRef } from 'react';
 import { useNavigate } from 'react-router';
-import { setCourierVehicle } from '@/entities/courier';
-import type { CourierVehicle } from '@/shared/api';
+import { refreshCourierProfile, setCourierVehicle } from '@/entities/courier';
+import { ApiError, type CourierVehicle, HTTP_STATUS } from '@/shared/api';
 import { useForm } from '@/shared/lib/forms';
 import { APP_ROUTES } from '@/shared/routes';
+import { useAuthStore } from '@/shared/session';
 import { updateVehicle } from '../api/update-vehicle';
 import { VEHICLE_FIELD } from '../config/vehicle-form';
 import { type VehicleInput, vehicleFormSchema } from './vehicle-form';
@@ -17,26 +18,47 @@ function buildInitialValues(vehicle: CourierVehicle | null) {
   };
 }
 
-// The vehicle form filled with the current vehicle. A saved vehicle goes to the profile of the
-// cabinet and the courier returns to the work page.
-export function useVehicleForm(vehicle: CourierVehicle | null) {
+export function resolveVehicleReturnPath(state: unknown): string {
+  if (typeof state === 'object' && state !== null && 'returnTo' in state) {
+    const returnTo = (state as { returnTo?: unknown }).returnTo;
+    if (returnTo === APP_ROUTES.COURIER_WORK || returnTo === APP_ROUTES.COURIER_PROFILE) {
+      return returnTo;
+    }
+  }
+  return APP_ROUTES.COURIER_PROFILE;
+}
+
+export function useVehicleForm(
+  vehicle: CourierVehicle | null,
+  saveRedirectTo: string = APP_ROUTES.COURIER_WORK,
+) {
   const navigate = useNavigate();
-  // Set at once when the vehicle starts being saved and kept after it is saved: a second press (a
-  // double click or Enter) is ignored before any render could mark the button busy. Cleared only
-  // when the vehicle was not saved, so the courier may send the form again.
   const isSaving = useRef(false);
 
   async function save(input: VehicleInput): Promise<void> {
+    const requestEpoch = useAuthStore.getState().sessionEpoch;
     isSaving.current = true;
 
     try {
-      setCourierVehicle(await updateVehicle(input));
+      const saved = await updateVehicle(input);
+      if (useAuthStore.getState().sessionEpoch !== requestEpoch) {
+        isSaving.current = false;
+        return;
+      }
+      setCourierVehicle(saved);
     } catch (error) {
       isSaving.current = false;
+      if (
+        error instanceof ApiError &&
+        error.status === HTTP_STATUS.CONFLICT &&
+        useAuthStore.getState().sessionEpoch === requestEpoch
+      ) {
+        void refreshCourierProfile();
+      }
       throw error;
     }
 
-    void navigate(APP_ROUTES.COURIER_WORK);
+    void navigate(saveRedirectTo, { replace: vehicle === null });
   }
 
   const form = useForm({

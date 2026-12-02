@@ -21,9 +21,20 @@ export {
   refreshCourierProfile,
   resetCourierSessionState,
   setCourierProfile,
+  setCourierShiftTransitionPending,
   setCourierVehicle,
   useCourierProfile,
   useCourierProfileLoader,
   useCourierProfileStatus,
+  useCourierShiftTransitionPending,
 } from './model/courier-profile';
+export type {
+  CourierVehicleEditBlockReason,
+  CourierVehicleEligibility,
+} from './model/vehicle-eligibility';
+export {
+  COURIER_VEHICLE_EDIT_BLOCK_REASON,
+  getCourierVehicleBlockMessage,
+  getCourierVehicleEligibility,
+} from './model/vehicle-eligibility';
 export { CourierProfileError } from './ui/CourierProfileError';

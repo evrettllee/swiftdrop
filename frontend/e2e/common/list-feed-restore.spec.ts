@@ -99,6 +99,8 @@ test('should not bring back the feed of the previous user after another one sign
           email: 'other@example.com',
           phone: null,
           role: ROLE.CLIENT,
+          emailVerified: true,
+          avatarUrl: null,
         },
       },
     }),
@@ -109,7 +111,8 @@ test('should not bring back the feed of the previous user after another one sign
   await expect(cards).toHaveCount(25);
 
   await page.getByRole('link', { name: 'Профиль' }).click();
-  await page.getByRole('button', { name: 'Выйти' }).click();
+  await page.getByRole('button', { name: 'Выйти из аккаунта' }).click();
+  await page.getByRole('dialog', { name: 'Выйти из аккаунта?' }).getByRole('button', { name: 'Выйти' }).click();
   await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.AUTH}`));
   stub.orders = myOrders().slice(0, 3);
   await page.getByLabel(AUTH_TEXTS.LABEL_EMAIL, { exact: true }).fill('other@example.com');

@@ -21,6 +21,8 @@ const TEST_CLIENT = {
   email: 'order-failures@example.com',
   phone: null,
   role: ROLE.CLIENT,
+  emailVerified: true,
+  avatarUrl: null,
 };
 
 let status: OrderStatus;

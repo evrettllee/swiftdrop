@@ -12,6 +12,7 @@ export function cardFixture(overrides: Partial<AdminUserCard> = {}): AdminUserCa
     lastName: 'Петров',
     email: 'ivan.petrov@swiftdrop.test',
     phone: '+375291204567',
+    avatarUrl: null,
     createdAt: CREATED_AT,
     lastLoginAt: null,
     login: { password: true, google: false, yandex: false },

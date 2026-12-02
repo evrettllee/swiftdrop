@@ -11,81 +11,107 @@ export const EMAIL_VERIFICATION_RESEND_COOLDOWN_MS = RESEND_COOLDOWN_SECONDS * M
 type AuthState = {
   user: AuthUser | null;
   status: AuthStatus;
+  sessionEpoch: number;
   verificationCooldownUntilMs: number | null;
   initialize: () => Promise<void>;
   signIn: (input: LoginInput) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
   signInByPasswordLink: (token: string, password: string) => Promise<AuthUser>;
+  syncUser: (user: AuthUser, expectedEpoch?: number) => void;
   markEmailVerified: () => void;
   startVerificationCooldown: (durationMs?: number) => void;
   signOut: () => Promise<void>;
 };
 
+const GUEST_STATE = {
+  user: null,
+  status: AUTH_STATUS.GUEST,
+  verificationCooldownUntilMs: null,
+} as const;
+
+function applySyncedUser(
+  state: AuthState,
+  nextUser: AuthUser,
+  expectedEpoch?: number,
+): Partial<AuthState> {
+  if (expectedEpoch !== undefined && state.sessionEpoch !== expectedEpoch) {
+    return state;
+  }
+
+  if (state.user === null || state.user.userId !== nextUser.userId) {
+    return state;
+  }
+
+  return {
+    user: nextUser,
+    verificationCooldownUntilMs: nextUser.emailVerified ? null : state.verificationCooldownUntilMs,
+  };
+}
+
 let initialization: Promise<void> | null = null;
+
+function toAuthenticatedState(
+  state: AuthState,
+  user: AuthUser,
+  cooldownMs: number | null,
+): Partial<AuthState> {
+  return {
+    user,
+    status: AUTH_STATUS.AUTHENTICATED,
+    verificationCooldownUntilMs: cooldownMs,
+    sessionEpoch: state.sessionEpoch + 1,
+  };
+}
+
+function toGuestState(state: AuthState): Partial<AuthState> {
+  return { ...GUEST_STATE, sessionEpoch: state.sessionEpoch + 1 };
+}
 
 export const useAuthStore = create<AuthState>()((set) => ({
   user: null,
   status: AUTH_STATUS.LOADING,
+  sessionEpoch: 0,
   verificationCooldownUntilMs: null,
-
   initialize: () => {
-    initialization ??= (async () => {
-      try {
-        const user = await fetchCurrentUser();
-        set({ user, status: AUTH_STATUS.AUTHENTICATED });
-      } catch {
-        set({ user: null, status: AUTH_STATUS.GUEST, verificationCooldownUntilMs: null });
-      }
-    })();
-
+    initialization ??= fetchCurrentUser().then(
+      (user) =>
+        set((state) => toAuthenticatedState(state, user, state.verificationCooldownUntilMs)),
+      () => set(toGuestState),
+    );
     return initialization;
   },
-
   signIn: async (input) => {
     const user = await login(input);
-    set({ user, status: AUTH_STATUS.AUTHENTICATED, verificationCooldownUntilMs: null });
+    set((state) => toAuthenticatedState(state, user, null));
   },
-
   signUp: async (input) => {
     const user = await register(input);
-    set({
-      user,
-      status: AUTH_STATUS.AUTHENTICATED,
-      verificationCooldownUntilMs: user.emailVerified
-        ? null
-        : Date.now() + EMAIL_VERIFICATION_RESEND_COOLDOWN_MS,
-    });
+    const cooldown = user.emailVerified ? null : Date.now() + EMAIL_VERIFICATION_RESEND_COOLDOWN_MS;
+    set((state) => toAuthenticatedState(state, user, cooldown));
   },
-
   signInByPasswordLink: async (token, password) => {
     const user = await setPasswordByLink(token, password);
-    set({ user, status: AUTH_STATUS.AUTHENTICATED, verificationCooldownUntilMs: null });
-
+    set((state) => toAuthenticatedState(state, user, null));
     return user;
   },
-
+  syncUser: (nextUser, expectedEpoch) =>
+    set((state) => applySyncedUser(state, nextUser, expectedEpoch)),
   markEmailVerified: () =>
     set((state) => ({
       user: state.user === null ? null : { ...state.user, emailVerified: true },
       verificationCooldownUntilMs: null,
     })),
-
   startVerificationCooldown: (durationMs = EMAIL_VERIFICATION_RESEND_COOLDOWN_MS) =>
     set({ verificationCooldownUntilMs: Date.now() + durationMs }),
-
   signOut: async () => {
     try {
       await logout();
     } finally {
-      set({ user: null, status: AUTH_STATUS.GUEST, verificationCooldownUntilMs: null });
+      set(toGuestState);
     }
   },
 }));
 
 setSessionExpiredHandler(() => {
-  useAuthStore.setState({
-    user: null,
-    status: AUTH_STATUS.GUEST,
-    verificationCooldownUntilMs: null,
-  });
+  useAuthStore.setState(toGuestState);
 });

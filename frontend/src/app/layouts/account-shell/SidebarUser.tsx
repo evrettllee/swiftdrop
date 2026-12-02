@@ -1,6 +1,7 @@
+import { CaretRightIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
-import { COLOR_TRANSITION_CLASS, UI_TEXTS } from '@/shared/config';
+import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT, UI_TEXTS } from '@/shared/config';
 import { getInitials } from '@/shared/lib/format';
 import type { AuthUser } from '@/shared/session';
 import { Avatar } from '@/shared/ui/avatar';
@@ -21,14 +22,14 @@ export function SidebarUser({ user, profileTo, collapsed }: SidebarUserProps): R
 
   if (collapsed) {
     return (
-      <Tooltip content={UI_TEXTS.PROFILE} className="mt-auto justify-center">
+      <Tooltip content={UI_TEXTS.PROFILE} className="justify-center">
         <Link
           to={profileTo}
           aria-label={UI_TEXTS.PROFILE}
           aria-current={isCurrent ? 'page' : undefined}
           className={`flex size-11 items-center justify-center rounded-md ${COLOR_TRANSITION_CLASS} ${stateClass}`}
         >
-          <Avatar initials={initials} />
+          <Avatar initials={initials} src={user.avatarUrl} />
         </Link>
       </Tooltip>
     );
@@ -39,10 +40,16 @@ export function SidebarUser({ user, profileTo, collapsed }: SidebarUserProps): R
       to={profileTo}
       aria-label={`${UI_TEXTS.PROFILE}: ${fullName}`}
       aria-current={isCurrent ? 'page' : undefined}
-      className={`mt-auto flex min-h-11 items-center gap-3 rounded-md px-3 py-1.5 ${COLOR_TRANSITION_CLASS} ${stateClass}`}
+      className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-1.5 ${COLOR_TRANSITION_CLASS} ${stateClass}`}
     >
-      <Avatar initials={initials} />
-      <span className="truncate text-small font-semibold">{fullName}</span>
+      <Avatar initials={initials} src={user.avatarUrl} />
+      <span className="min-w-0 flex-1 truncate text-small font-semibold">{fullName}</span>
+      <CaretRightIcon
+        size={ICON_SIZE.SMALL}
+        weight={ICON_WEIGHT}
+        aria-hidden="true"
+        className={isCurrent ? 'shrink-0 text-accent' : 'shrink-0 text-fg-secondary'}
+      />
     </Link>
   );
 }

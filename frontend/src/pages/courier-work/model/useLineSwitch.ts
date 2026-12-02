@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react';
-import { refreshCourierProfile, setCourierProfile } from '@/entities/courier';
+import {
+  refreshCourierProfile,
+  setCourierProfile,
+  setCourierShiftTransitionPending,
+} from '@/entities/courier';
 import {
   type CapturedPoint,
   type GeoProblem,
@@ -37,6 +41,7 @@ export function useLineSwitch({ sendPoint, onSwitched }: LineSwitchOptions) {
     }
 
     isBusy.current = true;
+    setCourierShiftTransitionPending(true);
     setPending(kind);
     setError(null);
 
@@ -46,6 +51,7 @@ export function useLineSwitch({ sendPoint, onSwitched }: LineSwitchOptions) {
       setError(getApiErrorMessage(failure, API_ERROR_MESSAGES.GENERIC));
     } finally {
       isBusy.current = false;
+      setCourierShiftTransitionPending(false);
       setPending(null);
     }
   }

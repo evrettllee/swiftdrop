@@ -5,6 +5,7 @@ export const SIDEBAR_STORAGE_KEY = 'swiftdrop-sidebar-collapsed';
 export const SIDEBAR_TEXTS = {
   COLLAPSE_MENU: 'Свернуть меню',
   EXPAND_MENU: 'Развернуть меню',
+  SIGN_OUT: 'Выйти',
 } as const;
 
 const COLLAPSED_VALUE = 'true';

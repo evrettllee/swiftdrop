@@ -41,6 +41,8 @@ export async function warmUpPages(baseURL: string): Promise<void> {
             email: 'warmup@swiftdrop.test',
             phone: null,
             role,
+            emailVerified: true,
+            avatarUrl: null,
           },
         }),
       );

@@ -33,7 +33,11 @@ export function VehicleRow({ vehicle, canChange }: VehicleRowProps) {
       {canChange ? (
         // The text button reaches the edge of the panel, as in the design: its own padding stays.
         <div className="-me-4 shrink-0">
-          <LinkButton variant="text" to={APP_ROUTES.COURIER_VEHICLE}>
+          <LinkButton
+            variant="text"
+            to={APP_ROUTES.COURIER_VEHICLE}
+            state={{ returnTo: APP_ROUTES.COURIER_WORK }}
+          >
             {LINE_TEXTS.CHANGE_VEHICLE}
           </LinkButton>
         </div>

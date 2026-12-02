@@ -26,6 +26,8 @@ const TEST_CLIENT = {
   email: 'loading-button@example.com',
   phone: null,
   role: ROLE.CLIENT,
+  emailVerified: true,
+  avatarUrl: null,
 };
 const CENTER_TOLERANCE_PX = 1;
 const SPINNER_SELECTOR = '.animate-spin';

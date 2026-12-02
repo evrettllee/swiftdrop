@@ -1,5 +1,6 @@
 import { type ReactNode, Suspense } from 'react';
 import { Outlet, useSearchParams } from 'react-router';
+import { LogoutConfirmDialog } from '@/features/session-logout';
 import { MAIN_CONTENT_ID } from '@/shared/config';
 import { isChatOpenIn } from '@/shared/routes';
 import { ContentLoader } from '@/shared/ui/page-loader';
@@ -48,6 +49,7 @@ export function AccountShell({
       {isChatOpen ? null : (
         <AccountBottomNav label={navLabel} items={bottomNavItems} end={bottomNavEnd} />
       )}
+      <LogoutConfirmDialog />
     </div>
   );
 }

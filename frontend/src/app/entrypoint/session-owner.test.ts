@@ -11,6 +11,7 @@ function user(userId: number): NonNullable<SessionState['user']> {
     phone: null,
     role: ROLE.CLIENT,
     emailVerified: true,
+    avatarUrl: null,
   };
 }
 

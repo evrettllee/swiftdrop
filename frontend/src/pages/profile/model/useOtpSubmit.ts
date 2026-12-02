@@ -1,5 +1,5 @@
 import { type RefObject, useRef, useState } from 'react';
-import { confirmEmailVerification } from '@/shared/session';
+import { confirmEmailVerification, useAuthStore } from '@/shared/session';
 import {
   type ConfirmFailure,
   EMAIL_CONFIRM_FAILURE,
@@ -33,6 +33,7 @@ export function useOtpSubmit(options: UseOtpSubmitOptions) {
       return;
     }
 
+    const requestEpoch = useAuthStore.getState().sessionEpoch;
     isBusy.current = true;
     setIsSubmitting(true);
     setConfirmFailure(null);
@@ -41,8 +42,13 @@ export function useOtpSubmit(options: UseOtpSubmitOptions) {
 
     try {
       await confirmEmailVerification(code);
-      onVerified();
+      if (useAuthStore.getState().sessionEpoch === requestEpoch) {
+        onVerified();
+      }
     } catch (error) {
+      if (useAuthStore.getState().sessionEpoch !== requestEpoch) {
+        return;
+      }
       const failure = readConfirmFailure(error);
       if (failure.kind === EMAIL_CONFIRM_FAILURE.ALREADY_VERIFIED) {
         onVerified();

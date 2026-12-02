@@ -56,6 +56,7 @@ export function Dialog({
 }: DialogProps) {
   const { ref, onClick } = useModalDialog(isOpen, onClose);
   const titleId = useId();
+  const hasBody = children !== null && children !== undefined && children !== false;
 
   return (
     <dialog
@@ -77,7 +78,7 @@ export function Dialog({
           className="mx-auto mb-2 h-1 w-10 rounded-full bg-handle lg:hidden"
         />
         <div
-          className={`flex items-center justify-between gap-4 py-1 lg:border-b lg:border-border lg:px-6 lg:py-5 ${hasDividers ? DIVIDER_CLASSES.header : ''}`}
+          className={`flex items-center justify-between gap-4 py-1 ${hasBody ? 'lg:border-b lg:border-border' : ''} lg:px-6 lg:py-5 ${hasDividers && hasBody ? DIVIDER_CLASSES.header : ''}`}
         >
           <h2 id={titleId} className="text-heading-sm font-semibold text-balance">
             {title}
@@ -90,13 +91,15 @@ export function Dialog({
             <XIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />
           </IconButton>
         </div>
+        {hasBody ? (
+          <div
+            className={`flex flex-col gap-4 pb-6 text-pretty text-fg-secondary lg:p-6 ${hasDividers ? DIVIDER_CLASSES.body : 'pt-2'} ${isBodyScrolling ? SCROLL_CLASSES.body : ''}`}
+          >
+            {children}
+          </div>
+        ) : null}
         <div
-          className={`flex flex-col gap-4 pb-6 text-pretty text-fg-secondary lg:p-6 ${hasDividers ? DIVIDER_CLASSES.body : 'pt-2'} ${isBodyScrolling ? SCROLL_CLASSES.body : ''}`}
-        >
-          {children}
-        </div>
-        <div
-          className={`flex flex-col gap-2 *:w-full lg:flex-row-reverse lg:justify-start lg:gap-3 lg:border-t lg:border-border lg:bg-surface-muted lg:px-6 lg:py-4 lg:*:w-auto ${hasDividers ? DIVIDER_CLASSES.footer : ''}`}
+          className={`flex flex-col gap-2 ${hasBody ? '' : 'pt-4'} *:w-full lg:flex-row-reverse lg:justify-start lg:gap-3 lg:border-t lg:border-border lg:bg-surface-muted lg:px-6 lg:py-4 lg:*:w-auto ${hasDividers && hasBody ? DIVIDER_CLASSES.footer : ''}`}
         >
           {actions}
         </div>

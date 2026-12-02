@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAuthStore } from '@/shared/session';
+import { useAuthStore, useOnSessionChange } from '@/shared/session';
 import { showToast } from '@/shared/ui/toast';
 import {
   EMAIL_OTP_LENGTH,
@@ -62,6 +62,10 @@ export function useEmailVerification() {
   const [code, setCode] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
+  useOnSessionChange(() => {
+    setIsDialogOpen(false);
+    setCode('');
+  });
   useEffect(() => {
     if (isDialogOpen) {
       inputRef.current?.focus();

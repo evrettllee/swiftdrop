@@ -85,6 +85,7 @@ test('should complete self-service recovery and sign into role cabinet', async (
         phone: '+375291112233',
         role: ROLE.CLIENT,
         emailVerified: true,
+        avatarUrl: null,
       },
     });
   });

@@ -16,17 +16,16 @@ export type CourierProfileStatus =
 
 type CourierProfileState = {
   status: CourierProfileStatus;
-  // Null until the profile is loaded, and when it could not be loaded.
   profile: CourierMe | null;
+  isShiftTransitionPending: boolean;
 };
 
 const INITIAL_STATE: CourierProfileState = {
   status: COURIER_PROFILE_STATUS.LOADING,
   profile: null,
+  isShiftTransitionPending: false,
 };
 
-// One profile for the whole cabinet: the frame shows whether the courier is on the line, and the
-// pages read and change it.
 const useCourierProfileStore = create<CourierProfileState>()(() => INITIAL_STATE);
 
 export function useCourierProfile(): CourierMe | null {
@@ -37,34 +36,46 @@ export function useCourierProfileStatus(): CourierProfileStatus {
   return useCourierProfileStore((state) => state.status);
 }
 
+export function useCourierShiftTransitionPending(): boolean {
+  return useCourierProfileStore((state) => state.isShiftTransitionPending);
+}
+
+export function setCourierShiftTransitionPending(isPending: boolean): void {
+  useCourierProfileStore.setState({ isShiftTransitionPending: isPending });
+}
+
 export function getCourierProfile(): CourierMe | null {
   return useCourierProfileStore.getState().profile;
 }
 
 export async function loadCourierProfile(signal?: AbortSignal): Promise<void> {
+  const epoch = useAuthStore.getState().sessionEpoch;
   useCourierProfileStore.setState({ status: COURIER_PROFILE_STATUS.LOADING });
 
   try {
     const profile = await getCourierMe(signal);
+    if (signal?.aborted === true || useAuthStore.getState().sessionEpoch !== epoch) {
+      return;
+    }
     useCourierProfileStore.setState({ status: COURIER_PROFILE_STATUS.READY, profile });
   } catch {
-    // A request cancelled because the cabinet was left changes nothing.
-    if (signal?.aborted !== true) {
+    if (signal?.aborted !== true && useAuthStore.getState().sessionEpoch === epoch) {
       useCourierProfileStore.setState({ status: COURIER_PROFILE_STATUS.ERROR, profile: null });
     }
   }
 }
 
-// Loads the profile again without the loading state, so the page under it does not flash. A
-// failure keeps the profile the page shows; the answer tells whether the profile came.
 export async function refreshCourierProfile(): Promise<boolean> {
+  const epoch = useAuthStore.getState().sessionEpoch;
   try {
     const profile = await getCourierMe();
+    if (useAuthStore.getState().sessionEpoch !== epoch) {
+      return false;
+    }
     useCourierProfileStore.setState({ status: COURIER_PROFILE_STATUS.READY, profile });
 
     return true;
   } catch {
-    // The next change of the line or the next visit loads it again.
     return false;
   }
 }
@@ -99,6 +110,7 @@ export function resetCourierSessionState(): void {
 // left, so the next user of the tab never sees them.
 export function useCourierProfileLoader(): void {
   const userId = useAuthStore((state) => state.user?.userId ?? null);
+  const sessionEpoch = useAuthStore((state) => state.sessionEpoch);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -109,5 +121,5 @@ export function useCourierProfileLoader(): void {
       controller.abort();
       resetCourierSessionState();
     };
-  }, [userId]);
+  }, [userId, sessionEpoch]);
 }

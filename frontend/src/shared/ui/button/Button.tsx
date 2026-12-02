@@ -112,10 +112,10 @@ type LinkButtonProps = CommonProps & {
     | {
         href: string;
         to?: never;
-        // Opens in a new tab, so the current page keeps working.
         isExternal?: boolean;
+        state?: never;
       }
-    | { to: string; href?: never; isExternal?: never }
+    | { to: string; href?: never; isExternal?: never; state?: unknown }
   );
 
 // A link that looks like a button: `to` for pages of the app, `href` for full-page navigation.
@@ -151,7 +151,13 @@ export function LinkButton({
       {content}
     </a>
   ) : (
-    <Link to={target.to} aria-label={label} className={className} onClick={handleClick}>
+    <Link
+      to={target.to}
+      state={target.state}
+      aria-label={label}
+      className={className}
+      onClick={handleClick}
+    >
       {content}
     </Link>
   );

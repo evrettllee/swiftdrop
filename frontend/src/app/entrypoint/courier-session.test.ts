@@ -17,6 +17,7 @@ function makeCourier(userId: number) {
     phone: null,
     role: ROLE.COURIER,
     emailVerified: true,
+    avatarUrl: null,
   };
 }
 

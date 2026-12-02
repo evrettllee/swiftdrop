@@ -16,7 +16,7 @@ import {
 // session and the cabinet answers come from the stubbed API, so no seeded courier is needed.
 async function expectProfileContent(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(PROFILE_TEXTS.PROFILE);
-  await expect(page.getByText(`${PROFILE_TEXTS.PROFILE_EMAIL}: ${STUB_EMAIL}`)).toBeVisible();
+  await expect(page.getByText(STUB_EMAIL).first()).toBeVisible();
   await expect(page.getByText(PROFILE_TEXTS.PROFILE_THEME)).toBeVisible();
   await expect(page.getByRole('button', { name: PROFILE_TEXTS.SIGN_OUT })).toBeVisible();
 }

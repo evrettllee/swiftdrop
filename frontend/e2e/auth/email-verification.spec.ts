@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { PROFILE_API_PATHS } from '../../src/pages/profile/api/profile-api';
 import { AUTH_TEXTS } from '../../src/pages/auth/config/texts';
 import { EMAIL_VERIFICATION_TEXTS } from '../../src/pages/profile/config/verification';
 import { AUTH_API_PATHS } from '../../src/shared/api/endpoints/auth';
@@ -6,25 +7,13 @@ import { API_BASE_PATH, HTTP_STATUS } from '../../src/shared/api/request-config'
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
 import { ROLE, type Role } from '../../src/shared/session/auth-user';
 import { openRoleCabinet, ROLE_CASES } from '../support/collapsible-sidebar';
-import { STUB_EMAIL } from '../support/stub-session';
+import { buildStubProfile, stubUnverifiedSession } from '../support/stub-session';
 
 const PHONE = { width: 375, height: 812 };
 
 async function stubUnverifiedUser(page: Page, role: Role): Promise<void> {
   await openRoleCabinet(page, role);
-  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.ME}`, (route) =>
-    route.fulfill({
-      json: {
-        userId: 990007,
-        firstName: 'Анна',
-        lastName: 'Тестова',
-        email: STUB_EMAIL,
-        phone: '+375291234567',
-        role,
-        emailVerified: false,
-      },
-    }),
-  );
+  await stubUnverifiedSession(page, role);
 }
 
 for (const cfg of ROLE_CASES) {
@@ -117,6 +106,18 @@ test('should start initial resend cooldown after registration and sync 409 alrea
   await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.ME}`, (route) =>
     route.fulfill({ status: HTTP_STATUS.UNAUTHORIZED, json: { message: 'Unauthorized' } }),
   );
+  await page.route(`**${API_BASE_PATH}${PROFILE_API_PATHS.ROOT}`, (route) =>
+    route.fulfill({
+      json: buildStubProfile(ROLE.CLIENT, {
+        userId: 501,
+        firstName: 'Иван',
+        lastName: 'Петров',
+        email: 'new-client@example.com',
+        phone: '+375291234567',
+        emailVerified: false,
+      }),
+    }),
+  );
   await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.REGISTER}`, (route) =>
     route.fulfill({
       json: {
@@ -128,6 +129,7 @@ test('should start initial resend cooldown after registration and sync 409 alrea
           phone: '+375291234567',
           role: ROLE.CLIENT,
           emailVerified: false,
+          avatarUrl: null,
         },
       },
     }),
