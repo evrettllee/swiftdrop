@@ -21,6 +21,7 @@ export const authUserSchema = z.object({
   email: z.string(),
   phone: z.string().nullable(),
   role: z.enum(ROLE_VALUES),
+  emailVerified: z.boolean().default(true),
 });
 
 export type AuthUser = z.infer<typeof authUserSchema>;

@@ -127,7 +127,7 @@ export const router = createBrowserRouter([
           managerRoutes,
           adminRoutes,
           {
-            path: APP_ROUTES.SET_PASSWORD,
+            path: APP_ROUTES.SET_PASSWORD_PAGE,
             Component: lazy(() =>
               import('@/pages/set-password').then((module) => ({
                 default: module.SetPasswordPage,
@@ -136,7 +136,11 @@ export const router = createBrowserRouter([
           },
           {
             path: APP_ROUTES.FORGOT_PASSWORD,
-            element: <PlaceholderPage title={PLACEHOLDER_TEXTS.FORGOT_PASSWORD_TITLE} />,
+            Component: lazy(() =>
+              import('@/pages/forgot-password').then((module) => ({
+                default: module.ForgotPasswordPage,
+              })),
+            ),
           },
           {
             path: APP_ROUTES.TERMS,

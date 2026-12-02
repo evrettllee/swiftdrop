@@ -9,6 +9,7 @@ export const APP_ROUTES = {
   SUPPORT_TICKET: '/support/:ticketId',
   FORGOT_PASSWORD: '/forgot-password',
   SET_PASSWORD: '/set-password/:token',
+  SET_PASSWORD_PAGE: '/set-password/:token?',
   TERMS: '/terms',
   PRIVACY: '/privacy',
   COURIER_WORK: '/courier',

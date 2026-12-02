@@ -10,6 +10,7 @@ function user(userId: number): NonNullable<SessionState['user']> {
     email: 'a@example.com',
     phone: null,
     role: ROLE.CLIENT,
+    emailVerified: true,
   };
 }
 

@@ -5,10 +5,10 @@ import { Button } from '@/shared/ui/button';
 import { PageTitle } from '@/shared/ui/page-title';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { PROFILE_TEXTS } from '../config/texts';
+import { EmailStatusBadge } from './EmailStatusBadge';
+import { EmailVerificationSection } from './EmailVerificationSection';
 import { SupportRow } from './SupportRow';
 
-// A temporary profile: the full page comes with the addresses. The theme is chosen here,
-// as the design system says, and the user signs out here.
 export function ProfilePage() {
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
@@ -16,9 +16,13 @@ export function ProfilePage() {
   return (
     <div className="flex max-w-md flex-col gap-6 lg:gap-8">
       <PageTitle>{PROFILE_TEXTS.PROFILE}</PageTitle>
-      <p className="text-small text-fg-secondary">
-        {PROFILE_TEXTS.PROFILE_EMAIL}: {user?.email}
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-small text-fg-secondary">
+          {PROFILE_TEXTS.PROFILE_EMAIL}: {user?.email}
+        </p>
+        {user === null ? null : <EmailStatusBadge isVerified={user.emailVerified} />}
+      </div>
+      {user === null || user.emailVerified ? null : <EmailVerificationSection email={user.email} />}
       <SupportRow role={user?.role} />
       <div className="flex items-center justify-between gap-4">
         <span>{PROFILE_TEXTS.PROFILE_THEME}</span>
