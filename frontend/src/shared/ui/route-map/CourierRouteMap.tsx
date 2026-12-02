@@ -12,6 +12,7 @@ import { RouteLines } from './RouteLines';
 import { RouteUnavailableBadge } from './RouteUnavailableBadge';
 import { useFitRoute } from './useFitRoute';
 import { useMovableMap } from './useMovableMap';
+import { useStableLatLng } from './useStableLatLng';
 
 type CourierRouteMapProps = {
   pickup: GeoPoint;
@@ -37,6 +38,7 @@ export function CourierRouteMap({
   const frame = useMovableMap();
   const { map } = frame;
   const prefersReducedMotion = usePrefersReducedMotion();
+  const courierLatLng = useStableLatLng(courierPoint);
   // After useMovableMap: the route is fitted to the map once Leaflet knows its new size.
   useFitRoute(
     map,
@@ -77,9 +79,9 @@ export function CourierRouteMap({
         keyboard={false}
       />
       {/* Still: the courier carries an order, no orders are searched for. */}
-      {courierPoint === null ? null : (
+      {courierLatLng === null ? null : (
         <Marker
-          position={toLatLng(courierPoint)}
+          position={courierLatLng}
           icon={POSITION_ICON_STILL}
           interactive={false}
           keyboard={false}

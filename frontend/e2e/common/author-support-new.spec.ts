@@ -125,3 +125,29 @@ test('should explain each refusal of a new ticket', async ({ page }) => {
     page.getByRole('status').filter({ hasText: 'По этому заказу уже есть открытое обращение' }),
   ).toBeVisible();
 });
+
+test('should open new ticket dialog from both empty open and empty closed tabs on desktop and mobile', async ({
+  page,
+}) => {
+  const stub = await stubAuthorSupport(page);
+  stub.tickets = [];
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(APP_ROUTES.SUPPORT);
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Новое обращение' }).click();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Закрыть' }).click();
+
+  await page.getByRole('tab', { name: /Закрытые/ }).click();
+  await expect(page).toHaveURL(/status=closed/);
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Новое обращение' }).click();
+  await expect(dialog(page)).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 844 });
+  await page.goto(`${APP_ROUTES.SUPPORT}?status=closed`);
+  await expect(
+    page.getByRole('tabpanel').getByText('Здесь появятся решённые обращения'),
+  ).toBeVisible();
+  await page.getByRole('tabpanel').getByRole('button', { name: 'Новое обращение' }).click();
+  await expect(dialog(page)).toBeVisible();
+});

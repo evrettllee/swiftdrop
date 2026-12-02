@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { CourierMe, CourierVehicle } from '@/shared/api';
+import { useAuthStore } from '@/shared/session';
 import { getCourierMe } from '../api/get-courier-me';
 import { setCourierPosition } from './courier-position';
 
@@ -89,9 +90,16 @@ export function dropActiveOrder(orderId: number): void {
   }));
 }
 
+export function resetCourierSessionState(): void {
+  useCourierProfileStore.setState(INITIAL_STATE);
+  setCourierPosition(null);
+}
+
 // Loads the profile while the cabinet is open and forgets it (and the position) when the cabinet is
 // left, so the next user of the tab never sees them.
 export function useCourierProfileLoader(): void {
+  const userId = useAuthStore((state) => state.user?.userId ?? null);
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -99,8 +107,7 @@ export function useCourierProfileLoader(): void {
 
     return () => {
       controller.abort();
-      useCourierProfileStore.setState(INITIAL_STATE);
-      setCourierPosition(null);
+      resetCourierSessionState();
     };
-  }, []);
+  }, [userId]);
 }

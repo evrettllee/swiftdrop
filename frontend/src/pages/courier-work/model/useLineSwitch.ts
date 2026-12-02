@@ -1,8 +1,11 @@
 import { useRef, useState } from 'react';
 import { refreshCourierProfile, setCourierProfile } from '@/entities/courier';
-import { type GeoProblem, getCurrentPoint } from '@/features/courier-location';
+import {
+  type CapturedPoint,
+  type GeoProblem,
+  getCurrentCapturedPoint,
+} from '@/features/courier-location';
 import { API_ERROR_MESSAGES, ApiError, getApiErrorMessage, HTTP_STATUS } from '@/shared/api';
-import type { GeoPoint } from '@/shared/lib/geo';
 import { setAvailability } from '../api/set-availability';
 
 export const LINE_SWITCH = {
@@ -14,7 +17,7 @@ export type LineSwitch = (typeof LINE_SWITCH)[keyof typeof LINE_SWITCH];
 
 type LineSwitchOptions = {
   // Sends the first position on the line at once.
-  sendPoint: (point: GeoPoint) => Promise<void>;
+  sendPoint: (captured: CapturedPoint) => Promise<void>;
   // The line changed: the results of the day are loaded again.
   onSwitched: (isAvailable: boolean) => void;
 };
@@ -50,17 +53,17 @@ export function useLineSwitch({ sendPoint, onSwitched }: LineSwitchOptions) {
   const goOnline = () =>
     run(LINE_SWITCH.ON, async () => {
       setGeoProblem(null);
-      const point = await getCurrentPoint();
+      const captured = await getCurrentCapturedPoint();
 
-      if (typeof point === 'string') {
-        setGeoProblem(point);
+      if (typeof captured === 'string') {
+        setGeoProblem(captured);
         return;
       }
 
       setCourierProfile(await setAvailability(true));
       onSwitched(true);
       // The acknowledgement is not awaited: the buttons are free as soon as the line changed.
-      void sendPoint(point);
+      void sendPoint(captured);
     });
 
   // A conflict means the courier has an order the page did not know of yet (accepted in another

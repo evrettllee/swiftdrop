@@ -35,7 +35,7 @@ export function SupportPage() {
   const list = {
     isLoading: tickets.first.data === null,
     isEmpty: tickets.items.length === 0,
-    hasEmptyAction: params.status === SUPPORT_TICKET_STATUS.OPEN,
+    hasEmptyAction: true,
   };
   const newPlace = usePrimaryActionPlace(list);
   const desktopNew = placePrimaryAction(newButton(false), newPlace);

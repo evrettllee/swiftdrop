@@ -5,9 +5,17 @@ import {
   GEO_PROBLEM,
   type GeoProblem,
 } from '../config/geolocation';
+import { type CapturedPoint, resolveCapturedAt } from '../model/location-state';
 
 export function toGeoPoint(position: GeolocationPosition): GeoPoint {
   return { latitude: position.coords.latitude, longitude: position.coords.longitude };
+}
+
+export function toCapturedPoint(position: GeolocationPosition): CapturedPoint {
+  return {
+    point: toGeoPoint(position),
+    capturedAt: resolveCapturedAt(position.timestamp, Date.now()),
+  };
 }
 
 // A denial is the courier's answer: asking again does not change it.
@@ -72,14 +80,14 @@ export function waitAfterDenial({ onDenied, deadline, onTimeout }: DenialHandler
   return stop;
 }
 
-function requestPosition(options: PositionOptions): Promise<GeoPoint | GeoProblem> {
+function requestPosition(options: PositionOptions): Promise<CapturedPoint | GeoProblem> {
   const deadline = Date.now() + (options.timeout ?? 0);
 
   return new Promise((resolve) => {
     let stopWaiting: (() => void) | null = null;
     let isDone = false;
 
-    function finish(result: GeoPoint | GeoProblem): void {
+    function finish(result: CapturedPoint | GeoProblem): void {
       if (!isDone) {
         isDone = true;
         stopWaiting?.();
@@ -88,7 +96,7 @@ function requestPosition(options: PositionOptions): Promise<GeoPoint | GeoProble
     }
 
     navigator.geolocation.getCurrentPosition(
-      (position) => finish(toGeoPoint(position)),
+      (position) => finish(toCapturedPoint(position)),
       (error) => {
         if (isDone || stopWaiting !== null) {
           return;
@@ -109,9 +117,7 @@ function requestPosition(options: PositionOptions): Promise<GeoPoint | GeoProble
   });
 }
 
-// The position of the device, or the reason there is none. A timeout or no position of the precise
-// try is followed by a rough one; a denial is final.
-export async function getCurrentPoint(): Promise<GeoPoint | GeoProblem> {
+export async function getCurrentCapturedPoint(): Promise<CapturedPoint | GeoProblem> {
   if (!('geolocation' in navigator)) {
     return GEO_PROBLEM.FAILED;
   }

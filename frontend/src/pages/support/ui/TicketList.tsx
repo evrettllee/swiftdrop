@@ -1,13 +1,12 @@
-import { ChatsCircleIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { useMinuteNow } from '@/shared/lib/clock';
-import { SUPPORT_TICKET_STATUS, type SupportTicketStatus } from '@/shared/staff-api';
+import type { SupportTicketStatus } from '@/shared/staff-api';
 import { Button } from '@/shared/ui/button';
-import { EmptyState } from '@/shared/ui/empty-state';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Spinner } from '@/shared/ui/spinner';
 import { SUPPORT_TEXTS } from '../config/texts';
 import type { MyTickets } from '../model/useMyTickets';
+import { SupportEmptyState } from './SupportEmptyState';
 import { TicketCard } from './TicketCard';
 
 type TicketListProps = {
@@ -41,17 +40,7 @@ export function TicketList({ status, tickets, supportPath, newButton }: TicketLi
   }
 
   if (items.length === 0) {
-    const isOpen = status === SUPPORT_TICKET_STATUS.OPEN;
-
-    return (
-      <EmptyState
-        icon={ChatsCircleIcon}
-        title={SUPPORT_TEXTS.EMPTY_TITLE}
-        text={isOpen ? SUPPORT_TEXTS.EMPTY_OPEN : SUPPORT_TEXTS.EMPTY_CLOSED}
-      >
-        {isOpen ? newButton : null}
-      </EmptyState>
-    );
+    return <SupportEmptyState status={status} action={newButton} />;
   }
 
   return (

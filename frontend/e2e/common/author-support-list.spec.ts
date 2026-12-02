@@ -55,7 +55,7 @@ test('should load the next closed tickets by the cursor', async ({ page }) => {
   expect(stub.listRequests.at(-1)?.get('cursor')).toBe('20');
 });
 
-test('should offer a new ticket when there are no open tickets and not when nothing is closed', async ({
+test('should show identical empty-state layout with new ticket button on open and closed tabs', async ({
   page,
 }) => {
   const stub = await stubAuthorSupport(page);
@@ -64,12 +64,16 @@ test('should offer a new ticket when there are no open tickets and not when noth
 
   const empty = page.getByRole('tabpanel');
   await expect(empty.getByRole('heading', { name: 'Обращений пока нет' })).toBeVisible();
+  await expect(empty.getByText('Если что-то пошло не так, напишите в поддержку')).toBeVisible();
   await expect(empty.getByRole('button', { name: 'Новое обращение' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Новое обращение' })).toHaveCount(1);
 
   await page.getByRole('tab', { name: /Закрытые/ }).click();
   await expect(page).toHaveURL(/status=closed/);
   await expect(empty.getByRole('heading', { name: 'Обращений пока нет' })).toBeVisible();
-  await expect(empty.getByRole('button', { name: 'Новое обращение' })).toHaveCount(0);
+  await expect(empty.getByText('Здесь появятся решённые обращения')).toBeVisible();
+  await expect(empty.getByRole('button', { name: 'Новое обращение' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Новое обращение' })).toHaveCount(1);
 });
 
 test('should reach the support of the client from the profile on a phone', async ({ page }) => {
