@@ -18,7 +18,7 @@ const WRAPPER_CLASSES: Record<SelectLabel, string> = {
 };
 
 const LABEL_CLASSES: Record<SelectLabel, string> = {
-  above: 'text-small font-semibold',
+  above: 'text-small font-semibold text-fg',
   inline: 'text-small text-fg-secondary whitespace-nowrap',
   hidden: 'sr-only',
 };

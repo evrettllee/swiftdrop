@@ -99,6 +99,7 @@ export function Dialog({
           </div>
         ) : null}
         <div
+          data-dialog-actions="true"
           className={`flex flex-col gap-2 ${hasBody ? '' : 'pt-4'} *:w-full lg:flex-row-reverse lg:justify-start lg:gap-3 lg:border-t lg:border-border lg:bg-surface-muted lg:px-6 lg:py-4 lg:*:w-auto ${hasDividers && hasBody ? DIVIDER_CLASSES.footer : ''}`}
         >
           {actions}

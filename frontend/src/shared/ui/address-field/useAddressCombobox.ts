@@ -9,39 +9,64 @@ import { useAddressSuggestions } from './useAddressSuggestions';
 function usePopupState() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(NO_ACTIVE_INDEX);
+  const [activationMode, setActivationMode] = useState<'keyboard' | 'pointer' | null>(null);
 
   // Moves through `count` options in a circle; the first step goes to the first or the last one.
   function moveActive(step: number, count: number): void {
     if (count > 0) {
+      setActivationMode('keyboard');
       setActiveIndex((current) =>
         current === NO_ACTIVE_INDEX ? (step > 0 ? 0 : count - 1) : (current + step + count) % count,
       );
     }
   }
 
+  function hoverIndex(index: number): void {
+    setActivationMode('pointer');
+    setActiveIndex(index);
+  }
+
   // The user typed: the list opens again and no option is active until an arrow key is pressed.
   function open(): void {
     setIsOpen(true);
     setActiveIndex(NO_ACTIVE_INDEX);
+    setActivationMode(null);
   }
 
   function reset(): void {
     setIsOpen(false);
     setActiveIndex(NO_ACTIVE_INDEX);
+    setActivationMode(null);
   }
 
-  return { isOpen, setIsOpen, activeIndex, setActiveIndex, moveActive, open, reset };
+  return {
+    isOpen,
+    setIsOpen,
+    activeIndex,
+    activationMode,
+    hoverIndex,
+    moveActive,
+    open,
+    reset,
+  };
 }
 
 type KeyHandlerContext = {
   popup: ReturnType<typeof usePopupState>;
   suggestions: AddressSuggestion[];
+  isPopupOpen: boolean;
   isListShown: boolean;
   select: (suggestion: AddressSuggestion) => void;
 };
 
 // The keys of the combobox: the arrows move through the list, Enter chooses, Escape closes.
-function createKeyHandler({ popup, suggestions, isListShown, select }: KeyHandlerContext) {
+function createKeyHandler({
+  popup,
+  suggestions,
+  isPopupOpen,
+  isListShown,
+  select,
+}: KeyHandlerContext) {
   return (event: KeyboardEvent<HTMLInputElement>): void => {
     switch (event.key) {
       case ADDRESS_FIELD_KEY.ARROW_DOWN:
@@ -64,7 +89,11 @@ function createKeyHandler({ popup, suggestions, isListShown, select }: KeyHandle
         break;
       }
       case ESCAPE_KEY:
-        popup.setIsOpen(false);
+        if (isPopupOpen) {
+          event.preventDefault();
+          event.stopPropagation();
+          popup.setIsOpen(false);
+        }
         break;
       default:
         break;
@@ -94,7 +123,13 @@ export function useAddressCombobox(
     popup.reset();
   }
 
-  const handleKeyDown = createKeyHandler({ popup, suggestions, isListShown, select });
+  const handleKeyDown = createKeyHandler({
+    popup,
+    suggestions,
+    isPopupOpen: isListShown || isEmptyShown,
+    isListShown,
+    select,
+  });
 
   return {
     listboxId,
@@ -106,7 +141,8 @@ export function useAddressCombobox(
     isListShown,
     isEmptyShown,
     activeIndex,
-    setActiveIndex: popup.setActiveIndex,
+    activationMode: popup.activationMode,
+    hoverIndex: popup.hoverIndex,
     select,
     open: popup.open,
     close: () => popup.setIsOpen(false),

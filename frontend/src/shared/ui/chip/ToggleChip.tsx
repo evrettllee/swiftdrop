@@ -7,6 +7,7 @@ type ToggleChipProps = {
   count?: number;
   isPressed: boolean;
   hasCheck?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 };
 
@@ -15,15 +16,18 @@ export function ToggleChip({
   count,
   isPressed,
   hasCheck = false,
+  disabled = false,
   onClick,
 }: ToggleChipProps) {
   return (
     <button
       type="button"
       aria-pressed={isPressed}
+      disabled={disabled}
       onClick={onClick}
       className={joinClassNames(
         'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border px-3 text-small whitespace-nowrap lg:min-h-9',
+        'disabled:cursor-not-allowed disabled:opacity-60',
         COLOR_TRANSITION_CLASS,
         isPressed
           ? 'border-accent bg-selected font-semibold text-accent'

@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactNode } from 'react';
+import { type ChangeEvent, type ReactNode, useRef } from 'react';
 import type { AddressSuggestion } from '@/shared/api';
 import { ADDRESS_TEXT_MAX_LENGTH } from '@/shared/config';
 import { Input } from '@/shared/ui/input';
@@ -6,21 +6,17 @@ import { NO_ACTIVE_INDEX } from './address-field';
 import { AddressSuggestions } from './AddressSuggestions';
 import { SEARCH_STATUS } from './search-status';
 import { useAddressCombobox } from './useAddressCombobox';
+import { useOutsidePointerClose } from './useSuggestionsPosition';
 
 type AddressFieldProps = {
   label: string;
-  // A small mark before the label, for example the point of a route.
   labelAdornment?: ReactNode;
   value: string;
   placeholder?: string;
-  // The user typed: the parent keeps the text.
   onChange: (value: string) => void;
-  // The user chose a suggestion: the parent keeps the point and the text.
   onSelect: (suggestion: AddressSuggestion) => void;
   onFocus?: () => void;
-  // The address of a point set on the map is being found: the field shows the spinner.
   isLookingUp?: boolean;
-  // A mistake of the address, shown under the field instead of the hint.
   error?: string;
 };
 
@@ -35,8 +31,13 @@ export function AddressField({
   isLookingUp = false,
   error,
 }: AddressFieldProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const combobox = useAddressCombobox(value, onSelect);
-  const { status, activeIndex, isOpen, isListShown, isEmptyShown } = combobox;
+  const { status, activeIndex, isOpen, isListShown, isEmptyShown, close } = combobox;
+  const isPopupVisible = isListShown || isEmptyShown;
+
+  useOutsidePointerClose(isPopupVisible, inputRef, panelRef, close);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>): void {
     onChange(event.target.value);
@@ -45,6 +46,7 @@ export function AddressField({
 
   return (
     <Input
+      ref={inputRef}
       label={label}
       labelAdornment={labelAdornment}
       value={value}
@@ -65,19 +67,23 @@ export function AddressField({
       onChange={handleChange}
       onKeyDown={combobox.handleKeyDown}
       onFocus={onFocus}
-      onBlur={combobox.close}
+      onBlur={close}
       loading={isLookingUp || (isOpen && status === SEARCH_STATUS.LOADING)}
       popup={
-        isListShown || isEmptyShown ? (
+        isPopupVisible ? (
           <AddressSuggestions
             listboxId={combobox.listboxId}
             label={label}
+            currentValue={value}
             suggestions={combobox.suggestions}
             activeIndex={activeIndex}
+            activationMode={combobox.activationMode}
             isListShown={isListShown}
+            anchorRef={inputRef}
+            panelRef={panelRef}
             getOptionId={combobox.getOptionId}
             onSelect={combobox.select}
-            onActivate={combobox.setActiveIndex}
+            onActivate={combobox.hoverIndex}
           />
         ) : null
       }

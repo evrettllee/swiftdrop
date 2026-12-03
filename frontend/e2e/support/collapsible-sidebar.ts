@@ -83,6 +83,9 @@ export async function openRoleCabinet(page: Page, role: Role): Promise<void> {
   await page.route(/\/api\/support\/tickets(\/counts)?(\?.*)?$/, (route) =>
     route.fulfill({ json: { items: [], nextCursor: null, open: 0, closed: 0 } }),
   );
+  if (role === ROLE.CLIENT) {
+    await page.route(/\/api\/addresses(\?.*)?$/, (route) => route.fulfill({ json: [] }));
+  }
   if (role === ROLE.COURIER) {
     await page.route(`**${API_BASE_PATH}${COURIERS_API_PATHS.ME}`, (route) =>
       route.fulfill({

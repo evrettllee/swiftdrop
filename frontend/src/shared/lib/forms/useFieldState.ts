@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from 'react';
+import { type ChangeEvent, useCallback, useState } from 'react';
 import { CHECKBOX_CHECKED_VALUE, CHECKBOX_UNCHECKED_VALUE } from '@/shared/config';
 
 export type FormValues = Record<string, string>;
@@ -11,12 +11,12 @@ export function useFieldState(initialValues: FormValues) {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
 
-  function setValue(name: string, value: string): void {
+  const setValue = useCallback((name: string, value: string): void => {
     setValues((current) => ({ ...current, [name]: value }));
     setServerErrors((current) =>
       Object.fromEntries(Object.entries(current).filter(([key]) => key !== name)),
     );
-  }
+  }, []);
 
   function markTouched(name: string): void {
     setTouched((current) => ({ ...current, [name]: true }));
@@ -48,5 +48,14 @@ export function useFieldState(initialValues: FormValues) {
     };
   }
 
-  return { values, touched, serverErrors, setServerErrors, touchAll, bindInput, bindCheckbox };
+  return {
+    values,
+    setValue,
+    touched,
+    serverErrors,
+    setServerErrors,
+    touchAll,
+    bindInput,
+    bindCheckbox,
+  };
 }

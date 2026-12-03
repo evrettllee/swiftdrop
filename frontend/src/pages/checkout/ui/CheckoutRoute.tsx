@@ -1,37 +1,37 @@
-import { useId } from 'react';
 import { useRoutePreview } from '@/features/route-picker';
-import {
-  ADDRESS_PLACEHOLDER,
-  APARTMENT_MAX_LENGTH,
-  ROUTE_POINT,
-  ROUTE_POINT_LABELS,
-  ROUTE_POINT_ORDER,
-  type RoutePointKind,
-} from '@/shared/config';
-import { AddressField } from '@/shared/ui/address-field';
-import { Input } from '@/shared/ui/input';
+import type { SavedAddress } from '@/entities/saved-address';
+import { ROUTE_POINT_ORDER, type RoutePointKind } from '@/shared/config';
 import { RouteMap } from '@/shared/ui/route-map';
-import { RoutePointMark } from '@/shared/ui/route-point-mark';
 import { Section } from '@/shared/ui/section';
-import { CHECKOUT_FIELD } from '../config/checkout-form';
 import { CHECKOUT_TEXTS } from '../config/texts';
 import type { useCheckout } from '../model/useCheckout';
-
-const APARTMENT_FIELD = {
-  [ROUTE_POINT.PICKUP]: CHECKOUT_FIELD.PICKUP_APARTMENT,
-  [ROUTE_POINT.DELIVERY]: CHECKOUT_FIELD.DELIVERY_APARTMENT,
-} as const;
+import { CheckoutRoutePoint } from './CheckoutRoutePoint';
 
 type Checkout = ReturnType<typeof useCheckout>;
 
 type CheckoutRouteProps = {
   route: Checkout['route'];
   field: Checkout['form']['field'];
+  apartments: Record<RoutePointKind, string>;
+  canSaveAddress: Record<RoutePointKind, boolean>;
+  saveAddress: Record<RoutePointKind, boolean>;
+  isSubmitting: boolean;
+  onToggleSaveAddress: (kind: RoutePointKind, checked: boolean) => void;
+  onSelectSavedAddress: (kind: RoutePointKind, address: SavedAddress) => void;
   addressErrors: Checkout['addressErrors'];
 };
 
-// The map and a block for each of the two points.
-export function CheckoutRoute({ route, field, addressErrors }: CheckoutRouteProps) {
+export function CheckoutRoute({
+  route,
+  field,
+  apartments,
+  canSaveAddress,
+  saveAddress,
+  isSubmitting,
+  onToggleSaveAddress,
+  onSelectSavedAddress,
+  addressErrors,
+}: CheckoutRouteProps) {
   const routeLines = useRoutePreview(route.pickup, route.delivery);
 
   return (
@@ -48,60 +48,21 @@ export function CheckoutRoute({ route, field, addressErrors }: CheckoutRouteProp
       />
       <div className="flex flex-col gap-4">
         {ROUTE_POINT_ORDER.map((kind) => (
-          <RoutePointBlock
+          <CheckoutRoutePoint
             key={kind}
             kind={kind}
             route={route}
             field={field}
+            apartmentValue={apartments[kind]}
+            canSavePoint={canSaveAddress[kind]}
+            isSaveChecked={saveAddress[kind]}
+            isSubmitting={isSubmitting}
+            onToggleSave={onToggleSaveAddress}
+            onSelectSavedAddress={onSelectSavedAddress}
             error={addressErrors[kind] ?? undefined}
           />
         ))}
       </div>
     </Section>
-  );
-}
-
-type RoutePointBlockProps = {
-  kind: RoutePointKind;
-  route: Checkout['route'];
-  field: Checkout['form']['field'];
-  error: string | undefined;
-};
-
-// One point of the route: its mark and name, the address and the apartment next to it (under it
-// on a phone).
-function RoutePointBlock({ kind, route, field, error }: RoutePointBlockProps) {
-  const titleId = useId();
-
-  return (
-    <div
-      role="group"
-      aria-labelledby={titleId}
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface p-4"
-    >
-      <h3 id={titleId} className="flex items-center gap-2 text-body font-semibold">
-        <RoutePointMark kind={kind} />
-        {ROUTE_POINT_LABELS[kind]}
-      </h3>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_160px] lg:gap-6">
-        <AddressField
-          label={CHECKOUT_TEXTS.ADDRESS}
-          placeholder={ADDRESS_PLACEHOLDER}
-          value={route.texts[kind]}
-          onChange={(text) => route.changeText(kind, text)}
-          onSelect={(suggestion) => route.selectSuggestion(kind, suggestion)}
-          onFocus={() => route.setTarget(kind)}
-          isLookingUp={route.lookingUp[kind]}
-          error={error}
-        />
-        <Input
-          label={CHECKOUT_TEXTS.APARTMENT}
-          placeholder={CHECKOUT_TEXTS.APARTMENT_PLACEHOLDER}
-          maxLength={APARTMENT_MAX_LENGTH}
-          autoComplete="off"
-          {...field(APARTMENT_FIELD[kind])}
-        />
-      </div>
-    </div>
   );
 }
