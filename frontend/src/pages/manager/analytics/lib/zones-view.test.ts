@@ -51,8 +51,10 @@ const SAMPLE_ZONES: readonly DeliveryZoneRow[] = [
 ];
 
 test('should sort zones by orders descending by default with Без зоны always last', () => {
+  const before = structuredClone(SAMPLE_ZONES);
   const rows = buildManagerZonesView(SAMPLE_ZONES, DEFAULT_ZONE_SORT);
 
+  expect(SAMPLE_ZONES).toEqual(before);
   expect(rows.map((row) => row.name)).toEqual(['Минск', 'Минск, центр', 'Боровляны', 'Без зоны']);
   expect(rows[0]).toEqual({
     key: '1',
@@ -73,36 +75,26 @@ test('should sort zones by orders descending by default with Без зоны alw
 });
 
 test('should keep Без зоны last and place null metrics last under every sort order', () => {
-  const cases: readonly { sort: ZoneSort; expectedNames: readonly string[] }[] = [
-    {
-      sort: `${ZONE_SORT_KEY.ORDERS}:asc`,
-      expectedNames: ['Боровляны', 'Минск, центр', 'Минск', 'Без зоны'],
-    },
-    {
-      sort: `${ZONE_SORT_KEY.NAME}:asc`,
-      expectedNames: ['Боровляны', 'Минск', 'Минск, центр', 'Без зоны'],
-    },
-    {
-      sort: `${ZONE_SORT_KEY.ON_TIME}:desc`,
-      expectedNames: ['Минск', 'Минск, центр', 'Боровляны', 'Без зоны'],
-    },
-    {
-      sort: `${ZONE_SORT_KEY.AVG_TIME}:asc`,
-      expectedNames: ['Минск', 'Минск, центр', 'Боровляны', 'Без зоны'],
-    },
-    {
-      sort: `${ZONE_SORT_KEY.REVENUE}:desc`,
-      expectedNames: ['Минск', 'Минск, центр', 'Боровляны', 'Без зоны'],
-    },
+  const cases: readonly [ZoneSort, readonly string[]][] = [
+    [`${ZONE_SORT_KEY.ORDERS}:asc`, ['Боровляны', 'Минск, центр', 'Минск', 'Без зоны']],
+    [`${ZONE_SORT_KEY.NAME}:asc`, ['Боровляны', 'Минск', 'Минск, центр', 'Без зоны']],
+    [`${ZONE_SORT_KEY.NAME}:desc`, ['Минск, центр', 'Минск', 'Боровляны', 'Без зоны']],
+    [`${ZONE_SORT_KEY.ON_TIME}:desc`, ['Минск', 'Минск, центр', 'Боровляны', 'Без зоны']],
+    [`${ZONE_SORT_KEY.ON_TIME}:asc`, ['Минск, центр', 'Минск', 'Боровляны', 'Без зоны']],
+    [`${ZONE_SORT_KEY.AVG_TIME}:asc`, ['Минск', 'Минск, центр', 'Боровляны', 'Без зоны']],
+    [`${ZONE_SORT_KEY.AVG_TIME}:desc`, ['Минск, центр', 'Минск', 'Боровляны', 'Без зоны']],
+    [`${ZONE_SORT_KEY.MANUAL}:asc`, ['Боровляны', 'Минск, центр', 'Минск', 'Без зоны']],
+    [`${ZONE_SORT_KEY.MANUAL}:desc`, ['Минск', 'Минск, центр', 'Боровляны', 'Без зоны']],
+    [`${ZONE_SORT_KEY.REVENUE}:desc`, ['Минск', 'Минск, центр', 'Боровляны', 'Без зоны']],
+    [`${ZONE_SORT_KEY.REVENUE}:asc`, ['Боровляны', 'Минск, центр', 'Минск', 'Без зоны']],
   ];
 
-  for (const item of cases) {
-    const rows = buildManagerZonesView(SAMPLE_ZONES, item.sort);
-    expect(rows.map((row) => row.name)).toEqual(item.expectedNames);
+  for (const [sort, expectedNames] of cases) {
+    expect(buildManagerZonesView(SAMPLE_ZONES, sort).map((row) => row.name)).toEqual(expectedNames);
   }
 });
 
-test('should tie-break equal order counts by zone name and return empty list for empty input', () => {
+test('should tie-break equal values deterministically, keep zero values distinct from missing, and handle empty input', () => {
   const tied = buildManagerZonesView(
     [
       { ...SAMPLE_ZONES[1], orders: 10 },
@@ -110,7 +102,23 @@ test('should tie-break equal order counts by zone name and return empty list for
     ],
     DEFAULT_ZONE_SORT,
   );
+  const zeroRow = buildManagerZonesView(
+    [
+      {
+        ...SAMPLE_ZONES[3],
+        zoneId: 9,
+        name: 'Нулевая',
+        orders: 1,
+        onTimeTotal: 1,
+        averageDeliveryMinutes: 0,
+        manualAssigned: 0,
+        revenue: 0,
+      },
+    ],
+    DEFAULT_ZONE_SORT,
+  );
 
   expect(tied.map((row) => row.name)).toEqual(['Боровляны', 'Минск, центр']);
+  expect(zeroRow[0]).toMatchObject({ onTime: '0%', avgTime: '0 мин', manual: '0', revenue: '0' });
   expect(buildManagerZonesView([], DEFAULT_ZONE_SORT)).toEqual([]);
 });
