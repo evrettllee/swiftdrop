@@ -18,6 +18,7 @@ type AccountSidebarProps = {
   navLabel: string;
   items: readonly NavItem[];
   profileTo?: string;
+  profileAlsoActiveOn?: readonly string[];
 };
 
 type SidebarLogoutButtonProps = {
@@ -57,6 +58,7 @@ export function AccountSidebar({
   navLabel,
   items,
   profileTo,
+  profileAlsoActiveOn,
 }: AccountSidebarProps): ReactNode {
   const user = useAuthStore((state) => state.user);
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
@@ -116,7 +118,12 @@ export function AccountSidebar({
         >
           <SidebarLogoutButton collapsed={isCollapsed} />
           {profileTo === undefined ? null : (
-            <SidebarUser user={user} profileTo={profileTo} collapsed={isCollapsed} />
+            <SidebarUser
+              user={user}
+              profileTo={profileTo}
+              alsoActiveOn={profileAlsoActiveOn}
+              collapsed={isCollapsed}
+            />
           )}
         </div>
       )}

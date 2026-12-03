@@ -22,3 +22,4 @@ export {
 export { getInitials, getNameInitials } from './initials';
 export { formatShortPersonName } from './person-name';
 export { buildTelHref, formatPhone } from './phone';
+export { formatRating, RATING_FRACTION_DIGITS } from './rating';

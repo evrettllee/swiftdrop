@@ -17,6 +17,7 @@ export const APP_ROUTES = {
   // The router pattern of a finished order of the courier.
   COURIER_HISTORY_ORDER: '/courier/history/:orderId',
   COURIER_PROFILE: '/courier/profile',
+  COURIER_REVIEWS: '/courier/reviews',
   COURIER_VEHICLE: '/courier/vehicle',
   COURIER_SUPPORT: '/courier/support',
   COURIER_SUPPORT_TICKET: '/courier/support/:ticketId',

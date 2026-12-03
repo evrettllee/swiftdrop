@@ -42,6 +42,7 @@ export function CourierLayout() {
           navItems={COURIER_NAV_ITEMS}
           bottomNavItems={COURIER_BOTTOM_NAV_ITEMS}
           profileTo={APP_ROUTES.COURIER_PROFILE}
+          profileAlsoActiveOn={[APP_ROUTES.COURIER_REVIEWS]}
           headerEnd={<CourierStatusIndicator />}
         />
         <OrderOffer />

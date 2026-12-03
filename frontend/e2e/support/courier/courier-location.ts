@@ -80,6 +80,8 @@ export async function openCourierWorkWithCustomSocket(
     isAvailable: true,
     vehicle: { type: VEHICLE_TYPE.CAR, brand: 'Skoda', model: 'Octavia', licensePlate: null },
     activeOrderId: null,
+    ratingAverage: null,
+    ratingCount: 0,
   },
 ): Promise<void> {
   await stubCourierWorkRoutes(page, profile);

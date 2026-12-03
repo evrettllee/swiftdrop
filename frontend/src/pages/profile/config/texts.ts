@@ -31,9 +31,12 @@ export const PROFILE_TEXTS = {
   PENDING_EMAIL_RESUME: 'Ввести код',
   PENDING_EMAIL_CANCEL: 'Отменить смену',
   PENDING_EMAIL_CANCELLING: 'Отменяем',
-  COURIER_SECTION_TITLE: 'Личный транспорт',
+  COURIER_SECTION_TITLE: 'Работа и рейтинг',
   COURIER_VEHICLE_CHANGE: 'Изменить транспорт',
   COURIER_NO_VEHICLE: 'Транспорт не указан',
+  COURIER_RATING_LABEL: 'Рейтинг курьера',
+  COURIER_RATING_EMPTY: 'Пока нет отзывов',
+  COURIER_REVIEWS_ACTION: 'Все отзывы',
 } as const;
 
 export const PROFILE_TOAST_KEYS = {

@@ -30,6 +30,8 @@ test('should clear courier position and profile on logout, expiry, and user repl
     isAvailable: true,
     vehicle: { type: 'car', brand: null, model: null, licensePlate: null },
     activeOrderId: null,
+    ratingAverage: null,
+    ratingCount: 0,
   });
 
   useAuthStore.setState({ user: makeCourier(1), status: AUTH_STATUS.AUTHENTICATED });

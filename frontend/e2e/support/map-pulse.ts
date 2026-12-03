@@ -31,11 +31,20 @@ export async function openCourierOnlineMap(page: Page): Promise<Locator> {
         licensePlate: '1234 AB-7',
       },
       activeOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
     },
   });
   await page.route(`**${API_BASE_PATH}${COURIERS_API_PATHS.STATS_TODAY}`, (route) =>
     route.fulfill({
-      json: { delivered: 0, distanceKm: 0, offersReceived: 0, offersAccepted: 0, rating: null },
+      json: {
+        delivered: 0,
+        distanceKm: 0,
+        offersReceived: 0,
+        offersAccepted: 0,
+        rating: null,
+        ratingCount: 0,
+      },
     }),
   );
   await page.route(`**${API_BASE_PATH}${COURIER_OFFERS_API_PATHS.CURRENT}`, (route) =>

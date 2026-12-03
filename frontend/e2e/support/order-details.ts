@@ -61,6 +61,7 @@ export function buildTestOrderDetails(
     cancelledBy: null,
     payment: null,
     supportTicket: null,
+    review: null,
   };
 }
 
@@ -98,6 +99,8 @@ export function buildTestOrderCourier(status: OrderStatus) {
             model: 'Octavia',
             licensePlate: '1234 AB-7',
           },
+          ratingAverage: null,
+          ratingCount: 0,
           ...(CONTACT_STATUSES.includes(status) ? { phone: COURIER_PHONE } : {}),
         }
       : null,

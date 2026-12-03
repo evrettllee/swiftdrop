@@ -1,15 +1,10 @@
 import { formatDistanceKm } from '@/entities/price';
 import type { CourierTodayStats } from '@/shared/api';
 import { APP_LOCALE } from '@/shared/config';
-import { RATING_FRACTION_DIGITS } from '../config/stats';
+import { formatRating } from '@/shared/lib/format';
 import { TODAY_TEXTS } from '../config/texts';
 
 const countFormat = new Intl.NumberFormat(APP_LOCALE);
-
-const ratingFormat = new Intl.NumberFormat(APP_LOCALE, {
-  minimumFractionDigits: RATING_FRACTION_DIGITS,
-  maximumFractionDigits: RATING_FRACTION_DIGITS,
-});
 
 type TodayStatItem = {
   label: string;
@@ -45,7 +40,7 @@ export function buildTodayStatItems(stats: CourierTodayStats | null): TodayStatI
           ? null
           : stats.rating === null
             ? TODAY_TEXTS.NO_VALUE
-            : ratingFormat.format(stats.rating),
+            : formatRating(stats.rating),
     },
   ];
 }

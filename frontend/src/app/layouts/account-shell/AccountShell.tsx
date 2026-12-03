@@ -17,6 +17,7 @@ type AccountShellProps = {
   bottomNavItems?: readonly NavItem[];
   bottomNavEnd?: ReactNode;
   profileTo?: string;
+  profileAlsoActiveOn?: readonly string[];
   headerEnd?: ReactNode;
 };
 
@@ -27,6 +28,7 @@ export function AccountShell({
   bottomNavItems = navItems,
   bottomNavEnd,
   profileTo,
+  profileAlsoActiveOn,
   headerEnd,
 }: AccountShellProps) {
   const [searchParams] = useSearchParams();
@@ -35,7 +37,13 @@ export function AccountShell({
   return (
     <div className="flex min-h-dvh">
       <SkipLink />
-      <AccountSidebar homeTo={homeTo} navLabel={navLabel} items={navItems} profileTo={profileTo} />
+      <AccountSidebar
+        homeTo={homeTo}
+        navLabel={navLabel}
+        items={navItems}
+        profileTo={profileTo}
+        profileAlsoActiveOn={profileAlsoActiveOn}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <AccountMobileHeader homeTo={homeTo} end={isChatOpen ? undefined : headerEnd} />
         {/* A column, so that a loader of a page can fill the space between the header and the

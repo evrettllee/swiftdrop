@@ -88,6 +88,26 @@ export {
   orderStatusSchema,
   orderSupportTicketSchema,
 } from './endpoints/order';
+export type {
+  CourierRatingSummary,
+  CourierReviewsPage,
+  CourierReviewsQuery,
+  OrderReviewItem,
+  OrderReviewSummary,
+  SubmitOrderReviewPayload,
+} from './endpoints/review';
+export {
+  courierRatingSummarySchema,
+  courierReviewsPageSchema,
+  getCourierReviews,
+  orderReviewItemSchema,
+  orderReviewSummarySchema,
+  REVIEW_COMMENT_MAX_LENGTH,
+  REVIEW_RATING_BOUNDS,
+  REVIEWS_API_PATHS,
+  REVIEWS_PAGE_SIZE_DEFAULT,
+  submitOrderReview,
+} from './endpoints/review';
 export { PAYMENT_STATUS, startPayment } from './endpoints/payment';
 export type { PackageParams, PriceEstimate } from './endpoints/pricing';
 export { priceEstimateSchema } from './endpoints/pricing';

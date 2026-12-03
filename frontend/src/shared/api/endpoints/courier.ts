@@ -33,6 +33,8 @@ export const courierMeSchema = z.object({
   isAvailable: z.boolean(),
   vehicle: courierVehicleSchema.nullable(),
   activeOrderId: z.number().nullable(),
+  ratingAverage: z.number().nullable().default(null),
+  ratingCount: z.number().int().nonnegative().default(0),
 });
 
 export type CourierMe = z.infer<typeof courierMeSchema>;
@@ -45,6 +47,7 @@ export const courierTodayStatsSchema = z.object({
   offersAccepted: z.number(),
   // Null until the reviews exist.
   rating: z.number().nullable(),
+  ratingCount: z.number().int().nonnegative().default(0),
 });
 
 export type CourierTodayStats = z.infer<typeof courierTodayStatsSchema>;

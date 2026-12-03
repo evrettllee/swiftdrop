@@ -31,6 +31,8 @@ async function openCabinet(page: Page, isAvailable: boolean, path: string) {
       isAvailable,
       vehicle: { type: VEHICLE_TYPE.CAR, brand: null, model: null, licensePlate: null },
       activeOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
     },
   };
 

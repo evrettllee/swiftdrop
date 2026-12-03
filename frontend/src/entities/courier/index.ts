@@ -4,6 +4,12 @@ export {
   VEHICLE_TYPE_ORDER,
 } from './config/vehicle-types';
 export {
+  formatBasedOnReviewCount,
+  formatCourierRatingLabel,
+  formatReviewCount,
+  hasCourierRating,
+} from './lib/courier-rating';
+export {
   formatCourierVehicle,
   formatCourierVehicleShort,
   formatVehicleDetails,
@@ -38,3 +44,4 @@ export {
   getCourierVehicleEligibility,
 } from './model/vehicle-eligibility';
 export { CourierProfileError } from './ui/CourierProfileError';
+export { CourierRatingBadge } from './ui/CourierRatingBadge';

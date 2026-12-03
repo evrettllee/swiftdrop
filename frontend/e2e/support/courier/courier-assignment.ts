@@ -27,6 +27,8 @@ export async function openCourierCabinet(
       isAvailable: true,
       vehicle: { type: VEHICLE_TYPE.BICYCLE, brand: null, model: null, licensePlate: null },
       activeOrderId: activeOrder === null ? null : ASSIGNED_ORDER_ID,
+      ratingAverage: null,
+      ratingCount: 0,
     },
   };
 

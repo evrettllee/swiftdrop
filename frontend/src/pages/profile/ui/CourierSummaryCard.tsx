@@ -1,9 +1,11 @@
 import { useEffect, useId } from 'react';
 import {
   COURIER_PROFILE_STATUS,
+  CourierRatingBadge,
   formatVehicleDetails,
   getCourierVehicleBlockMessage,
   getCourierVehicleEligibility,
+  hasCourierRating,
   refreshCourierProfile,
   useCourierProfile,
   useCourierProfileStatus,
@@ -13,9 +15,34 @@ import {
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { APP_ROUTES } from '@/shared/routes';
 import { Button, LinkButton } from '@/shared/ui/button';
+import { Divider } from '@/shared/ui/divider';
 import { Panel } from '@/shared/ui/panel';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { PROFILE_TEXTS } from '../config/texts';
+
+function CourierRatingRow({
+  ratingAverage,
+  ratingCount,
+}: {
+  ratingAverage: number | null;
+  ratingCount: number;
+}) {
+  return (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-1">
+        <span className="text-small text-fg-secondary">{PROFILE_TEXTS.COURIER_RATING_LABEL}</span>
+        {hasCourierRating(ratingAverage, ratingCount) ? (
+          <CourierRatingBadge ratingAverage={ratingAverage} ratingCount={ratingCount} />
+        ) : (
+          <span className="text-small text-fg-secondary">{PROFILE_TEXTS.COURIER_RATING_EMPTY}</span>
+        )}
+      </div>
+      <LinkButton variant="secondary" to={APP_ROUTES.COURIER_REVIEWS}>
+        {PROFILE_TEXTS.COURIER_REVIEWS_ACTION}
+      </LinkButton>
+    </div>
+  );
+}
 
 export function CourierSummaryCard() {
   const reasonId = useId();
@@ -86,6 +113,11 @@ export function CourierSummaryCard() {
               {getCourierVehicleBlockMessage(eligibility.reason)}
             </p>
           )}
+          <Divider />
+          <CourierRatingRow
+            ratingAverage={courierProfile?.ratingAverage ?? null}
+            ratingCount={courierProfile?.ratingCount ?? 0}
+          />
         </div>
       )}
     </Panel>

@@ -10,12 +10,20 @@ import { Tooltip } from '@/shared/ui/tooltip';
 type SidebarUserProps = {
   user: AuthUser;
   profileTo: string;
+  alsoActiveOn?: readonly string[];
   collapsed: boolean;
 };
 
-export function SidebarUser({ user, profileTo, collapsed }: SidebarUserProps): ReactNode {
+export function SidebarUser({
+  user,
+  profileTo,
+  alsoActiveOn = [],
+  collapsed,
+}: SidebarUserProps): ReactNode {
   const { pathname } = useLocation();
-  const isCurrent = matchPath({ path: profileTo, end: false }, pathname) !== null;
+  const isCurrent =
+    matchPath({ path: profileTo, end: false }, pathname) !== null ||
+    alsoActiveOn.some((path) => matchPath({ path, end: false }, pathname) !== null);
   const initials = getInitials(user.firstName, user.lastName);
   const fullName = `${user.firstName} ${user.lastName}`;
   const stateClass = isCurrent ? 'bg-selected text-accent' : 'text-fg hover:bg-surface-muted';

@@ -74,6 +74,14 @@ export const courierRoutes: RouteObject = {
             })),
           ),
         },
+        {
+          path: APP_ROUTES.COURIER_REVIEWS,
+          Component: lazy(() =>
+            import('@/pages/courier-reviews').then((module) => ({
+              default: module.CourierReviewsPage,
+            })),
+          ),
+        },
       ],
     },
   ],

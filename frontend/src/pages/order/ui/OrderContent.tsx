@@ -13,6 +13,7 @@ import { OrderDeliveryCode } from './OrderDeliveryCode';
 import { OrderPaymentPanel } from './OrderPaymentPanel';
 import { OrderProgress } from './OrderProgress';
 import { OrderRecipient } from './OrderRecipient';
+import { OrderReviewSection } from './OrderReviewSection';
 import { OrderRoute } from './OrderRoute';
 import { OrderStatusLine } from './OrderStatusLine';
 
@@ -23,6 +24,7 @@ type OrderContentProps = {
   paymentReturn: { isChecking: boolean; isFailed: boolean };
   live: OrderLive;
   onReload: () => void;
+  onReviewSubmitted: () => void;
 };
 
 export function OrderContent({
@@ -32,6 +34,7 @@ export function OrderContent({
   paymentReturn,
   live,
   onReload,
+  onReviewSubmitted,
 }: OrderContentProps) {
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const chatView = useOrderChatView(courier !== null);
@@ -61,6 +64,7 @@ export function OrderContent({
       <div className={SIDE_COLUMN_LAYOUT_CLASS}>
         <div className={`contents lg:flex lg:flex-col lg:gap-8 ${MAIN_COLUMN_CLASS}`}>
           <OrderStatusLine order={order} paymentReturn={paymentReturn} tracking={live.tracking} />
+          <OrderReviewSection order={order} onReviewSubmitted={onReviewSubmitted} />
           <OrderRoute
             order={order}
             tracking={live.tracking}
