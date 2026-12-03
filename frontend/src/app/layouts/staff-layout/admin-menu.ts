@@ -10,6 +10,7 @@ const ADMIN_NAV: StaffNav = {
 export const ADMIN_MENU: StaffMenu = {
   homeTo: APP_ROUTES.ADMIN_USERS,
   navLabel: ADMIN_LAYOUT_TEXTS.NAV_LABEL,
+  notificationsTo: APP_ROUTES.ADMIN_NOTIFICATIONS,
   settingsTo: APP_ROUTES.ADMIN_SETTINGS,
   profileTo: APP_ROUTES.ADMIN_PROFILE,
   useNav: () => ADMIN_NAV,

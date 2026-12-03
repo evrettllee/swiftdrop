@@ -1,5 +1,10 @@
 import { type ReactNode, Suspense } from 'react';
 import { Outlet, useSearchParams } from 'react-router';
+import {
+  DesktopNotificationBar,
+  MobileNotificationBell,
+  useNotificationSync,
+} from '@/features/notification-center';
 import { LogoutConfirmDialog } from '@/features/session-logout';
 import { MAIN_CONTENT_ID } from '@/shared/config';
 import { isChatOpenIn } from '@/shared/routes';
@@ -16,11 +21,25 @@ type AccountShellProps = {
   navItems: readonly NavItem[];
   bottomNavItems?: readonly NavItem[];
   bottomNavEnd?: ReactNode;
+  notificationsTo?: string;
   settingsTo?: string;
   profileTo?: string;
   profileAlsoActiveOn?: readonly string[];
   headerEnd?: ReactNode;
 };
+
+function renderMobileEnd(headerEnd: ReactNode, notificationsTo?: string): ReactNode {
+  if (headerEnd === undefined && notificationsTo === undefined) {
+    return undefined;
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {headerEnd}
+      {notificationsTo === undefined ? null : <MobileNotificationBell to={notificationsTo} />}
+    </div>
+  );
+}
 
 export function AccountShell({
   homeTo,
@@ -28,11 +47,13 @@ export function AccountShell({
   navItems,
   bottomNavItems = navItems,
   bottomNavEnd,
+  notificationsTo,
   settingsTo,
   profileTo,
   profileAlsoActiveOn,
   headerEnd,
 }: AccountShellProps) {
+  useNotificationSync();
   const [searchParams] = useSearchParams();
   const isChatOpen = isChatOpenIn(searchParams);
 
@@ -43,12 +64,19 @@ export function AccountShell({
         homeTo={homeTo}
         navLabel={navLabel}
         items={navItems}
+        notificationsTo={notificationsTo}
         settingsTo={settingsTo}
         profileTo={profileTo}
         profileAlsoActiveOn={profileAlsoActiveOn}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AccountMobileHeader homeTo={homeTo} end={isChatOpen ? undefined : headerEnd} />
+        <AccountMobileHeader
+          homeTo={homeTo}
+          end={isChatOpen ? undefined : renderMobileEnd(headerEnd, notificationsTo)}
+        />
+        {notificationsTo === undefined ? null : (
+          <DesktopNotificationBar notificationsTo={notificationsTo} />
+        )}
         {/* A column, so that a loader of a page can fill the space between the header and the
             bottom navigation (flex-1) and stand in its center. */}
         <main id={MAIN_CONTENT_ID} className="flex flex-1 flex-col px-4 pt-4 pb-24 lg:p-12">

@@ -102,6 +102,14 @@ export const managerRoutes: RouteObject = {
             })),
           ),
         },
+        {
+          path: APP_ROUTES.MANAGER_NOTIFICATIONS,
+          Component: lazy(() =>
+            import('@/pages/account/notifications').then((module) => ({
+              default: module.NotificationsPage,
+            })),
+          ),
+        },
       ],
     },
   ],

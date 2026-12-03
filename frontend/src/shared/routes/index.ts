@@ -28,6 +28,7 @@ export {
   ACCOUNT_SECTION_ROUTES,
   type AccountSectionRoutes,
   buildAccountSectionTabs,
+  getNotificationsRoute,
 } from './account-routes';
 export { CHAT_SEARCH_PARAM, CHAT_SEARCH_PARAM_OPEN, isChatOpenIn } from './chat-param';
 export { ROLE_HOME_ROUTE } from './role-home';

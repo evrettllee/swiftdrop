@@ -7,7 +7,7 @@ import {
   NOTIFICATIONS_LOG_MESSAGES as LOG,
   NOTIFICATIONS_RETENTION_DAYS,
 } from '../constants/notifications.constants';
-import { deleteExpiredReadNotificationsBatch } from '../utils/notifications-queries';
+import { deleteExpiredReadNotificationsBatch } from '../utils/notifications-mutations';
 
 @Injectable()
 export class NotificationRetentionService {

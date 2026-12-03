@@ -32,6 +32,7 @@ export const SOCKET_EVENTS = {
   SUPPORT_TICKET: 'support:ticket',
   NOTIFICATION_NEW: 'notification:new',
   NOTIFICATION_READ: 'notification:read',
+  NOTIFICATION_READ_BATCH: 'notification:read-batch',
   NOTIFICATION_READ_ALL: 'notification:read-all',
 } as const;
 

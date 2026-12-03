@@ -11,6 +11,24 @@ export {
 export { CHAT_MESSAGE_MAX_LENGTH, CHAT_UI_TEXTS } from './chat';
 export { DELIVERY_CODE_LENGTH } from './delivery-code';
 export { IS_MAPBOX_CONFIGURED, MAPBOX_TOKEN } from './env';
+export {
+  CONFIGURABLE_NOTIFICATION_CATEGORIES,
+  CONFIGURABLE_NOTIFICATION_CATEGORY,
+  NOTIFICATION_CATEGORY,
+  NOTIFICATION_CATEGORY_VALUES,
+  NOTIFICATION_EVENT_TYPE,
+  NOTIFICATION_PERIOD_FILTER,
+  NOTIFICATION_READ_STATUS_FILTER,
+  NOTIFICATION_SORT_OPTION,
+} from './notifications';
+export type {
+  ConfigurableNotificationCategory,
+  NotificationCategory,
+  NotificationEventType,
+  NotificationPeriodFilter,
+  NotificationReadStatusFilter,
+  NotificationSortOption,
+} from './notifications';
 export { CHECKBOX_CHECKED_VALUE, CHECKBOX_UNCHECKED_VALUE, INVALID_FIELD_SELECTOR } from './forms';
 export type { ListStatus } from './list-status';
 export { LIST_STATUS } from './list-status';

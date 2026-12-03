@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { PROFILE_API_PATHS } from '../../src/pages/profile/api/profile-api';
 import { USER_SETTINGS_API_PATHS } from '../../src/entities/user-setting';
+import { NOTIFICATIONS_API_PATHS } from '../../src/shared/api/endpoints/notification';
 import { AUTH_API_PATHS } from '../../src/shared/api/endpoints/auth';
 import { API_BASE_PATH, HTTP_METHOD } from '../../src/shared/api/request-config';
 import type { Role } from '../../src/shared/session/auth-user';
@@ -74,5 +75,11 @@ export async function stubSession(page: Page, role: Role): Promise<void> {
     route.request().method() === HTTP_METHOD.GET
       ? route.fulfill({ json: buildDefaultRoleSettings(role) })
       : route.fallback(),
+  );
+  await page.route(`**${API_BASE_PATH}${NOTIFICATIONS_API_PATHS.UNREAD_COUNT}`, (route) =>
+    route.fulfill({ json: { unreadCount: 0 } }),
+  );
+  await page.route(`**${API_BASE_PATH}${NOTIFICATIONS_API_PATHS.ROOT}?*`, (route) =>
+    route.fulfill({ json: { items: [], nextCursor: null, total: 0 } }),
   );
 }

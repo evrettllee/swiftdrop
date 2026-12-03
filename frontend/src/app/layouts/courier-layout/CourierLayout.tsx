@@ -46,6 +46,7 @@ export function CourierLayout() {
           navLabel={COURIER_LAYOUT_TEXTS.NAV_LABEL}
           navItems={COURIER_NAV_ITEMS}
           bottomNavItems={COURIER_BOTTOM_NAV_ITEMS}
+          notificationsTo={APP_ROUTES.COURIER_NOTIFICATIONS}
           settingsTo={APP_ROUTES.COURIER_SETTINGS}
           profileTo={APP_ROUTES.COURIER_PROFILE}
           profileAlsoActiveOn={[APP_ROUTES.COURIER_REVIEWS]}

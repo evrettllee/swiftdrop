@@ -118,4 +118,35 @@ describe('NotificationsService', () => {
     await expect(service.markRead(1, 555)).rejects.toThrow(NotFoundException);
     expect(toUser).not.toHaveBeenCalled();
   });
+
+  it('should mark selected unread notifications and emit notification:read-batch only when updated', async () => {
+    const { service, toUser } = setup(
+      [
+        [
+          { notificationId: 11, readAt: NOW },
+          { notificationId: 12, readAt: NOW },
+        ],
+        [],
+      ],
+      new Map(),
+    );
+
+    const first = await service.markSelectedRead(7, { notificationIds: [11, 12, 99] });
+    expect(first).toEqual({
+      updatedIds: [11, 12],
+      updatedCount: 2,
+      readAt: NOW.toISOString(),
+    });
+    expect(toUser).toHaveBeenCalledTimes(1);
+    expect(toUser).toHaveBeenCalledWith(7, SOCKET_EVENTS.NOTIFICATION_READ_BATCH, {
+      notificationIds: [11, 12],
+      readAt: NOW.toISOString(),
+    });
+
+    toUser.mockClear();
+    const second = await service.markSelectedRead(7, { notificationIds: [11, 12] });
+    expect(second.updatedIds).toEqual([]);
+    expect(second.updatedCount).toBe(0);
+    expect(toUser).not.toHaveBeenCalled();
+  });
 });

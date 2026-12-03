@@ -12,6 +12,7 @@ import { RouterProvider } from 'react-router';
 import { router } from '../routes/router';
 import { bindCourierSessionCleanup } from './courier-session';
 import { bindFeedCachesToSession } from './feed-cache-session';
+import { bindNotificationsToSession } from './notification-session';
 import { bindOrderDraftToSession } from './order-draft-session';
 import { bindUserSettingsToSession } from './user-settings-session';
 import { useAuthStore } from '@/shared/session';
@@ -24,6 +25,7 @@ bindCourierSessionCleanup();
 bindOrderDraftToSession();
 bindFeedCachesToSession();
 bindUserSettingsToSession();
+bindNotificationsToSession();
 void useAuthStore.getState().initialize();
 
 createRoot(document.getElementById('root')!).render(

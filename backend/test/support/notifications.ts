@@ -54,6 +54,19 @@ export function patchNotificationRead(
   return withCookies(patchApi(app, path), cookies);
 }
 
+export function patchSelectedNotificationsRead(
+  app: NestExpressApplication,
+  cookies: string | undefined,
+  body: Record<string, unknown>,
+) {
+  return withCookies(
+    patchApi(app, `${NOTIFICATIONS_ROUTES.BASE}/${NOTIFICATIONS_ROUTES.MARK_SELECTED_READ}`).send(
+      body,
+    ),
+    cookies,
+  );
+}
+
 export function patchAllNotificationsRead(app: NestExpressApplication, cookies?: string) {
   return withCookies(
     patchApi(app, `${NOTIFICATIONS_ROUTES.BASE}/${NOTIFICATIONS_ROUTES.MARK_ALL_READ}`),

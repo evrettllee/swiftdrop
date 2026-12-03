@@ -1,27 +1,15 @@
+import {
+  CONFIGURABLE_NOTIFICATION_CATEGORY,
+  type ConfigurableNotificationCategory,
+} from '@/shared/config';
 import { ROLE, type Role } from '@/shared/session';
 
-export const CONFIGURABLE_NOTIFICATION_CATEGORY = {
-  ORDERS: 'orders',
-  PAYMENTS: 'payments',
-  CHAT: 'chat',
-  SUPPORT: 'support',
-  REVIEWS: 'reviews',
-  OPERATIONS: 'operations',
-} as const;
-
-export type ConfigurableNotificationCategory =
-  (typeof CONFIGURABLE_NOTIFICATION_CATEGORY)[keyof typeof CONFIGURABLE_NOTIFICATION_CATEGORY];
-
-export const NOTIFICATION_CATEGORY = {
-  ...CONFIGURABLE_NOTIFICATION_CATEGORY,
-  SECURITY: 'security',
-} as const;
-
-export type NotificationCategory =
-  (typeof NOTIFICATION_CATEGORY)[keyof typeof NOTIFICATION_CATEGORY];
-
-export const CONFIGURABLE_NOTIFICATION_CATEGORIES: readonly ConfigurableNotificationCategory[] =
-  Object.values(CONFIGURABLE_NOTIFICATION_CATEGORY);
+export {
+  CONFIGURABLE_NOTIFICATION_CATEGORIES,
+  CONFIGURABLE_NOTIFICATION_CATEGORY,
+  NOTIFICATION_CATEGORY,
+} from '@/shared/config';
+export type { ConfigurableNotificationCategory, NotificationCategory } from '@/shared/config';
 
 export const ROLE_CONFIGURABLE_CATEGORIES: Record<
   Role,

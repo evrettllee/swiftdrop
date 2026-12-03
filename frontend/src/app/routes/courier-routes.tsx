@@ -83,6 +83,14 @@ export const courierRoutes: RouteObject = {
           ),
         },
         {
+          path: APP_ROUTES.COURIER_NOTIFICATIONS,
+          Component: lazy(() =>
+            import('@/pages/account/notifications').then((module) => ({
+              default: module.NotificationsPage,
+            })),
+          ),
+        },
+        {
           path: APP_ROUTES.COURIER_REVIEWS,
           Component: lazy(() =>
             import('@/pages/courier-reviews').then((module) => ({

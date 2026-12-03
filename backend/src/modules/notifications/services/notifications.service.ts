@@ -1,5 +1,5 @@
-import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { RoleName } from '@/common/enums/role.enum';
 import { mapPageItems, paginate } from '@/common/database/paginate';
 import type { CursorPage, ListPage } from '@/common/types/page.types';
 import { describeError } from '@/common/utils/describe-error';
@@ -9,28 +9,32 @@ import { notifications } from '@/database/schema';
 import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.constants';
 import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { UserSettingsService } from '@/modules/users/services/user-settings.service';
-import { NOTIFICATIONS_MESSAGES } from '../constants/notifications.constants';
-import type { ListNotificationsDto } from '../dto/notifications.dto';
+import type {
+  ListNotificationsDto,
+  MarkSelectedNotificationsReadDto,
+} from '../dto/notifications.dto';
 import { toNotificationItem } from '../mappers/notifications.mapper';
 import type {
   CreateNotificationInput,
   MarkAllNotificationsReadResponse,
+  MarkSelectedNotificationsReadResponse,
   NotificationItem,
   NotificationNewEvent,
-  NotificationReadAllEvent,
-  NotificationReadEvent,
   NotificationsPage,
   PublishedNotification,
 } from '../types/notifications.types';
+import { buildNotificationsWhere } from '../utils/notifications-filters';
 import {
   fetchUserNotificationRows,
   findMaxNotificationId,
-  findUserNotificationById,
   insertNotificationRows,
-  markAllUnreadNotificationsAsRead,
-  markUnreadNotificationAsRead,
   readUnreadNotificationCount,
 } from '../utils/notifications-queries';
+import {
+  markAllNotificationsReadWithSync,
+  markNotificationReadWithSync,
+  markSelectedNotificationsReadWithSync,
+} from '../utils/notifications-read';
 import { NOTIFICATIONS_SORT } from '../utils/notifications-sort';
 import {
   isRecipientAllowedForNotification,
@@ -104,15 +108,19 @@ export class NotificationsService {
     }
   }
 
-  async list(userId: number, query: ListNotificationsDto): Promise<NotificationsPage> {
-    const ownerFilter = eq(notifications.userId, userId);
+  async list(
+    userId: number,
+    query: ListNotificationsDto,
+    role?: RoleName,
+  ): Promise<NotificationsPage> {
+    const where = buildNotificationsWhere(userId, query, role);
     const page = await paginate(query, {
       whitelist: NOTIFICATIONS_SORT.whitelist,
       idColumn: notifications.notificationId,
-      where: ownerFilter,
+      where,
       fetch: (options) => fetchUserNotificationRows(this.db, options),
-      count: (where) => this.db.$count(notifications, where),
-      maxId: (where) => findMaxNotificationId(this.db, where),
+      count: (filter) => this.db.$count(notifications, filter),
+      maxId: (filter) => findMaxNotificationId(this.db, filter),
       idOf: (row) => row.notificationId,
     });
 
@@ -125,44 +133,32 @@ export class NotificationsService {
     return readUnreadNotificationCount(this.db, userId);
   }
 
-  async markRead(userId: number, notificationId: number): Promise<NotificationItem> {
-    const newlyRead = await markUnreadNotificationAsRead(this.db, userId, notificationId);
-
-    if (newlyRead) {
-      const item = toNotificationItem(newlyRead);
-
-      if (item.readAt !== null) {
-        const event: NotificationReadEvent = { notificationId, readAt: item.readAt };
-
-        this.emitUserEvent(userId, SOCKET_EVENTS.NOTIFICATION_READ, event);
-      }
-
-      return item;
-    }
-
-    const existing = await findUserNotificationById(this.db, userId, notificationId);
-
-    if (!existing) {
-      throw new NotFoundException(NOTIFICATIONS_MESSAGES.NOT_FOUND);
-    }
-
-    return toNotificationItem(existing);
+  markRead(userId: number, notificationId: number): Promise<NotificationItem> {
+    return markNotificationReadWithSync(
+      this.db,
+      (targetUserId, event, payload) => this.emitUserEvent(targetUserId, event, payload),
+      userId,
+      notificationId,
+    );
   }
 
-  async markAllRead(userId: number): Promise<MarkAllNotificationsReadResponse> {
-    const marked = await markAllUnreadNotificationsAsRead(this.db, userId);
-    const readAt = (marked[0]?.readAt ?? new Date()).toISOString();
-    const result: MarkAllNotificationsReadResponse = {
-      updatedCount: marked.length,
-      readAt,
-    };
+  markSelectedRead(
+    userId: number,
+    dto: MarkSelectedNotificationsReadDto,
+  ): Promise<MarkSelectedNotificationsReadResponse> {
+    return markSelectedNotificationsReadWithSync(
+      this.db,
+      (targetUserId, event, payload) => this.emitUserEvent(targetUserId, event, payload),
+      userId,
+      dto,
+    );
+  }
 
-    if (marked.length > 0) {
-      const event: NotificationReadAllEvent = result;
-
-      this.emitUserEvent(userId, SOCKET_EVENTS.NOTIFICATION_READ_ALL, event);
-    }
-
-    return result;
+  markAllRead(userId: number): Promise<MarkAllNotificationsReadResponse> {
+    return markAllNotificationsReadWithSync(
+      this.db,
+      (targetUserId, event, payload) => this.emitUserEvent(targetUserId, event, payload),
+      userId,
+    );
   }
 }

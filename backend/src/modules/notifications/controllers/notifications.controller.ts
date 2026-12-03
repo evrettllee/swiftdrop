@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Query } from '@nestjs/common';
 import { ROLE_NAMES } from '@/common/enums/role.enum';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
 import { CurrentUser } from '@/modules/auth/decorators/current-user.decorator';
@@ -7,13 +7,16 @@ import type { AuthUser } from '@/modules/auth/types/auth.types';
 import { NOTIFICATIONS_ROUTES } from '../constants/notifications.constants';
 import {
   listNotificationsSchema,
+  markSelectedNotificationsReadSchema,
   notificationIdParamSchema,
   type ListNotificationsDto,
+  type MarkSelectedNotificationsReadDto,
   type NotificationIdParamDto,
 } from '../dto/notifications.dto';
 import { NotificationsService } from '../services/notifications.service';
 import type {
   MarkAllNotificationsReadResponse,
+  MarkSelectedNotificationsReadResponse,
   NotificationItem,
   NotificationsPage,
   UnreadNotificationsCountResponse,
@@ -29,7 +32,7 @@ export class NotificationsController {
     @CurrentUser() user: AuthUser,
     @Query(new ZodValidationPipe(listNotificationsSchema)) query: ListNotificationsDto,
   ): Promise<NotificationsPage> {
-    return this.notificationsService.list(user.userId, query);
+    return this.notificationsService.list(user.userId, query, user.role);
   }
 
   @Get(NOTIFICATIONS_ROUTES.UNREAD_COUNT)
@@ -40,6 +43,15 @@ export class NotificationsController {
   @Patch(NOTIFICATIONS_ROUTES.MARK_ALL_READ)
   markAllRead(@CurrentUser() user: AuthUser): Promise<MarkAllNotificationsReadResponse> {
     return this.notificationsService.markAllRead(user.userId);
+  }
+
+  @Patch(NOTIFICATIONS_ROUTES.MARK_SELECTED_READ)
+  markSelectedRead(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(markSelectedNotificationsReadSchema))
+    body: MarkSelectedNotificationsReadDto,
+  ): Promise<MarkSelectedNotificationsReadResponse> {
+    return this.notificationsService.markSelectedRead(user.userId, body);
   }
 
   @Patch(NOTIFICATIONS_ROUTES.MARK_READ)

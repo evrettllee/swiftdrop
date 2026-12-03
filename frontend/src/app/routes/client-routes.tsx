@@ -78,6 +78,14 @@ export const clientRoutes: RouteObject = {
             })),
           ),
         },
+        {
+          path: APP_ROUTES.NOTIFICATIONS,
+          Component: lazy(() =>
+            import('@/pages/account/notifications').then((module) => ({
+              default: module.NotificationsPage,
+            })),
+          ),
+        },
       ],
     },
   ],

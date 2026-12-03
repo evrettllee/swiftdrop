@@ -26,6 +26,12 @@ export type MarkAllNotificationsReadResponse = {
   readAt: string;
 };
 
+export type MarkSelectedNotificationsReadResponse = {
+  updatedIds: number[];
+  updatedCount: number;
+  readAt: string;
+};
+
 export type CreateNotificationInput = {
   userId: number;
   category: NotificationCategory;
@@ -47,6 +53,11 @@ export type NotificationNewEvent = {
 
 export type NotificationReadEvent = {
   notificationId: number;
+  readAt: string;
+};
+
+export type NotificationReadBatchEvent = {
+  notificationIds: number[];
   readAt: string;
 };
 
