@@ -8,8 +8,8 @@ export const OAUTH_PROVIDER_LABELS: Record<OAuthProvider, string> = {
 
 export const PROFILE_TEXTS = {
   PROFILE: UI_TEXTS.PROFILE,
+  TABS_LABEL: 'Разделы аккаунта',
   PROFILE_EMAIL: UI_TEXTS.EMAIL,
-  PROFILE_THEME: 'Тема оформления',
   SIGN_OUT: 'Выйти из аккаунта',
   SUPPORT: UI_TEXTS.SUPPORT,
   LOAD_ERROR_TITLE: 'Не удалось загрузить данные профиля',

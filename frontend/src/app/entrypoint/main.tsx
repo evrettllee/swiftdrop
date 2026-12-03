@@ -13,6 +13,7 @@ import { router } from '../routes/router';
 import { bindCourierSessionCleanup } from './courier-session';
 import { bindFeedCachesToSession } from './feed-cache-session';
 import { bindOrderDraftToSession } from './order-draft-session';
+import { bindUserSettingsToSession } from './user-settings-session';
 import { useAuthStore } from '@/shared/session';
 import { initTheme } from '@/shared/lib/theme';
 import '../styles/index.css';
@@ -22,6 +23,7 @@ initTheme();
 bindCourierSessionCleanup();
 bindOrderDraftToSession();
 bindFeedCachesToSession();
+bindUserSettingsToSession();
 void useAuthStore.getState().initialize();
 
 createRoot(document.getElementById('root')!).render(

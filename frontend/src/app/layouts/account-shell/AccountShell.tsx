@@ -16,6 +16,7 @@ type AccountShellProps = {
   navItems: readonly NavItem[];
   bottomNavItems?: readonly NavItem[];
   bottomNavEnd?: ReactNode;
+  settingsTo?: string;
   profileTo?: string;
   profileAlsoActiveOn?: readonly string[];
   headerEnd?: ReactNode;
@@ -27,6 +28,7 @@ export function AccountShell({
   navItems,
   bottomNavItems = navItems,
   bottomNavEnd,
+  settingsTo,
   profileTo,
   profileAlsoActiveOn,
   headerEnd,
@@ -41,6 +43,7 @@ export function AccountShell({
         homeTo={homeTo}
         navLabel={navLabel}
         items={navItems}
+        settingsTo={settingsTo}
         profileTo={profileTo}
         profileAlsoActiveOn={profileAlsoActiveOn}
       />

@@ -10,6 +10,7 @@ export type StaffNav = {
 export type StaffMenu = {
   homeTo: string;
   navLabel: string;
+  settingsTo: string;
   profileTo: string;
   useNav: () => StaffNav;
 };

@@ -24,5 +24,10 @@ export {
   ZONE_ID_PARAM,
 } from './app-routes';
 export { AUTH_TAB, AUTH_TAB_QUERY_PARAM } from './auth-tab';
+export {
+  ACCOUNT_SECTION_ROUTES,
+  type AccountSectionRoutes,
+  buildAccountSectionTabs,
+} from './account-routes';
 export { CHAT_SEARCH_PARAM, CHAT_SEARCH_PARAM_OPEN, isChatOpenIn } from './chat-param';
 export { ROLE_HOME_ROUTE } from './role-home';

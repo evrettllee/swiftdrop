@@ -16,7 +16,7 @@ import {
 
 export { ApiError, getApiErrorMessage, type FieldError };
 
-export type HttpOptions = { signal?: AbortSignal };
+export type HttpOptions = { signal?: AbortSignal; skipAuthRetry?: boolean };
 
 export type RequestOptions = HttpOptions & { method: string; body?: unknown };
 
@@ -109,7 +109,11 @@ async function retryAfterRefresh(
 export async function sendOk(path: string, options: RequestOptions): Promise<Response> {
   let response = await send(path, options);
 
-  if (response.status === HTTP_STATUS.UNAUTHORIZED && !NO_RETRY_PATHS.includes(path)) {
+  if (
+    response.status === HTTP_STATUS.UNAUTHORIZED &&
+    options.skipAuthRetry !== true &&
+    !NO_RETRY_PATHS.includes(path)
+  ) {
     response = await retryAfterRefresh(path, options, response);
   }
 

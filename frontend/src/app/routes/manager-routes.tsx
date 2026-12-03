@@ -94,6 +94,14 @@ export const managerRoutes: RouteObject = {
             })),
           ),
         },
+        {
+          path: APP_ROUTES.MANAGER_SETTINGS,
+          Component: lazy(() =>
+            import('@/pages/settings').then((module) => ({
+              default: module.SettingsPage,
+            })),
+          ),
+        },
       ],
     },
   ],

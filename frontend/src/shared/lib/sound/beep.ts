@@ -10,6 +10,15 @@ const GESTURE_EVENTS = ['pointerdown', 'keydown'] as const;
 
 let context: AudioContext | null = null;
 let isArmed = false;
+let soundEnabled = true;
+
+export function isSoundEnabled(): boolean {
+  return soundEnabled;
+}
+
+export function setSoundEnabled(enabled: boolean): void {
+  soundEnabled = enabled;
+}
 
 function unlock(): void {
   GESTURE_EVENTS.forEach((type) => document.removeEventListener(type, unlock, true));
@@ -61,6 +70,10 @@ function playTone(audio: AudioContext): void {
 }
 
 export async function playBeep(): Promise<void> {
+  if (!soundEnabled) {
+    return;
+  }
+
   try {
     const audio = await getRunningContext();
 

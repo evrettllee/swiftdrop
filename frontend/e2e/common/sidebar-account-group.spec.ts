@@ -20,10 +20,12 @@ for (const cfg of ROLE_CASES) {
     await page.goto(cfg.startUrl);
     const sidebar = page.locator('aside');
 
-    await expect(sidebar.getByRole('link', { name: 'Настройки' })).toHaveCount(0);
+    await expect(sidebar.getByRole('link', { name: 'Настройки', exact: true })).toBeVisible();
     await expect(sidebar.getByRole('link', { name: 'SwiftDrop, на главную' })).toBeVisible();
+    const settingsLink = sidebar.getByRole('link', { name: 'Настройки', exact: true });
     const logoutBtn = sidebar.getByRole('button', { name: 'Выйти', exact: true });
     const profileLink = sidebar.getByRole('link', { name: 'Профиль: Анна Тестова' });
+    await expect(settingsLink).toBeVisible();
     await expect(logoutBtn).toBeVisible();
     await expect(profileLink).toBeVisible();
     await expect(profileLink.locator('svg[aria-hidden="true"]')).toHaveCount(1);
@@ -32,6 +34,9 @@ for (const cfg of ROLE_CASES) {
     await expect(sidebar.getByRole('link', { name: 'SwiftDrop, на главную' })).toHaveCount(0);
     await expect(sidebar.getByRole('button', { name: 'Развернуть меню' })).toBeVisible();
     await expect(profileLink.locator('svg')).toHaveCount(0);
+
+    await settingsLink.hover();
+    await expect(page.getByRole('tooltip', { name: 'Настройки' })).toBeVisible();
 
     await logoutBtn.hover();
     await expect(page.getByRole('tooltip', { name: 'Выйти' })).toBeVisible();

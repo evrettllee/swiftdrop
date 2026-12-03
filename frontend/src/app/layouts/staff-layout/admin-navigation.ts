@@ -37,6 +37,7 @@ const PROFILE_ITEM: NavItem = {
   label: ADMIN_LAYOUT_TEXTS.NAV_PROFILE,
   icon: UserIcon,
   isExact: true,
+  alsoActiveOn: [APP_ROUTES.ADMIN_SETTINGS],
 };
 
 export const ADMIN_SIDEBAR_ITEMS: readonly NavItem[] = [USERS_ITEM, TARIFFS_ITEM, ANALYTICS_ITEM];

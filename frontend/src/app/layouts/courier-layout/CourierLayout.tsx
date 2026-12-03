@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useCourierProfileLoader } from '@/entities/courier';
+import { useUserSettingsStore } from '@/entities/user-setting';
 import { OrderOffer } from '@/features/order-offer';
 import { CourierLocationProvider } from '@/features/courier-location';
 import { ActiveOrderChatProvider, useIncomingMessageToast } from '@/features/order-chat';
@@ -19,6 +21,9 @@ import { useActiveOrderSender } from './useActiveOrderSender';
 export function CourierLayout() {
   useAppSocket();
   useCourierProfileLoader();
+  useEffect(() => {
+    void useUserSettingsStore.getState().preloadSilently();
+  }, []);
   useSupportReplyToast(APP_ROUTES.COURIER_SUPPORT);
   const { activeOrderId, joins } = useActiveOrderRoom();
   const senderName = useActiveOrderSender(activeOrderId);
@@ -41,6 +46,7 @@ export function CourierLayout() {
           navLabel={COURIER_LAYOUT_TEXTS.NAV_LABEL}
           navItems={COURIER_NAV_ITEMS}
           bottomNavItems={COURIER_BOTTOM_NAV_ITEMS}
+          settingsTo={APP_ROUTES.COURIER_SETTINGS}
           profileTo={APP_ROUTES.COURIER_PROFILE}
           profileAlsoActiveOn={[APP_ROUTES.COURIER_REVIEWS]}
           headerEnd={<CourierStatusIndicator />}

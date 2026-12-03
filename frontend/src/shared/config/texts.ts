@@ -6,6 +6,7 @@ export const UI_TEXTS = {
   SIGN_IN: 'Войти',
   SIGN_UP: 'Регистрация',
   PROFILE: 'Профиль',
+  SETTINGS: 'Настройки',
   ADDRESSES: 'Адреса',
   EMAIL: 'Email',
   TERMS_TITLE: 'Условия использования',

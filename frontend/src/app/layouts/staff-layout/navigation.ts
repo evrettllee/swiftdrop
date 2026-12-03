@@ -79,6 +79,7 @@ export const MORE_NAV_ITEMS: readonly NavItem[] = [
     label: MANAGER_LAYOUT_TEXTS.NAV_PROFILE,
     icon: UserIcon,
     isExact: true,
+    alsoActiveOn: [APP_ROUTES.MANAGER_SETTINGS],
   },
 ];
 

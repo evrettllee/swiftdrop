@@ -30,6 +30,7 @@ test('should give the admin no link to a section of the manager', () => {
     expect(to.startsWith(APP_ROUTES.ADMIN)).toBe(true);
   }
   expect(ADMIN_MENU.profileTo).toBe(APP_ROUTES.ADMIN_PROFILE);
+  expect(ADMIN_MENU.settingsTo).toBe(APP_ROUTES.ADMIN_SETTINGS);
   expect(ADMIN_LAYOUT_TEXTS.NAV_LABEL).toBe('Меню администратора');
   expect('ROLE' in ADMIN_LAYOUT_TEXTS).toBe(false);
 });

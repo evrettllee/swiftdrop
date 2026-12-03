@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { SignOutIcon } from '@phosphor-icons/react';
 import { openLogoutConfirm } from '@/features/session-logout';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
+import { buildAccountSectionTabs } from '@/shared/routes';
 import { useAuthStore, useOnSessionChange } from '@/shared/session';
 import { Button } from '@/shared/ui/button';
+import { NavTabs } from '@/shared/ui/nav-tabs';
 import { PageTitle } from '@/shared/ui/page-title';
-import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { PROFILE_TEXTS } from '../config/texts';
 import { useAvatarManager } from '../model/useAvatarManager';
 import { useEmailChangeFlow } from '../model/useEmailChangeFlow';
@@ -44,6 +45,13 @@ export function ProfilePage() {
   return (
     <div className="flex flex-col gap-6 lg:gap-8">
       <PageTitle>{PROFILE_TEXTS.PROFILE}</PageTitle>
+      {user === null ? null : (
+        <NavTabs
+          className="lg:hidden"
+          label={PROFILE_TEXTS.TABS_LABEL}
+          tabs={buildAccountSectionTabs(user.role, 'profile')}
+        />
+      )}
       {headerData === null ? null : (
         <ProfileIdentityHeader
           firstName={headerData.firstName}
@@ -70,10 +78,6 @@ export function ProfilePage() {
         onOpenEndSessionsDialog={endSessions.openDialog}
       />
       <SupportRow role={user?.role} />
-      <div className="flex items-center justify-between gap-4">
-        <span>{PROFILE_TEXTS.PROFILE_THEME}</span>
-        <ThemeToggle />
-      </div>
       <div>
         <Button
           variant="secondary"

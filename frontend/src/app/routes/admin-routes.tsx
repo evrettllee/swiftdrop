@@ -58,6 +58,14 @@ export const adminRoutes: RouteObject = {
             })),
           ),
         },
+        {
+          path: APP_ROUTES.ADMIN_SETTINGS,
+          Component: lazy(() =>
+            import('@/pages/settings').then((module) => ({
+              default: module.SettingsPage,
+            })),
+          ),
+        },
       ],
     },
   ],

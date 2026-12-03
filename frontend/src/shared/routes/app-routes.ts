@@ -2,6 +2,7 @@ export const APP_ROUTES = {
   HOME: '/',
   AUTH: '/auth',
   PROFILE: '/profile',
+  SETTINGS: '/settings',
   ADDRESSES: '/addresses',
   ORDERS: '/orders',
   ORDER_NEW: '/new-order',
@@ -17,6 +18,7 @@ export const APP_ROUTES = {
   // The router pattern of a finished order of the courier.
   COURIER_HISTORY_ORDER: '/courier/history/:orderId',
   COURIER_PROFILE: '/courier/profile',
+  COURIER_SETTINGS: '/courier/settings',
   COURIER_REVIEWS: '/courier/reviews',
   COURIER_VEHICLE: '/courier/vehicle',
   COURIER_SUPPORT: '/courier/support',
@@ -33,12 +35,14 @@ export const APP_ROUTES = {
   MANAGER_ANALYTICS: '/manager/analytics',
   MANAGER_ANALYTICS_COURIERS: '/manager/analytics/couriers',
   MANAGER_PROFILE: '/manager/profile',
+  MANAGER_SETTINGS: '/manager/settings',
   ADMIN: '/admin',
   ADMIN_USERS: '/admin/users',
   ADMIN_USER: '/admin/users/:userId',
   ADMIN_TARIFFS: '/admin/tariffs',
   ADMIN_ANALYTICS: '/admin/analytics',
   ADMIN_PROFILE: '/admin/profile',
+  ADMIN_SETTINGS: '/admin/settings',
 } as const;
 
 export const SET_PASSWORD_TOKEN_PARAM = 'token';
