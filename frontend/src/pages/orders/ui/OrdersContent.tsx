@@ -1,7 +1,7 @@
 import { LIST_STATUS } from '@/shared/config';
+import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
 import { Button } from '@/shared/ui/button';
 import { Pagination } from '@/shared/ui/pagination';
-import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
 import { ORDERS_TEXTS } from '../config/texts';
 import type { MyOrders } from '../model/useMyOrders';
 import { type OrdersListEmpty, OrdersList } from './OrdersList';
@@ -9,9 +9,10 @@ import { type OrdersListEmpty, OrdersList } from './OrdersList';
 type OrdersContentProps = {
   orders: MyOrders;
   empty: OrdersListEmpty;
+  onRateOrder: (orderId: number) => void;
 };
 
-export function OrdersContent({ orders, empty }: OrdersContentProps) {
+export function OrdersContent({ orders, empty, onRateOrder }: OrdersContentProps) {
   const { pages, feed, params } = orders;
 
   if (orders.isDesktop) {
@@ -22,6 +23,7 @@ export function OrdersContent({ orders, empty }: OrdersContentProps) {
         message={pages.message}
         empty={empty}
         onRetry={pages.retry}
+        onRateOrder={onRateOrder}
         footer={
           pages.totalPages > 1 ? (
             <Pagination
@@ -44,6 +46,7 @@ export function OrdersContent({ orders, empty }: OrdersContentProps) {
       message={feed.message}
       empty={empty}
       onRetry={feed.retry}
+      onRateOrder={onRateOrder}
       footer={
         feed.hasMore ? (
           <div className="flex flex-col items-center gap-2">

@@ -1,6 +1,5 @@
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { REVIEW_RATING_BOUNDS } from '@/shared/api';
-import { COLOR_TRANSITION_CLASS } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
 import { RATING_STAR_SIZE } from './rating-constants';
 import { StarGlyph } from './StarGlyph';
@@ -52,7 +51,6 @@ export function StarRatingInput({
   const [hovered, setHovered] = useState(NO_HOVER);
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeRating = value ?? MIN_RATING;
-  const shownRating = hovered > NO_HOVER ? hovered : (value ?? NO_HOVER);
 
   function handleKeyDown(star: number, event: KeyboardEvent<HTMLButtonElement>): void {
     const next = resolveNextRating(value ?? star, event.key);
@@ -75,7 +73,13 @@ export function StarRatingInput({
     >
       {STARS.map((star, index) => {
         const isChecked = value === star;
-        const isFilled = star <= shownRating;
+        const isSelected = value !== null && star <= value;
+        const isHoverActive = hovered > NO_HOVER;
+        const isHoveredRange = isHoverActive && star <= hovered;
+        const isFilled = isSelected || isHoveredRange;
+        const isHoverTarget = isHoverActive && star === hovered;
+        const isHoverPreview = isHoveredRange && !isSelected;
+        const isFadedSelection = isHoverActive && isSelected && star > hovered;
 
         return (
           <button
@@ -98,14 +102,21 @@ export function StarRatingInput({
             onClick={() => onChange(star)}
             onKeyDown={(event) => handleKeyDown(star, event)}
             className={joinClassNames(
-              'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md',
+              'inline-flex min-h-11 min-w-10 cursor-pointer items-center justify-center rounded-md',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
               'disabled:cursor-not-allowed disabled:opacity-60',
-              COLOR_TRANSITION_CLASS,
-              isChecked ? 'bg-selected ring-1 ring-border-elevated' : 'hover:bg-surface-muted',
             )}
           >
-            <StarGlyph size={RATING_STAR_SIZE.LARGE} fillRatio={isFilled ? 1 : 0} />
+            <span
+              className={joinClassNames(
+                'inline-flex items-center justify-center transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none',
+                isHoverTarget ? 'scale-110' : '',
+                isHoverPreview ? 'opacity-75' : '',
+                isFadedSelection ? 'opacity-40' : '',
+              )}
+            >
+              <StarGlyph size={RATING_STAR_SIZE.LARGE} fillRatio={isFilled ? 1 : 0} />
+            </span>
           </button>
         );
       })}

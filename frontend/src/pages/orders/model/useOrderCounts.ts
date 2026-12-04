@@ -2,39 +2,55 @@ import { useEffect, useMemo, useState } from 'react';
 import { countOrders, type OrdersQuery } from '../api/list-orders';
 import { ORDERS_TAB, ORDERS_TABS, type OrdersTab } from '../config/list';
 
-export type OrderCounts = Record<OrdersTab, number | null>;
+export type OrderCounts = Record<OrdersTab, number | null> & {
+  unratedAll: number | null;
+};
 
-const UNKNOWN_COUNTS: OrderCounts = { active: null, finished: null, cancelled: null, all: null };
+const UNKNOWN_COUNTS: OrderCounts = {
+  active: null,
+  finished: null,
+  cancelled: null,
+  all: null,
+  unratedAll: null,
+};
 
-type CountsAnswer = { base: OrdersQuery; counts: OrderCounts };
+type CountsAnswer = { key: string; counts: OrderCounts };
 
-export function useOrderCounts({ q, from, to }: OrdersQuery): OrderCounts {
+export function useOrderCounts(
+  { unrated, q, from, to }: OrdersQuery,
+  reloadToken = 0,
+): OrderCounts {
   const [answer, setAnswer] = useState<CountsAnswer | null>(null);
   const base = useMemo<OrdersQuery>(
-    () => ({ status: null, q, from, to, sort: null }),
-    [q, from, to],
+    () => ({ status: null, unrated, q, from, to, sort: null }),
+    [unrated, q, from, to],
   );
+  const key = `${JSON.stringify(base)}:${reloadToken}`;
 
   useEffect(() => {
     const controller = new AbortController();
 
-    Promise.all(
-      ORDERS_TABS.map((tab) =>
+    Promise.all([
+      ...ORDERS_TABS.map((tab) =>
         countOrders({ ...base, status: tab === ORDERS_TAB.ALL ? null : tab }, controller.signal),
       ),
-    ).then(
-      ([active, finished, cancelled, all]) => {
+      countOrders(
+        { status: null, unrated: true, q: null, from: null, to: null, sort: null },
+        controller.signal,
+      ),
+    ]).then(
+      ([active, finished, cancelled, all, unratedAll]) => {
         if (!controller.signal.aborted) {
-          setAnswer({ base, counts: { active, finished, cancelled, all } });
+          setAnswer({ key, counts: { active, finished, cancelled, all, unratedAll } });
         }
       },
       () => undefined,
     );
 
     return () => controller.abort();
-  }, [base]);
+  }, [base, key]);
 
-  return answer?.base === base ? answer.counts : UNKNOWN_COUNTS;
+  return answer?.key === key ? answer.counts : UNKNOWN_COUNTS;
 }
 
 export function useDraftCount(query: OrdersQuery | null, delayMs: number): number | null {

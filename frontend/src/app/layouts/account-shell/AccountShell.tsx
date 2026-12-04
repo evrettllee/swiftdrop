@@ -25,6 +25,7 @@ type AccountShellProps = {
   settingsTo?: string;
   profileTo?: string;
   profileAlsoActiveOn?: readonly string[];
+  profileMeta?: ReactNode;
   headerEnd?: ReactNode;
 };
 
@@ -51,6 +52,7 @@ export function AccountShell({
   settingsTo,
   profileTo,
   profileAlsoActiveOn,
+  profileMeta,
   headerEnd,
 }: AccountShellProps) {
   useNotificationSync();
@@ -68,6 +70,7 @@ export function AccountShell({
         settingsTo={settingsTo}
         profileTo={profileTo}
         profileAlsoActiveOn={profileAlsoActiveOn}
+        profileMeta={profileMeta}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <AccountMobileHeader

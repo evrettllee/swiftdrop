@@ -11,6 +11,7 @@ type SidebarUserProps = {
   user: AuthUser;
   profileTo: string;
   alsoActiveOn?: readonly string[];
+  meta?: ReactNode;
   collapsed: boolean;
 };
 
@@ -18,6 +19,7 @@ export function SidebarUser({
   user,
   profileTo,
   alsoActiveOn = [],
+  meta,
   collapsed,
 }: SidebarUserProps): ReactNode {
   const { pathname } = useLocation();
@@ -51,7 +53,10 @@ export function SidebarUser({
       className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-1.5 ${COLOR_TRANSITION_CLASS} ${stateClass}`}
     >
       <Avatar initials={initials} src={user.avatarUrl} />
-      <span className="min-w-0 flex-1 truncate text-small font-semibold">{fullName}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-small font-semibold">{fullName}</span>
+        {meta}
+      </span>
       <CaretRightIcon
         size={ICON_SIZE.SMALL}
         weight={ICON_WEIGHT}

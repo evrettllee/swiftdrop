@@ -45,3 +45,4 @@ export {
 } from './model/vehicle-eligibility';
 export { CourierProfileError } from './ui/CourierProfileError';
 export { CourierRatingBadge } from './ui/CourierRatingBadge';
+export { CourierSidebarRating } from './ui/CourierSidebarRating';

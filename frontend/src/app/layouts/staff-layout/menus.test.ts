@@ -65,6 +65,7 @@ test('should keep the menu of the manager and exclude top-level profile from all
   expect(COURIER_NAV_ITEMS.map(({ to }) => to)).toEqual([
     APP_ROUTES.COURIER_WORK,
     APP_ROUTES.COURIER_HISTORY,
+    APP_ROUTES.COURIER_REVIEWS,
     APP_ROUTES.COURIER_SUPPORT,
   ]);
   expect(COURIER_BOTTOM_NAV_ITEMS.some(({ to }) => to === APP_ROUTES.COURIER_PROFILE)).toBe(true);

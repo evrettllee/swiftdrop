@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, max, type SQL } from 'drizzle-orm';
-import { findCourierRatingSummary } from '@/common/database/courier-ratings';
+import { and, eq, max, type SQL } from 'drizzle-orm';
+import {
+  findCourierRatingDistribution,
+  findCourierRatingSummary,
+  type RatingLevelKey,
+} from '@/common/database/courier-ratings';
 import { type ListFetch, mapPageItems, paginate } from '@/common/database/paginate';
 import type { CursorPage, ListPage } from '@/common/types/page.types';
 import { DRIZZLE } from '@/database/database.constants';
@@ -23,13 +27,24 @@ export class CourierReviewsService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   async list(courierProfileId: number, query: ListCourierReviewsDto): Promise<CourierReviewsPage> {
-    const summary = await findCourierRatingSummary(this.db, courierProfileId);
+    const [summary, distribution] = await Promise.all([
+      findCourierRatingSummary(this.db, courierProfileId),
+      findCourierRatingDistribution(this.db, courierProfileId),
+    ]);
+    const where =
+      query.rating === null
+        ? eq(reviews.courierId, courierProfileId)
+        : and(eq(reviews.courierId, courierProfileId), eq(reviews.rating, query.rating));
+    const filteredTotal =
+      query.rating === null
+        ? summary.ratingCount
+        : distribution[String(query.rating) as RatingLevelKey];
     const page = await paginate(query, {
       whitelist: COURIER_REVIEWS_SORT.whitelist,
       idColumn: reviews.reviewId,
-      where: eq(reviews.courierId, courierProfileId),
+      where,
       fetch: (options) => this.fetch(options),
-      count: () => Promise.resolve(summary.ratingCount),
+      count: () => Promise.resolve(filteredTotal),
       maxId: (condition) => this.maxId(condition),
       idOf: (row) => row.reviewId,
     });
@@ -43,7 +58,7 @@ export class CourierReviewsService {
       })),
     );
 
-    return { ...mapped, summary };
+    return { ...mapped, summary, distribution };
   }
 
   private fetch({ where, orderBy, limit, offset, sortValue }: ListFetch) {

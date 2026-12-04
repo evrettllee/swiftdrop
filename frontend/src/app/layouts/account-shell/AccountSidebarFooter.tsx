@@ -48,6 +48,7 @@ export type AccountSidebarFooterProps = {
   settingsTo?: string;
   profileTo?: string;
   profileAlsoActiveOn?: readonly string[];
+  profileMeta?: ReactNode;
 };
 
 export function AccountSidebarFooter({
@@ -56,6 +57,7 @@ export function AccountSidebarFooter({
   settingsTo,
   profileTo,
   profileAlsoActiveOn,
+  profileMeta,
 }: AccountSidebarFooterProps): ReactNode {
   const user = useAuthStore((state) => state.user);
   if (user === null) {
@@ -85,6 +87,7 @@ export function AccountSidebarFooter({
           user={user}
           profileTo={profileTo}
           alsoActiveOn={profileAlsoActiveOn}
+          meta={profileMeta}
           collapsed={collapsed}
         />
       )}

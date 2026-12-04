@@ -1,6 +1,8 @@
 import {
+  type CourierRatingDistribution,
   type CourierRatingSummary,
   type CourierReviewsPage,
+  type CourierReviewsSort,
   getApiErrorMessage,
   getCourierReviews,
   type OrderReviewItem,
@@ -15,11 +17,20 @@ export const EMPTY_SUMMARY: CourierRatingSummary = {
   ratingCount: 0,
 };
 
+export const EMPTY_DISTRIBUTION: CourierRatingDistribution = {
+  '5': 0,
+  '4': 0,
+  '3': 0,
+  '2': 0,
+  '1': 0,
+};
+
 export type InitialLoadState = {
   requestKey: string;
   status: ListStatus;
   items: OrderReviewItem[];
   summary: CourierRatingSummary;
+  distribution: CourierRatingDistribution;
   nextCursor: string | null;
   errorMessage: string | null;
 };
@@ -28,6 +39,7 @@ export type ExtraPagesState = {
   key: string;
   items: OrderReviewItem[];
   summary: CourierRatingSummary;
+  distribution: CourierRatingDistribution;
   nextCursor: string | null;
 };
 
@@ -41,6 +53,7 @@ export const INITIAL_ANSWER: InitialLoadState = {
   status: LIST_STATUS.LOADING,
   items: [],
   summary: EMPTY_SUMMARY,
+  distribution: EMPTY_DISTRIBUTION,
   nextCursor: null,
   errorMessage: null,
 };
@@ -59,6 +72,8 @@ export async function runLoadMorePage(options: {
   requestKey: string;
   sessionEpoch: number;
   cursor: string;
+  rating: number | null;
+  sort: CourierReviewsSort;
   activeKeyRef: { current: string };
   inFlightKeyRef: { current: string | null };
   abortRef: { current: AbortController | null };
@@ -75,7 +90,12 @@ export async function runLoadMorePage(options: {
     useAuthStore.getState().sessionEpoch === options.sessionEpoch;
   try {
     const page = await getCourierReviews(
-      { limit: REVIEWS_PAGE_SIZE_DEFAULT, cursor: options.cursor },
+      {
+        limit: REVIEWS_PAGE_SIZE_DEFAULT,
+        cursor: options.cursor,
+        rating: options.rating,
+        sort: options.sort,
+      },
       controller.signal,
     );
     if (isCurrent()) {

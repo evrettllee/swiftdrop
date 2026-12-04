@@ -53,4 +53,4 @@ export {
   SIDE_COLUMN_LAYOUT_CLASS,
 } from './styles';
 export { PAGINATION_TEXTS, THEME_TEXTS, UI_TEXTS } from './texts';
-export { MS_PER_MINUTE, MS_PER_SECOND } from './time';
+export { MS_PER_HOUR, MS_PER_MINUTE, MS_PER_SECOND } from './time';

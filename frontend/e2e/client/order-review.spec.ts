@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { LINE_TEXTS } from '../../src/pages/courier-work/config/texts';
-import { ORDER_REVIEW_TEXTS } from '../../src/pages/order/config/review';
+import { ORDER_REVIEW_TEXTS } from '../../src/features/order-review/config/texts';
 import { ORDER_COURIER_TEXTS } from '../../src/pages/order/config/tracking';
 import { PROFILE_TEXTS } from '../../src/pages/profile/config/texts';
 import { COURIERS_API_PATHS, courierMeSchema } from '../../src/shared/api/endpoints/courier';
@@ -22,7 +22,12 @@ import {
   releaseCourier,
   requireDeliveryFlow,
 } from '../support/courier/delivery-flow';
-import { acceptOffer, deliverWithCode, pickUpAndDepart, press } from '../support/courier/delivery-steps';
+import {
+  acceptOffer,
+  deliverWithCode,
+  pickUpAndDepart,
+  press,
+} from '../support/courier/delivery-steps';
 import { stubMapbox } from '../support/mapbox';
 import { payOrder } from '../support/stripe-webhook';
 
@@ -89,47 +94,58 @@ test.describe('real backend order review lifecycle', () => {
       await expect(reviewCard).toBeVisible();
       await expect(reviewCard).toContainText(ORDER_REVIEW_TEXTS.ratingValue(5));
       await expect(reviewCard).toContainText(commentText);
-      await expect(reviewCard.getByRole('button')).toHaveCount(0);
-
-      await clientPage.reload();
       await expect(
-        clientPage.getByRole('heading', { name: ORDER_REVIEW_TEXTS.READONLY_TITLE }),
+        reviewCard.getByRole('button', { name: ORDER_REVIEW_TEXTS.EDIT_ACTION }),
       ).toBeVisible();
       await expect(
-        clientPage.getByRole('heading', { name: ORDER_REVIEW_TEXTS.FORM_TITLE }),
-      ).toHaveCount(0);
+        reviewCard.getByRole('button', { name: ORDER_REVIEW_TEXTS.DELETE_ACTION }),
+      ).toBeVisible();
+
+      await reviewCard.getByRole('button', { name: ORDER_REVIEW_TEXTS.EDIT_ACTION }).click();
+      await clientPage.getByRole('radio', { name: ORDER_REVIEW_TEXTS.ratingOption(4) }).click();
+      await clientPage.getByLabel(ORDER_REVIEW_TEXTS.COMMENT_LABEL).fill('Обновлённый отзыв');
+      await clientPage.getByRole('button', { name: ORDER_REVIEW_TEXTS.SAVE_CHANGES }).click();
+      await expect(reviewCard).toContainText(ORDER_REVIEW_TEXTS.ratingValue(4));
+      await clientPage.reload();
+      await expect(
+        clientPage.locator('section', { hasText: ORDER_REVIEW_TEXTS.READONLY_TITLE }),
+      ).toContainText('Обновлённый отзыв');
+
+      await clientPage.getByRole('button', { name: ORDER_REVIEW_TEXTS.DELETE_ACTION }).click();
+      await clientPage
+        .getByRole('button', { name: ORDER_REVIEW_TEXTS.DELETE_CONFIRM_ACTION })
+        .click();
+      await clientPage.getByRole('radio', { name: ORDER_REVIEW_TEXTS.ratingOption(5) }).click();
+      await clientPage.getByLabel(ORDER_REVIEW_TEXTS.COMMENT_LABEL).fill(commentText);
+      await clientPage.getByRole('button', { name: ORDER_REVIEW_TEXTS.SUBMIT }).click();
+      await expect(reviewCard).toBeVisible();
 
       const expectedCount = beforeMe.ratingCount + 1;
       await expect(clientPage.getByText(`(${expectedCount} `)).toBeVisible({
         timeout: POLL_TIMEOUT_MS,
       });
 
-      const duplicate = await clientPage.request.post(
-        `${API_BASE_PATH}${REVIEWS_API_PATHS.orderReview(orderId)}`,
-        {
-          headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
-          data: { rating: 4, comment: 'Повторный отзыв' },
-        },
-      );
-      expect(duplicate.status()).toBe(HTTP_STATUS.CONFLICT);
-
-      const guestAttempt = await request.post(
-        `${API_BASE_PATH}${REVIEWS_API_PATHS.orderReview(orderId)}`,
-        {
-          headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
-          data: { rating: 4, comment: null },
-        },
-      );
-      expect(guestAttempt.status()).toBe(HTTP_STATUS.UNAUTHORIZED);
-
-      const courierAttempt = await courierPage.request.post(
-        `${API_BASE_PATH}${REVIEWS_API_PATHS.orderReview(orderId)}`,
-        {
-          headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
-          data: { rating: 4, comment: null },
-        },
-      );
-      expect(courierAttempt.status()).toBe(HTTP_STATUS.FORBIDDEN);
+      const reviewPath = `${API_BASE_PATH}${REVIEWS_API_PATHS.orderReview(orderId)}`;
+      const headers = { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE };
+      expect(
+        (
+          await clientPage.request.post(reviewPath, {
+            headers,
+            data: { rating: 4, comment: 'Повтор' },
+          })
+        ).status(),
+      ).toBe(HTTP_STATUS.CONFLICT);
+      expect(
+        (await request.post(reviewPath, { headers, data: { rating: 4, comment: null } })).status(),
+      ).toBe(HTTP_STATUS.UNAUTHORIZED);
+      expect(
+        (
+          await courierPage.request.post(reviewPath, {
+            headers,
+            data: { rating: 4, comment: null },
+          })
+        ).status(),
+      ).toBe(HTTP_STATUS.FORBIDDEN);
 
       await courierPage.goto(APP_ROUTES.COURIER_PROFILE);
       await expect(courierPage.getByText(PROFILE_TEXTS.COURIER_SECTION_TITLE)).toBeVisible();

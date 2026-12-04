@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useUserSettingsStore } from '@/entities/user-setting';
+import { PostDeliveryPrompt } from '@/features/order-review';
 import { useAppSocket } from '@/shared/realtime';
 import { APP_ROUTES } from '@/shared/routes';
 import { ToastViewport } from '@/shared/ui/toast';
@@ -26,6 +27,7 @@ export function ClientLayout() {
         settingsTo={APP_ROUTES.SETTINGS}
         profileTo={APP_ROUTES.PROFILE}
       />
+      <PostDeliveryPrompt />
       <ToastViewport />
     </>
   );

@@ -16,6 +16,7 @@ const dateParam = z.string().refine(isCalendarDate);
 
 export type OrdersParams = {
   status: OrderStatusGroup | null;
+  unrated: boolean;
   q: string | null;
   from: string | null;
   to: string | null;
@@ -23,9 +24,12 @@ export type OrdersParams = {
   page: number;
 };
 
+const booleanParam = z.enum(['true', 'false']).transform((value) => value === 'true');
+
 export const ORDERS_PARAMS_CONFIG: ListParamsConfig<OrdersParams> = {
   schema: z.object({
     status: z.enum(ORDER_STATUS_GROUP),
+    unrated: booleanParam,
     q: z.string().trim().min(1).max(ORDERS_SEARCH_MAX_LENGTH),
     from: dateParam,
     to: dateParam,
@@ -34,6 +38,7 @@ export const ORDERS_PARAMS_CONFIG: ListParamsConfig<OrdersParams> = {
   }),
   defaults: {
     status: null,
+    unrated: false,
     q: null,
     from: null,
     to: null,
@@ -50,4 +55,9 @@ export const DEFAULT_PERIOD_DRAFT: PeriodDraftOf<PeriodPreset> = {
   to: ORDERS_PARAMS_CONFIG.defaults.to,
 };
 
-export const FILTERS_RESET: Partial<OrdersParams> = { q: null, from: null, to: null };
+export const FILTERS_RESET: Partial<OrdersParams> = {
+  unrated: false,
+  q: null,
+  from: null,
+  to: null,
+};

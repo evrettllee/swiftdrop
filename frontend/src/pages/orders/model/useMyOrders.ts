@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { DESKTOP_MEDIA_QUERY, LIST_STATUS } from '@/shared/config';
 import { useMediaQuery } from '@/shared/lib/dom';
@@ -28,10 +28,11 @@ export function useMyOrders() {
   const isLegacy = useLegacyFilter();
   const params = useListParams<OrdersParams>(ORDERS_PARAMS_CONFIG);
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
-  const { status, q, from, to, sort, page } = params.values;
+  const [reloadToken, setReloadToken] = useState(0);
+  const { status, unrated, q, from, to, sort, page } = params.values;
   const query = useMemo<OrdersQuery>(
-    () => ({ status, q, from, to, sort }),
-    [status, q, from, to, sort],
+    () => ({ status, unrated, q, from, to, sort }),
+    [status, unrated, q, from, to, sort],
   );
   const pages = useOrdersPage({
     query,
@@ -39,14 +40,16 @@ export function useMyOrders() {
     until: params.until,
     onUntil: params.setUntil,
     isEnabled: isDesktop && !isLegacy,
+    reloadToken,
   });
-  const feed = useOrdersFeed({ query, isEnabled: !isDesktop && !isLegacy });
-  const counts = useOrderCounts(query);
+  const feed = useOrdersFeed({ query, isEnabled: !isDesktop && !isLegacy, reloadToken });
+  const counts = useOrderCounts(query, reloadToken);
   const tab: OrdersTab = status ?? ORDERS_TAB.ALL;
   const list = isDesktop ? pages : feed;
   const isEmpty = list.status === LIST_STATUS.READY && list.items.length === 0;
+  const refresh = useCallback(() => setReloadToken((token) => token + 1), []);
 
-  return { params, isDesktop, query, tab, pages, feed, counts, isEmpty };
+  return { params, isDesktop, query, tab, pages, feed, counts, isEmpty, refresh };
 }
 
 export type MyOrders = ReturnType<typeof useMyOrders>;

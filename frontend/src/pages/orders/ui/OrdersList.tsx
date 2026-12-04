@@ -17,10 +17,19 @@ type OrdersListProps = {
   message: string | null;
   empty: OrdersListEmpty;
   onRetry: () => void;
+  onRateOrder: (orderId: number) => void;
   footer: ReactNode;
 };
 
-export function OrdersList({ status, items, message, empty, onRetry, footer }: OrdersListProps) {
+export function OrdersList({
+  status,
+  items,
+  message,
+  empty,
+  onRetry,
+  onRateOrder,
+  footer,
+}: OrdersListProps) {
   const isFailed = status === LIST_STATUS.ERROR;
   const retry = (
     <Button variant="secondary" onClick={onRetry}>
@@ -58,7 +67,7 @@ export function OrdersList({ status, items, message, empty, onRetry, footer }: O
     <div className="flex flex-col gap-4 lg:gap-6">
       <div className="flex flex-col gap-4">
         {items.map((order) => (
-          <OrderCard key={order.orderId} order={order} />
+          <OrderCard key={order.orderId} order={order} onRateOrder={onRateOrder} />
         ))}
       </div>
       {isFailed ? (

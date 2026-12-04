@@ -1,4 +1,7 @@
-import type { CourierRatingSummary } from '@/common/database/courier-ratings';
+import type {
+  CourierRatingDistribution,
+  CourierRatingSummary,
+} from '@/common/database/courier-ratings';
 import type { CursorPage } from '@/common/types/page.types';
 
 export type OrderReviewItem = {
@@ -11,4 +14,5 @@ export type OrderReviewItem = {
 
 export type CourierReviewsPage = CursorPage<OrderReviewItem> & {
   summary: CourierRatingSummary;
+  distribution: CourierRatingDistribution;
 };

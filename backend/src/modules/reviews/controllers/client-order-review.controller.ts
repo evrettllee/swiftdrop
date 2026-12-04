@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import { ROLE } from '@/common/enums/role.enum';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
 import { CurrentUser } from '@/modules/auth/decorators/current-user.decorator';
@@ -23,5 +23,23 @@ export class ClientOrderReviewController {
     @Body(new ZodValidationPipe(createReviewSchema)) dto: CreateReviewDto,
   ): Promise<OrderReviewItem> {
     return this.reviews.submit(user.userId, params.orderId, dto);
+  }
+
+  @Patch(CLIENT_ORDER_REVIEW_ROUTES.BY_ORDER)
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParamDto,
+    @Body(new ZodValidationPipe(createReviewSchema)) dto: CreateReviewDto,
+  ): Promise<OrderReviewItem> {
+    return this.reviews.update(user.userId, params.orderId, dto);
+  }
+
+  @Delete(CLIENT_ORDER_REVIEW_ROUTES.BY_ORDER)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParamDto,
+  ): Promise<void> {
+    return this.reviews.remove(user.userId, params.orderId);
   }
 }

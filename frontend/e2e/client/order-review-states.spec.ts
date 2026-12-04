@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { ORDER_REVIEW_TEXTS } from '../../src/pages/order/config/review';
-import { ORDER_STATUS, type OrderStatus, ORDERS_API_PATHS } from '../../src/shared/api/endpoints/order';
+import { ORDER_REVIEW_TEXTS } from '../../src/features/order-review/config/texts';
+import {
+  ORDER_STATUS,
+  type OrderStatus,
+  ORDERS_API_PATHS,
+} from '../../src/shared/api/endpoints/order';
 import { REVIEWS_API_PATHS } from '../../src/shared/api/endpoints/review';
 import { API_BASE_PATH } from '../../src/shared/api/request-config';
 import { getOrderPath } from '../../src/shared/routes/app-routes';
@@ -24,8 +28,10 @@ test('should hide review form for non-delivered orders and hide fabricated 0.0 c
   await stubOrderLive(page);
   await stubMapbox(page);
   await stubClientOrderRoute(page, NON_DELIVERED_ORDER_ID, () => [PARCEL_SEGMENT]);
-  await page.route(`**${API_BASE_PATH}${ORDERS_API_PATHS.ORDERS}/${NON_DELIVERED_ORDER_ID}`, (route) =>
-    route.fulfill({ json: buildTestOrderDetails(NON_DELIVERED_ORDER_ID, currentStatus) }),
+  await page.route(
+    `**${API_BASE_PATH}${ORDERS_API_PATHS.ORDERS}/${NON_DELIVERED_ORDER_ID}`,
+    (route) =>
+      route.fulfill({ json: buildTestOrderDetails(NON_DELIVERED_ORDER_ID, currentStatus) }),
   );
   await page.route(
     `**${API_BASE_PATH}${ORDERS_API_PATHS.courier(NON_DELIVERED_ORDER_ID)}`,
@@ -39,9 +45,9 @@ test('should hide review form for non-delivered orders and hide fabricated 0.0 c
       `№${NON_DELIVERED_ORDER_ID}`,
     );
     await expect(page.getByRole('heading', { name: ORDER_REVIEW_TEXTS.FORM_TITLE })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: ORDER_REVIEW_TEXTS.READONLY_TITLE })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole('heading', { name: ORDER_REVIEW_TEXTS.READONLY_TITLE }),
+    ).toHaveCount(0);
     await expect(page.getByText('0,0')).toHaveCount(0);
   }
 });
@@ -69,25 +75,22 @@ test('should validate 500-char limit, support keyboard rating without comment, a
       },
     }),
   );
-  await page.route(
-    `**${API_BASE_PATH}${ORDERS_API_PATHS.courier(DELIVERED_ORDER_ID)}`,
-    (route) => {
-      const base = buildTestOrderCourier(ORDER_STATUS.DELIVERED);
-      return route.fulfill({
-        json: {
-          ...base,
-          courier:
-            base.courier === null
-              ? null
-              : {
-                  ...base.courier,
-                  ratingAverage: savedReview === null ? null : savedReview.rating,
-                  ratingCount: savedReview === null ? 0 : 1,
-                },
-        },
-      });
-    },
-  );
+  await page.route(`**${API_BASE_PATH}${ORDERS_API_PATHS.courier(DELIVERED_ORDER_ID)}`, (route) => {
+    const base = buildTestOrderCourier(ORDER_STATUS.DELIVERED);
+    return route.fulfill({
+      json: {
+        ...base,
+        courier:
+          base.courier === null
+            ? null
+            : {
+                ...base.courier,
+                ratingAverage: savedReview === null ? null : savedReview.rating,
+                ratingCount: savedReview === null ? 0 : 1,
+              },
+      },
+    });
+  });
   await page.route(
     `**${API_BASE_PATH}${REVIEWS_API_PATHS.orderReview(DELIVERED_ORDER_ID)}`,
     async (route) => {
@@ -126,7 +129,6 @@ test('should validate 500-char limit, support keyboard rating without comment, a
   await expect(
     page.getByRole('radio', { name: ORDER_REVIEW_TEXTS.ratingOption(3) }),
   ).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByText(ORDER_REVIEW_TEXTS.ratingSelected(3))).toBeVisible();
 
   const commentInput = page.getByLabel(ORDER_REVIEW_TEXTS.COMMENT_LABEL);
   await commentInput.fill('а'.repeat(501));
@@ -143,7 +145,9 @@ test('should validate 500-char limit, support keyboard rating without comment, a
   await expect(commentInput).toHaveValue(draftText);
 
   await submitButton.click();
-  await expect(page.getByRole('heading', { name: ORDER_REVIEW_TEXTS.READONLY_TITLE })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: ORDER_REVIEW_TEXTS.READONLY_TITLE }),
+  ).toBeVisible();
   await expect(page.getByText(ORDER_REVIEW_TEXTS.ratingValue(3))).toBeVisible();
   await expect(page.getByText(ORDER_REVIEW_TEXTS.NO_COMMENT)).toBeVisible();
   await expect(page.getByText('3,0')).toBeVisible();

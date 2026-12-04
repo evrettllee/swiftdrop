@@ -9,35 +9,49 @@ type DraftState = {
   submitError: string | null;
 };
 
-const EMPTY_DRAFT: DraftState = {
-  contextKey: '',
-  rating: null,
-  comment: '',
-  ratingError: null,
-  commentError: null,
-  submitError: null,
+type InitialDraftValues = {
+  rating: number | null;
+  comment: string;
 };
 
+const EMPTY_VALUES: InitialDraftValues = { rating: null, comment: '' };
 const NO_ERRORS = { ratingError: null, commentError: null, submitError: null } as const;
 
-function currentDraft(state: DraftState, contextKey: string): DraftState {
-  return state.contextKey === contextKey ? state : { ...EMPTY_DRAFT, contextKey };
+function createDraft(contextKey: string, initial: InitialDraftValues): DraftState {
+  return {
+    contextKey,
+    rating: initial.rating,
+    comment: initial.comment,
+    ...NO_ERRORS,
+  };
 }
 
-export function useReviewDraft(contextKey: string) {
-  const [state, setState] = useState<DraftState>(() => ({ ...EMPTY_DRAFT, contextKey }));
-  const active = currentDraft(state, contextKey);
+function currentDraft(
+  state: DraftState,
+  contextKey: string,
+  initial: InitialDraftValues,
+): DraftState {
+  return state.contextKey === contextKey ? state : createDraft(contextKey, initial);
+}
+
+export function useReviewDraft(contextKey: string, initial: InitialDraftValues = EMPTY_VALUES) {
+  const [state, setState] = useState<DraftState>(() => createDraft(contextKey, initial));
+  const active = currentDraft(state, contextKey, initial);
 
   const patch = useCallback(
     (changes: Partial<Omit<DraftState, 'contextKey'>>) => {
-      setState((prev) => ({ ...currentDraft(prev, contextKey), ...changes }));
+      setState((prev) => ({ ...currentDraft(prev, contextKey, initial), ...changes }));
     },
-    [contextKey],
+    [contextKey, initial],
   );
 
   const clearErrors = useCallback(() => patch(NO_ERRORS), [patch]);
   const selectRating = useCallback((rating: number) => patch({ rating, ...NO_ERRORS }), [patch]);
   const changeComment = useCallback((comment: string) => patch({ comment, ...NO_ERRORS }), [patch]);
+  const resetDraft = useCallback(
+    () => setState(createDraft(contextKey, initial)),
+    [contextKey, initial],
+  );
   const setValidationErrors = useCallback(
     (ratingMsg?: string, commentMsg?: string) => {
       patch({
@@ -64,5 +78,6 @@ export function useReviewDraft(contextKey: string) {
     setValidationErrors,
     setSubmitError,
     clearErrors,
+    resetDraft,
   };
 }

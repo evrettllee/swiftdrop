@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { ORDER_STATUS, REVIEW_COMMENT_MAX_LENGTH } from '@/shared/api';
-import { ORDER_REVIEW_TEXTS } from '../config/review';
+import { ORDER_STATUS, REVIEW_COMMENT_MAX_LENGTH, REVIEW_EDIT_WINDOW_HOURS } from '@/shared/api';
+import { MS_PER_HOUR } from '@/shared/config';
+import { ORDER_REVIEW_TEXTS } from '../config/texts';
 import {
   isOrderReviewEligible,
+  isWithinReviewWindow,
   normalizeReviewComment,
   validateOrderReviewInput,
 } from './review-validation';
@@ -21,6 +23,15 @@ test('should allow review submission only for delivered orders without existing 
   expect(isOrderReviewEligible(ORDER_STATUS.CANCELLED, null)).toBe(false);
   expect(isOrderReviewEligible(ORDER_STATUS.REJECTED, null)).toBe(false);
   expect(isOrderReviewEligible(ORDER_STATUS.PENDING, null)).toBe(false);
+});
+
+test('should allow review editing and deletion within 24 hours only', () => {
+  const createdAt = EXISTING_REVIEW.createdAt;
+  const limitMs = REVIEW_EDIT_WINDOW_HOURS * MS_PER_HOUR;
+
+  expect(isWithinReviewWindow(createdAt, new Date(createdAt.getTime() + MS_PER_HOUR))).toBe(true);
+  expect(isWithinReviewWindow(createdAt, new Date(createdAt.getTime() + limitMs))).toBe(true);
+  expect(isWithinReviewWindow(createdAt, new Date(createdAt.getTime() + limitMs + 1))).toBe(false);
 });
 
 test('should normalize whitespace and treat empty comments as null', () => {

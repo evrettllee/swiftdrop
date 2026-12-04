@@ -1,11 +1,16 @@
 import { useEffect } from 'react';
-import { useCourierProfileLoader } from '@/entities/courier';
+import {
+  CourierSidebarRating,
+  refreshCourierProfile,
+  useCourierProfileLoader,
+} from '@/entities/courier';
 import { useUserSettingsStore } from '@/entities/user-setting';
-import { OrderOffer } from '@/features/order-offer';
 import { CourierLocationProvider } from '@/features/courier-location';
 import { ActiveOrderChatProvider, useIncomingMessageToast } from '@/features/order-chat';
+import { OrderOffer } from '@/features/order-offer';
 import { CHAT_SENDER_ROLE } from '@/shared/api';
-import { useAppSocket } from '@/shared/realtime';
+import { NOTIFICATION_EVENT_TYPE } from '@/shared/config';
+import { onTypedSocketEvent, SOCKET_EVENTS, useAppSocket } from '@/shared/realtime';
 import { APP_ROUTES } from '@/shared/routes';
 import { ToastViewport } from '@/shared/ui/toast';
 import { AccountShell } from '../account-shell/AccountShell';
@@ -15,14 +20,18 @@ import { COURIER_BOTTOM_NAV_ITEMS, COURIER_LAYOUT_TEXTS, COURIER_NAV_ITEMS } fro
 import { useActiveOrderRoom } from './useActiveOrderRoom';
 import { useActiveOrderSender } from './useActiveOrderSender';
 
-// The frame of every page of the courier; an offer of an order may come on any of them. The socket
-// lives while the cabinet is open: leaving it or signing out (the role route unmounts the cabinet)
-// closes it.
 export function CourierLayout() {
   useAppSocket();
   useCourierProfileLoader();
   useEffect(() => {
     void useUserSettingsStore.getState().preloadSilently();
+  }, []);
+  useEffect(() => {
+    return onTypedSocketEvent(SOCKET_EVENTS.NOTIFICATION_NEW, ({ notification }) => {
+      if (notification.eventType === NOTIFICATION_EVENT_TYPE.REVIEW_RECEIVED) {
+        void refreshCourierProfile();
+      }
+    });
   }, []);
   useSupportReplyToast(APP_ROUTES.COURIER_SUPPORT);
   const { activeOrderId, joins } = useActiveOrderRoom();
@@ -49,7 +58,7 @@ export function CourierLayout() {
           notificationsTo={APP_ROUTES.COURIER_NOTIFICATIONS}
           settingsTo={APP_ROUTES.COURIER_SETTINGS}
           profileTo={APP_ROUTES.COURIER_PROFILE}
-          profileAlsoActiveOn={[APP_ROUTES.COURIER_REVIEWS]}
+          profileMeta={<CourierSidebarRating />}
           headerEnd={<CourierStatusIndicator />}
         />
         <OrderOffer />

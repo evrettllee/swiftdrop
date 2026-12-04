@@ -55,6 +55,7 @@ type AccountSidebarProps = {
   settingsTo?: string;
   profileTo?: string;
   profileAlsoActiveOn?: readonly string[];
+  profileMeta?: ReactNode;
 };
 
 export function AccountSidebar({
@@ -65,6 +66,7 @@ export function AccountSidebar({
   settingsTo,
   profileTo,
   profileAlsoActiveOn,
+  profileMeta,
 }: AccountSidebarProps): ReactNode {
   const isCollapsed = useSidebarStore((state) => state.isCollapsed);
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
@@ -111,6 +113,7 @@ export function AccountSidebar({
         settingsTo={settingsTo}
         profileTo={profileTo}
         profileAlsoActiveOn={profileAlsoActiveOn}
+        profileMeta={profileMeta}
       />
     </aside>
   );

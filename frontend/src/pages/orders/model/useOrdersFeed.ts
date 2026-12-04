@@ -9,11 +9,15 @@ function messageOf(error: unknown): string {
   return getApiErrorMessage(error, ORDERS_TEXTS.LIST_FAILED);
 }
 
-type OrdersFeedOptions = { query: OrdersQuery; isEnabled: boolean };
+type OrdersFeedOptions = {
+  query: OrdersQuery;
+  isEnabled: boolean;
+  reloadToken?: number;
+};
 
-export function useOrdersFeed({ query, isEnabled }: OrdersFeedOptions) {
+export function useOrdersFeed({ query, isEnabled, reloadToken = 0 }: OrdersFeedOptions) {
   return useCursorFeed<OrderListItem, OrdersCursorPage>({
-    key: JSON.stringify(query),
+    key: `${JSON.stringify(query)}:${reloadToken}`,
     isEnabled,
     load: (cursor, signal) => getOrdersCursorPage(query, cursor, signal),
     messageOf,

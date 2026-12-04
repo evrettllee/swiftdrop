@@ -74,6 +74,7 @@ describe('Courier rating aggregation and reviews list (e2e)', () => {
       nextCursor: null,
       total: 0,
       summary: { ratingAverage: null, ratingCount: 0 },
+      distribution: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
     });
     expect(orderCourier.body.courier).toMatchObject({ ratingAverage: null, ratingCount: 0 });
     expect(map.body.items[0]).toMatchObject({ ratingAverage: null, ratingCount: 0 });

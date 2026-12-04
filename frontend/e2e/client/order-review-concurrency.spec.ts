@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ORDER_REVIEW_TEXTS } from '../../src/pages/order/config/review';
+import { ORDER_REVIEW_TEXTS } from '../../src/features/order-review/config/texts';
 import { ORDER_STATUS, ORDERS_API_PATHS } from '../../src/shared/api/endpoints/order';
 import { REVIEWS_API_PATHS } from '../../src/shared/api/endpoints/review';
 import { API_BASE_PATH } from '../../src/shared/api/request-config';

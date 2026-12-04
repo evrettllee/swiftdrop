@@ -1,4 +1,7 @@
-import { LIST_STATUS } from '@/shared/config';
+import { Link } from 'react-router';
+import { CourierRatingBadge, hasCourierRating, useCourierProfile } from '@/entities/courier';
+import { COLOR_TRANSITION_CLASS, LIST_STATUS } from '@/shared/config';
+import { APP_ROUTES } from '@/shared/routes';
 import { Button } from '@/shared/ui/button';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Section } from '@/shared/ui/section';
@@ -12,8 +15,13 @@ type TodayStatsProps = {
   onRetry: () => void;
 };
 
-// The results of the day: two columns on a phone, four on the desktop.
+const EMPTY_RATING_TEXT = 'Пока нет отзывов';
+
 export function TodayStats({ state, onRetry }: TodayStatsProps) {
+  const courierProfile = useCourierProfile();
+  const ratingAverage = courierProfile?.ratingAverage ?? state.stats?.rating ?? null;
+  const ratingCount = courierProfile?.ratingCount ?? state.stats?.ratingCount ?? 0;
+
   return (
     <Section title={TODAY_TEXTS.TITLE}>
       {state.status === LIST_STATUS.ERROR ? (
@@ -33,6 +41,27 @@ export function TodayStats({ state, onRetry }: TodayStatsProps) {
               </dd>
             </div>
           ))}
+          <div className="flex min-w-0 flex-col gap-1">
+            <dt className="text-small text-fg-secondary">{TODAY_TEXTS.RATING}</dt>
+            <dd className="flex min-h-8 items-center lg:min-h-10">
+              {state.stats === null && courierProfile === null ? (
+                <Skeleton className="h-8 w-24 rounded-sm lg:h-10" />
+              ) : (
+                <Link
+                  to={APP_ROUTES.COURIER_REVIEWS}
+                  className={`rounded-sm hover:underline ${COLOR_TRANSITION_CLASS}`}
+                >
+                  {hasCourierRating(ratingAverage, ratingCount) ? (
+                    <CourierRatingBadge ratingAverage={ratingAverage} ratingCount={ratingCount} />
+                  ) : (
+                    <span className="text-small font-medium text-fg-secondary">
+                      {EMPTY_RATING_TEXT}
+                    </span>
+                  )}
+                </Link>
+              )}
+            </dd>
+          </div>
         </dl>
       )}
     </Section>

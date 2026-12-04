@@ -4,6 +4,10 @@ import { reviews } from '@/database/schema';
 import { sqlIntegerLiteral } from '@/database/sql-literal';
 
 export const RATING_ROUND_DECIMALS = 1;
+export const RATING_DISTRIBUTION_KEYS = ['5', '4', '3', '2', '1'] as const;
+
+export type RatingLevelKey = (typeof RATING_DISTRIBUTION_KEYS)[number];
+export type CourierRatingDistribution = Record<RatingLevelKey, number>;
 
 export type CourierRatingSummary = {
   ratingAverage: number | null;
@@ -14,6 +18,10 @@ export const EMPTY_COURIER_RATING: CourierRatingSummary = {
   ratingAverage: null,
   ratingCount: 0,
 };
+
+export function createEmptyRatingDistribution(): CourierRatingDistribution {
+  return { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 };
+}
 
 export function ratingAverageSql(): SQL<number | null> {
   return sql<
@@ -76,4 +84,28 @@ export async function findCourierRatingSummaries(
       { ratingAverage: row.ratingAverage ?? null, ratingCount: row.ratingCount },
     ]),
   );
+}
+
+export async function findCourierRatingDistribution(
+  executor: Database | Transaction,
+  courierProfileId: number,
+): Promise<CourierRatingDistribution> {
+  const distribution = createEmptyRatingDistribution();
+  const rows = await executor
+    .select({
+      rating: reviews.rating,
+      count: ratingCountSql(),
+    })
+    .from(reviews)
+    .where(eq(reviews.courierId, courierProfileId))
+    .groupBy(reviews.rating);
+
+  for (const row of rows) {
+    const key = String(row.rating) as RatingLevelKey;
+    if (key in distribution) {
+      distribution[key] = row.count;
+    }
+  }
+
+  return distribution;
 }

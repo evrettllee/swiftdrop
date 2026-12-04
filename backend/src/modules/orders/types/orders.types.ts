@@ -30,12 +30,14 @@ export type OrderListItem = {
   pickup: OrderAddressView;
   delivery: OrderAddressView;
   courier: { name: string } | null;
+  hasReview: boolean;
 };
 
-export type OrderListRow = Omit<OrderListItem, 'price' | 'currency' | 'courier'> & {
+export type OrderListRow = Omit<OrderListItem, 'price' | 'currency' | 'courier' | 'hasReview'> & {
   price: string;
   courierFirstName: string | null;
   courierLastName: string | null;
+  reviewId: number | null;
 };
 
 export type OrdersPage = ListPage<OrderListItem>;

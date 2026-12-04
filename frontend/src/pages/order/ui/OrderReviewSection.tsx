@@ -1,22 +1,13 @@
-import { useId } from 'react';
-import {
-  ORDER_STATUS,
-  type OrderDetails,
-  type OrderReviewSummary,
-  REVIEW_COMMENT_MAX_LENGTH,
-} from '@/shared/api';
-import { countCharacters, formatShortDate, formatTime } from '@/shared/lib/format';
+import { PencilSimpleIcon, TrashIcon } from '@phosphor-icons/react';
+import { DeleteReviewDialog, ORDER_REVIEW_TEXTS, ReviewForm } from '@/features/order-review';
+import { ORDER_STATUS, type OrderDetails, type OrderReviewSummary } from '@/shared/api';
+import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
+import { formatShortDate, formatTime } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
-import { FieldError } from '@/shared/ui/field-error';
-import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Panel } from '@/shared/ui/panel';
-import { RATING_STAR_SIZE, StarRatingDisplay, StarRatingInput } from '@/shared/ui/rating';
-import { TextArea } from '@/shared/ui/textarea';
-import { showToast } from '@/shared/ui/toast';
-import { ORDER_REVIEW_TEXTS } from '../config/review';
+import { RATING_STAR_SIZE, StarRatingDisplay } from '@/shared/ui/rating';
 import { useOrderReview } from '../model/useOrderReview';
 
-const REVIEW_TOAST_KEY = 'order-review-submitted';
 const REVIEW_DATE_SEPARATOR = ', ';
 
 type OrderReviewSectionProps = {
@@ -24,12 +15,14 @@ type OrderReviewSectionProps = {
   onReviewSubmitted: () => void;
 };
 
-type ReviewFormPanelProps = {
-  model: ReturnType<typeof useOrderReview>;
-  ratingErrorId: string;
+type SubmittedReviewCardProps = {
+  review: OrderReviewSummary;
+  canManage: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
 };
 
-function SubmittedReviewCard({ review }: { review: OrderReviewSummary }) {
+function SubmittedReviewCard({ review, canManage, onEdit, onDelete }: SubmittedReviewCardProps) {
   const formattedDate = `${formatShortDate(review.createdAt)}${REVIEW_DATE_SEPARATOR}${formatTime(review.createdAt)}`;
 
   return (
@@ -52,98 +45,77 @@ function SubmittedReviewCard({ review }: { review: OrderReviewSummary }) {
       ) : (
         <p className="whitespace-pre-wrap text-pretty break-words">{review.comment}</p>
       )}
-    </Panel>
-  );
-}
-
-function ReviewFormPanel({ model, ratingErrorId }: ReviewFormPanelProps) {
-  return (
-    <Panel title={ORDER_REVIEW_TEXTS.FORM_TITLE} description={ORDER_REVIEW_TEXTS.FORM_SUBTITLE}>
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void model.submit();
-        }}
-        className="flex flex-col gap-4"
-      >
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <StarRatingInput
-              value={model.rating}
-              label={ORDER_REVIEW_TEXTS.RATING_GROUP_LABEL}
-              optionLabel={ORDER_REVIEW_TEXTS.ratingOption}
-              describedBy={model.ratingError === null ? undefined : ratingErrorId}
-              disabled={model.isSubmitting}
-              onChange={model.selectRating}
-            />
-            {model.rating === null ? null : (
-              <span className="text-small font-semibold text-fg-secondary tabular-nums">
-                {ORDER_REVIEW_TEXTS.ratingSelected(model.rating)}
-              </span>
-            )}
+      {canManage ? (
+        <div className="flex flex-col gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              icon={
+                <PencilSimpleIcon size={ICON_SIZE.SMALL} weight={ICON_WEIGHT} aria-hidden="true" />
+              }
+              onClick={onEdit}
+            >
+              {ORDER_REVIEW_TEXTS.EDIT_ACTION}
+            </Button>
+            <Button
+              variant="text"
+              icon={<TrashIcon size={ICON_SIZE.SMALL} weight={ICON_WEIGHT} aria-hidden="true" />}
+              onClick={onDelete}
+            >
+              {ORDER_REVIEW_TEXTS.DELETE_ACTION}
+            </Button>
           </div>
-          {model.ratingError === null ? null : (
-            <FieldError id={ratingErrorId}>{model.ratingError}</FieldError>
-          )}
+          <p className="text-caption text-fg-secondary">{ORDER_REVIEW_TEXTS.EDIT_WINDOW_HINT}</p>
         </div>
-        <TextArea
-          label={ORDER_REVIEW_TEXTS.COMMENT_LABEL}
-          placeholder={ORDER_REVIEW_TEXTS.COMMENT_PLACEHOLDER}
-          value={model.comment}
-          maxLength={REVIEW_COMMENT_MAX_LENGTH}
-          characterCount={countCharacters(model.comment)}
-          enforceNativeMaxLength={false}
-          error={model.commentError ?? undefined}
-          disabled={model.isSubmitting}
-          counterLabel={ORDER_REVIEW_TEXTS.counter}
-          onChange={(event) => model.changeComment(event.target.value)}
-        />
-        {model.submitError === null ? null : (
-          <InlineAlert variant="error">{model.submitError}</InlineAlert>
-        )}
-        <div>
-          <Button type="submit" loading={model.isSubmitting} disabled={model.isSubmitting}>
-            {ORDER_REVIEW_TEXTS.SUBMIT}
-          </Button>
-        </div>
-      </form>
+      ) : null}
     </Panel>
   );
 }
 
 export function OrderReviewSection({ order, onReviewSubmitted }: OrderReviewSectionProps) {
-  const ratingErrorId = useId();
   const model = useOrderReview({
     orderId: order.orderId,
     status: order.status,
     initialReview: order.review,
-    onSubmitted: () => {
-      showToast({
-        key: REVIEW_TOAST_KEY,
-        variant: 'success',
-        title: ORDER_REVIEW_TEXTS.SUBMIT_SUCCESS,
-        text: ORDER_REVIEW_TEXTS.FORM_SUBTITLE,
-      });
-      onReviewSubmitted();
-    },
-    onRefresh: onReviewSubmitted,
+    onChanged: onReviewSubmitted,
   });
 
   if (order.status !== ORDER_STATUS.DELIVERED) {
     return null;
   }
 
-  if (model.review !== null) {
-    return (
-      <>
-        <SubmittedReviewCard review={model.review} />
-        <p role="status" className="sr-only">
-          {model.isJustSubmitted ? ORDER_REVIEW_TEXTS.SUBMIT_SUCCESS : ''}
-        </p>
-      </>
-    );
-  }
-
-  return <ReviewFormPanel model={model} ratingErrorId={ratingErrorId} />;
+  return (
+    <>
+      {model.review !== null && !model.isEditing ? (
+        <SubmittedReviewCard
+          review={model.review}
+          canManage={model.canManage}
+          onEdit={model.startEdit}
+          onDelete={model.openDelete}
+        />
+      ) : (
+        <Panel
+          title={
+            model.isEditing ? ORDER_REVIEW_TEXTS.EDIT_FORM_TITLE : ORDER_REVIEW_TEXTS.FORM_TITLE
+          }
+          description={ORDER_REVIEW_TEXTS.FORM_SUBTITLE}
+        >
+          <ReviewForm
+            model={model.form}
+            onCancel={model.isEditing ? model.cancelEdit : undefined}
+          />
+        </Panel>
+      )}
+      <DeleteReviewDialog
+        orderId={order.orderId}
+        isOpen={model.isDeleteOpen}
+        onClose={model.closeDelete}
+        onDeleted={model.handleDeleted}
+        onConflict={model.handleDeleteConflict}
+      />
+      <p role="status" className="sr-only">
+        {model.statusMessage ?? ''}
+      </p>
+    </>
+  );
 }

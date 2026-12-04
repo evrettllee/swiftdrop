@@ -11,6 +11,10 @@ export const COURIER_REVIEWS_SORT: SortSpec<ReviewsSortKey> = {
       column: reviews.createdAt,
       kind: SORT_VALUE_KIND.TIMESTAMP,
     },
+    [REVIEWS_SORT_KEY.RATING]: {
+      column: reviews.rating,
+      kind: SORT_VALUE_KIND.INTEGER,
+    },
   },
   idColumn: reviews.reviewId,
   defaultSort: {

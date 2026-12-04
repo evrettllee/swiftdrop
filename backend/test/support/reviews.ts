@@ -15,7 +15,7 @@ import {
 } from '@/modules/reviews/constants/reviews.constants';
 import { COOKIE_HEADER } from './auth';
 import { assignOrder } from './couriers';
-import { getApi, postApi } from './http';
+import { deleteApi, getApi, patchApi, postApi } from './http';
 import type { Cookies } from './orders';
 
 const TEST_DELIVERY_OTP = '4821';
@@ -28,6 +28,29 @@ export function submitReview(
 ) {
   const path = `${CLIENT_ORDER_REVIEW_ROUTES.BASE}/${CLIENT_ORDER_REVIEW_ROUTES.CREATE.replace(ORDER_ID_ROUTE_PARAM, String(orderId))}`;
   const req = postApi(app, path).send(body);
+
+  return cookies ? req.set(COOKIE_HEADER, cookies) : req;
+}
+
+export function updateReview(
+  app: NestExpressApplication,
+  cookies: Cookies | null,
+  orderId: number | string,
+  body: Record<string, unknown>,
+) {
+  const path = `${CLIENT_ORDER_REVIEW_ROUTES.BASE}/${CLIENT_ORDER_REVIEW_ROUTES.BY_ORDER.replace(ORDER_ID_ROUTE_PARAM, String(orderId))}`;
+  const req = patchApi(app, path).send(body);
+
+  return cookies ? req.set(COOKIE_HEADER, cookies) : req;
+}
+
+export function deleteReview(
+  app: NestExpressApplication,
+  cookies: Cookies | null,
+  orderId: number | string,
+) {
+  const path = `${CLIENT_ORDER_REVIEW_ROUTES.BASE}/${CLIENT_ORDER_REVIEW_ROUTES.BY_ORDER.replace(ORDER_ID_ROUTE_PARAM, String(orderId))}`;
+  const req = deleteApi(app, path);
 
   return cookies ? req.set(COOKIE_HEADER, cookies) : req;
 }

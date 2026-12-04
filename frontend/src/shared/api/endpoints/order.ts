@@ -58,6 +58,7 @@ export const orderListItemSchema = z.object({
   pickup: addressSchema,
   delivery: addressSchema,
   courier: z.object({ name: z.string() }).nullable(),
+  hasReview: z.boolean().default(false),
 });
 
 export type OrderListItem = z.infer<typeof orderListItemSchema>;

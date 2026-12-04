@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIST_VALIDATION_MESSAGES } from '@/common/constants/list.constants';
 import {
   csvEnumSchema,
   listPeriodShape,
@@ -12,6 +13,12 @@ import { ORDER_STATUS_GROUP_VALUES, ORDERS_PAGE_SIZE_DEFAULT } from '../constant
 import { parseClientOrderSearch } from '../utils/order-search';
 import { ORDERS_SORT } from '../utils/orders-sort';
 
+const BOOLEAN_QUERY_VALUES = ['true', 'false'] as const;
+
+const booleanFilterSchema = z
+  .enum(BOOLEAN_QUERY_VALUES, { error: LIST_VALIDATION_MESSAGES.FILTER_VALUE_INVALID })
+  .transform((value) => value === 'true');
+
 export const listOrdersSchema = z
   .strictObject(
     {
@@ -19,6 +26,7 @@ export const listOrdersSchema = z
       ...listPeriodShape,
       sort: listSortParamSchema,
       status: csvEnumSchema(ORDER_STATUS_GROUP_VALUES).optional(),
+      unrated: booleanFilterSchema.optional(),
       q: listSearchSchema.transform(parseClientOrderSearch).optional(),
     },
     { error: unknownParameterError },
@@ -26,7 +34,14 @@ export const listOrdersSchema = z
   .transform((query, ctx) => {
     const list = resolveListQuery(query, ORDERS_SORT, ctx);
 
-    return list ? { ...list, status: query.status ?? null, search: query.q ?? null } : z.NEVER;
+    return list
+      ? {
+          ...list,
+          status: query.status ?? null,
+          unrated: query.unrated ?? false,
+          search: query.q ?? null,
+        }
+      : z.NEVER;
   });
 
 export type ListOrdersDto = z.infer<typeof listOrdersSchema>;

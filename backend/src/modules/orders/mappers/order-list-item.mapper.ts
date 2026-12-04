@@ -7,7 +7,7 @@ import type { OrderListItem, OrderListRow } from '../types/orders.types';
 const courierVisible = new Set<OrderStatus>(COURIER_VISIBLE_STATUSES);
 
 export function toOrderListItem(row: OrderListRow): OrderListItem {
-  const { courierFirstName, courierLastName, ...order } = row;
+  const { courierFirstName, courierLastName, reviewId, ...order } = row;
   const showCourier =
     courierVisible.has(row.status) && courierFirstName !== null && courierLastName !== null;
 
@@ -16,5 +16,6 @@ export function toOrderListItem(row: OrderListRow): OrderListItem {
     price: Number(row.price),
     currency: CURRENCY,
     courier: showCourier ? { name: shortPersonName(courierFirstName, courierLastName) } : null,
+    hasReview: reviewId !== null,
   };
 }
