@@ -56,4 +56,11 @@ test('should clamp pan and zoom cleanly within image bounds and preserve composi
 
   const zoomedOut = setCropZoom(pannedDesktop, image, 0.2);
   expect(zoomedOut.zoom).toBe(MIN_AVATAR_ZOOM);
+
+  const shortMobileMetrics = computeDisplayMetrics(pannedDesktop, image, 248);
+  const desktopMetrics = computeDisplayMetrics(pannedDesktop, image, 336);
+  const scaleRatio = 248 / 336;
+  expect(shortMobileMetrics.renderWidth).toBeCloseTo(desktopMetrics.renderWidth * scaleRatio, 6);
+  expect(shortMobileMetrics.offsetX).toBeCloseTo(desktopMetrics.offsetX * scaleRatio, 6);
+  expect(shortMobileMetrics.offsetY).toBeCloseTo(desktopMetrics.offsetY * scaleRatio, 6);
 });

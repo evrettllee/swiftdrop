@@ -10,6 +10,7 @@ import {
 import { Readable } from 'node:stream';
 import { ROW_LOCK_NO_KEY_UPDATE } from '@/common/constants/database.constants';
 import { withLockConflict } from '@/common/database/lock-conflict';
+import { isAmbiguousCommitError } from '@/common/database/pg-errors';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { ImageProcessingService } from '@/integrations/media/services/image-processing.service';
@@ -106,6 +107,7 @@ export class ProfileAvatarService {
   }
 
   private async persistAvatar(userId: number, objectKey: string, sizeBytes: number) {
+    let txWorkFinished = false;
     try {
       return await withLockConflict(
         () =>
@@ -118,6 +120,7 @@ export class ProfileAvatarService {
               sizeBytes,
               new Date(),
             );
+            txWorkFinished = true;
 
             return { updatedUser: { ...user, avatarUpdatedAt: updatedAt }, previousKey };
           }),
@@ -125,6 +128,12 @@ export class ProfileAvatarService {
         () => this.logger.warn(`${LOG.USER_BUSY}: user ${userId}`),
       );
     } catch (error) {
+      if (txWorkFinished && isAmbiguousCommitError(error)) {
+        this.logger.warn(`${LOG.AVATAR_COMMIT_UNCERTAIN}: user ${userId}`);
+        throw new ServiceUnavailableException(PROFILE_MESSAGES.AVATAR_COMMIT_UNCERTAIN, {
+          cause: error,
+        });
+      }
       await this.userAvatars.deleteObjectSafely(objectKey, PROFILE_AVATAR_CLEANUP_REASONS.ROLLBACK);
       throw error;
     }

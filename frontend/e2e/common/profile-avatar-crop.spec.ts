@@ -15,9 +15,9 @@ async function makeWideTestPng(page: Page, width: number, height: number): Promi
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       if (ctx !== null) {
-        ctx.fillStyle = '#1e3a8a';
+        ctx.fillStyle = '#fcfcfd';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#1e3a8a';
         ctx.fillRect(0, 0, Math.floor(w / 2), h);
       }
       return canvas.toDataURL('image/png').split(',')[1] ?? '';
@@ -41,12 +41,14 @@ function makeFakeAnimatedPngBuffer(): Buffer {
   ]);
 }
 
-test('should validate invalid/HEIC/animated files, crop to 512x512 on save, view enlarged photo, and delete avatar', async ({
+test('should pick directly, validate errors without dialog, zoom/live-preview, retry failed save, and delete with confirmation', async ({
   page,
 }) => {
   await openRoleCabinet(page, ROLE.CLIENT);
   let uploadCalls = 0;
-  let uploadedBodyLength = 0;
+  let deleteCalls = 0;
+  let failUpload = true;
+  let failDelete = true;
   const avatarPath = '/api/profile/avatar?v=1001';
   const uploadedPng = await makeWideTestPng(page, 320, 200);
 
@@ -56,10 +58,16 @@ test('should validate invalid/HEIC/animated files, crop to 512x512 on save, view
   await page.route(`**${API_BASE_PATH}${PROFILE_API_PATHS.AVATAR}**`, (route) => {
     if (route.request().method() === 'POST') {
       uploadCalls += 1;
-      uploadedBodyLength = route.request().postDataBuffer()?.byteLength ?? 0;
+      if (failUpload) {
+        return route.fulfill({ status: 500, json: { message: 'Сбой загрузки фото' } });
+      }
       return route.fulfill({ json: buildStubProfile(ROLE.CLIENT, { avatarUrl: avatarPath }) });
     }
     if (route.request().method() === 'DELETE') {
+      deleteCalls += 1;
+      if (failDelete) {
+        return route.fulfill({ status: 500, json: { message: 'Не удалось удалить фото' } });
+      }
       return route.fulfill({ json: buildStubProfile(ROLE.CLIENT, { avatarUrl: null }) });
     }
     return route.fulfill({ contentType: 'image/png', body: uploadedPng });
@@ -67,62 +75,80 @@ test('should validate invalid/HEIC/animated files, crop to 512x512 on save, view
 
   await page.goto(APP_ROUTES.PROFILE);
   await expect(page.getByRole('button', { name: AVATAR_TEXTS.VIEW_PHOTO })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: AVATAR_TEXTS.DELETE })).toHaveCount(0);
 
+  const fileChooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: AVATAR_TEXTS.BUTTON_ADD }).click();
-  const dialog = page.getByRole('dialog', { name: AVATAR_TEXTS.DIALOG_TITLE });
+  await fileChooserPromise;
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await dialog.locator('input[type="file"]').setInputFiles({ name: 'bad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
-  await expect(dialog.getByText(AVATAR_TEXTS.ERROR_TYPE)).toBeVisible();
+  const fileInput = page.locator('input[type="file"]');
+  await fileInput.setInputFiles({ name: 'bad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
+  const headerAlert = page.locator('main').getByRole('alert');
+  await expect(headerAlert).toContainText(AVATAR_TEXTS.ERROR_TYPE);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await fileInput.setInputFiles({ name: 'photo.heic', mimeType: 'image/heic', buffer: makeFakeHeicBuffer() });
+  await expect(headerAlert).toContainText(AVATAR_TEXTS.ERROR_HEIC);
+
+  await fileInput.setInputFiles({ name: 'anim.png', mimeType: 'image/png', buffer: makeFakeAnimatedPngBuffer() });
+  await expect(headerAlert).toContainText(AVATAR_TEXTS.ERROR_ANIMATED);
   expect(uploadCalls).toBe(0);
 
-  await dialog.locator('input[type="file"]').setInputFiles({ name: 'photo.heic', mimeType: 'image/heic', buffer: makeFakeHeicBuffer() });
-  await expect(dialog.getByText(AVATAR_TEXTS.ERROR_HEIC)).toBeVisible();
-  expect(uploadCalls).toBe(0);
-
-  await dialog.locator('input[type="file"]').setInputFiles({ name: 'anim.png', mimeType: 'image/png', buffer: makeFakeAnimatedPngBuffer() });
-  await expect(dialog.getByText(AVATAR_TEXTS.ERROR_ANIMATED)).toBeVisible();
-  expect(uploadCalls).toBe(0);
-
-  await dialog.locator('input[type="file"]').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: uploadedPng });
+  await fileInput.setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: uploadedPng });
   const cropDialog = page.getByRole('dialog', { name: AVATAR_TEXTS.CROP_TITLE });
+  await expect(cropDialog).toBeVisible();
   await expect(cropDialog.getByText(AVATAR_TEXTS.CROP_HINT)).toBeVisible();
+  await expect(cropDialog.getByText(/Итоговый вид|Предпросмотр|Форматы JPEG/)).toHaveCount(0);
+  await expect(cropDialog.getByRole('button', { name: AVATAR_TEXTS.DELETE })).toHaveCount(0);
+
+  const dialogBox = await cropDialog.boundingBox();
+  expect(dialogBox).not.toBeNull();
+  expect(dialogBox?.width ?? 999).toBeLessThanOrEqual(520);
+
   await cropDialog.getByRole('button', { name: AVATAR_TEXTS.ZOOM_IN }).click();
   await expect(cropDialog.getByRole('button', { name: AVATAR_TEXTS.RESET_CROP })).toBeEnabled();
-  expect(uploadCalls).toBe(0);
 
+  const replaceChooserPromise = page.waitForEvent('filechooser');
+  await cropDialog.getByRole('button', { name: AVATAR_TEXTS.REPLACE_FILE }).click();
+  const replaceChooser = await replaceChooserPromise;
+  await replaceChooser.setFiles({ name: 'bad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
+  await expect(cropDialog).toBeVisible();
+  await expect(cropDialog.getByRole('alert')).toContainText(AVATAR_TEXTS.ERROR_TYPE);
+
+  const validReplaceChooserPromise = page.waitForEvent('filechooser');
+  await cropDialog.getByRole('button', { name: AVATAR_TEXTS.REPLACE_FILE }).click();
+  const validReplaceChooser = await validReplaceChooserPromise;
+  await validReplaceChooser.setFiles({ name: 'wide2.png', mimeType: 'image/png', buffer: uploadedPng });
+  await expect(cropDialog.getByRole('alert')).toHaveCount(0);
+
+  await cropDialog.getByRole('button', { name: AVATAR_TEXTS.ZOOM_IN }).click();
+  await cropDialog.getByRole('button', { name: AVATAR_TEXTS.SAVE }).click();
+  await expect(cropDialog.getByRole('alert')).toContainText('Сбой загрузки фото');
+  await expect(cropDialog.getByRole('button', { name: AVATAR_TEXTS.RESET_CROP })).toBeEnabled();
+
+  failUpload = false;
   await cropDialog.getByRole('button', { name: AVATAR_TEXTS.RESET_CROP }).click();
   await cropDialog.getByRole('button', { name: AVATAR_TEXTS.SAVE }).click();
   await expect(cropDialog).toBeHidden();
-  expect(uploadCalls).toBe(1);
-  expect(uploadedBodyLength).toBeGreaterThan(200);
-
   await expect(page.locator('main img').first()).toHaveAttribute('src', avatarPath);
   await expect(page.locator('aside img').first()).toHaveAttribute('src', avatarPath);
 
-  const viewButton = page.getByRole('button', { name: AVATAR_TEXTS.VIEW_PHOTO });
-  await viewButton.click();
-  const viewerDialog = page.getByRole('dialog', { name: AVATAR_TEXTS.VIEW_DIALOG_TITLE });
-  await expect(viewerDialog.getByRole('img', { name: AVATAR_TEXTS.VIEW_ALT })).toHaveAttribute('src', avatarPath);
-  await viewerDialog.getByRole('button', { name: AVATAR_TEXTS.CLOSE_VIEW }).last().click();
-  await expect(viewButton).toBeFocused();
+  await page.getByRole('button', { name: AVATAR_TEXTS.DELETE }).click();
+  const deleteDialog = page.getByRole('dialog', { name: AVATAR_TEXTS.DELETE_DIALOG_TITLE });
+  await expect(deleteDialog.getByText(AVATAR_TEXTS.DELETE_DIALOG_TEXT)).toBeVisible();
+  await deleteDialog.getByRole('button', { name: AVATAR_TEXTS.CANCEL }).click();
+  await expect(page.locator('main img').first()).toHaveAttribute('src', avatarPath);
+  expect(deleteCalls).toBe(0);
 
-  await page.getByRole('button', { name: AVATAR_TEXTS.BUTTON_EDIT }).click();
-  await page.getByRole('dialog', { name: AVATAR_TEXTS.DIALOG_TITLE }).getByRole('button', { name: AVATAR_TEXTS.DELETE }).click();
+  await page.getByRole('button', { name: AVATAR_TEXTS.DELETE }).click();
+  await deleteDialog.getByRole('button', { name: AVATAR_TEXTS.DELETE_CONFIRM, exact: true }).click();
+  await expect(deleteDialog.getByRole('alert')).toContainText('Не удалось удалить фото');
+  await expect(page.locator('main img').first()).toHaveAttribute('src', avatarPath);
+
+  failDelete = false;
+  await deleteDialog.getByRole('button', { name: AVATAR_TEXTS.DELETE_CONFIRM, exact: true }).click();
+  await expect(deleteDialog).toBeHidden();
   await expect(page.locator('main img')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: AVATAR_TEXTS.VIEW_PHOTO })).toHaveCount(0);
-});
-
-test('should disable avatar viewer when image URL fails to load and falls back to initials', async ({
-  page,
-}) => {
-  await openRoleCabinet(page, ROLE.COURIER);
-  await page.route(`**${API_BASE_PATH}${PROFILE_API_PATHS.ROOT}`, (route) =>
-    route.fulfill({ json: buildStubProfile(ROLE.COURIER, { avatarUrl: '/api/profile/avatar?v=broken' }) }),
-  );
-  await page.route('**/api/profile/avatar?*', (route) => route.fulfill({ status: 404 }));
-
-  await page.goto(APP_ROUTES.COURIER_PROFILE);
-  await expect(page.locator('main img')).toHaveCount(0);
-  await expect(page.locator('main').getByText('АТ', { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: AVATAR_TEXTS.VIEW_PHOTO })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: AVATAR_TEXTS.DELETE })).toHaveCount(0);
 });

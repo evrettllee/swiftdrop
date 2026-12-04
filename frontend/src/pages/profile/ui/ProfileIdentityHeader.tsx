@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { CameraIcon } from '@phosphor-icons/react';
+import { CameraIcon, TrashIcon } from '@phosphor-icons/react';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { getInitials } from '@/shared/lib/format';
 import { Avatar } from '@/shared/ui/avatar';
 import { Button } from '@/shared/ui/button';
+import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Tooltip } from '@/shared/ui/tooltip';
 import { AVATAR_TEXTS } from '../config/avatar';
 
@@ -12,7 +13,11 @@ type ProfileIdentityHeaderProps = {
   lastName: string;
   email: string;
   avatarUrl: string | null;
-  onEditAvatar: () => void;
+  isPreparingAvatar: boolean;
+  isBusyAvatar: boolean;
+  avatarError: string | null;
+  onPickAvatar: () => void;
+  onRequestDeleteAvatar: () => void;
   onViewAvatar: () => void;
 };
 
@@ -21,7 +26,11 @@ export function ProfileIdentityHeader({
   lastName,
   email,
   avatarUrl,
-  onEditAvatar,
+  isPreparingAvatar,
+  isBusyAvatar,
+  avatarError,
+  onPickAvatar,
+  onRequestDeleteAvatar,
   onViewAvatar,
 }: ProfileIdentityHeaderProps) {
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
@@ -45,34 +54,51 @@ export function ProfileIdentityHeader({
   );
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-4">
-        {canView ? (
-          <Tooltip content={AVATAR_TEXTS.VIEW_PHOTO}>
-            <button
-              type="button"
-              aria-label={AVATAR_TEXTS.VIEW_PHOTO}
-              onClick={onViewAvatar}
-              className="cursor-zoom-in rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          {canView ? (
+            <Tooltip content={AVATAR_TEXTS.VIEW_PHOTO}>
+              <button
+                type="button"
+                aria-label={AVATAR_TEXTS.VIEW_PHOTO}
+                onClick={onViewAvatar}
+                className="cursor-zoom-in rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {avatar}
+              </button>
+            </Tooltip>
+          ) : (
+            avatar
+          )}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="truncate text-heading-sm font-semibold">{fullName}</p>
+            <span className="truncate text-small text-fg-secondary">{email}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            loading={isPreparingAvatar}
+            disabled={isBusyAvatar}
+            icon={<CameraIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
+            onClick={onPickAvatar}
+          >
+            {hasAvatar ? AVATAR_TEXTS.BUTTON_EDIT : AVATAR_TEXTS.BUTTON_ADD}
+          </Button>
+          {hasAvatar ? (
+            <Button
+              variant="text"
+              disabled={isBusyAvatar || isPreparingAvatar}
+              icon={<TrashIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
+              onClick={onRequestDeleteAvatar}
             >
-              {avatar}
-            </button>
-          </Tooltip>
-        ) : (
-          avatar
-        )}
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate text-heading-sm font-semibold">{fullName}</p>
-          <span className="truncate text-small text-fg-secondary">{email}</span>
+              {AVATAR_TEXTS.DELETE}
+            </Button>
+          ) : null}
         </div>
       </div>
-      <Button
-        variant="secondary"
-        icon={<CameraIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
-        onClick={onEditAvatar}
-      >
-        {hasAvatar ? AVATAR_TEXTS.BUTTON_EDIT : AVATAR_TEXTS.BUTTON_ADD}
-      </Button>
+      {avatarError === null ? null : <InlineAlert variant="error">{avatarError}</InlineAlert>}
     </div>
   );
 }

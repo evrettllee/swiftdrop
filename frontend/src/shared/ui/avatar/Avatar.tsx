@@ -40,7 +40,7 @@ export function Avatar({
       aria-hidden={isDecorative ? true : undefined}
       className={joinClassNames(
         'relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold',
-        resolvedSrc === null ? TONE_CLASSES[tone] : 'bg-surface',
+        resolvedSrc === null ? TONE_CLASSES[tone] : 'bg-field',
         SIZE_CLASSES[size],
       )}
     >
@@ -60,7 +60,7 @@ export function Avatar({
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-fg/15"
+            className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-fg/20"
           />
         </>
       )}

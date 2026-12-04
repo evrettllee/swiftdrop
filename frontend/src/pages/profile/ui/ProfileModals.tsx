@@ -1,10 +1,12 @@
+import { ImageViewer } from '@/shared/ui/image-viewer';
 import type { ProfileResponse } from '../api/profile-api';
+import { AVATAR_TEXTS } from '../config/avatar';
 import type { useAvatarManager } from '../model/useAvatarManager';
 import type { useEmailChangeFlow } from '../model/useEmailChangeFlow';
 import type { useEndSessions } from '../model/useEndSessions';
 import type { usePasswordAction } from '../model/usePasswordAction';
-import { AvatarDialog } from './AvatarDialog';
-import { AvatarViewerDialog } from './AvatarViewerDialog';
+import { AvatarCropDialog } from './AvatarCropDialog';
+import { DeleteAvatarDialog } from './DeleteAvatarDialog';
 import { EmailChangeDialog } from './EmailChangeDialog';
 import { EndSessionsDialog } from './EndSessionsDialog';
 import { PasswordDialog } from './PasswordDialog';
@@ -17,6 +19,7 @@ type ProfileModalsProps = {
   } | null;
   profile: ProfileResponse | null;
   avatarManager: ReturnType<typeof useAvatarManager>;
+  onPickAnotherAvatar: () => void;
   isAvatarViewerOpen: boolean;
   onCloseAvatarViewer: () => void;
   emailChange: ReturnType<typeof useEmailChangeFlow>;
@@ -28,6 +31,7 @@ export function ProfileModals({
   headerData,
   profile,
   avatarManager,
+  onPickAnotherAvatar,
   isAvatarViewerOpen,
   onCloseAvatarViewer,
   emailChange,
@@ -38,15 +42,22 @@ export function ProfileModals({
     <>
       {headerData === null ? null : (
         <>
-          <AvatarDialog
-            firstName={headerData.firstName}
-            lastName={headerData.lastName}
-            currentAvatarUrl={headerData.avatarUrl}
-            manager={avatarManager}
+          <AvatarCropDialog manager={avatarManager} onSelectAnother={onPickAnotherAvatar} />
+          <DeleteAvatarDialog
+            isOpen={avatarManager.isDeleteConfirmOpen}
+            isDeleting={avatarManager.isDeleting}
+            errorMessage={avatarManager.deleteError}
+            onCancel={avatarManager.closeDeleteConfirm}
+            onConfirm={avatarManager.confirmDelete}
           />
-          <AvatarViewerDialog
+          <ImageViewer
             isOpen={isAvatarViewerOpen}
-            avatarUrl={headerData.avatarUrl}
+            src={headerData.avatarUrl}
+            shape="circle"
+            title={AVATAR_TEXTS.CURRENT_ALT}
+            alt={AVATAR_TEXTS.VIEW_ALT}
+            closeLabel={AVATAR_TEXTS.CLOSE_VIEW}
+            errorText={AVATAR_TEXTS.VIEW_LOAD_ERROR}
             onClose={onCloseAvatarViewer}
           />
         </>

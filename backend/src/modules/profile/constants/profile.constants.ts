@@ -97,6 +97,7 @@ export const PROFILE_MESSAGES = {
   AVATAR_REQUIRED: 'Прикрепите фотографию профиля',
   AVATAR_NOT_FOUND: 'Аватар пользователя не найден',
   AVATAR_STORAGE_UNAVAILABLE: 'Сервис хранения файлов временно недоступен',
+  AVATAR_COMMIT_UNCERTAIN: 'Не удалось подтвердить сохранение аватара, обновите профиль',
 } as const;
 
 export const PROFILE_LOG_MESSAGES = {
@@ -104,6 +105,7 @@ export const PROFILE_LOG_MESSAGES = {
   PROFILE_UPDATED: 'Profile updated',
   AVATAR_UPDATED: 'Profile avatar updated',
   AVATAR_REMOVED: 'Profile avatar removed',
+  AVATAR_COMMIT_UNCERTAIN: 'Profile avatar transaction commit uncertain; retaining object',
   EMAIL_CHANGE_REQUESTED: 'Email change OTP issued',
   EMAIL_CHANGE_CONFIRMED: 'Email change confirmed',
   EMAIL_CHANGE_REJECTED: 'Email change OTP rejected',

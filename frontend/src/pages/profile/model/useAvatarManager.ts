@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useOnSessionChange } from '@/shared/session';
 import type { ProfileResponse } from '../api/profile-api';
 import { type AvatarCropState, clampAvatarCrop, INITIAL_AVATAR_CROP } from './avatar-crop-math';
-import { INITIAL_AVATAR_STATE, runDeleteAvatar, runUploadAvatar } from './avatar-requests';
+import {
+  type AvatarState,
+  INITIAL_AVATAR_STATE,
+  runDeleteAvatar,
+  runUploadAvatar,
+} from './avatar-requests';
 import { prepareSelectedAvatar } from './avatar-selection';
 
 function useAvatarLifecycle(previewUrl: string | null, onReset: () => void) {
@@ -30,6 +35,44 @@ function useAvatarLifecycle(previewUrl: string | null, onReset: () => void) {
   return { abortRef, isBusyRef, selectionTokenRef };
 }
 
+function buildCropAndModalActions(
+  isBusyRef: RefObject<boolean>,
+  abortRef: RefObject<AbortController | null>,
+  selectionTokenRef: RefObject<number>,
+  setState: (updater: (prev: AvatarState) => AvatarState) => void,
+) {
+  return {
+    selectFile: (file: File | null) =>
+      file !== null && !isBusyRef.current
+        ? void prepareSelectedAvatar(file, selectionTokenRef, setState)
+        : undefined,
+    closeCrop: () => {
+      if (!isBusyRef.current) {
+        selectionTokenRef.current += 1;
+        abortRef.current?.abort();
+        setState(() => INITIAL_AVATAR_STATE);
+      }
+    },
+    openDeleteConfirm: () => {
+      if (!isBusyRef.current) {
+        selectionTokenRef.current += 1;
+        setState((prev) => ({
+          ...prev,
+          validationError: null,
+          isDeleteConfirmOpen: true,
+          deleteError: null,
+        }));
+      }
+    },
+    closeDeleteConfirm: () => {
+      if (!isBusyRef.current) {
+        setState((prev) => ({ ...prev, isDeleteConfirmOpen: false, deleteError: null }));
+      }
+    },
+    clearValidationError: () => setState((prev) => ({ ...prev, validationError: null })),
+  };
+}
+
 export function useAvatarManager({
   onProfileUpdated,
 }: {
@@ -39,25 +82,13 @@ export function useAvatarManager({
   const { abortRef, isBusyRef, selectionTokenRef } = useAvatarLifecycle(state.previewUrl, () =>
     setState(INITIAL_AVATAR_STATE),
   );
+  const isCropOpen = state.previewUrl !== null && state.imageSize !== null;
+  const actions = buildCropAndModalActions(isBusyRef, abortRef, selectionTokenRef, setState);
 
   return {
     ...state,
-    openDialog: () => {
-      selectionTokenRef.current += 1;
-      setState({ ...INITIAL_AVATAR_STATE, isOpen: true });
-    },
-    closeDialog: () => {
-      if (!isBusyRef.current) {
-        selectionTokenRef.current += 1;
-        abortRef.current?.abort();
-        setState(INITIAL_AVATAR_STATE);
-      }
-    },
-    selectFile: (file: File | null) => {
-      if (file !== null && !isBusyRef.current) {
-        void prepareSelectedAvatar(file, selectionTokenRef, setState);
-      }
-    },
+    isCropOpen,
+    ...actions,
     updateCrop: (updater: (prev: AvatarCropState) => AvatarCropState) =>
       setState((prev) =>
         prev.imageSize === null
@@ -73,11 +104,10 @@ export function useAvatarManager({
       state.selectedFile === null || state.imageSize === null || state.isPreparing
         ? Promise.resolve()
         : runUploadAvatar(
-            { isBusyRef, abortRef, busyKey: 'isUploading', setState, onProfileUpdated },
+            { isBusyRef, abortRef, setState, onProfileUpdated },
             state.selectedFile,
             state.crop,
           ),
-    removeAvatar: () =>
-      runDeleteAvatar({ isBusyRef, abortRef, busyKey: 'isDeleting', setState, onProfileUpdated }),
+    confirmDelete: () => runDeleteAvatar({ isBusyRef, abortRef, setState, onProfileUpdated }),
   };
 }

@@ -30,17 +30,18 @@ async function buildSamplePngBuffer(page: Page, width: number, height: number): 
 async function runAvatarFlowWhenStorageReady(page: Page): Promise<void> {
   await expect(page.getByRole('dialog', { name: AVATAR_TEXTS.CROP_TITLE })).toBeHidden();
   await page.getByRole('button', { name: AVATAR_TEXTS.VIEW_PHOTO }).click();
-  const viewerDialog = page.getByRole('dialog', { name: AVATAR_TEXTS.VIEW_DIALOG_TITLE });
+  const viewerDialog = page.getByRole('dialog', { name: AVATAR_TEXTS.CURRENT_ALT });
   const viewerImg = viewerDialog.getByRole('img', { name: AVATAR_TEXTS.VIEW_ALT });
   await expect(viewerImg).toBeVisible();
   const dims = await viewerImg.evaluate((el: HTMLImageElement) => ({ w: el.naturalWidth, h: el.naturalHeight }));
   expect(dims).toEqual({ w: 512, h: 512 });
-  await viewerDialog.getByRole('button', { name: AVATAR_TEXTS.CLOSE_VIEW }).last().click();
+  await viewerDialog.getByRole('button', { name: AVATAR_TEXTS.CLOSE_VIEW }).click();
 
   await page.reload();
   await expect(page.getByRole('button', { name: AVATAR_TEXTS.VIEW_PHOTO })).toBeVisible();
-  await page.getByRole('button', { name: AVATAR_TEXTS.BUTTON_EDIT }).click();
-  await page.getByRole('dialog', { name: AVATAR_TEXTS.DIALOG_TITLE }).getByRole('button', { name: AVATAR_TEXTS.DELETE }).click();
+  await page.getByRole('button', { name: AVATAR_TEXTS.DELETE }).click();
+  const deleteDialog = page.getByRole('dialog', { name: AVATAR_TEXTS.DELETE_DIALOG_TITLE });
+  await deleteDialog.getByRole('button', { name: AVATAR_TEXTS.DELETE_CONFIRM, exact: true }).click();
   await expect(page.getByRole('button', { name: AVATAR_TEXTS.VIEW_PHOTO })).toHaveCount(0);
 }
 

@@ -10,7 +10,6 @@ import { type AvatarCropState, INITIAL_AVATAR_CROP } from './avatar-crop-math';
 import { exportCroppedAvatarFile } from './avatar-export';
 
 export type AvatarState = {
-  isOpen: boolean;
   selectedFile: File | null;
   previewUrl: string | null;
   imageSize: AvatarDimensions | null;
@@ -19,11 +18,12 @@ export type AvatarState = {
   validationError: string | null;
   submitError: string | null;
   isUploading: boolean;
+  isDeleteConfirmOpen: boolean;
+  deleteError: string | null;
   isDeleting: boolean;
 };
 
 export const INITIAL_AVATAR_STATE: AvatarState = {
-  isOpen: false,
   selectedFile: null,
   previewUrl: null,
   imageSize: null,
@@ -32,6 +32,8 @@ export const INITIAL_AVATAR_STATE: AvatarState = {
   validationError: null,
   submitError: null,
   isUploading: false,
+  isDeleteConfirmOpen: false,
+  deleteError: null,
   isDeleting: false,
 };
 
@@ -39,6 +41,7 @@ export type AvatarRunParams = {
   isBusyRef: RefObject<boolean>;
   abortRef: RefObject<AbortController | null>;
   busyKey: 'isUploading' | 'isDeleting';
+  errorKey: 'submitError' | 'deleteError';
   setState: (updater: (prev: AvatarState) => AvatarState) => void;
   onProfileUpdated: (next: ProfileResponse) => void;
 };
@@ -65,7 +68,7 @@ async function runAvatarRequest(
   const controller = new AbortController();
   params.abortRef.current = controller;
   params.isBusyRef.current = true;
-  params.setState((prev) => ({ ...prev, [params.busyKey]: true, submitError: null }));
+  params.setState((prev) => ({ ...prev, [params.busyKey]: true, [params.errorKey]: null }));
   try {
     const updated = await request(controller.signal, requestEpoch);
     if (
@@ -80,7 +83,7 @@ async function runAvatarRequest(
   } catch (error) {
     if (!controller.signal.aborted && useAuthStore.getState().sessionEpoch === requestEpoch) {
       const msg = resolveAvatarErrorMessage(error);
-      params.setState((prev) => ({ ...prev, submitError: msg }));
+      params.setState((prev) => ({ ...prev, [params.errorKey]: msg }));
     }
   } finally {
     params.isBusyRef.current = false;
@@ -91,12 +94,12 @@ async function runAvatarRequest(
 }
 
 export function runUploadAvatar(
-  params: AvatarRunParams,
+  params: Omit<AvatarRunParams, 'busyKey' | 'errorKey'>,
   file: File,
   crop: AvatarCropState,
 ): Promise<void> {
   return runAvatarRequest(
-    params,
+    { ...params, busyKey: 'isUploading', errorKey: 'submitError' },
     async (signal, requestEpoch) => {
       const croppedFile = await exportCroppedAvatarFile(file, crop);
       if (signal.aborted || useAuthStore.getState().sessionEpoch !== requestEpoch) {
@@ -112,10 +115,16 @@ export function runUploadAvatar(
   );
 }
 
-export function runDeleteAvatar(params: AvatarRunParams): Promise<void> {
-  return runAvatarRequest(params, (signal) => deleteAvatar({ signal }), {
-    title: AVATAR_TEXTS.TOAST_DELETED_TITLE,
-    text: AVATAR_TEXTS.TOAST_DELETED_TEXT,
-    variant: 'info',
-  });
+export function runDeleteAvatar(
+  params: Omit<AvatarRunParams, 'busyKey' | 'errorKey'>,
+): Promise<void> {
+  return runAvatarRequest(
+    { ...params, busyKey: 'isDeleting', errorKey: 'deleteError' },
+    (signal) => deleteAvatar({ signal }),
+    {
+      title: AVATAR_TEXTS.TOAST_DELETED_TITLE,
+      text: AVATAR_TEXTS.TOAST_DELETED_TEXT,
+      variant: 'info',
+    },
+  );
 }

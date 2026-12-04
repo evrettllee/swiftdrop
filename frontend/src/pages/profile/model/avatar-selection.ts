@@ -8,11 +8,13 @@ import { validateAndInspectAvatarFile } from './avatar-validation';
 function applyPreparedFile(
   file: File,
   imageSize: { width: number; height: number },
+  token: number,
+  selectionTokenRef: RefObject<number>,
   setState: (updater: (prev: AvatarState) => AvatarState) => void,
 ): void {
   const nextPreviewUrl = URL.createObjectURL(file);
   setState((prev) => {
-    if (!prev.isOpen) {
+    if (selectionTokenRef.current !== token) {
       URL.revokeObjectURL(nextPreviewUrl);
       return prev;
     }
@@ -24,6 +26,7 @@ function applyPreparedFile(
       crop: INITIAL_AVATAR_CROP,
       isPreparing: false,
       validationError: null,
+      submitError: null,
     };
   });
 }
@@ -37,10 +40,6 @@ function applyPrepareFailure(
   setState((prev) => ({
     ...prev,
     isPreparing: false,
-    selectedFile: null,
-    previewUrl: null,
-    imageSize: null,
-    crop: INITIAL_AVATAR_CROP,
     validationError,
   }));
 }
@@ -53,7 +52,14 @@ export async function prepareSelectedAvatar(
   const token = selectionTokenRef.current + 1;
   selectionTokenRef.current = token;
   const selectEpoch = useAuthStore.getState().sessionEpoch;
-  setState((prev) => ({ ...prev, submitError: null, validationError: null, isPreparing: true }));
+  setState((prev) => ({
+    ...prev,
+    isDeleteConfirmOpen: false,
+    deleteError: null,
+    submitError: null,
+    validationError: null,
+    isPreparing: true,
+  }));
 
   try {
     const imageSize = await validateAndInspectAvatarFile(file);
@@ -61,7 +67,7 @@ export async function prepareSelectedAvatar(
       selectionTokenRef.current === token &&
       useAuthStore.getState().sessionEpoch === selectEpoch
     ) {
-      applyPreparedFile(file, imageSize, setState);
+      applyPreparedFile(file, imageSize, token, selectionTokenRef, setState);
     }
   } catch (error) {
     if (
