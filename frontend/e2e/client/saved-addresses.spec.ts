@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { SAVED_ADDRESSES_MAX_COUNT } from '../../src/entities/saved-address/config/saved-address';
 import { ADDRESSES_TEXTS } from '../../src/pages/addresses/config/texts';
 import { FORBIDDEN_TEXTS } from '../../src/pages/forbidden/config/texts';
@@ -11,11 +11,17 @@ import { addressName, stubMapbox, TEST_ADDRESSES } from '../support/mapbox';
 
 const CLIENT_ROUTES = APP_ROUTES;
 
+async function openCardMenu(page: Page, cardName: string) {
+  const card = page.getByRole('article', { name: cardName });
+  await card.getByRole('button', { name: ADDRESSES_TEXTS.menuLabel(cardName) }).click();
+  return page.getByRole('menu', { name: ADDRESSES_TEXTS.menuLabel(cardName) });
+}
+
 test.beforeEach(async ({ page }) => {
   await stubMapbox(page);
 });
 
-test('should support preset and custom labels, star default toggle, delete recovery, and simplified layout', async ({
+test('should support contextual menu actions, editing, default promotion, and delete confirmation', async ({
   page,
 }) => {
   await openRoleCabinet(page, ROLE.CLIENT);
@@ -53,37 +59,54 @@ test('should support preset and custom labels, star default toggle, delete recov
   await dialog.getByRole('button', { name: ADDRESSES_TEXTS.SAVE }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Моя студия' })).toBeVisible();
 
-  const studioCard = page.getByRole('article', { name: 'Моя студия' });
-  await studioCard.getByRole('button', { name: ADDRESSES_TEXTS.EDIT_ACTION }).click();
+  const studioMenu = await openCardMenu(page, 'Моя студия');
+  await studioMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.EDIT_ACTION }).click();
   const editDialog = page.getByRole('dialog', { name: ADDRESSES_TEXTS.EDIT_DIALOG_TITLE });
   await expect(editDialog.getByLabel(ADDRESSES_TEXTS.FIELD_CUSTOM_LABEL)).toHaveValue('Моя студия');
   await editDialog.getByLabel(ADDRESSES_TEXTS.FIELD_CUSTOM_LABEL).fill('Дача у озера');
   await editDialog.getByRole('button', { name: ADDRESSES_TEXTS.SAVE }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Дача у озера' })).toBeVisible();
 
-  const homeCard = page.getByRole('article', { name: 'Дом' });
-  await homeCard.getByRole('button', { name: ADDRESSES_TEXTS.EDIT_ACTION }).click();
+  const homeMenu = await openCardMenu(page, 'Дом');
+  await homeMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.EDIT_ACTION }).click();
   await editDialog.getByRole('button', { name: 'Дом', exact: true }).click();
   await editDialog.getByLabel(ADDRESSES_TEXTS.FIELD_APARTMENT).fill('');
   await editDialog.getByRole('button', { name: ADDRESSES_TEXTS.SAVE }).click();
   expect(api.patchPayloads.at(-1)).toEqual({ label: null, apartment: null });
 
-  const dachaCard = page.getByRole('article', { name: 'Дача у озера' });
-  const makeStar = dachaCard.getByRole('button', { name: ADDRESSES_TEXTS.MAKE_DEFAULT_ACTION });
-  await makeStar.hover();
-  await expect(page.getByRole('tooltip', { name: ADDRESSES_TEXTS.MAKE_DEFAULT_ACTION })).toBeVisible();
-  await makeStar.click();
-  await expect(dachaCard.getByText(ADDRESSES_TEXTS.DEFAULT_BADGE, { exact: true })).toBeVisible();
-  await dachaCard.getByRole('button', { name: ADDRESSES_TEXTS.REMOVE_DEFAULT_ACTION }).click();
-  await expect(page.getByText(ADDRESSES_TEXTS.DEFAULT_BADGE, { exact: true })).toHaveCount(0);
+  const dachaMenu = await openCardMenu(page, 'Дача у озера');
+  await expect(
+    dachaMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.MAKE_DEFAULT_ACTION }),
+  ).toBeVisible();
+  await dachaMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.MAKE_DEFAULT_ACTION }).click();
 
-  await dachaCard.getByRole('button', { name: ADDRESSES_TEXTS.DELETE_ACTION }).click();
+  const dachaCard = page.getByRole('article', { name: 'Дача у озера' });
+  await expect(dachaCard.getByText(ADDRESSES_TEXTS.DEFAULT_BADGE, { exact: true })).toBeVisible();
+  await expect(page.getByRole('article').first()).toContainText('Дача у озера');
+
+  const defaultMenu = await openCardMenu(page, 'Дача у озера');
+  await expect(
+    defaultMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.MAKE_DEFAULT_ACTION }),
+  ).toHaveCount(0);
+  await expect(
+    defaultMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.EDIT_ACTION }),
+  ).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(
+    defaultMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.DELETE_ACTION }),
+  ).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(defaultMenu).toHaveCount(0);
+
+  const deleteCancelMenu = await openCardMenu(page, 'Дача у озера');
+  await deleteCancelMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.DELETE_ACTION }).click();
   const deleteDialog = page.getByRole('dialog', { name: ADDRESSES_TEXTS.DELETE_DIALOG_TITLE });
   await deleteDialog.getByRole('button', { name: ADDRESSES_TEXTS.CANCEL }).click();
   expect(api.deleteCalls).toBe(0);
 
   api.setDeleteErrorOnce(500);
-  await dachaCard.getByRole('button', { name: ADDRESSES_TEXTS.DELETE_ACTION }).click();
+  const deleteRetryMenu = await openCardMenu(page, 'Дача у озера');
+  await deleteRetryMenu.getByRole('menuitem', { name: ADDRESSES_TEXTS.DELETE_ACTION }).click();
   await deleteDialog.getByRole('button', { name: ADDRESSES_TEXTS.DELETE_CONFIRM }).click();
   await expect(deleteDialog.getByRole('alert')).toBeVisible();
   await deleteDialog.getByRole('button', { name: ADDRESSES_TEXTS.DELETE_CONFIRM }).click();

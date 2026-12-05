@@ -1,11 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   type SavedAddress,
   SAVED_ADDRESSES_MAX_COUNT,
   useSavedAddresses,
   useSavedAddressesStore,
 } from '@/entities/saved-address';
-import { useOnSessionChange } from '@/shared/session';
 import type { AddressFormValues } from './address-form';
 import {
   type AddressDialogState,
@@ -13,80 +12,10 @@ import {
   runSaveAddress,
   runToggleDefaultAddress,
 } from './address-mutations';
+import { ADDRESS_SORT, type AddressSort, sortAddressesForList } from './address-sort';
+import { useAddressModalState } from './useAddressModalState';
 
 export type { AddressDialogState };
-
-type ModalState = {
-  dialog: AddressDialogState;
-  deleteTarget: SavedAddress | null;
-  actionError: string | null;
-  formError: string | null;
-  deleteError: string | null;
-  isSaving: boolean;
-  isDeleting: boolean;
-  busyDefaultId: number | null;
-};
-
-const INITIAL_MODAL_STATE: ModalState = {
-  dialog: { kind: 'closed' },
-  deleteTarget: null,
-  actionError: null,
-  formError: null,
-  deleteError: null,
-  isSaving: false,
-  isDeleting: false,
-  busyDefaultId: null,
-};
-
-function useAddressModalState(isAtLimit: boolean) {
-  const [modal, setModal] = useState<ModalState>(INITIAL_MODAL_STATE);
-  const isSavingRef = useRef(false);
-  const isDeletingRef = useRef(false);
-  const isDefaultBusyRef = useRef(false);
-
-  const patch = useCallback((next: Partial<ModalState>) => {
-    setModal((current) => ({ ...current, ...next }));
-  }, []);
-
-  const resetAll = useCallback(() => {
-    isSavingRef.current = false;
-    isDeletingRef.current = false;
-    isDefaultBusyRef.current = false;
-    setModal(INITIAL_MODAL_STATE);
-  }, []);
-
-  useOnSessionChange(resetAll);
-
-  const openCreate = useCallback(() => {
-    if (!isAtLimit && !isSavingRef.current) {
-      patch({ dialog: { kind: 'create' }, formError: null, actionError: null });
-    }
-  }, [isAtLimit, patch]);
-
-  const openEdit = useCallback(
-    (address: SavedAddress) => {
-      if (!isSavingRef.current) {
-        patch({ dialog: { kind: 'edit', address }, formError: null, actionError: null });
-      }
-    },
-    [patch],
-  );
-
-  const closeFormDialog = useCallback(() => {
-    if (!isSavingRef.current) patch({ dialog: { kind: 'closed' }, formError: null });
-  }, [patch]);
-
-  return {
-    modal,
-    patch,
-    isSavingRef,
-    isDeletingRef,
-    isDefaultBusyRef,
-    openCreate,
-    openEdit,
-    closeFormDialog,
-  };
-}
 
 function buildActionHandlers(
   ctrl: ReturnType<typeof useAddressModalState>,
@@ -122,7 +51,9 @@ function buildActionHandlers(
       }
     },
     cancelDelete: () => {
-      if (!ctrl.isDeletingRef.current) ctrl.patch({ deleteTarget: null, deleteError: null });
+      if (!ctrl.isDeletingRef.current) {
+        ctrl.patch({ deleteTarget: null, deleteError: null });
+      }
     },
     confirmDelete: () =>
       runDeleteAddress({
@@ -141,11 +72,17 @@ export function useAddressesPage() {
   const createItem = useSavedAddressesStore((state) => state.createItem);
   const updateItem = useSavedAddressesStore((state) => state.updateItem);
   const deleteItem = useSavedAddressesStore((state) => state.deleteItem);
+  const [sort, setSort] = useState<AddressSort>(ADDRESS_SORT.RECENT);
   const isAtLimit = items.length >= SAVED_ADDRESSES_MAX_COUNT;
-  const ctrl = useAddressModalState(isAtLimit);
+  const resetSort = useCallback(() => setSort(ADDRESS_SORT.RECENT), []);
+  const ctrl = useAddressModalState(isAtLimit, resetSort);
+  const sortedItems = useMemo(() => sortAddressesForList(items, sort), [items, sort]);
 
   return {
-    items,
+    items: sortedItems,
+    totalCount: items.length,
+    sort,
+    setSort,
     status,
     errorMessage,
     isAtLimit,

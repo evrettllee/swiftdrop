@@ -7,20 +7,25 @@ import { InlineAlert } from '@/shared/ui/inline-alert';
 import { ADDRESSES_TEXTS } from '../config/texts';
 import { useAddressesPage } from '../model/useAddressesPage';
 import { AddressFormDialog } from './AddressFormDialog';
-import { AddressesHeader, AddressesListSection, AddressesSkeleton } from './AddressesSections';
+import {
+  AddressesHeader,
+  AddressesListSection,
+  AddressesSkeleton,
+  AddressesToolbar,
+} from './AddressesSections';
 import { DeleteAddressDialog } from './DeleteAddressDialog';
 
 export function AddressesPage() {
   const state = useAddressesPage();
   const isReady = state.status === SAVED_ADDRESSES_STATUS.READY;
-  const isEmpty = isReady && state.items.length === 0;
-  const isLoading = state.status === SAVED_ADDRESSES_STATUS.LOADING && state.items.length === 0;
-  const isLoadError = state.status === SAVED_ADDRESSES_STATUS.ERROR && state.items.length === 0;
+  const isEmpty = isReady && state.totalCount === 0;
+  const isLoading = state.status === SAVED_ADDRESSES_STATUS.LOADING && state.totalCount === 0;
+  const isLoadError = state.status === SAVED_ADDRESSES_STATUS.ERROR && state.totalCount === 0;
 
   return (
-    <div className="flex flex-col gap-6 lg:gap-8">
+    <div className="flex flex-col gap-4 lg:gap-6">
       <AddressesHeader
-        count={state.items.length}
+        count={state.totalCount}
         isReady={isReady}
         isEmpty={isEmpty}
         isAtLimit={state.isAtLimit}
@@ -62,13 +67,16 @@ export function AddressesPage() {
         </EmptyState>
       ) : null}
       {state.items.length > 0 ? (
-        <AddressesListSection
-          items={state.items}
-          busyDefaultId={state.busyDefaultId}
-          onToggleDefault={(item, next) => void state.toggleDefault(item, next)}
-          onEdit={state.openEdit}
-          onDelete={state.requestDelete}
-        />
+        <div className="flex flex-col gap-3">
+          <AddressesToolbar sort={state.sort} onSortChange={state.setSort} />
+          <AddressesListSection
+            items={state.items}
+            busyDefaultId={state.busyDefaultId}
+            onToggleDefault={(item, next) => void state.toggleDefault(item, next)}
+            onEdit={state.openEdit}
+            onDelete={state.requestDelete}
+          />
+        </div>
       ) : null}
       <AddressFormDialog
         dialog={state.dialog}

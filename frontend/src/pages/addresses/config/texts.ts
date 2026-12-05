@@ -5,17 +5,29 @@ import {
 } from '@/entities/saved-address';
 import { UI_TEXTS } from '@/shared/config';
 
+import { ADDRESS_SORT, type AddressSort } from '../model/address-sort';
+
 export const SAVED_ADDRESS_LABEL_PRESETS = ['Дом', 'Работа', 'Учёба'] as const;
+
+export const ADDRESS_SORT_LABELS: Record<AddressSort, string> = {
+  [ADDRESS_SORT.RECENT]: 'Недавно изменённые',
+  [ADDRESS_SORT.NAME_ASC]: 'По названию: А–Я',
+  [ADDRESS_SORT.NAME_DESC]: 'По названию: Я–А',
+  [ADDRESS_SORT.OLDEST]: 'Давно изменённые',
+};
 
 export const ADDRESSES_TEXTS = {
   PAGE_TITLE: UI_TEXTS.ADDRESSES,
   countSummary: (count: number): string => `Сохранено ${count} из ${SAVED_ADDRESSES_MAX_COUNT}`,
   ADD_ADDRESS: 'Добавить адрес',
-  EDIT_ACTION: 'Изменить',
+  EDIT_ACTION: 'Редактировать',
   DELETE_ACTION: 'Удалить',
   MAKE_DEFAULT_ACTION: 'Сделать основным',
   REMOVE_DEFAULT_ACTION: 'Убрать по умолчанию',
   DEFAULT_BADGE: 'По умолчанию',
+  SORT_LABEL: 'Сортировка адресов',
+  menuLabel: (addressName: string): string => `Действия для адреса ${addressName}`,
+  updatedAt: (date: string): string => `Обновлён ${date}`,
   RETRY: 'Повторить',
   SAVE: 'Сохранить',
   SAVING: 'Сохраняем...',
