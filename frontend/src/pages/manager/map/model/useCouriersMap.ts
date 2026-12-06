@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { SOCKET_EVENTS, type TypedSocketEvent, useSocketEventBatch } from '@/shared/realtime';
 import { type CouriersMap, type CouriersMapQuery, getCouriersMap } from '@/shared/staff-api';
-
-const LIVE_EVENTS: readonly TypedSocketEvent[] = [
-  SOCKET_EVENTS.STAFF_COURIER,
-  SOCKET_EVENTS.STAFF_ORDER,
-];
 
 export type MapAnswer = {
   query: CouriersMapQuery;
@@ -40,8 +34,6 @@ export function useCouriersMap(query: CouriersMapQuery) {
 
     return () => controller.abort();
   }, [query, attempt]);
-
-  useSocketEventBatch(LIVE_EVENTS, reload);
 
   return {
     answer,

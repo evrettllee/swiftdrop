@@ -26,8 +26,9 @@ export function useFitOnce(
   map: LeafletMap | null,
   points: readonly GeoPoint[],
   padding: FitPadding = MARKERS_FIT_PADDING,
+  skipInitial = false,
 ): void {
-  const isFitted = useRef(false);
+  const isFitted = useRef(skipInitial);
 
   useEffect(() => {
     if (map === null || isFitted.current || points.length === 0) {

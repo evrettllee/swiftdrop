@@ -22,6 +22,7 @@ import { ManagerCourierCandidatesService } from './services/manager-courier-cand
 import { ManagerCourierLookupService } from './services/manager-courier-lookup.service';
 import { ManagerExportLimits } from './services/manager-export-limits';
 import { ManagerAssignmentRestartService } from './services/manager-assignment-restart.service';
+import { ManagerCouriersListService } from './services/manager-couriers-list.service';
 import { ManagerCouriersMapService } from './services/manager-couriers-map.service';
 import { ManagerCourierLockService } from './services/manager-courier-lock.service';
 import { ManagerOrderAssignmentService } from './services/manager-order-assignment.service';
@@ -58,6 +59,7 @@ import { ManagerZonesService } from './services/manager-zones.service';
     ManagerOrdersExportService,
     ManagerExportLimits,
     ManagerCourierAvatarService,
+    ManagerCouriersListService,
     ManagerCourierCandidatesService,
     ManagerCourierLockService,
     ManagerOrderAssignmentService,

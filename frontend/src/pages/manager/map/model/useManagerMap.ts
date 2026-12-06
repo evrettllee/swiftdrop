@@ -1,38 +1,101 @@
-import { useMemo } from 'react';
-import { useListParams } from '@/shared/lib/list-params';
+import { useCallback, useEffect, useMemo } from 'react';
+import { LIST_COLLECTION } from '@/shared/config';
+import { useCollectionListParams, usePageBoundsClamp } from '@/shared/lib/list-params';
+import { SOCKET_EVENTS, type TypedSocketEvent, useSocketEventBatch } from '@/shared/realtime';
 import { type CouriersMapQuery, isSearchUsable } from '@/shared/staff-api';
 import { MAP_PARAMS_CONFIG } from '../config/map-params';
-import { pointOf, statesOf } from '../lib/courier-state';
+import { compareCouriers, type LiveCourier, pointOf, statesOf } from '../lib/courier-state';
+import { useCouriersList } from './useCouriersList';
 import { useCouriersMap } from './useCouriersMap';
 import { useLiveCouriers } from './useLiveCouriers';
 import { useSelectedCourier } from './useSelectedCourier';
 
+const LIVE_EVENTS: readonly TypedSocketEvent[] = [
+  SOCKET_EVENTS.STAFF_COURIER,
+  SOCKET_EVENTS.STAFF_ORDER,
+];
+
+function useSelectionAndBounds(
+  params: ReturnType<typeof useCollectionListParams<typeof MAP_PARAMS_CONFIG.defaults>>,
+  map: ReturnType<typeof useCouriersMap>,
+  list: ReturnType<typeof useCouriersList>,
+  shown: readonly LiveCourier[],
+  listShown: readonly LiveCourier[],
+) {
+  const listTotal = list.answer?.data?.total ?? 0;
+
+  usePageBoundsClamp(
+    !list.isLoading && list.answer?.isFailed === false && list.answer.data !== null,
+    params.values.page,
+    listTotal,
+    params.values.limit,
+    params.replacePage,
+  );
+
+  const { selectedId, select } = useSelectedCourier();
+  const selected =
+    shown.find(({ courierId }) => courierId === selectedId) ??
+    listShown.find(({ courierId }) => courierId === selectedId) ??
+    null;
+  const isSettled =
+    (!map.isLoading && map.answer?.isFailed === false && map.answer.data !== null) ||
+    (!list.isLoading && list.answer?.isFailed === false && list.answer.data !== null);
+
+  useEffect(() => {
+    if (isSettled && selectedId !== null && selected === null) {
+      select(null);
+    }
+  }, [isSettled, selectedId, selected, select]);
+
+  return { listTotal, selectedId, selected, select };
+}
+
 export function useManagerMap() {
-  const params = useListParams(MAP_PARAMS_CONFIG);
-  const { state, vehicleType, q } = params.values;
+  const params = useCollectionListParams(MAP_PARAMS_CONFIG, LIST_COLLECTION.MANAGER_COURIERS);
+  const { state, vehicleType, q, sort, page, limit } = params.values;
+  const search = q !== null && isSearchUsable(q) ? q : null;
   const query = useMemo<CouriersMapQuery>(
     () => ({
       states: statesOf(state),
       vehicleTypes: vehicleType.length === 0 ? null : vehicleType,
-      search: q !== null && isSearchUsable(q) ? q : null,
+      search,
     }),
-    [state, vehicleType, q],
+    [state, vehicleType, search],
   );
+  const listInput = useMemo(() => ({ ...query, sort, page, limit }), [query, sort, page, limit]);
   const map = useCouriersMap(query);
-  const live = useLiveCouriers(map.answer, state);
-  const { selectedId, select } = useSelectedCourier();
-  const selected = live.shown.find(({ courierId }) => courierId === selectedId) ?? null;
-  const committedCount = live.chips?.find((chip) => chip.filter === state)?.count ?? null;
+  const list = useCouriersList(listInput);
+  const reloadAll = useCallback(() => {
+    map.reload();
+    list.reload();
+  }, [map, list]);
+
+  useSocketEventBatch(LIVE_EVENTS, reloadAll);
+  const live = useLiveCouriers(map.answer, list.answer, state);
+  const shown = useMemo(() => [...live.shown].sort(compareCouriers), [live.shown]);
+  const { listTotal, selectedId, selected, select } = useSelectionAndBounds(
+    params,
+    map,
+    list,
+    shown,
+    live.listShown,
+  );
 
   return {
     ...live,
+    shown,
+    listTotal,
     params,
     query,
-    committedCount,
+    committedCount: live.chips?.find((chip) => chip.filter === state)?.count ?? null,
     isLoading: map.isLoading,
     isFailed: map.answer?.isFailed === true,
     hasData: (map.answer?.data ?? null) !== null,
-    reload: map.reload,
+    reloadMap: map.reload,
+    isListLoading: list.isLoading,
+    isListFailed: list.answer?.isFailed === true,
+    hasListData: (list.answer?.data ?? null) !== null,
+    reloadList: list.reload,
     selected,
     selectedPoint: pointOf(selected),
     selectedId,

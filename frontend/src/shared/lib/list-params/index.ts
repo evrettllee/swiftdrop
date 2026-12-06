@@ -20,7 +20,7 @@ export {
 } from './page-size-preference';
 export { normalizePageNumber, totalPagesOf, usePageBoundsClamp } from './page-bounds';
 export type { ListParams } from './useListParams';
-export { useListParams } from './useListParams';
+export { currentSearchParams, useListParams } from './useListParams';
 export type { CollectionListParams } from './useCollectionListParams';
 export { useCollectionListParams } from './useCollectionListParams';
 export { usePageSizePreference } from './usePageSizePreference';

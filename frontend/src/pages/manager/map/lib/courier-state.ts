@@ -8,6 +8,7 @@ import { MAP_FILTER, MAP_FILTER_ORDER, type MapFilter } from '../config/map';
 export type LiveCourier = {
   courierId: number;
   name: string;
+  avatarUrl: string | null;
   phone: string | null;
   vehicleType: CourierMapItem['vehicleType'];
   lat: number | null;
@@ -16,6 +17,8 @@ export type LiveCourier = {
   state: CourierMapState;
   activeOrder: { orderId: number; status: OrderStatus } | null;
   openOfferOrderId: number | null;
+  ratingAverage: number | null;
+  ratingCount: number;
 };
 
 export type StateCounts = Record<CourierMapState, number>;

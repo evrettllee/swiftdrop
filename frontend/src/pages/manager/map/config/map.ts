@@ -17,3 +17,30 @@ export const MAP_FILTER_ORDER: readonly MapFilter[] = [
 export const NO_SIGNAL_TICK_MS = 10 * MS_PER_SECOND;
 
 export const COURIER_PARAM = 'courier';
+
+export const DESKTOP_WORKSPACE_MODE = {
+  SPLIT: 'split',
+  MAP: 'map',
+  TABLE: 'table',
+} as const;
+
+export type DesktopWorkspaceMode =
+  (typeof DESKTOP_WORKSPACE_MODE)[keyof typeof DESKTOP_WORKSPACE_MODE];
+
+export const MOBILE_WORKSPACE_MODE = {
+  MAP: 'map',
+  LIST: 'list',
+} as const;
+
+export type MobileWorkspaceMode =
+  (typeof MOBILE_WORKSPACE_MODE)[keyof typeof MOBILE_WORKSPACE_MODE];
+
+export const SPLIT_PANEL_WIDTH = {
+  DEFAULT: 380,
+  MIN: 320,
+  MAX: 560,
+  STEP: 16,
+  FAST_STEP: 48,
+  MIN_MAP: 420,
+  HANDLE_RESERVE: 16,
+} as const;

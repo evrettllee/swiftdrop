@@ -1,53 +1,99 @@
+import { MapPinIcon } from '@phosphor-icons/react';
 import { memo } from 'react';
-import type { VehicleType } from '@/shared/api';
-import { COLOR_TRANSITION_CLASS } from '@/shared/config';
+import { Link } from 'react-router';
+import { CourierRatingBadge } from '@/entities/courier';
+import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
 import { getNameInitials } from '@/shared/lib/format';
-import type { CourierMapState } from '@/shared/staff-api';
+import { getManagerOrderPath } from '@/shared/routes';
 import { Avatar } from '@/shared/ui/avatar';
+import { Button } from '@/shared/ui/button';
+import { Tooltip } from '@/shared/ui/tooltip';
+import { type LiveCourier, pointOf } from '../lib/courier-state';
+import { orderLinkOf, positionAgo, stateText } from '../lib/courier-view';
 import { vehicleLabel } from '../lib/vehicle';
+import { WORKSPACE_TEXTS } from '../config/workspace-texts';
 import { StateMark } from './StateMark';
 
 type CourierRowProps = {
-  courierId: number;
-  name: string;
-  vehicleType: VehicleType | null;
-  state: CourierMapState;
-  stateText: string;
+  courier: LiveCourier;
+  now: number;
   isSelected: boolean;
   onSelect: (courierId: number) => void;
+  onShowOnMap?: (courierId: number) => void;
 };
 
 export const CourierRow = memo(function CourierRow({
-  courierId,
-  name,
-  vehicleType,
-  state,
-  stateText,
+  courier,
+  now,
   isSelected,
   onSelect,
+  onShowOnMap,
 }: CourierRowProps) {
+  const order = orderLinkOf(courier);
+  const position = positionAgo(courier, now);
+  const point = pointOf(courier);
+
   return (
-    <li>
+    <li
+      className={joinClassNames(
+        'flex flex-col rounded-md',
+        COLOR_TRANSITION_CLASS,
+        isSelected ? 'bg-selected' : 'hover:bg-surface-muted',
+      )}
+    >
       <button
         type="button"
         aria-pressed={isSelected}
-        onClick={() => onSelect(courierId)}
-        className={joinClassNames(
-          'flex min-h-14 w-full items-center gap-3 rounded-md p-2 text-start',
-          COLOR_TRANSITION_CLASS,
-          isSelected ? 'bg-selected' : 'hover:bg-surface-muted',
-        )}
+        onClick={() => onSelect(courier.courierId)}
+        className="flex min-h-14 w-full items-center gap-3 rounded-md p-2 text-start"
       >
-        <Avatar initials={getNameInitials(name)} size="small" />
+        <Avatar src={courier.avatarUrl} initials={getNameInitials(courier.name)} size="small" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate leading-5">{name}</span>
+          <span className="truncate leading-5">{courier.name}</span>
           <span className="truncate text-small leading-5 text-fg-secondary">
-            {vehicleLabel(vehicleType)}
+            {vehicleLabel(courier.vehicleType)}
           </span>
         </span>
-        <StateMark state={state} text={stateText} />
+        <StateMark state={courier.state} text={stateText(courier, now)} />
       </button>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2 text-caption text-fg-secondary">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <CourierRatingBadge
+            ratingAverage={courier.ratingAverage}
+            ratingCount={courier.ratingCount}
+          />
+          {order === null ? null : (
+            <Link
+              to={getManagerOrderPath(order.orderId)}
+              className="rounded-sm font-medium text-accent hover:underline"
+            >
+              {order.text}
+            </Link>
+          )}
+          <span className="tabular-nums">
+            {position === null
+              ? WORKSPACE_TEXTS.NO_LOCATION
+              : WORKSPACE_TEXTS.positionUpdated(position)}
+          </span>
+        </div>
+        {onShowOnMap === undefined ? null : (
+          <Tooltip content={WORKSPACE_TEXTS.NO_LOCATION_HINT} enabled={point === null}>
+            <span>
+              <Button
+                variant="text"
+                size="compact"
+                disabled={point === null}
+                aria-label={WORKSPACE_TEXTS.ON_MAP}
+                icon={<MapPinIcon size={ICON_SIZE.SMALL} weight={ICON_WEIGHT} aria-hidden="true" />}
+                onClick={() => onShowOnMap(courier.courierId)}
+              >
+                {WORKSPACE_TEXTS.ON_MAP}
+              </Button>
+            </span>
+          </Tooltip>
+        )}
+      </div>
     </li>
   );
 });

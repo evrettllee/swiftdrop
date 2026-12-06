@@ -2,7 +2,13 @@ import { createElement, memo, type ReactNode, useCallback, useMemo } from 'react
 import type { VehicleType } from '@/shared/api';
 import type { CourierMapState } from '@/shared/staff-api';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
-import { MapAnchoredPanel, MarkersMap, PinMarker } from '@/shared/ui/route-map';
+import {
+  MapAnchoredPanel,
+  type MapCamera,
+  type MapFocusTarget,
+  MarkersMap,
+  PinMarker,
+} from '@/shared/ui/route-map';
 import type { GeoPoint } from '@/shared/lib/geo';
 import { CARD_TEXTS, MANAGER_MAP_TEXTS as TEXTS, markerLabel } from '../config/texts';
 import { type LiveCourier, pointOf } from '../lib/courier-state';
@@ -58,6 +64,9 @@ type CouriersMapViewProps = {
   selected: LiveCourier | null;
   card: ReactNode;
   routeLayer: ReactNode;
+  initialCamera?: MapCamera | null;
+  focusTarget?: MapFocusTarget | null;
+  onCameraChange?: (camera: MapCamera) => void;
   className: string;
   onSelect: (courierId: number) => void;
 };
@@ -68,6 +77,9 @@ export function CouriersMapView({
   selected,
   card,
   routeLayer,
+  initialCamera = null,
+  focusTarget = null,
+  onCameraChange,
   className,
   onSelect,
 }: CouriersMapViewProps) {
@@ -77,6 +89,9 @@ export function CouriersMapView({
     <MarkersMap
       label={TEXTS.MAP_LABEL}
       fitPoints={fitPoints}
+      initialCamera={initialCamera}
+      focusTarget={focusTarget}
+      onCameraChange={onCameraChange}
       overlay={<MapLegend />}
       className={className}
     >

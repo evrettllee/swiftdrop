@@ -18,11 +18,14 @@ export function toLiveCouriers(
     const courier = {
       courierId: item.courierId,
       name: item.name,
+      avatarUrl: item.avatarUrl,
       phone: item.phone,
       vehicleType: item.vehicleType,
       ...position,
       activeOrder: item.activeOrder,
       openOfferOrderId: item.openOfferOrderId,
+      ratingAverage: item.ratingAverage,
+      ratingCount: item.ratingCount,
     };
 
     return { ...courier, state: liveState(courier, now) };

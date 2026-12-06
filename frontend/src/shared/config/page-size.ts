@@ -20,6 +20,7 @@ export const LIST_COLLECTION = {
   COURIER_HISTORY: 'courier-history',
   COURIER_REVIEWS: 'courier-reviews',
   MANAGER_ORDERS: 'manager-orders',
+  MANAGER_COURIERS: 'manager-couriers',
   MANAGER_SUPPORT: 'manager-support',
   MANAGER_ZONES: 'manager-zones',
   MANAGER_ANALYTICS_ZONES: 'manager-analytics-zones',

@@ -1,6 +1,7 @@
 import { type CourierRatingSummary, EMPTY_COURIER_RATING } from '@/common/database/courier-ratings';
-import { fullPersonName } from '@/common/utils/person-name';
 import { MS_PER_SECOND } from '@/common/constants/time.constants';
+import { fullPersonName } from '@/common/utils/person-name';
+import { buildManagerCourierAvatarUrl } from '@/modules/users/utils/avatar-url';
 import {
   COURIER_MAP_STATE,
   type CourierMapState,
@@ -14,6 +15,7 @@ export function toCourierMapItem(
   return {
     courierId: row.courierId,
     name: fullPersonName(row.firstName, row.lastName),
+    avatarUrl: buildManagerCourierAvatarUrl(row.courierId, row.avatarUpdatedAt ?? null),
     phone: row.phone,
     vehicleType: row.vehicleType,
     lat: row.lat,

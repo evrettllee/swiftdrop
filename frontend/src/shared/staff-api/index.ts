@@ -34,6 +34,7 @@ export {
 } from './manager-actions-params';
 export type { SearchKind } from './manager-search';
 export { isSearchTooShort, isSearchUsable, SEARCH_KIND, searchKindOf } from './manager-search';
+export * from './manager-couriers-list';
 export type {
   CourierMapItem,
   CourierMapState,

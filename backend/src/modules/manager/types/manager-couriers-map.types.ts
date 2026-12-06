@@ -1,5 +1,6 @@
 import type { OrderStatus } from '@/common/enums/order-status.enum';
 import type { VehicleType } from '@/common/enums/vehicle-type.enum';
+import type { Page } from '@/common/types/page.types';
 import type { CourierMapState } from '../constants/manager-couriers-map.constants';
 
 export type CourierMapRow = {
@@ -16,11 +17,18 @@ export type CourierMapRow = {
   activeOrderId: number | null;
   activeOrderStatus: OrderStatus | null;
   openOfferOrderId: number | null;
+  avatarUpdatedAt?: Date | null;
+};
+
+export type CourierListRow = CourierMapRow & {
+  ratingAverage: number | null;
+  ratingCount: number;
 };
 
 export type CourierMapItem = {
   courierId: number;
   name: string;
+  avatarUrl: string | null;
   phone: string | null;
   vehicleType: VehicleType | null;
   lat: number | null;
@@ -38,3 +46,5 @@ export type CouriersMap = {
   items: CourierMapItem[];
   counts: Record<CourierMapState, number>;
 };
+
+export type ManagerCouriersPage = Page<CourierMapItem>;

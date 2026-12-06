@@ -17,14 +17,16 @@ export function CourierRatingBadge({ ratingAverage, ratingCount }: CourierRating
   }
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5 text-small tabular-nums">
+    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-small tabular-nums">
       <StarRatingDisplay
         value={ratingAverage}
         size={RATING_STAR_SIZE.SMALL}
         label={formatCourierRatingLabel(ratingAverage, ratingCount)}
       />
-      <span className="font-semibold text-fg">{formatRating(ratingAverage)}</span>
-      <span className="text-fg-secondary">({formatReviewCount(ratingCount)})</span>
+      <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+        <span className="font-semibold text-fg">{formatRating(ratingAverage)}</span>
+        <span className="text-fg-secondary">({formatReviewCount(ratingCount)})</span>
+      </span>
     </span>
   );
 }

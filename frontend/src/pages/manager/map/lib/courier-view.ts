@@ -2,6 +2,7 @@ import { formatOrderNumber, getOrderStatusMeta, STATUS_AUDIENCE } from '@/entiti
 import { MS_PER_MINUTE, MS_PER_SECOND } from '@/shared/config';
 import { COURIER_MAP_STATE, type CourierMapState } from '@/shared/staff-api';
 import { PIN_TONE, type PinTone } from '@/shared/ui/route-map';
+import { MANAGER_MAP_TEXTS as TEXTS } from '../config/texts';
 import { CARD_TEXTS, DURATION_TEXTS, STATE_TEXTS } from '../config/texts';
 import type { LiveCourier } from './courier-state';
 
@@ -76,4 +77,20 @@ export function orderLinkOf(courier: LiveCourier): CourierOrderLink | null {
 
 export function etaMinutes(estimatedDeliveryAt: Date, now: number): number {
   return Math.max(Math.ceil((estimatedDeliveryAt.getTime() - now) / MS_PER_MINUTE), 1);
+}
+
+export function courierEmptyText(
+  search: string | null,
+  hasStateFilter: boolean,
+  hasVehicleFilter: boolean,
+): string | null {
+  if (search !== null) {
+    return TEXTS.bySearch(search);
+  }
+
+  if (hasVehicleFilter) {
+    return TEXTS.BY_FILTERS;
+  }
+
+  return hasStateFilter ? TEXTS.BY_FILTER : null;
 }

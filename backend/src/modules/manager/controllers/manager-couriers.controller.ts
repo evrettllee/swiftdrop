@@ -9,20 +9,30 @@ import { MANAGER_COURIERS_ROUTES } from '../constants/manager-couriers-map.const
 import { type CourierIdParamDto, courierIdParamSchema } from '../dto/manager-courier-avatar.dto';
 import { type CourierLookupDto, courierLookupSchema } from '../dto/manager-courier-lookup.dto';
 import { type CouriersMapDto, couriersMapSchema } from '../dto/manager-couriers-map.dto';
+import { type ManagerCouriersDto, managerCouriersSchema } from '../dto/manager-couriers.dto';
 import { ManagerCourierAvatarService } from '../services/manager-courier-avatar.service';
 import { ManagerCourierLookupService } from '../services/manager-courier-lookup.service';
+import { ManagerCouriersListService } from '../services/manager-couriers-list.service';
 import { ManagerCouriersMapService } from '../services/manager-couriers-map.service';
 import type { CourierLookupItem } from '../types/manager-courier-lookup.types';
-import type { CouriersMap } from '../types/manager-couriers-map.types';
+import type { CouriersMap, ManagerCouriersPage } from '../types/manager-couriers-map.types';
 
 @Controller(MANAGER_COURIERS_ROUTES.BASE)
 @Roles(ROLE.MANAGER)
 export class ManagerCouriersController {
   constructor(
+    private readonly list: ManagerCouriersListService,
     private readonly map: ManagerCouriersMapService,
     private readonly lookup: ManagerCourierLookupService,
     private readonly avatars: ManagerCourierAvatarService,
   ) {}
+
+  @Get()
+  findList(
+    @Query(new ZodValidationPipe(managerCouriersSchema)) query: ManagerCouriersDto,
+  ): Promise<ManagerCouriersPage> {
+    return this.list.find(query);
+  }
 
   @Get(MANAGER_COURIERS_ROUTES.MAP)
   findMap(

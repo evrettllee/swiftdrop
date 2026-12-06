@@ -6,6 +6,7 @@ export { PIN_TONE, type PinTone } from './map-pin';
 export { MarkersMap } from './MarkersMap';
 export { MovableMapFrame } from './MovableMapFrame';
 export { AREAS_FIT_PADDING } from './useFitOnce';
+export type { MapCamera, MapFocusTarget } from './useMapCamera';
 export { PinMarker } from './PinMarker';
 export { PositionMap } from './PositionMap';
 export { RouteMap } from './RouteMap';

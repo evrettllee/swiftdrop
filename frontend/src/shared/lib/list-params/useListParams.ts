@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   type ListParamsConfig,
   type ListParamValues,
@@ -24,17 +24,48 @@ export type ListParams<T extends ListParamValues> = {
   resetUntil: () => void;
 };
 
+export function currentSearchParams(pathname: string, fallback: URLSearchParams): URLSearchParams {
+  return typeof window !== 'undefined' && window.location.pathname === pathname
+    ? new URLSearchParams(window.location.search)
+    : new URLSearchParams(fallback);
+}
+
 function searchOf<T extends ListParamValues>(values: T, config: ListParamsConfig<T>): string {
   const value = config.searchKey === undefined ? null : values[config.searchKey];
 
   return typeof value === 'string' ? value : '';
 }
 
+function useSearchParamsWriter() {
+  const { pathname } = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pathnameRef = useRef(pathname);
+  const setSearchParamsRef = useRef(setSearchParams);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    setSearchParamsRef.current = setSearchParams;
+  }, [pathname, setSearchParams]);
+
+  const write = useCallback(
+    (next: (current: URLSearchParams) => URLSearchParams, mode: ListHistoryMode) =>
+      setSearchParamsRef.current(
+        (current) => next(currentSearchParams(pathnameRef.current, current)),
+        {
+          replace: mode === LIST_HISTORY_MODE.REPLACE,
+        },
+      ),
+    [],
+  );
+
+  return { searchParams, write };
+}
+
 export function useListParams<T extends ListParamValues>(
   config: ListParamsConfig<T>,
   defaultOverrides?: Partial<T>,
 ): ListParams<T> {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { searchParams, write } = useSearchParamsWriter();
   const values = useMemo(
     () => readListParams(searchParams, config, defaultOverrides),
     [searchParams, config, defaultOverrides],
@@ -49,13 +80,8 @@ export function useListParams<T extends ListParamValues>(
     if (urlSearch !== searchText.trim()) setText(urlSearch);
   }
   const store = useMemo(
-    () =>
-      createListParamsStore(config, {
-        write: (next, mode) =>
-          setSearchParams(next, { replace: mode === LIST_HISTORY_MODE.REPLACE }),
-        defaults: defaultOverrides,
-      }),
-    [config, setSearchParams, defaultOverrides],
+    () => createListParamsStore(config, { write, defaults: defaultOverrides }),
+    [config, write, defaultOverrides],
   );
   useEffect(() => () => store.cancelSearch(), [store]);
   const setSearchText = useCallback(

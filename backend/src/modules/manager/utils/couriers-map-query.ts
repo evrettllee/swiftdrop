@@ -1,11 +1,11 @@
 import { and, asc, count, eq, inArray, isNotNull, or, type SQL, sql } from 'drizzle-orm';
-import { positionAgeMsSql } from '@/common/database/position-age';
 import { courierActiveOrder } from '@/common/database/courier-active-order';
+import { positionAgeMsSql } from '@/common/database/position-age';
 import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import type { VehicleType } from '@/common/enums/vehicle-type.enum';
 import type { Database } from '@/database/database.module';
+import { courierProfiles, orderOffers, orders, userAvatars, users, vehicles } from '@/database/schema';
 import { sqlLiteral } from '@/database/sql-literal';
-import { courierProfiles, orderOffers, orders, users, vehicles } from '@/database/schema';
 import { courierAccountActive } from '@/modules/assignment/utils/courier-eligibility';
 import { COURIER_LOCATION_STALE_MS } from '@/modules/deliveries/constants/deliveries.constants';
 import {
@@ -22,7 +22,7 @@ export type CouriersMapFilters = {
   search: OrderSearch | null;
 };
 
-function openOfferOrderId(db: Database): SQL<number | null> {
+export function openOfferOrderId(db: Database): SQL<number | null> {
   const offer = db
     .select({ orderId: orderOffers.orderId })
     .from(orderOffers)
@@ -49,37 +49,45 @@ export function courierMapStateSql(offerOrderId: SQL<number | null>): SQL<Courie
   end`;
 }
 
+export function courierBaseColumns(offerOrderId: SQL<number | null>) {
+  return {
+    courierId: courierProfiles.courierProfileId,
+    firstName: users.firstName,
+    lastName: users.lastName,
+    phone: users.phone,
+    vehicleType: vehicles.type,
+    lat: courierProfiles.currentLat,
+    lng: courierProfiles.currentLng,
+    positionAt: courierProfiles.locationUpdatedAt,
+    positionAgeMs: positionAgeMsSql(courierProfiles.locationUpdatedAt).as('position_age_ms'),
+    state: courierMapStateSql(offerOrderId).as('state'),
+    activeOrderId: sql<number | null>`${orders.orderId}`.as('active_order_id'),
+    activeOrderStatus: orders.status,
+    openOfferOrderId: offerOrderId.as('open_offer_order_id'),
+    avatarUpdatedAt: userAvatars.updatedAt,
+  };
+}
+
+export function courierBaseWhere(filters: CouriersMapFilters): SQL | undefined {
+  return and(
+    courierAccountActive,
+    or(eq(courierProfiles.isAvailable, true), isNotNull(orders.orderId)),
+    filters.vehicleTypes === null ? undefined : inArray(vehicles.type, filters.vehicleTypes),
+    courierSearchCondition(filters.search),
+  );
+}
+
 function mapRows(db: Database, filters: CouriersMapFilters) {
   const offerOrderId = openOfferOrderId(db);
 
   return db
-    .select({
-      courierId: courierProfiles.courierProfileId,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      phone: users.phone,
-      vehicleType: vehicles.type,
-      lat: courierProfiles.currentLat,
-      lng: courierProfiles.currentLng,
-      positionAt: courierProfiles.locationUpdatedAt,
-      positionAgeMs: positionAgeMsSql(courierProfiles.locationUpdatedAt).as('position_age_ms'),
-      state: courierMapStateSql(offerOrderId).as('state'),
-      activeOrderId: sql<number | null>`${orders.orderId}`.as('active_order_id'),
-      activeOrderStatus: orders.status,
-      openOfferOrderId: offerOrderId.as('open_offer_order_id'),
-    })
+    .select(courierBaseColumns(offerOrderId))
     .from(courierProfiles)
     .innerJoin(users, eq(users.userId, courierProfiles.userId))
     .leftJoin(vehicles, eq(vehicles.courierProfileId, courierProfiles.courierProfileId))
     .leftJoin(orders, courierActiveOrder(courierProfiles.courierProfileId))
-    .where(
-      and(
-        courierAccountActive,
-        or(eq(courierProfiles.isAvailable, true), isNotNull(orders.orderId)),
-        filters.vehicleTypes === null ? undefined : inArray(vehicles.type, filters.vehicleTypes),
-        courierSearchCondition(filters.search),
-      ),
-    )
+    .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
+    .where(courierBaseWhere(filters))
     .as('courier_map');
 }
 
