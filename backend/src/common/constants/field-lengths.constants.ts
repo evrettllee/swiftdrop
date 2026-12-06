@@ -94,6 +94,16 @@ export const SUPPORT_ATTACHMENT_POSITION_BOUNDS = {
   MAX: 2,
 } as const;
 
+export const ORDER_ATTACHMENT_FIELD_LENGTH = {
+  OBJECT_KEY: 255,
+  MIME_TYPE: 32,
+} as const;
+
+export const ORDER_ATTACHMENT_POSITION_BOUNDS = {
+  MIN: 0,
+  MAX: 4,
+} as const;
+
 export const CURRENCY_CODE_LENGTH = 3;
 
 export const SERVICE_FAILURE_FIELD_LENGTH = {

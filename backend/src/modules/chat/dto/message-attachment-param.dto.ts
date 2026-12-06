@@ -11,4 +11,13 @@ export const orderMessageParamSchema = orderIdParamSchema.extend({
     .max(DB_INTEGER_MAX, CHAT_VALIDATION_MESSAGES.UP_TO_MESSAGE_ID_INVALID),
 });
 
+export const orderMessageAttachmentParamSchema = orderMessageParamSchema.extend({
+  attachmentId: z.coerce
+    .number({ error: CHAT_VALIDATION_MESSAGES.ATTACHMENT_ID_INVALID })
+    .int(CHAT_VALIDATION_MESSAGES.ATTACHMENT_ID_INVALID)
+    .positive(CHAT_VALIDATION_MESSAGES.ATTACHMENT_ID_INVALID)
+    .max(DB_INTEGER_MAX, CHAT_VALIDATION_MESSAGES.ATTACHMENT_ID_INVALID),
+});
+
 export type OrderMessageParamDto = z.infer<typeof orderMessageParamSchema>;
+export type OrderMessageAttachmentParamDto = z.infer<typeof orderMessageAttachmentParamSchema>;

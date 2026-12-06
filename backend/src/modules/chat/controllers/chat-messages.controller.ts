@@ -9,17 +9,18 @@ import {
   Query,
   Res,
   StreamableFile,
-  UploadedFile,
+  UploadedFiles,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { memoryStorage } from 'multer';
 import { ROLE } from '@/common/enums/role.enum';
 import { UserThrottle } from '@/common/guards/user-throttle.guard';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
 import { ImageUploadAdmissionInterceptor } from '@/integrations/media/interceptors/image-upload-admission.interceptor';
+import { streamPrivateImageResponse } from '@/integrations/media/utils/http-image-stream.util';
 import { STORAGE_CACHE_CONTROL_PRIVATE } from '@/integrations/storage/constants/storage.constants';
 import { CurrentUser } from '@/modules/auth/decorators/current-user.decorator';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
@@ -28,7 +29,6 @@ import { type OrderIdParamDto, orderIdParamSchema } from '@/modules/orders/dto/o
 import {
   CHAT_ATTACHMENT_FIELD_SIZE_BYTES,
   CHAT_ATTACHMENT_FILE_FIELD,
-  CHAT_ATTACHMENT_HEADERS,
   CHAT_ATTACHMENT_MAX_FIELDS,
   CHAT_ATTACHMENT_MAX_FILES,
   CHAT_ATTACHMENT_MAX_PARTS,
@@ -39,6 +39,8 @@ import {
 import { type ChatHistoryDto, chatHistorySchema } from '../dto/chat-history.dto';
 import { type MarkReadDto, markReadSchema } from '../dto/mark-read.dto';
 import {
+  type OrderMessageAttachmentParamDto,
+  orderMessageAttachmentParamSchema,
   type OrderMessageParamDto,
   orderMessageParamSchema,
 } from '../dto/message-attachment-param.dto';
@@ -87,7 +89,7 @@ export class ChatMessagesController {
   @UseGuards(OrderChatWritableGuard)
   @UseInterceptors(
     ImageUploadAdmissionInterceptor,
-    FileInterceptor(CHAT_ATTACHMENT_FILE_FIELD, {
+    FilesInterceptor(CHAT_ATTACHMENT_FILE_FIELD, CHAT_ATTACHMENT_MAX_FILES, {
       storage: memoryStorage(),
       limits: {
         fileSize: CHAT_IMAGE_MAX_BYTES,
@@ -102,41 +104,43 @@ export class ChatMessagesController {
     @CurrentUser() user: AuthUser,
     @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParamDto,
     @Body(new ZodValidationPipe(sendAttachmentSchema)) dto: SendAttachmentDto,
-    @UploadedFile() file?: Express.Multer.File,
+    @UploadedFiles() files: Express.Multer.File[] = [],
   ): Promise<SentChatMessage> {
-    return this.attachments.sendAttachment(user, params.orderId, file, dto.content);
+    return this.attachments.sendAttachments(user, params.orderId, files, dto.content);
   }
 
   @Get(CHAT_ROUTES.MESSAGE_ATTACHMENT)
   @Roles(ROLE.CLIENT, ROLE.COURIER)
-  async getAttachment(
+  async getLegacyAttachment(
     @CurrentUser() user: AuthUser,
     @Param(new ZodValidationPipe(orderMessageParamSchema)) params: OrderMessageParamDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const attachment = await this.attachments.getAttachmentStream(
+    const attachment = await this.attachments.getLegacyAttachmentStream(
       user,
       params.orderId,
       params.messageId,
     );
 
-    res.setHeader(CHAT_ATTACHMENT_HEADERS.CONTENT_TYPE, attachment.contentType);
-    if (attachment.sizeBytes > 0) {
-      res.setHeader(CHAT_ATTACHMENT_HEADERS.CONTENT_LENGTH, String(attachment.sizeBytes));
-    }
-    res.setHeader(CHAT_ATTACHMENT_HEADERS.X_CONTENT_TYPE_OPTIONS, CHAT_ATTACHMENT_HEADERS.NOSNIFF);
-    res.setHeader(CHAT_ATTACHMENT_HEADERS.CACHE_CONTROL, STORAGE_CACHE_CONTROL_PRIVATE);
-    res.setHeader(
-      CHAT_ATTACHMENT_HEADERS.CONTENT_DISPOSITION,
-      `inline; filename="${attachment.filename}"`,
-    );
-    res.on('close', () => {
-      if (!attachment.stream.destroyed) {
-        attachment.stream.destroy();
-      }
-    });
+    return streamPrivateImageResponse(res, attachment, STORAGE_CACHE_CONTROL_PRIVATE);
+  }
 
-    return new StreamableFile(attachment.stream);
+  @Get(CHAT_ROUTES.MESSAGE_ATTACHMENT_ITEM)
+  @Roles(ROLE.CLIENT, ROLE.COURIER)
+  async getAttachmentById(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodValidationPipe(orderMessageAttachmentParamSchema))
+    params: OrderMessageAttachmentParamDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const attachment = await this.attachments.getAttachmentStreamById(
+      user,
+      params.orderId,
+      params.messageId,
+      params.attachmentId,
+    );
+
+    return streamPrivateImageResponse(res, attachment, STORAGE_CACHE_CONTROL_PRIVATE);
   }
 
   @Post(CHAT_ROUTES.READ)

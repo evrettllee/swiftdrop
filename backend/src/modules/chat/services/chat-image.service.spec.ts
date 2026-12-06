@@ -3,6 +3,7 @@ import {
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
+import { Readable } from 'node:stream';
 import sharp from 'sharp';
 import { STORAGE_MIME_TYPE } from '@/integrations/storage/constants/storage.constants';
 import {
@@ -17,6 +18,21 @@ import {
 } from '@test/support/chat-images';
 import { CHAT_IMAGE_MAX_BYTES } from '../constants/chat.constants';
 import { ChatImageService } from './chat-image.service';
+
+function makeFile(buffer: Buffer): Express.Multer.File {
+  return {
+    fieldname: 'files',
+    originalname: 'photo.png',
+    encoding: '7bit',
+    mimetype: STORAGE_MIME_TYPE.PNG,
+    size: buffer.byteLength,
+    buffer,
+    stream: Readable.from([]),
+    destination: '',
+    filename: '',
+    path: '',
+  };
+}
 
 describe('ChatImageService', () => {
   const service = new ChatImageService();
@@ -101,5 +117,23 @@ describe('ChatImageService', () => {
     ).rejects.toBeInstanceOf(UnsupportedMediaTypeException);
     await expect(service.process(truncatedJpeg)).rejects.toBeInstanceOf(BadRequestException);
     await expect(service.process(oversizedDimensions)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('should enforce batch count, 25 MiB combined payload, and clear buffer in processOne', async () => {
+    const png = await createSolidPng(8, 8);
+    expect(() => service.inspectBatch([])).toThrow(BadRequestException);
+    expect(() => service.inspectBatch(Array.from({ length: 6 }, () => makeFile(png)))).toThrow(
+      BadRequestException,
+    );
+
+    const fiveHugeHeader = Buffer.concat([png, Buffer.alloc(CHAT_IMAGE_MAX_BYTES - png.byteLength + 1)]);
+    expect(() =>
+      service.inspectBatch(Array.from({ length: 5 }, () => makeFile(fiveHugeHeader))),
+    ).toThrow(PayloadTooLargeException);
+
+    const file = makeFile(png);
+    const normalized = await service.processOne(file);
+    expect(normalized.width).toBe(8);
+    expect(file.buffer.byteLength).toBe(0);
   });
 });

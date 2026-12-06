@@ -14,7 +14,12 @@ import { StorageUnavailableError } from '@/integrations/storage/errors/storage.e
 import type { SentChatMessage } from '@/modules/chat/types/chat.types';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
-import { getChatAttachment, uploadChatAttachment } from '@test/support/chat-attachments';
+import {
+  getChatAttachment,
+  getChatAttachmentById,
+  uploadChatAttachment,
+  uploadChatAttachments,
+} from '@test/support/chat-attachments';
 import { createSolidPng, createSolidWebp } from '@test/support/chat-images';
 import {
   assignCourier,
@@ -53,12 +58,15 @@ describe('Chat attachments failure handling, concurrency, and retrieval (e2e)', 
     db = app.get<Database>(DRIZZLE);
   });
 
+  let uploadSeq = 0;
+
   beforeEach(async () => {
-    uploadStream.mockReset().mockResolvedValue({
-      key: 'chat/orders/2026/11/mocked-key.webp',
+    uploadSeq = 0;
+    uploadStream.mockReset().mockImplementation(async () => ({
+      key: `chat/orders/2026/11/mocked-key-${++uploadSeq}.webp`,
       sizeBytes: 120,
       contentType: STORAGE_MIME_TYPE.WEBP,
-    });
+    }));
     deleteObject.mockReset().mockResolvedValue(undefined);
     await resetServiceArea(db, getRoute);
     ({ cookies: clientCookies } = await registerUser(app));
@@ -72,12 +80,18 @@ describe('Chat attachments failure handling, concurrency, and retrieval (e2e)', 
 
   it('should map storage unavailability and delete orphan when order closes mid-upload', async () => {
     const png = await createSolidPng(8, 8);
-    uploadStream.mockRejectedValueOnce(
-      new StorageUnavailableError(STORAGE_ERROR_CODE.UNAVAILABLE, 'down'),
-    );
-    await uploadChatAttachment(app, clientCookies, orderId, png, 'a.png').expect(
-      HttpStatus.SERVICE_UNAVAILABLE,
-    );
+    uploadStream
+      .mockResolvedValueOnce({
+        key: 'chat/orders/2026/11/partial-one.png',
+        sizeBytes: 120,
+        contentType: STORAGE_MIME_TYPE.PNG,
+      })
+      .mockRejectedValueOnce(new StorageUnavailableError(STORAGE_ERROR_CODE.UNAVAILABLE, 'down'));
+    await uploadChatAttachments(app, clientCookies, orderId, [
+      { buffer: png, filename: 'a.png' },
+      { buffer: png, filename: 'b.png' },
+    ]).expect(HttpStatus.SERVICE_UNAVAILABLE);
+    expect(deleteObject).toHaveBeenCalledWith('chat/orders/2026/11/partial-one.png');
 
     uploadStream.mockImplementationOnce(async () => {
       await setOrderStatus(db, orderId, ORDER_STATUS.CANCELLED);
@@ -103,6 +117,15 @@ describe('Chat attachments failure handling, concurrency, and retrieval (e2e)', 
     await getChatAttachment(app, courierCookies, orderId, MISSING_ORDER_ID).expect(
       HttpStatus.NOT_FOUND,
     );
+    await getChatAttachmentById(app, clientCookies, orderId, textId, 1).expect(
+      HttpStatus.NOT_FOUND,
+    );
+    await getChatAttachmentById(app, clientCookies, otherOrderId, textId, 1).expect(
+      HttpStatus.NOT_FOUND,
+    );
+    await getChatAttachmentById(app, courierCookies, orderId, textId, 0).expect(
+      HttpStatus.BAD_REQUEST,
+    );
   });
 
   it('should handle concurrent image uploads within configured concurrency limits', async () => {
@@ -116,8 +139,10 @@ describe('Chat attachments failure handling, concurrency, and retrieval (e2e)', 
     for (const res of responses) {
       expect(res.status).toBe(HttpStatus.CREATED);
       const body = res.body as SentChatMessage;
-      expect(body.message.attachmentUrl).toBe(
-        `/api/orders/${orderId}/messages/${body.message.messageId}/attachment`,
+      expect(body.message.attachments).toHaveLength(1);
+      expect(body.message.attachmentUrl).toBe(body.message.attachments[0].url);
+      expect(body.message.attachmentUrl).toMatch(
+        new RegExp(`^/api/orders/${orderId}/messages/${body.message.messageId}/attachments/\\d+$`),
       );
     }
     expect(await countOrderMessages(db, orderId)).toBe(6);

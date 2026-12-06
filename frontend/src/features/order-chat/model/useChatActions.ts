@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CHAT_SEND_FAILURE,
   type ChatSenderRole,
   getChatHistory,
   markChatRead,
+  sendChatAttachment,
   sendChatMessage,
   toChatSendFailure,
 } from '@/shared/api';
@@ -42,6 +43,29 @@ export function useOlderPages(
   return { isLoadingOlder, loadOlder };
 }
 
+type ScopedError = { orderId: number | null; message: string } | null;
+
+async function submitChatPayload(orderId: number, trimmed: string, files: readonly File[]) {
+  return files.length > 0
+    ? sendChatAttachment(orderId, files, trimmed)
+    : sendChatMessage(orderId, trimmed);
+}
+
+function handleSendFailure(
+  error: unknown,
+  orderId: number,
+  onConflict: () => void,
+  setSendErrorState: (next: ScopedError) => void,
+): void {
+  const failure = toChatSendFailure(error);
+
+  if (failure?.kind === CHAT_SEND_FAILURE.CONFLICT || failure?.kind === CHAT_SEND_FAILURE.NETWORK) {
+    onConflict();
+  }
+
+  setSendErrorState({ orderId, message: failure?.message ?? CHAT_TEXTS.SEND_FAILED });
+}
+
 export function useChatSending(
   orderId: number | null,
   ownRole: ChatSenderRole,
@@ -49,40 +73,51 @@ export function useChatSending(
   onConflict: () => void,
 ) {
   const [isSending, setIsSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
+  const [sendErrorState, setSendErrorState] = useState<ScopedError>(null);
+  const isSendingRef = useRef(false);
+  const activeOrderRef = useRef(orderId);
+
+  useEffect(() => {
+    activeOrderRef.current = orderId;
+  }, [orderId]);
+
+  const sendError = sendErrorState?.orderId === orderId ? sendErrorState.message : null;
+  const clearSendError = useCallback(() => setSendErrorState(null), []);
 
   const send = useCallback(
-    async (content: string): Promise<boolean> => {
-      if (orderId === null || isSending) {
+    async (content: string, files: readonly File[] = []): Promise<boolean> => {
+      if (orderId === null || isSendingRef.current) {
+        return false;
+      }
+      const trimmed = content.trim();
+      if (trimmed.length === 0 && files.length === 0) {
+        setSendErrorState({ orderId, message: CHAT_TEXTS.ERROR_EMPTY_MESSAGE });
         return false;
       }
 
+      isSendingRef.current = true;
       setIsSending(true);
-      setSendError(null);
-
+      setSendErrorState(null);
       try {
-        const message = await sendChatMessage(orderId, content.trim());
-        update((state) => withMessage(state, message, ownRole));
-
+        const message = await submitChatPayload(orderId, trimmed, files);
+        if (activeOrderRef.current === orderId) {
+          update((state) => withMessage(state, message, ownRole));
+        }
         return true;
       } catch (error) {
-        const failure = toChatSendFailure(error);
-
-        if (failure?.kind === CHAT_SEND_FAILURE.CONFLICT) {
-          onConflict();
+        if (activeOrderRef.current === orderId) {
+          handleSendFailure(error, orderId, onConflict, setSendErrorState);
         }
-
-        setSendError(failure?.message ?? CHAT_TEXTS.SEND_FAILED);
-
         return false;
       } finally {
+        isSendingRef.current = false;
         setIsSending(false);
       }
     },
-    [orderId, isSending, ownRole, update, onConflict],
+    [orderId, ownRole, update, onConflict],
   );
 
-  return { isSending, sendError, send };
+  return { isSending, sendError, clearSendError, send };
 }
 
 export function useChatReadMarking(

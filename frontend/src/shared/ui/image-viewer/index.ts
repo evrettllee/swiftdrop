@@ -1,2 +1,6 @@
 export { ImageViewer } from './ImageViewer';
-export { IMAGE_VIEWER_SHAPE, type ImageViewerShape } from './image-viewer-presentation';
+export {
+  IMAGE_VIEWER_SHAPE,
+  type ImageViewerItem,
+  type ImageViewerShape,
+} from './image-viewer-presentation';

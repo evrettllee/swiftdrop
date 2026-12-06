@@ -9,7 +9,9 @@ import { ORDER_ID_ROUTE_PARAM } from '@/modules/orders/constants/orders.constant
 
 export const CHAT_ATTACHMENT_MESSAGE_PARAM = 'messageId';
 export const CHAT_ATTACHMENT_ID_ROUTE_PARAM = `:${CHAT_ATTACHMENT_MESSAGE_PARAM}`;
-export const CHAT_ATTACHMENT_FILE_FIELD = 'file';
+export const CHAT_ATTACHMENT_PARAM = 'attachmentId';
+export const CHAT_ATTACHMENT_ID_PARAM = `:${CHAT_ATTACHMENT_PARAM}`;
+export const CHAT_ATTACHMENT_FILE_FIELD = 'files';
 export const CHAT_ATTACHMENT_STORAGE_PREFIX = 'chat/orders';
 
 export const CHAT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -22,9 +24,10 @@ export const CHAT_IMAGE_PNG_COMPRESSION_LEVEL = 9;
 export const CHAT_IMAGE_CONCURRENCY_LIMIT = 4;
 export const CHAT_IMAGE_QUEUE_LIMIT = 16;
 
-export const CHAT_ATTACHMENT_MAX_FILES = 1;
+export const CHAT_ATTACHMENT_MAX_FILES = 5;
+export const CHAT_ATTACHMENT_MAX_TOTAL_BYTES = CHAT_ATTACHMENT_MAX_FILES * CHAT_IMAGE_MAX_BYTES;
 export const CHAT_ATTACHMENT_MAX_FIELDS = 1;
-export const CHAT_ATTACHMENT_MAX_PARTS = 2;
+export const CHAT_ATTACHMENT_MAX_PARTS = CHAT_ATTACHMENT_MAX_FIELDS + CHAT_ATTACHMENT_MAX_FILES;
 export const CHAT_ATTACHMENT_FIELD_SIZE_BYTES = 16 * 1024;
 export const CHAT_ATTACHMENT_FILENAME_PREFIX = 'photo';
 export const CHAT_ATTACHMENT_DEFAULT_EXTENSION = 'bin';
@@ -50,6 +53,7 @@ export const CHAT_ROUTES = {
   MESSAGES: `${ORDER_ID_ROUTE_PARAM}/messages`,
   ATTACHMENTS: `${ORDER_ID_ROUTE_PARAM}/messages/attachments`,
   MESSAGE_ATTACHMENT: `${ORDER_ID_ROUTE_PARAM}/messages/${CHAT_ATTACHMENT_ID_ROUTE_PARAM}/attachment`,
+  MESSAGE_ATTACHMENT_ITEM: `${ORDER_ID_ROUTE_PARAM}/messages/${CHAT_ATTACHMENT_ID_ROUTE_PARAM}/attachments/${CHAT_ATTACHMENT_ID_PARAM}`,
   READ: `${ORDER_ID_ROUTE_PARAM}/messages/read`,
 } as const;
 
@@ -81,7 +85,11 @@ export const CHAT_VALIDATION_MESSAGES = {
   CONTENT_TOO_LONG: `Сообщение должно содержать не больше ${MESSAGE_FIELD_LENGTH.CONTENT} символов`,
   CONTENT_FORBIDDEN_CHARACTER: 'Сообщение содержит недопустимый символ',
   UP_TO_MESSAGE_ID_INVALID: 'Некорректный номер сообщения',
-  ATTACHMENT_REQUIRED: 'Прикрепите изображение',
+  ATTACHMENT_REQUIRED: 'Прикрепите хотя бы одно изображение',
+  TOO_MANY_FILES: 'Можно прикрепить не более 5 фотографий',
+  COMBINED_TOO_LARGE: 'Суммарный размер фотографий не должен превышать 25 МБ',
+  OUTPUT_TOO_LARGE: 'Размер обработанного изображения превышает 5 МБ',
+  ATTACHMENT_ID_INVALID: 'Некорректный номер вложения',
   ATTACHMENT_EMPTY: 'Файл изображения не должен быть пустым',
   ATTACHMENT_TOO_LARGE: 'Размер изображения не должен превышать 5 МБ',
   ATTACHMENT_UNSUPPORTED_FORMAT: 'Поддерживаются только изображения JPEG, PNG и WebP',
@@ -89,6 +97,11 @@ export const CHAT_VALIDATION_MESSAGES = {
   ATTACHMENT_INVALID_IMAGE: 'Некорректный или повреждённый файл изображения',
   ATTACHMENT_DIMENSIONS_INVALID: 'Размеры изображения превышают допустимый предел',
   MULTIPART_INVALID: 'Некорректные данные формы загрузки',
+} as const;
+
+export const CHAT_ATTACHMENT_CLEANUP_REASONS = {
+  UPLOAD_FAILED: 'chat_attachment_upload_failed',
+  PERSIST_FAILED: 'chat_message_persist_failed',
 } as const;
 
 // Errors: a foreign order answers as GET /orders/:id does, so it cannot be told from a missing one.

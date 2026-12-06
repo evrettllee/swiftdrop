@@ -111,6 +111,8 @@ test('should not bring back the feed of the previous user after another one sign
   await expect(cards).toHaveCount(25);
 
   await page.getByRole('link', { name: 'Профиль' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Профиль' })).toBeVisible();
+  await page.getByRole('button', { name: 'Позже' }).click({ timeout: 2000 }).catch(() => undefined);
   await page.getByRole('button', { name: 'Выйти из аккаунта' }).click();
   await page.getByRole('dialog', { name: 'Выйти из аккаунта?' }).getByRole('button', { name: 'Выйти' }).click();
   await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.AUTH}`));

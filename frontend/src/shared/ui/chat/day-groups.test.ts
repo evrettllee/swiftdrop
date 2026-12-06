@@ -7,6 +7,8 @@ function message(messageId: number, sentAt: Date): ChatMessage {
     messageId,
     senderRole: CHAT_SENDER_ROLE.COURIER,
     content: 'Текст',
+    attachmentUrl: null,
+    attachments: [],
     sentAt,
     isRead: true,
   };

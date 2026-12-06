@@ -98,7 +98,7 @@ test('should complete real backend profile edit, crop upload request, password c
   await sessionsDialog.getByRole('button', { name: SECURITY_TEXTS.SESSIONS_CONFIRM_BUTTON }).click();
   await expect(page.getByText(SECURITY_TEXTS.SESSIONS_ENDED_TOAST_TITLE)).toBeVisible();
 
-  await page.getByRole('button', { name: PROFILE_TEXTS.SIGN_OUT }).click();
+  await page.locator('aside').getByRole('button', { name: 'Выйти', exact: true }).click();
   await page.getByRole('dialog', { name: 'Выйти из аккаунта?' }).getByRole('button', { name: 'Выйти', exact: true }).click();
   await expect(page).toHaveURL(/\/auth/);
 });

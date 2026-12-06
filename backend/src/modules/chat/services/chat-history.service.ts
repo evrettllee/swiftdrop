@@ -9,6 +9,7 @@ import { CHAT_ERROR_MESSAGES } from '../constants/chat.constants';
 import type { ChatHistoryDto } from '../dto/chat-history.dto';
 import { canSendInOrder, toChatHistoryPage } from '../mappers/chat-message.mapper';
 import type { ChatHistory, ChatMessageRow } from '../types/chat.types';
+import { loadOrderAttachmentsByMessageIds } from '../utils/chat-attachment-queries';
 import { ChatUnreadService } from './chat-unread.service';
 
 @Injectable()
@@ -36,9 +37,15 @@ export class ChatHistoryService {
       this.readPage(orderId, query),
       this.unread.count(orderId, user.userId),
     ]);
+    const visibleIds = rows.slice(0, query.limit).map((row) => row.messageId);
+    const attachmentsByMessage = await loadOrderAttachmentsByMessageIds(this.db, visibleIds);
+    const enrichedRows = rows.map((row) => ({
+      ...row,
+      attachments: attachmentsByMessage.get(row.messageId) ?? [],
+    }));
 
     return {
-      ...toChatHistoryPage(rows, query.limit, participant.clientUserId, orderId),
+      ...toChatHistoryPage(enrichedRows, query.limit, participant.clientUserId, orderId),
       unreadCount,
       canSend: canSendInOrder(participant.status, participant.counterpartUserId !== null),
     };

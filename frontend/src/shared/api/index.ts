@@ -1,12 +1,4 @@
 export { AUTH_API_PATHS } from './endpoints/auth';
-export type {
-  ChatHistory,
-  ChatMessage,
-  ChatReadResult,
-  ChatSendFailure,
-  ChatSendFailureKind,
-  ChatSenderRole,
-} from './endpoints/chat';
 export {
   CHAT_API_PATHS,
   CHAT_PAGE_SIZE,
@@ -17,8 +9,16 @@ export {
   chatReadResultSchema,
   getChatHistory,
   markChatRead,
+  sendChatAttachment,
   sendChatMessage,
   toChatSendFailure,
+  type ChatAttachment,
+  type ChatHistory,
+  type ChatMessage,
+  type ChatReadResult,
+  type ChatSendFailure,
+  type ChatSendFailureKind,
+  type ChatSenderRole,
 } from './endpoints/chat';
 export type { CourierOffer } from './endpoints/courier-offer';
 export {

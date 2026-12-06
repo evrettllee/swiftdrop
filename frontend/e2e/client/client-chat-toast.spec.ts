@@ -14,6 +14,7 @@ test('should show the message of the courier in a toast while the chat is closed
   const order = await stubLiveOrder(page);
   order.status = ORDER_STATUS.COURIER_ASSIGNED;
   await openLiveOrder(page, order);
+  await expect(page.getByRole('button', { name: ORDER_COURIER_TEXTS.CHAT })).toBeVisible();
   const toast = page.getByRole('status').filter({ hasText: COURIER_NAME });
 
   order.socket.push(SOCKET_EVENTS.MESSAGE_NEW, {
@@ -22,6 +23,7 @@ test('should show the message of the courier in a toast while the chat is closed
       messageId: 1,
       senderRole: CHAT_SENDER_ROLE.COURIER,
       content: TEXT,
+      attachmentUrl: null,
       sentAt: new Date().toISOString(),
       isRead: false,
     },

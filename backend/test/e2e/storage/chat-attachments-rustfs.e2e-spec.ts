@@ -16,6 +16,7 @@ import { addCourierSession } from '@test/support/assignment';
 import {
   findStoredMessageRow,
   getChatAttachment,
+  getChatAttachmentById,
   uploadChatAttachment,
 } from '@test/support/chat-attachments';
 import { createOrientationFixtureJpeg } from '@test/support/chat-images';
@@ -85,18 +86,31 @@ describe('Chat JPEG orientation, EXIF removal, private RustFS retrieval & realti
     expect(message).toMatchObject({
       senderRole: ROLE.CLIENT,
       content: 'Фото посылки у входа',
-      attachmentUrl: `/api/orders/${orderId}/messages/${message.messageId}/attachment`,
+      attachmentUrl: `/api/orders/${orderId}/messages/${message.messageId}/attachments/${message.attachments[0].attachmentId}`,
       isRead: false,
     });
+    expect(message.attachments).toHaveLength(1);
 
     const dbRow = await findStoredMessageRow(db, message.messageId);
-    expect(dbRow.attachmentUrl).toMatch(/^chat\/orders\/\d{4}\/\d{2}\/.+\.jpg$/);
-    createdKeys.push(dbRow.attachmentUrl!);
+    expect(dbRow.attachmentUrl).toBeNull();
+    expect(dbRow.attachments).toHaveLength(1);
+    const objectKey = dbRow.attachments[0].objectKey;
+    expect(objectKey).toMatch(/^chat\/orders\/\d{4}\/\d{2}\/.+\.jpg$/);
+    createdKeys.push(objectKey);
 
-    const anonymousRes = await fetch(`${storageEndpoint}/${storageBucket}/${dbRow.attachmentUrl}`);
+    const anonymousRes = await fetch(`${storageEndpoint}/${storageBucket}/${objectKey}`);
     expect(anonymousRes.status).toBe(403);
 
-    const downloadRes = await getChatAttachment(app, courierCookies, orderId, message.messageId)
+    const downloadRes = await getChatAttachmentById(
+      app,
+      courierCookies,
+      orderId,
+      message.messageId,
+      message.attachments[0].attachmentId,
+    )
+      .buffer(true)
+      .expect(HttpStatus.OK);
+    await getChatAttachment(app, courierCookies, orderId, message.messageId)
       .buffer(true)
       .expect(HttpStatus.OK);
     expect(downloadRes.headers['x-content-type-options']).toBe('nosniff');

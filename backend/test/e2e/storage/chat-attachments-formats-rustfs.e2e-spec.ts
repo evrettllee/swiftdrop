@@ -12,8 +12,9 @@ import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
 import {
   findStoredMessageRow,
-  getChatAttachment,
+  getChatAttachmentById,
   uploadChatAttachment,
+  uploadChatAttachments,
 } from '@test/support/chat-attachments';
 import { createSolidPng, createSolidWebp } from '@test/support/chat-images';
 import {
@@ -75,13 +76,44 @@ describe('Chat PNG/WebP formats, photo-only retrieval & RustFS race rollback (e2
     const pngRow = await findStoredMessageRow(db, pngMsg.messageId);
     const webpRow = await findStoredMessageRow(db, webpMsg.messageId);
     expect(pngRow.content).toBeNull();
-    createdKeys.push(pngRow.attachmentUrl!, webpRow.attachmentUrl!);
+    createdKeys.push(pngRow.attachments[0].objectKey, webpRow.attachments[0].objectKey);
+
+    const batchRes = await uploadChatAttachments(
+      app,
+      clientCookies,
+      orderId,
+      [
+        { buffer: await createSolidPng(8, 8), filename: '1.png' },
+        { buffer: await createSolidWebp(10, 8), filename: '2.webp' },
+        { buffer: await createSolidPng(12, 8), filename: '3.png' },
+        { buffer: await createSolidWebp(14, 8), filename: '4.webp' },
+        { buffer: await createSolidPng(16, 8), filename: '5.png' },
+      ],
+      '  Пять фото заказа  ',
+    ).expect(HttpStatus.CREATED);
+    const batchMsg = (batchRes.body as SentChatMessage).message;
+    expect(batchMsg.attachments).toHaveLength(5);
+    expect(batchMsg.content).toBe('Пять фото заказа');
+    const batchRow = await findStoredMessageRow(db, batchMsg.messageId);
+    createdKeys.push(...batchRow.attachments.map((item) => item.objectKey));
 
     await setOrderStatus(db, orderId, ORDER_STATUS.DELIVERED);
     const history = await getChatHistory(app, clientCookies, orderId).expect(HttpStatus.OK);
-    expect(history.body.items).toHaveLength(2);
-    await getChatAttachment(app, clientCookies, orderId, pngMsg.messageId).expect(HttpStatus.OK);
-    await getChatAttachment(app, courierCookies, orderId, webpMsg.messageId).expect(HttpStatus.OK);
+    expect(history.body.items).toHaveLength(3);
+    await getChatAttachmentById(
+      app,
+      clientCookies,
+      orderId,
+      pngMsg.messageId,
+      pngMsg.attachments[0].attachmentId,
+    ).expect(HttpStatus.OK);
+    await getChatAttachmentById(
+      app,
+      courierCookies,
+      orderId,
+      batchMsg.messageId,
+      batchMsg.attachments[4].attachmentId,
+    ).expect(HttpStatus.OK);
   });
 
   it('should delete RustFS object when DB persistence aborts after concurrent order closure', async () => {

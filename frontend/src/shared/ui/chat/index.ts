@@ -1,3 +1,4 @@
+export { ChatAttachmentImage } from './ChatAttachmentImage';
 export { ChatBubble } from './ChatBubble';
 export { ChatComposerField } from './ChatComposerField';
 export { ChatDaySection } from './ChatDaySection';

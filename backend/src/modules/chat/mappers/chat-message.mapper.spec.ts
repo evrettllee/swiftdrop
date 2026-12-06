@@ -31,21 +31,19 @@ describe('toChatMessage', () => {
   it.each([
     [CLIENT_USER_ID, ROLE.CLIENT],
     [COURIER_USER_ID, ROLE.COURIER],
-  ])(
-    'should tell the side of sender %i: %s, with null attachmentUrl for text',
-    (senderId, senderRole) => {
-      expect(toChatMessage(row(1, senderId), CLIENT_USER_ID, ORDER_ID)).toEqual({
-        messageId: 1,
-        senderRole,
-        content: 'text 1',
-        attachmentUrl: null,
-        sentAt: SENT_AT,
-        isRead: false,
-      });
-    },
-  );
+  ])('should tell the side of sender %i: %s, with null attachmentUrl for text', (senderId, senderRole) => {
+    expect(toChatMessage(row(1, senderId), CLIENT_USER_ID, ORDER_ID)).toEqual({
+      messageId: 1,
+      senderRole,
+      content: 'text 1',
+      attachmentUrl: null,
+      attachments: [],
+      sentAt: SENT_AT,
+      isRead: false,
+    });
+  });
 
-  it('should map opaque storage key to authorized retrieval route without exposing raw key', () => {
+  it('should map legacy storage key to authorized retrieval route without exposing raw key', () => {
     const mapped = toChatMessage(
       row(99, COURIER_USER_ID, 'chat/orders/2026/11/secret-uuid.jpg'),
       CLIENT_USER_ID,
@@ -57,10 +55,31 @@ describe('toChatMessage', () => {
       senderRole: ROLE.COURIER,
       content: '',
       attachmentUrl: `/api/orders/${ORDER_ID}/messages/99/attachment`,
+      attachments: [],
       sentAt: SENT_AT,
       isRead: false,
     });
     expect(mapped.attachmentUrl).not.toContain('secret-uuid');
+  });
+
+  it('should order child attachments by position then attachmentId and derive item URLs', () => {
+    const mapped = toChatMessage(
+      {
+        ...row(99, CLIENT_USER_ID, null),
+        attachments: [
+          { attachmentId: 12, messageId: 99, position: 1, mimeType: 'image/png', sizeBytes: 2048, width: 300, height: 200 },
+          { attachmentId: 5, messageId: 99, position: 0, mimeType: 'image/jpeg', sizeBytes: 1024, width: 100, height: 100 },
+        ],
+      },
+      CLIENT_USER_ID,
+      ORDER_ID,
+    );
+
+    expect(mapped.attachmentUrl).toBe(`/api/orders/${ORDER_ID}/messages/99/attachments/5`);
+    expect(mapped.attachments).toEqual([
+      { attachmentId: 5, url: `/api/orders/${ORDER_ID}/messages/99/attachments/5`, mimeType: 'image/jpeg', sizeBytes: 1024, width: 100, height: 100 },
+      { attachmentId: 12, url: `/api/orders/${ORDER_ID}/messages/99/attachments/12`, mimeType: 'image/png', sizeBytes: 2048, width: 300, height: 200 },
+    ]);
   });
 });
 
@@ -83,10 +102,7 @@ describe('toChatHistoryPage', () => {
   });
 
   it('should give an empty page for an empty chat', () => {
-    expect(toChatHistoryPage([], 3, CLIENT_USER_ID, ORDER_ID)).toEqual({
-      items: [],
-      nextBeforeId: null,
-    });
+    expect(toChatHistoryPage([], 3, CLIENT_USER_ID, ORDER_ID)).toEqual({ items: [], nextBeforeId: null });
   });
 });
 

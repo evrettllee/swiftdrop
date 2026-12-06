@@ -20,6 +20,7 @@ export * from './order-offers';
 export * from './payments';
 export * from './support-tickets';
 export * from './messages';
+export * from './order-message-attachments';
 export * from './support-message-attachments';
 export * from './notifications';
 export * from './reviews';

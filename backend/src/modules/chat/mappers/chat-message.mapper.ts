@@ -7,7 +7,12 @@ import {
   CHAT_NOT_OPEN_STATUSES,
   CHAT_ROUTES,
 } from '../constants/chat.constants';
-import type { ChatHistoryPage, ChatMessage, ChatMessageRow } from '../types/chat.types';
+import type {
+  ChatAttachment,
+  ChatHistoryPage,
+  ChatMessage,
+  ChatMessageRow,
+} from '../types/chat.types';
 
 const writableStatuses = new Set<OrderStatus>(CHAT_WRITABLE_STATUSES);
 const notOpenStatuses = new Set<OrderStatus>(CHAT_NOT_OPEN_STATUSES);
@@ -16,16 +21,38 @@ export function toChatAttachmentUrl(orderId: number, messageId: number): string 
   return `/${GLOBAL_PREFIX}/${CHAT_ROUTES.BASE}/${orderId}/messages/${messageId}/attachment`;
 }
 
+export function toChatAttachmentItemUrl(
+  orderId: number,
+  messageId: number,
+  attachmentId: number,
+): string {
+  return `/${GLOBAL_PREFIX}/${CHAT_ROUTES.BASE}/${orderId}/messages/${messageId}/attachments/${attachmentId}`;
+}
+
 export function toChatMessage(
   row: ChatMessageRow,
   clientUserId: number,
   orderId: number,
 ): ChatMessage {
+  const ordered = [...(row.attachments ?? [])].sort(
+    (left, right) => left.position - right.position || left.attachmentId - right.attachmentId,
+  );
+  const attachments: ChatAttachment[] = ordered.map((item) => ({
+    attachmentId: item.attachmentId,
+    url: toChatAttachmentItemUrl(orderId, row.messageId, item.attachmentId),
+    mimeType: item.mimeType,
+    sizeBytes: item.sizeBytes,
+    width: item.width,
+    height: item.height,
+  }));
+  const legacyUrl = row.attachmentUrl ? toChatAttachmentUrl(orderId, row.messageId) : null;
+
   return {
     messageId: row.messageId,
     senderRole: row.senderId === clientUserId ? ROLE.CLIENT : ROLE.COURIER,
     content: row.content ?? '',
-    attachmentUrl: row.attachmentUrl ? toChatAttachmentUrl(orderId, row.messageId) : null,
+    attachmentUrl: attachments[0]?.url ?? legacyUrl,
+    attachments,
     sentAt: row.sentAt.toISOString(),
     isRead: row.isRead,
   };

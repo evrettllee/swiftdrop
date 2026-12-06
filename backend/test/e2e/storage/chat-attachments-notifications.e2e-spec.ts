@@ -14,7 +14,11 @@ import type { NotificationNewEvent } from '@/modules/notifications/types/notific
 import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.constants';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
-import { findStoredMessageRow, uploadChatAttachment } from '@test/support/chat-attachments';
+import {
+  findStoredMessageRow,
+  uploadChatAttachment,
+  uploadChatAttachments,
+} from '@test/support/chat-attachments';
 import { createSolidPng } from '@test/support/chat-images';
 import { assignCourier, OpenSockets, placeConfirmedOrder } from '@test/support/chat';
 import { type Cookies } from '@test/support/orders';
@@ -74,17 +78,19 @@ describe('Chat photo attachments persistent notifications integration (e2e)', ()
     );
 
     const png = await createSolidPng(10, 10);
-    const clientRes = await uploadChatAttachment(app, clientCookies, orderId, png, 'c.png').expect(
-      HttpStatus.CREATED,
-    );
+    const clientRes = await uploadChatAttachments(app, clientCookies, orderId, [
+      { buffer: png, filename: 'c1.png' },
+      { buffer: png, filename: 'c2.png' },
+    ]).expect(HttpStatus.CREATED);
     const clientMsg = (clientRes.body as SentChatMessage).message;
     const row = await findStoredMessageRow(db, clientMsg.messageId);
-    createdKeys.push(row.attachmentUrl!);
+    expect(row.attachments).toHaveLength(2);
+    createdKeys.push(...row.attachments.map((item) => item.objectKey));
 
     await Promise.all([clientSocket, courierSocket].map((s) => roundTrip(s)));
     expect(courierNotifs).toHaveLength(1);
     expect(clientNotifs).toHaveLength(0);
-    expect(JSON.stringify(courierNotifs[0])).not.toContain(row.attachmentUrl!);
+    expect(JSON.stringify(courierNotifs[0])).not.toContain(row.attachments[0].objectKey);
 
     const [notif] = await db
       .select()
@@ -105,7 +111,7 @@ describe('Chat photo attachments persistent notifications integration (e2e)', ()
       'd.png',
     ).expect(HttpStatus.CREATED);
     const courierMsg = (courierRes.body as SentChatMessage).message;
-    createdKeys.push((await findStoredMessageRow(db, courierMsg.messageId)).attachmentUrl!);
+    createdKeys.push(...(await findStoredMessageRow(db, courierMsg.messageId)).attachments.map((i) => i.objectKey));
     expect(
       await db
         .select()
@@ -131,7 +137,7 @@ describe('Chat photo attachments persistent notifications integration (e2e)', ()
       'muted.png',
     ).expect(HttpStatus.CREATED);
     const msg = (res.body as SentChatMessage).message;
-    createdKeys.push((await findStoredMessageRow(db, msg.messageId)).attachmentUrl!);
+    createdKeys.push(...(await findStoredMessageRow(db, msg.messageId)).attachments.map((i) => i.objectKey));
     expect(
       await db
         .select()

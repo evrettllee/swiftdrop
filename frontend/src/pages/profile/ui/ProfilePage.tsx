@@ -64,9 +64,10 @@ export function ProfilePage() {
         onOpenEndSessionsDialog={endSessions.openDialog}
       />
       <SupportRow role={user?.role} />
-      <div>
+      <div className="lg:hidden">
         <Button
           variant="secondary"
+          fullWidth
           icon={<SignOutIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
           onClick={(event) => openLogoutConfirm(event.currentTarget)}
         >

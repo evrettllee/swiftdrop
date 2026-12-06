@@ -25,6 +25,8 @@ function message(
     messageId,
     senderRole,
     content: `Сообщение ${messageId}`,
+    attachmentUrl: null,
+    attachments: [],
     sentAt: new Date(Date.UTC(2026, 9, 24, 12, messageId)),
     isRead,
   };

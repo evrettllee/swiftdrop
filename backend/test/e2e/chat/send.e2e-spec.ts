@@ -74,6 +74,7 @@ describe('Sending a chat message (e2e)', () => {
       senderRole: ROLE.CLIENT,
       content: 'Код домофона 25',
       attachmentUrl: null,
+      attachments: [],
       sentAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.+Z$/),
       isRead: false,
     });

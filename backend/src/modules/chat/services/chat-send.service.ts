@@ -1,10 +1,7 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { withLockConflict } from '@/common/database/lock-conflict';
-import {
-  orderParticipant,
-  type OrderParticipantActor,
-  participantActor,
-} from '@/common/database/order-participant';
+import { orderParticipant, type OrderParticipantActor, participantActor } from '@/common/database/order-participant';
+import { isAmbiguousCommitError } from '@/common/database/pg-errors';
 import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import type { RoleName } from '@/common/enums/role.enum';
@@ -18,10 +15,20 @@ import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.consta
 import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { CHAT_ERROR_MESSAGES } from '../constants/chat.constants';
 import { canSendInOrder, sendRefusalMessage, toChatMessage } from '../mappers/chat-message.mapper';
-import type { ChatMessage, MessageNewEvent, SentChatMessage } from '../types/chat.types';
+import type { ChatMessage, SentChatMessage, UploadedChatAttachment } from '../types/chat.types';
+import { insertOrderAttachmentsInTx } from '../utils/chat-attachment-queries';
+
+export class ChatCommitUncertainError extends Error {
+  constructor(cause: unknown) {
+    super('Chat database transaction commit outcome is uncertain', { cause });
+    this.name = 'ChatCommitUncertainError';
+  }
+}
 
 @Injectable()
 export class ChatSendService {
+  private readonly logger = new Logger(ChatSendService.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly events: RealtimeEventsService,
@@ -33,47 +40,54 @@ export class ChatSendService {
     orderId: number,
     content: string,
   ): Promise<SentChatMessage> {
-    return this.saveAndPublish(user, orderId, content, null);
-  }
-
-  async saveWithAttachment(
-    actor: OrderParticipantActor,
-    orderId: number,
-    content: string | null,
-    attachmentKey: string,
-  ): Promise<SentChatMessage> {
-    return this.commitAndPublish(actor, orderId, content, attachmentKey);
-  }
-
-  private async saveAndPublish(
-    user: { role: RoleName; userId: number },
-    orderId: number,
-    content: string | null,
-    attachmentUrl: string | null,
-  ): Promise<SentChatMessage> {
     const actor = participantActor(user.role, user.userId);
-
     if (!actor) {
       throw new NotFoundException(CHAT_ERROR_MESSAGES.ORDER_NOT_FOUND);
     }
 
-    return this.commitAndPublish(actor, orderId, content, attachmentUrl);
+    return this.commitAndPublish(actor, orderId, content, []);
+  }
+
+  async saveWithAttachments(
+    actor: OrderParticipantActor,
+    orderId: number,
+    content: string | null,
+    attachments: readonly UploadedChatAttachment[],
+  ): Promise<SentChatMessage> {
+    return this.commitAndPublish(actor, orderId, content, attachments);
   }
 
   private async commitAndPublish(
     actor: OrderParticipantActor,
     orderId: number,
     content: string | null,
-    attachmentUrl: string | null,
+    attachments: readonly UploadedChatAttachment[],
   ): Promise<SentChatMessage> {
-    const { message, pendingNotifications } = await withLockConflict(
-      () => this.db.transaction((tx) => this.save(tx, actor, orderId, content, attachmentUrl)),
-      CHAT_ERROR_MESSAGES.BUSY,
-    );
-    this.publish(orderId, message);
-    this.notifications.publish(pendingNotifications);
+    let txWorkFinished = false;
+    let committed: { message: ChatMessage; pendingNotifications: PublishedNotification[] };
 
-    return { message };
+    try {
+      committed = await withLockConflict(
+        () =>
+          this.db.transaction(async (tx) => {
+            const result = await this.save(tx, actor, orderId, content, attachments);
+            txWorkFinished = true;
+            return result;
+          }),
+        CHAT_ERROR_MESSAGES.BUSY,
+      );
+    } catch (error) {
+      if (txWorkFinished && isAmbiguousCommitError(error)) {
+        this.logger.warn(`Chat transaction commit outcome is uncertain for order ${orderId}`);
+        throw new ChatCommitUncertainError(error);
+      }
+      throw error;
+    }
+
+    this.events.toOrder(orderId, SOCKET_EVENTS.MESSAGE_NEW, { orderId, message: committed.message });
+    this.notifications.publish(committed.pendingNotifications);
+
+    return { message: committed.message };
   }
 
   private async save(
@@ -81,7 +95,7 @@ export class ChatSendService {
     actor: OrderParticipantActor,
     orderId: number,
     content: string | null,
-    attachmentUrl: string | null,
+    attachments: readonly UploadedChatAttachment[],
   ): Promise<{ message: ChatMessage; pendingNotifications: PublishedNotification[] }> {
     const participant = await orderParticipant(tx, orderId, actor, { lockOrder: true });
     const receiverId = participant?.counterpartUserId ?? null;
@@ -89,14 +103,13 @@ export class ChatSendService {
     if (!participant) {
       throw new NotFoundException(CHAT_ERROR_MESSAGES.ORDER_NOT_FOUND);
     }
-
     if (receiverId === null || !canSendInOrder(participant.status, true)) {
       throw new ConflictException(sendRefusalMessage(participant.status));
     }
 
     const [row] = await tx
       .insert(messages)
-      .values({ senderId: actor.userId, receiverId, orderId, content, attachmentUrl })
+      .values({ senderId: actor.userId, receiverId, orderId, content, attachmentUrl: null })
       .returning({
         messageId: messages.messageId,
         senderId: messages.senderId,
@@ -105,29 +118,41 @@ export class ChatSendService {
         sentAt: messages.sentAt,
         isRead: messages.isRead,
       });
-    const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE];
-    const pendingNotifications =
-      receiverId === actor.userId
-        ? []
-        : await this.notifications.createInTx(tx, {
-            userId: receiverId,
-            category: NOTIFICATION_CATEGORY.CHAT,
-            eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
-            title: template.title,
-            body: template.body(orderId),
-            payload: { orderId, messageId: row.messageId },
-            eventKey: `chat_message:${row.messageId}`,
-          });
+    const savedAttachments = await insertOrderAttachmentsInTx(tx, row.messageId, attachments);
+    const pendingNotifications = await this.createChatNotification(
+      tx,
+      actor.userId,
+      receiverId,
+      orderId,
+      row.messageId,
+    );
 
     return {
-      message: toChatMessage(row, participant.clientUserId, orderId),
+      message: toChatMessage({ ...row, attachments: savedAttachments }, participant.clientUserId, orderId),
       pendingNotifications,
     };
   }
 
-  private publish(orderId: number, message: ChatMessage): void {
-    const event: MessageNewEvent = { orderId, message };
+  private createChatNotification(
+    tx: Transaction,
+    senderId: number,
+    receiverId: number,
+    orderId: number,
+    messageId: number,
+  ): Promise<PublishedNotification[]> {
+    if (receiverId === senderId) {
+      return Promise.resolve([]);
+    }
+    const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE];
 
-    this.events.toOrder(orderId, SOCKET_EVENTS.MESSAGE_NEW, event);
+    return this.notifications.createInTx(tx, {
+      userId: receiverId,
+      category: NOTIFICATION_CATEGORY.CHAT,
+      eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
+      title: template.title,
+      body: template.body(orderId),
+      payload: { orderId, messageId },
+      eventKey: `chat_message:${messageId}`,
+    });
   }
 }

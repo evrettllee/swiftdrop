@@ -75,7 +75,7 @@ test('should avoid duplicate logout dialogs and block double submissions', async
   });
 
   await page.goto('/profile');
-  await page.getByRole('button', { name: 'Выйти из аккаунта' }).click();
+  await page.locator('aside').getByRole('button', { name: 'Выйти', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Выйти из аккаунта?' })).toHaveCount(1);
 
   const dialog = page.getByRole('dialog', { name: 'Выйти из аккаунта?' });

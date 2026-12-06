@@ -23,3 +23,5 @@ export const REVIEWS_ORDER_UNIQUE = 'reviews_orderId_unique';
 export const NOTIFICATIONS_USER_EVENT_KEY_INDEX = 'notifications_user_event_key_uidx';
 export const SUPPORT_MESSAGE_ATTACHMENTS_MESSAGE_POSITION_INDEX =
   'support_message_attachments_message_id_position_uidx';
+export const ORDER_MESSAGE_ATTACHMENTS_MESSAGE_POSITION_INDEX =
+  'order_message_attachments_message_id_position_uidx';
