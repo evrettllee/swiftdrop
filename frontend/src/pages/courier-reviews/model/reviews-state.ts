@@ -6,9 +6,8 @@ import {
   getApiErrorMessage,
   getCourierReviews,
   type OrderReviewItem,
-  REVIEWS_PAGE_SIZE_DEFAULT,
 } from '@/shared/api';
-import { LIST_STATUS, type ListStatus } from '@/shared/config';
+import { LIST_STATUS, type ListPageSize, type ListStatus } from '@/shared/config';
 import { useAuthStore } from '@/shared/session';
 import { COURIER_REVIEWS_TEXTS } from '../config/texts';
 
@@ -29,6 +28,7 @@ export type InitialLoadState = {
   requestKey: string;
   status: ListStatus;
   items: OrderReviewItem[];
+  total: number | null;
   summary: CourierRatingSummary;
   distribution: CourierRatingDistribution;
   nextCursor: string | null;
@@ -52,6 +52,7 @@ export const INITIAL_ANSWER: InitialLoadState = {
   requestKey: '',
   status: LIST_STATUS.LOADING,
   items: [],
+  total: null,
   summary: EMPTY_SUMMARY,
   distribution: EMPTY_DISTRIBUTION,
   nextCursor: null,
@@ -71,6 +72,7 @@ export function mergeUniqueReviews(
 export async function runLoadMorePage(options: {
   requestKey: string;
   sessionEpoch: number;
+  limit: ListPageSize;
   cursor: string;
   rating: number | null;
   sort: CourierReviewsSort;
@@ -91,7 +93,7 @@ export async function runLoadMorePage(options: {
   try {
     const page = await getCourierReviews(
       {
-        limit: REVIEWS_PAGE_SIZE_DEFAULT,
+        limit: options.limit,
         cursor: options.cursor,
         rating: options.rating,
         sort: options.sort,

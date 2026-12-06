@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { DESKTOP_MEDIA_QUERY, LIST_STATUS } from '@/shared/config';
+import { DESKTOP_MEDIA_QUERY, LIST_COLLECTION, LIST_STATUS } from '@/shared/config';
 import { useMediaQuery } from '@/shared/lib/dom';
-import { useListParams } from '@/shared/lib/list-params';
+import { useCollectionListParams, usePageBoundsClamp } from '@/shared/lib/list-params';
 import type { OrdersQuery } from '../api/list-orders';
 import { ORDERS_TAB, type OrdersTab } from '../config/list';
 import { ORDERS_PARAMS_CONFIG, type OrdersParams } from '../config/list-params';
@@ -26,10 +26,13 @@ function useLegacyFilter(): boolean {
 
 export function useMyOrders() {
   const isLegacy = useLegacyFilter();
-  const params = useListParams<OrdersParams>(ORDERS_PARAMS_CONFIG);
+  const params = useCollectionListParams<OrdersParams>(
+    ORDERS_PARAMS_CONFIG,
+    LIST_COLLECTION.CLIENT_ORDERS,
+  );
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const [reloadToken, setReloadToken] = useState(0);
-  const { status, unrated, q, from, to, sort, page } = params.values;
+  const { status, unrated, q, from, to, sort, page, limit } = params.values;
   const query = useMemo<OrdersQuery>(
     () => ({ status, unrated, q, from, to, sort }),
     [status, unrated, q, from, to, sort],
@@ -37,12 +40,25 @@ export function useMyOrders() {
   const pages = useOrdersPage({
     query,
     page,
+    pageSize: limit,
     until: params.until,
     onUntil: params.setUntil,
     isEnabled: isDesktop && !isLegacy,
     reloadToken,
   });
-  const feed = useOrdersFeed({ query, isEnabled: !isDesktop && !isLegacy, reloadToken });
+  const feed = useOrdersFeed({
+    query,
+    pageSize: limit,
+    isEnabled: !isDesktop && !isLegacy,
+    reloadToken,
+  });
+  usePageBoundsClamp(
+    pages.status === LIST_STATUS.READY && isDesktop && !isLegacy,
+    page,
+    pages.total,
+    limit,
+    params.replacePage,
+  );
   const counts = useOrderCounts(query, reloadToken);
   const tab: OrdersTab = status ?? ORDERS_TAB.ALL;
   const list = isDesktop ? pages : feed;

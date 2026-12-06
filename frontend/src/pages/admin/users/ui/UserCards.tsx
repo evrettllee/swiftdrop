@@ -10,7 +10,7 @@ import {
 } from '@/entities/admin-user';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { getAdminUserPath } from '@/shared/routes';
-import { Pagination } from '@/shared/ui/pagination';
+import { PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import { ADMIN_USERS_TEXTS as TEXTS } from '../config/texts';
 import { PhoneText } from './UserRow';
 import type { UsersPaging } from './UsersTable';
@@ -99,6 +99,7 @@ export function UserCards({ role, items, listSearch, isBusy, paging }: UserCards
           total={paging.total}
           pageSize={paging.pageSize}
           onChange={paging.onPage}
+          start={<PageSizeSelect value={paging.pageSize} onChange={paging.onLimit} />}
         />
       </div>
     </div>

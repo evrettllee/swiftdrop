@@ -55,11 +55,14 @@ export function OrdersList({
 
   if (items.length === 0) {
     return (
-      <EmptyState
-        icon={empty.isSearch ? MagnifyingGlassIcon : PackageIcon}
-        title={empty.title}
-        text={empty.text}
-      />
+      <div className="flex flex-col gap-4 lg:gap-6">
+        <EmptyState
+          icon={empty.isSearch ? MagnifyingGlassIcon : PackageIcon}
+          title={empty.title}
+          text={empty.text}
+        />
+        {footer}
+      </div>
     );
   }
 

@@ -20,7 +20,7 @@ const ordersCursorPageSchema = z.object({
 
 export type OrdersPage = z.infer<typeof ordersPageSchema>;
 export type OrdersCursorPage = z.infer<typeof ordersCursorPageSchema>;
-export type OrdersQuery = Omit<OrdersParams, 'page'>;
+export type OrdersQuery = Omit<OrdersParams, 'page' | 'limit'>;
 
 function queryOf(query: OrdersQuery, extra: Record<string, string | number>): URLSearchParams {
   const params = new URLSearchParams();
@@ -55,8 +55,9 @@ export async function getOrdersCursorPage(
   query: OrdersQuery,
   cursor: string,
   signal: AbortSignal,
+  limit: number = LIST_PAGE_SIZE,
 ): Promise<OrdersCursorPage> {
-  const params = queryOf(query, { cursor, limit: LIST_PAGE_SIZE });
+  const params = queryOf(query, { cursor, limit });
 
   return ordersCursorPageSchema.parse(
     await http.get(`${ORDERS_API_PATHS.ORDERS}?${params}`, { signal }),

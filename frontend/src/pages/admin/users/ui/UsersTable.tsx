@@ -1,7 +1,8 @@
 import { type AdminUserListItem } from '../api/admin-users';
 import { MANAGED_ROLE, type ManagedRole } from '@/entities/admin-user';
+import { type ListPageSize } from '@/shared/config';
 import { ADMIN_USER_SORT, type AdminUserSort } from '../config/admin-user';
-import { Pagination } from '@/shared/ui/pagination';
+import { PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import { Table, TABLE_ALIGN, TABLE_SORT, TableHeaderCell } from '@/shared/ui/table';
 import { ADMIN_USERS_TEXTS as TEXTS } from '../config/texts';
 import { UserRow } from './UserRow';
@@ -10,8 +11,9 @@ export type UsersPaging = {
   page: number;
   totalPages: number;
   total: number;
-  pageSize: number;
+  pageSize: ListPageSize;
   onPage: (page: number) => void;
+  onLimit: (limit: ListPageSize) => void;
 };
 
 type UsersTableProps = {
@@ -23,6 +25,14 @@ type UsersTableProps = {
   paging: UsersPaging;
   onSort: (sort: AdminUserSort) => void;
 };
+
+function nameSortOf(sort: AdminUserSort) {
+  if (sort === ADMIN_USER_SORT.NAME) {
+    return TABLE_SORT.ASCENDING;
+  }
+
+  return sort === ADMIN_USER_SORT.NAME_DESC ? TABLE_SORT.DESCENDING : undefined;
+}
 
 function createdSortOf(sort: AdminUserSort) {
   if (sort === ADMIN_USER_SORT.NEWEST) {
@@ -52,12 +62,22 @@ export function UsersTable({
             total={paging.total}
             pageSize={paging.pageSize}
             onChange={paging.onPage}
+            start={<PageSizeSelect value={paging.pageSize} onChange={paging.onLimit} />}
           />
         }
       >
         <thead>
           <tr>
-            <TableHeaderCell>{TEXTS.COLUMN_USER}</TableHeaderCell>
+            <TableHeaderCell
+              sort={nameSortOf(sort)}
+              onSort={() =>
+                onSort(
+                  sort === ADMIN_USER_SORT.NAME ? ADMIN_USER_SORT.NAME_DESC : ADMIN_USER_SORT.NAME,
+                )
+              }
+            >
+              {TEXTS.COLUMN_USER}
+            </TableHeaderCell>
             <TableHeaderCell>{TEXTS.COLUMN_PHONE}</TableHeaderCell>
             {role === MANAGED_ROLE.COURIER ? (
               <TableHeaderCell>{TEXTS.COLUMN_VEHICLE}</TableHeaderCell>

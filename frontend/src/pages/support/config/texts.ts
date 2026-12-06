@@ -1,5 +1,6 @@
 import { UI_TEXTS } from '@/shared/config';
 import { SUPPORT_TICKET_STATUS, type SupportTicketStatus } from '@/shared/staff-api';
+import { SUPPORT_SORT, type SupportSort } from '@/shared/support-api';
 
 export const SUPPORT_TEXTS = {
   TITLE: UI_TEXTS.SUPPORT,
@@ -7,6 +8,7 @@ export const SUPPORT_TEXTS = {
   NEW: 'Новое обращение',
   TABS: 'Обращения',
   LIST: 'Мои обращения',
+  SORT: 'Сортировка',
   SHOW_MORE: 'Показать ещё',
   EMPTY_TITLE: 'Обращений пока нет',
   EMPTY_OPEN: 'Если что-то пошло не так, напишите в поддержку',
@@ -20,6 +22,13 @@ export const SUPPORT_TEXTS = {
   preview: (who: string, text: string) => `${who}: ${text}`,
   joined: (parts: readonly string[]) => parts.join(', '),
 } as const;
+
+export const SUPPORT_SORT_LABELS: Record<SupportSort, string> = {
+  [SUPPORT_SORT.NEWEST]: 'Сначала недавние ответы',
+  [SUPPORT_SORT.LONGEST_WAITING]: 'Сначала давние ответы',
+  [SUPPORT_SORT.NEWEST_CREATED]: 'Сначала новые обращения',
+  [SUPPORT_SORT.OLDEST_CREATED]: 'Сначала старые обращения',
+};
 
 export const TAB_LABELS: Record<SupportTicketStatus, string> = {
   [SUPPORT_TICKET_STATUS.OPEN]: 'Открытые',

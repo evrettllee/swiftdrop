@@ -1,13 +1,9 @@
-import {
-  ANALYTICS_COURIER_SORTS,
-  ANALYTICS_COURIERS_LIMIT,
-  type AnalyticsCourierSort,
-} from '@/shared/analytics-api';
+import { ANALYTICS_COURIER_SORTS, type AnalyticsCourierSort } from '@/shared/analytics-api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useMediaQuery } from '@/shared/lib/dom';
 import { APP_ROUTES } from '@/shared/routes';
 import { Breadcrumbs } from '@/shared/ui/breadcrumbs';
-import { Pagination } from '@/shared/ui/pagination';
+import { PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import { Select } from '@/shared/ui/select';
 import { COURIER_TEXTS, MANAGER_ANALYTICS_TEXTS as TEXTS, SORT_LABELS } from '../config/texts';
 import { formatDateRange } from '../lib/period';
@@ -27,13 +23,14 @@ export function ManagerAnalyticsCouriersPage() {
     search === '' ? APP_ROUTES.MANAGER_ANALYTICS : `${APP_ROUTES.MANAGER_ANALYTICS}?${search}`;
 
   const footer =
-    data === null || data.total === 0 ? undefined : (
+    data === null ? undefined : (
       <Pagination
-        page={page.page}
-        totalPages={Math.max(1, Math.ceil(data.total / ANALYTICS_COURIERS_LIMIT))}
+        page={data.total === 0 ? 1 : page.page}
+        totalPages={Math.max(1, Math.ceil(data.total / page.limit))}
         total={data.total}
-        pageSize={ANALYTICS_COURIERS_LIMIT}
+        pageSize={page.limit}
         onChange={page.setPage}
+        start={<PageSizeSelect value={page.limit} onChange={page.setLimit} />}
       />
     );
 

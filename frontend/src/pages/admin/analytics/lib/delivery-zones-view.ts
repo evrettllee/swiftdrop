@@ -1,4 +1,9 @@
-import type { DeliveryZoneRow } from '@/shared/analytics-api';
+import {
+  DEFAULT_DELIVERY_ZONE_SORT,
+  type DeliveryZoneRow,
+  type DeliveryZoneSort,
+  sortDeliveryZones,
+} from '@/shared/analytics-api';
 import { formatDurationMinutes, formatWhole, shareOf } from '@/shared/lib/format';
 import { ADMIN_ANALYTICS_TEXTS as TEXTS } from '../config/texts';
 
@@ -12,15 +17,11 @@ export type ZoneRowView = {
   revenue: string;
 };
 
-export function buildZonesView(rows: readonly DeliveryZoneRow[]): readonly ZoneRowView[] {
-  const ordered = [...rows].sort(
-    (first, second) =>
-      Number(first.zoneId === null) - Number(second.zoneId === null) ||
-      second.orders - first.orders ||
-      first.name.localeCompare(second.name),
-  );
-
-  return ordered.map((row) => {
+export function buildZonesView(
+  rows: readonly DeliveryZoneRow[],
+  sort: DeliveryZoneSort = DEFAULT_DELIVERY_ZONE_SORT,
+): readonly ZoneRowView[] {
+  return sortDeliveryZones(rows, sort).map((row) => {
     const pct = shareOf(row.onTime, row.onTimeTotal);
 
     return {

@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
+import { DESKTOP_MEDIA_QUERY, LIST_COLLECTION } from '@/shared/config';
 import { useMinuteNow } from '@/shared/lib/clock';
 import { useMediaQuery } from '@/shared/lib/dom';
-import { useListParams } from '@/shared/lib/list-params';
+import { useCollectionListParams } from '@/shared/lib/list-params';
 import { SUPPORT_VIEW, type SupportView } from '@/shared/support-api';
 import { PageTitle } from '@/shared/ui/page-title';
 import { TabPanel, Tabs } from '@/shared/ui/tabs';
@@ -29,8 +29,8 @@ export function ManagerSupportPage() {
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const nowMs = useMinuteNow();
   const now = useMemo(() => new Date(nowMs), [nowMs]);
-  const params = useListParams(SUPPORT_PARAMS_CONFIG);
-  const { values, update } = params;
+  const params = useCollectionListParams(SUPPORT_PARAMS_CONFIG, LIST_COLLECTION.MANAGER_SUPPORT);
+  const { values, update, setLimit } = params;
   const queue = useSupportQueue(params);
   const counts = queue.counts;
   const tabs = VIEWS.map((id) => ({ id, label: VIEW_LABELS[id], count: counts?.[id] ?? null }));
@@ -42,11 +42,13 @@ export function ManagerSupportPage() {
     <TicketQueue
       list={queue.list}
       page={values.page}
+      limit={values.limit}
       empty={queueEmpty(values.view, queue.search, hasFilters)}
       isFiltered={isFiltered}
       selectedId={values.ticket}
       onSelect={select}
       onPage={(page) => update({ page })}
+      onLimit={setLimit}
     />
   );
 

@@ -16,7 +16,7 @@ import type {
 } from '../types/admin-users.types';
 import { managedRole, USER_ROW_COLUMNS } from '../utils/admin-user-columns';
 import { clientOrderCounts, courierPageStats } from '../utils/admin-user-stats';
-import { ADMIN_USERS_SORT_SPEC, NAME_ORDER } from '../utils/admin-users-sort';
+import { ADMIN_USERS_SORT_SPEC, NAME_DESC_ORDER, NAME_ORDER } from '../utils/admin-users-sort';
 import { userSearchCondition } from '../utils/user-search';
 import { vehicleCondition } from '../utils/vehicle-filter';
 import { deriveUserStatus, statusCondition } from '../utils/user-status';
@@ -70,12 +70,18 @@ export class AdminUsersService {
       userSearchCondition(query.search),
       vehicleCondition(query.vehicles),
     );
+    const nameOrder =
+      query.sortName === ADMIN_USER_SORT.NAME
+        ? NAME_ORDER
+        : query.sortName === ADMIN_USER_SORT.NAME_DESC
+          ? NAME_DESC_ORDER
+          : undefined;
     const page = asPage(
       await paginate(query, {
         whitelist: ADMIN_USERS_SORT_SPEC.whitelist,
         idColumn: users.userId,
         where,
-        orderBy: query.sortName === ADMIN_USER_SORT.NAME ? NAME_ORDER : undefined,
+        orderBy: nameOrder,
         fetch: (options) => fetchUserRows(this.db, options),
         count: (countWhere) => this.countWhere(countWhere),
         maxId: (maxWhere) => this.maxIdWhere(maxWhere),

@@ -36,6 +36,14 @@ export const ADMIN_TARIFFS_TEXTS = {
   LIST_FAILED_TITLE: 'Не удалось загрузить тарифы',
   LIST_FAILED: 'Проверьте соединение и попробуйте ещё раз.',
   RETRY: 'Повторить',
+  SORT: 'Сортировка',
+  SORT_STATUS_DESC: 'Сначала включённые',
+  SORT_NAME_ASC: 'По названию (А–Я)',
+  SORT_NAME_DESC: 'По названию (Я–А)',
+  SORT_MIN_ASC: 'Сначала дешевле минимум',
+  SORT_MIN_DESC: 'Сначала дороже минимум',
+  SORT_KM_ASC: 'Сначала дешевле за км',
+  SORT_UPDATED_DESC: 'Сначала недавно изменённые',
 } as const;
 
 export const EDIT_TEXTS = {

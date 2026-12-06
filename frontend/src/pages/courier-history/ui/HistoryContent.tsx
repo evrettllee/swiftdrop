@@ -1,7 +1,5 @@
 import { LIST_STATUS } from '@/shared/config';
-import { Button } from '@/shared/ui/button';
-import { Pagination } from '@/shared/ui/pagination';
-import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
+import { CursorFeedFooter, PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import { HISTORY_TEXTS } from '../config/texts';
 import type { HistoryState } from '../model/useHistory';
 import { type HistoryEmpty, HistoryList } from './HistoryList';
@@ -13,6 +11,7 @@ type HistoryContentProps = {
 
 export function HistoryContent({ history, empty }: HistoryContentProps) {
   const { pages, feed, params } = history;
+  const limit = params.values.limit;
 
   if (history.isDesktop) {
     return (
@@ -22,15 +21,14 @@ export function HistoryContent({ history, empty }: HistoryContentProps) {
         empty={empty}
         onRetry={pages.retry}
         footer={
-          pages.totalPages > 1 ? (
-            <Pagination
-              page={params.values.page}
-              totalPages={pages.totalPages}
-              total={pages.total}
-              pageSize={LIST_PAGE_SIZE}
-              onChange={(page) => params.update({ page })}
-            />
-          ) : null
+          <Pagination
+            page={params.values.page}
+            totalPages={Math.max(1, pages.totalPages)}
+            total={pages.total}
+            pageSize={limit}
+            onChange={(page) => params.update({ page })}
+            start={<PageSizeSelect value={limit} onChange={params.setLimit} />}
+          />
         }
       />
     );
@@ -43,21 +41,17 @@ export function HistoryContent({ history, empty }: HistoryContentProps) {
       empty={empty}
       onRetry={feed.retry}
       footer={
-        feed.hasMore ? (
-          <div className="flex flex-col items-center gap-2">
-            <span className="text-small text-fg-secondary tabular-nums">
-              {HISTORY_TEXTS.shown(feed.items.length, feed.total)}
-            </span>
-            <Button
-              variant="secondary"
-              fullWidth
-              loading={feed.status === LIST_STATUS.LOADING}
-              onClick={feed.showMore}
-            >
-              {HISTORY_TEXTS.SHOW_MORE}
-            </Button>
-          </div>
-        ) : null
+        <CursorFeedFooter
+          shown={feed.items.length}
+          total={feed.total}
+          pageSize={limit}
+          hasMore={feed.hasMore}
+          isLoading={feed.status === LIST_STATUS.LOADING}
+          showMoreLabel={HISTORY_TEXTS.SHOW_MORE}
+          shownText={HISTORY_TEXTS.shown(feed.items.length, feed.total)}
+          onPageSizeChange={params.setLimit}
+          onShowMore={feed.showMore}
+        />
       }
     />
   );

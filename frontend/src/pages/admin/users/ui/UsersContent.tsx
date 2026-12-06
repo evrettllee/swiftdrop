@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { LIST_STATUS } from '@/shared/config';
-import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
+import { PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import type { useAdminUsers } from '../model/useAdminUsers';
 import { UserCards } from './UserCards';
 import { UsersEmpty, UsersFailed, UsersSkeleton } from './UsersStates';
@@ -14,7 +14,7 @@ type UsersContentProps = {
 };
 
 export function UsersContent({ users, isDesktop, emptyAction }: UsersContentProps) {
-  const { values, list, change } = users;
+  const { values, list, change, setLimit } = users;
   const [searchParams] = useSearchParams();
   const listSearch = searchParams.toString();
   const isEmpty = list.items.length === 0;
@@ -22,8 +22,9 @@ export function UsersContent({ users, isDesktop, emptyAction }: UsersContentProp
     page: values.page,
     totalPages: Math.max(1, list.totalPages),
     total: list.total,
-    pageSize: LIST_PAGE_SIZE,
+    pageSize: values.limit,
     onPage: (page: number) => change({ page }),
+    onLimit: setLimit,
   };
 
   if (isEmpty && list.status === LIST_STATUS.LOADING) {
@@ -35,7 +36,19 @@ export function UsersContent({ users, isDesktop, emptyAction }: UsersContentProp
   }
 
   if (isEmpty) {
-    return <UsersEmpty role={values.role} isFiltered={users.isFiltered} action={emptyAction} />;
+    return (
+      <div className="flex flex-col gap-4">
+        <UsersEmpty role={values.role} isFiltered={users.isFiltered} action={emptyAction} />
+        <Pagination
+          page={1}
+          totalPages={1}
+          total={0}
+          pageSize={values.limit}
+          onChange={paging.onPage}
+          start={<PageSizeSelect value={values.limit} onChange={setLimit} />}
+        />
+      </div>
+    );
   }
 
   return isDesktop ? (

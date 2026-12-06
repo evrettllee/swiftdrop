@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '@/shared/config';
 import { isCalendarDate } from '@/shared/lib/calendar';
-import type { ListParamsConfig } from '@/shared/lib/list-params';
+import { type ListParamsConfig, listPageSizeSchema } from '@/shared/lib/list-params';
 import {
   LIST_VALUES_SEPARATOR,
   MANAGER_SEARCH_MAX_LENGTH,
@@ -30,6 +31,7 @@ export type SupportParams = {
   q: string | null;
   sort: SupportSort | null;
   page: number;
+  limit: ListPageSize;
   ticket: number | null;
 };
 
@@ -46,6 +48,7 @@ export const SUPPORT_PARAMS_CONFIG: ListParamsConfig<SupportParams> = {
     q: z.string().trim().min(1).max(MANAGER_SEARCH_MAX_LENGTH),
     sort: z.enum(SUPPORT_SORT),
     page: z.coerce.number().int().min(1).max(PAGE_MAX),
+    limit: listPageSizeSchema,
     ticket: z.coerce.number().int().positive().max(ID_MAX),
   }),
   defaults: {
@@ -57,6 +60,7 @@ export const SUPPORT_PARAMS_CONFIG: ListParamsConfig<SupportParams> = {
     q: null,
     sort: null,
     page: 1,
+    limit: DEFAULT_LIST_PAGE_SIZE,
     ticket: null,
   },
   pageKey: 'page',

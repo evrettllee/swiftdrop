@@ -6,7 +6,12 @@ import {
   type ManagerOrdersSort,
   type ManagerStatusGroup,
 } from '@/shared/staff-api';
-import { MS_PER_MINUTE } from '@/shared/config';
+import {
+  DEFAULT_LIST_PAGE_SIZE,
+  LIST_PAGE_SIZES,
+  type ListPageSize,
+  MS_PER_MINUTE,
+} from '@/shared/config';
 
 export const ORDERS_TAB = {
   ATTENTION: 'attention',
@@ -82,11 +87,11 @@ export function defaultTabSort(tab: OrdersTab): ManagerOrdersSort {
   return tabSorts(tab)[0];
 }
 
-export const PAGE_SIZES = [20, 50, 100] as const;
+export const PAGE_SIZES = LIST_PAGE_SIZES;
 
-export type PageSize = (typeof PAGE_SIZES)[number];
+export type PageSize = ListPageSize;
 
-export const DEFAULT_PAGE_SIZE: PageSize = 20;
+export const DEFAULT_PAGE_SIZE: PageSize = DEFAULT_LIST_PAGE_SIZE;
 
 export const LONG_WAIT_MS = 15 * MS_PER_MINUTE;
 

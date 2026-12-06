@@ -90,6 +90,7 @@ export function ManagerOrdersPage() {
                 now={now}
                 emptyText={emptyResultText(view, nowDate)}
                 onChange={changeParams}
+                onLimit={orders.changeLimit}
                 onAction={openRowAction}
               />
             </div>

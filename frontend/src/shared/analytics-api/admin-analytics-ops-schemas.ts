@@ -55,6 +55,29 @@ export const supportAnalyticsSchema = z.object({
   ),
 });
 
+export const SERVICE_FAILURE_SORT_KEY = {
+  LAST_AT: 'lastAt',
+  SERVICE: 'service',
+  CODE: 'code',
+  REPEATS: 'repeats',
+} as const;
+
+export type ServiceFailureSortKey =
+  (typeof SERVICE_FAILURE_SORT_KEY)[keyof typeof SERVICE_FAILURE_SORT_KEY];
+
+export type ServiceFailureSort = `${ServiceFailureSortKey}:${'asc' | 'desc'}`;
+
+export const DEFAULT_SERVICE_FAILURE_SORT: ServiceFailureSort = 'lastAt:desc';
+
+export const recentFailureSchema = z.object({
+  lastAt: z.string(),
+  firstAt: z.string(),
+  service: serviceNameSchema,
+  code: z.string(),
+  message: z.string(),
+  repeats: z.number(),
+});
+
 export const serviceAnalyticsSchema = z.object({
   period: analyticsPeriodDatesSchema,
   kpis: z.object({
@@ -72,18 +95,19 @@ export const serviceAnalyticsSchema = z.object({
       lastCode: z.string().nullable(),
     }),
   ),
-  recent: z.array(
-    z.object({
-      lastAt: z.string(),
-      firstAt: z.string(),
-      service: serviceNameSchema,
-      code: z.string(),
-      message: z.string(),
-      repeats: z.number(),
-    }),
-  ),
+  recent: z.array(recentFailureSchema),
 });
 
+export const serviceFailuresPageSchema = z.object({
+  items: z.array(recentFailureSchema),
+  total: z.number(),
+  page: z.number(),
+  limit: z.number(),
+  period: analyticsPeriodDatesSchema,
+});
+
+export type RecentFailureItem = z.infer<typeof recentFailureSchema>;
+export type ServiceFailuresPage = z.infer<typeof serviceFailuresPageSchema>;
 export type UsersAnalytics = z.infer<typeof usersAnalyticsSchema>;
 export type SupportAnalytics = z.infer<typeof supportAnalyticsSchema>;
 export type ServiceAnalytics = z.infer<typeof serviceAnalyticsSchema>;

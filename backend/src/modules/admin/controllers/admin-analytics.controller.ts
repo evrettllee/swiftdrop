@@ -11,6 +11,7 @@ import {
   ADMIN_ANALYTICS_ROUTES,
   ADMIN_ANALYTICS_THROTTLE,
 } from '../constants/admin-analytics.constants';
+import { type ServiceFailuresDto, serviceFailuresSchema } from '../dto/admin-analytics.dto';
 import { AdminAnalyticsService } from '../services/admin-analytics.service';
 import { AdminServiceAnalyticsService } from '../services/admin-service-analytics.service';
 import { AdminSupportAnalyticsService } from '../services/admin-support-analytics.service';
@@ -19,6 +20,7 @@ import type {
   BusinessAnalytics,
   DeliveryAnalytics,
   ServiceAnalytics,
+  ServiceFailuresPage,
   SupportAnalytics,
   UsersAnalytics,
 } from '../types/admin-analytics.types';
@@ -67,5 +69,12 @@ export class AdminAnalyticsController {
     @Query(new ZodValidationPipe(analyticsSummarySchema)) query: AnalyticsSummaryDto,
   ): Promise<ServiceAnalytics> {
     return this.serviceAnalytics.service(query);
+  }
+
+  @Get(ADMIN_ANALYTICS_ROUTES.SERVICE_FAILURES)
+  serviceFailures(
+    @Query(new ZodValidationPipe(serviceFailuresSchema)) query: ServiceFailuresDto,
+  ): Promise<ServiceFailuresPage> {
+    return this.serviceAnalytics.failures(query);
   }
 }

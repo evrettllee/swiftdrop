@@ -61,7 +61,8 @@ describe('Notifications REST API and DB constraints (e2e)', () => {
     await getUnreadNotificationsCount(app, client.cookies).expect(HttpStatus.OK, {
       unreadCount: 0,
     });
-    await getNotifications(app, client.cookies, { limit: 51 }).expect(HttpStatus.BAD_REQUEST);
+    await getNotifications(app, client.cookies, { limit: 100 }).expect(HttpStatus.OK);
+    await getNotifications(app, client.cookies, { limit: 101 }).expect(HttpStatus.BAD_REQUEST);
     await patchNotificationRead(app, client.cookies, 'abc').expect(HttpStatus.BAD_REQUEST);
 
     const t1 = new Date('2026-11-01T10:00:00Z');

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CourierReviewsPage, CourierReviewsSort } from '@/shared/api';
+import type { ListPageSize } from '@/shared/config';
 import {
   type ExtraPagesState,
   type LoadMoreErrorState,
@@ -21,20 +22,12 @@ function mergeExtraPage(
   };
 }
 
-export function useCourierReviewsMore(options: {
-  requestKey: string;
-  sessionEpoch: number;
-  ratingFilter: number | null;
-  sort: CourierReviewsSort;
-}) {
-  const { requestKey, sessionEpoch, ratingFilter, sort } = options;
-  const [extra, setExtra] = useState<ExtraPagesState | null>(null);
-  const [loadingKey, setLoadingKey] = useState<string | null>(null);
-  const [errorState, setErrorState] = useState<LoadMoreErrorState | null>(null);
-  const activeKeyRef = useRef(requestKey);
-  const inFlightKeyRef = useRef<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-
+function useAbortOnKeyChange(
+  requestKey: string,
+  activeKeyRef: React.MutableRefObject<string>,
+  inFlightKeyRef: React.MutableRefObject<string | null>,
+  abortRef: React.MutableRefObject<AbortController | null>,
+): void {
   useEffect(() => {
     activeKeyRef.current = requestKey;
     return () => {
@@ -42,8 +35,24 @@ export function useCourierReviewsMore(options: {
       abortRef.current = null;
       inFlightKeyRef.current = null;
     };
-  }, [requestKey]);
+  }, [requestKey, activeKeyRef, inFlightKeyRef, abortRef]);
+}
 
+export function useCourierReviewsMore(options: {
+  requestKey: string;
+  sessionEpoch: number;
+  limit: ListPageSize;
+  ratingFilter: number | null;
+  sort: CourierReviewsSort;
+}) {
+  const { requestKey, sessionEpoch, limit, ratingFilter, sort } = options;
+  const [extra, setExtra] = useState<ExtraPagesState | null>(null);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<LoadMoreErrorState | null>(null);
+  const activeKeyRef = useRef(requestKey);
+  const inFlightKeyRef = useRef<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  useAbortOnKeyChange(requestKey, activeKeyRef, inFlightKeyRef, abortRef);
   const loadMore = useCallback(
     async (cursor: string | null) => {
       if (inFlightKeyRef.current === requestKey || cursor === null) return;
@@ -52,6 +61,7 @@ export function useCourierReviewsMore(options: {
       await runLoadMorePage({
         requestKey,
         sessionEpoch,
+        limit,
         cursor,
         rating: ratingFilter,
         sort,
@@ -63,14 +73,14 @@ export function useCourierReviewsMore(options: {
         onSettled: () => setLoadingKey((current) => (current === requestKey ? null : current)),
       });
     },
-    [requestKey, sessionEpoch, ratingFilter, sort],
+    [requestKey, sessionEpoch, limit, ratingFilter, sort],
   );
-
+  const clearLoadMoreError = useCallback(() => setErrorState(null), []);
   return {
     extra: extra?.key === requestKey ? extra : null,
     isLoadingMore: loadingKey === requestKey,
     loadMoreError: errorState?.key === requestKey ? errorState.message : null,
-    clearLoadMoreError: useCallback(() => setErrorState(null), []),
+    clearLoadMoreError,
     loadMore,
   };
 }

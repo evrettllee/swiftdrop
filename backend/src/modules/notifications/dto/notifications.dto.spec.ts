@@ -43,7 +43,8 @@ describe('Notifications DTO schemas', () => {
     expect(filtered.periodPreset).toBe(NOTIFICATIONS_PERIOD.DAYS_7);
     expect(filtered.search).toBe('заказ 48213');
 
-    expect(listNotificationsSchema.safeParse({ limit: '51' }).success).toBe(false);
+    expect(listNotificationsSchema.safeParse({ limit: '100' }).success).toBe(true);
+    expect(listNotificationsSchema.safeParse({ limit: '101' }).success).toBe(false);
     expect(listNotificationsSchema.safeParse({ limit: '0' }).success).toBe(false);
     expect(listNotificationsSchema.safeParse({ page: '1' }).success).toBe(false);
     expect(listNotificationsSchema.safeParse({ sort: 'title:asc' }).success).toBe(false);

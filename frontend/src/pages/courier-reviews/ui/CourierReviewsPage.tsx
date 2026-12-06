@@ -7,12 +7,37 @@ import { Button, LinkButton } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { PageTitle } from '@/shared/ui/page-title';
+import { CursorFeedFooter } from '@/shared/ui/pagination';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { COURIER_REVIEWS_TEXTS } from '../config/texts';
 import { useCourierReviews } from '../model/useCourierReviews';
 import { CourierReviewCard } from './CourierReviewCard';
 import { CourierReviewsSummary } from './CourierReviewsSummary';
 import { CourierReviewsToolbar } from './CourierReviewsToolbar';
+
+function ReviewsFooter({
+  model,
+  total,
+}: {
+  model: ReturnType<typeof useCourierReviews>;
+  total: number | null;
+}) {
+  return (
+    <CursorFeedFooter
+      shown={model.items.length}
+      total={total}
+      pageSize={model.pageSize}
+      hasMore={model.nextCursor !== null}
+      isLoading={model.isLoadingMore}
+      showMoreLabel={COURIER_REVIEWS_TEXTS.SHOW_MORE}
+      errorMessage={model.loadMoreError}
+      onPageSizeChange={model.setPageSize}
+      onShowMore={() => {
+        void model.loadMore();
+      }}
+    />
+  );
+}
 
 function CourierReviewsReadyContent({ model }: { model: ReturnType<typeof useCourierReviews> }) {
   return (
@@ -30,39 +55,28 @@ function CourierReviewsReadyContent({ model }: { model: ReturnType<typeof useCou
         onSortChange={model.setSort}
       />
       {model.items.length === 0 ? (
-        <EmptyState
-          icon={StarIcon}
-          title={COURIER_REVIEWS_TEXTS.FILTERED_EMPTY_TITLE}
-          text={COURIER_REVIEWS_TEXTS.FILTERED_EMPTY_TEXT}
-        >
-          <Button variant="secondary" onClick={model.resetFilters}>
-            {COURIER_REVIEWS_TEXTS.RESET_FILTER}
-          </Button>
-        </EmptyState>
-      ) : (
-        <ul aria-label={COURIER_REVIEWS_TEXTS.PAGE_TITLE} className="flex flex-col gap-3">
-          {model.items.map((item) => (
-            <li key={item.reviewId}>
-              <CourierReviewCard item={item} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {model.loadMoreError === null ? null : (
-        <InlineAlert variant="error">{model.loadMoreError}</InlineAlert>
-      )}
-      {model.nextCursor === null ? null : (
-        <div>
-          <Button
-            variant="secondary"
-            loading={model.isLoadingMore}
-            disabled={model.isLoadingMore}
-            onClick={() => {
-              void model.loadMore();
-            }}
+        <div className="flex flex-col gap-4">
+          <EmptyState
+            icon={StarIcon}
+            title={COURIER_REVIEWS_TEXTS.FILTERED_EMPTY_TITLE}
+            text={COURIER_REVIEWS_TEXTS.FILTERED_EMPTY_TEXT}
           >
-            {COURIER_REVIEWS_TEXTS.SHOW_MORE}
-          </Button>
+            <Button variant="secondary" onClick={model.resetFilters}>
+              {COURIER_REVIEWS_TEXTS.RESET_FILTER}
+            </Button>
+          </EmptyState>
+          <ReviewsFooter model={model} total={model.total} />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <ul aria-label={COURIER_REVIEWS_TEXTS.PAGE_TITLE} className="flex flex-col gap-3">
+            {model.items.map((item) => (
+              <li key={item.reviewId}>
+                <CourierReviewCard item={item} />
+              </li>
+            ))}
+          </ul>
+          <ReviewsFooter model={model} total={model.total} />
         </div>
       )}
     </>
@@ -106,15 +120,18 @@ export function CourierReviewsPage() {
         </InlineAlert>
       ) : null}
       {model.status === LIST_STATUS.READY && !hasAnyReviews ? (
-        <EmptyState
-          icon={StarIcon}
-          title={COURIER_REVIEWS_TEXTS.EMPTY_TITLE}
-          text={COURIER_REVIEWS_TEXTS.EMPTY_TEXT}
-        >
-          <LinkButton variant="secondary" to={APP_ROUTES.COURIER_PROFILE}>
-            {COURIER_REVIEWS_TEXTS.BACK_TO_PROFILE}
-          </LinkButton>
-        </EmptyState>
+        <div className="flex flex-col gap-4">
+          <EmptyState
+            icon={StarIcon}
+            title={COURIER_REVIEWS_TEXTS.EMPTY_TITLE}
+            text={COURIER_REVIEWS_TEXTS.EMPTY_TEXT}
+          >
+            <LinkButton variant="secondary" to={APP_ROUTES.COURIER_PROFILE}>
+              {COURIER_REVIEWS_TEXTS.BACK_TO_PROFILE}
+            </LinkButton>
+          </EmptyState>
+          <ReviewsFooter model={model} total={0} />
+        </div>
       ) : null}
       {model.status === LIST_STATUS.READY && hasAnyReviews ? (
         <CourierReviewsReadyContent model={model} />

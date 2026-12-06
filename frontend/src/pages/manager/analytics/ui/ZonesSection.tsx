@@ -1,34 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { DeliveryZoneRow } from '@/shared/analytics-api';
+import { LIST_COLLECTION, type ListPageSize } from '@/shared/config';
+import { normalizePageNumber, totalPagesOf, usePageSizePreference } from '@/shared/lib/list-params';
+import { PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import { Skeleton } from '@/shared/ui/skeleton';
-import {
-  HEADER_SORT_DIRECTION,
-  headerSortState,
-  nextHeaderSort,
-  TABLE_ALIGN,
-  Table,
-  TableCell,
-  TableHeaderCell,
-  TableRow,
-} from '@/shared/ui/table';
 import { ZONE_TEXTS as TEXTS } from '../config/texts';
-import {
-  buildManagerZonesView,
-  DEFAULT_ZONE_SORT,
-  ZONE_SORT_KEY,
-  type ZoneSort,
-  type ZoneSortKey,
-} from '../lib/zones-view';
+import { buildManagerZonesView, DEFAULT_ZONE_SORT, type ZoneSort } from '../lib/zones-view';
+import { ZonesAnalyticsTable } from './ZonesAnalyticsTable';
 
 const SKELETON_ROWS = 3;
-
-const NUMERIC_COLUMNS: readonly { key: Exclude<ZoneSortKey, 'name'>; label: string }[] = [
-  { key: ZONE_SORT_KEY.ORDERS, label: TEXTS.COL_ORDERS },
-  { key: ZONE_SORT_KEY.ON_TIME, label: TEXTS.COL_ON_TIME },
-  { key: ZONE_SORT_KEY.AVG_TIME, label: TEXTS.COL_AVG_TIME },
-  { key: ZONE_SORT_KEY.MANUAL, label: TEXTS.COL_MANUAL },
-  { key: ZONE_SORT_KEY.REVENUE, label: TEXTS.COL_REVENUE },
-];
 
 function ZonesSkeleton() {
   return (
@@ -46,10 +26,23 @@ type ZonesSectionProps = {
 
 export function ZonesSection({ zones }: ZonesSectionProps) {
   const [sort, setSort] = useState<ZoneSort>(DEFAULT_ZONE_SORT);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSizePreference(LIST_COLLECTION.MANAGER_ANALYTICS_ZONES);
   const rows = useMemo(
     () => (zones === null ? null : buildManagerZonesView(zones, sort)),
     [zones, sort],
   );
+  const total = rows?.length ?? 0;
+  const totalPages = totalPagesOf(total, pageSize);
+  const currentPage = normalizePageNumber(page, total, pageSize);
+  const pagedRows = useMemo(
+    () => (rows === null ? null : rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)),
+    [rows, currentPage, pageSize],
+  );
+  const onPageSize = (nextSize: ListPageSize) => {
+    setPageSize(nextSize);
+    setPage(1);
+  };
 
   return (
     <section aria-labelledby="analytics-zones" className="flex flex-col gap-4">
@@ -59,61 +52,37 @@ export function ZonesSection({ zones }: ZonesSectionProps) {
         </h2>
         <span className="text-caption text-fg-secondary">{TEXTS.SUBTITLE}</span>
       </div>
-      {rows === null ? (
+      {pagedRows === null ? (
         <ZonesSkeleton />
-      ) : rows.length === 0 ? (
-        <p className="rounded-lg bg-surface p-6 text-center text-fg-secondary shadow-md dark:border dark:border-border">
-          {TEXTS.EMPTY}
-        </p>
+      ) : pagedRows.length === 0 ? (
+        <div className="flex flex-col gap-4">
+          <p className="rounded-lg bg-surface p-6 text-center text-fg-secondary shadow-md dark:border dark:border-border">
+            {TEXTS.EMPTY}
+          </p>
+          <Pagination
+            page={1}
+            totalPages={1}
+            total={0}
+            pageSize={pageSize}
+            onChange={setPage}
+            start={<PageSizeSelect value={pageSize} onChange={onPageSize} />}
+          />
+        </div>
       ) : (
-        <Table label={TEXTS.TITLE}>
-          <thead>
-            <TableRow>
-              <TableHeaderCell
-                sort={headerSortState(sort, ZONE_SORT_KEY.NAME)}
-                onSort={() =>
-                  setSort(nextHeaderSort(sort, ZONE_SORT_KEY.NAME, HEADER_SORT_DIRECTION.ASC))
-                }
-              >
-                {TEXTS.COL_ZONE}
-              </TableHeaderCell>
-              {NUMERIC_COLUMNS.map((column) => (
-                <TableHeaderCell
-                  key={column.key}
-                  align={TABLE_ALIGN.END}
-                  sort={headerSortState(sort, column.key)}
-                  onSort={() =>
-                    setSort(nextHeaderSort(sort, column.key, HEADER_SORT_DIRECTION.DESC))
-                  }
-                >
-                  {column.label}
-                </TableHeaderCell>
-              ))}
-            </TableRow>
-          </thead>
-          <tbody>
-            {rows.map((zone) => (
-              <TableRow key={zone.key}>
-                <TableCell className="font-semibold">{zone.name}</TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="font-semibold tabular-nums">
-                  {zone.orders}
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {zone.onTime}
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {zone.avgTime}
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {zone.manual}
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {zone.revenue}
-                </TableCell>
-              </TableRow>
-            ))}
-          </tbody>
-        </Table>
+        <ZonesAnalyticsTable
+          rows={pagedRows}
+          total={total}
+          page={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          sort={sort}
+          onPage={setPage}
+          onPageSize={onPageSize}
+          onSort={(nextSort: ZoneSort) => {
+            setSort(nextSort);
+            setPage(1);
+          }}
+        />
       )}
     </section>
   );

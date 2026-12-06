@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '@/shared/config';
 import { isCalendarDate, PERIOD_PRESET, type PeriodPreset } from '@/shared/lib/calendar';
-import type { ListParamsConfig } from '@/shared/lib/list-params';
+import { type ListParamsConfig, listPageSizeSchema } from '@/shared/lib/list-params';
 import type { PeriodDraftOf } from '@/shared/ui/period-picker';
 import {
   ORDER_STATUS_GROUP,
@@ -22,6 +23,7 @@ export type OrdersParams = {
   to: string | null;
   sort: OrdersSort | null;
   page: number;
+  limit: ListPageSize;
 };
 
 const booleanParam = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -35,6 +37,7 @@ export const ORDERS_PARAMS_CONFIG: ListParamsConfig<OrdersParams> = {
     to: dateParam,
     sort: z.enum(ORDERS_SORT),
     page: z.coerce.number().int().min(ORDERS_FIRST_PAGE).max(ORDERS_PAGE_MAX),
+    limit: listPageSizeSchema,
   }),
   defaults: {
     status: null,
@@ -44,6 +47,7 @@ export const ORDERS_PARAMS_CONFIG: ListParamsConfig<OrdersParams> = {
     to: null,
     sort: null,
     page: ORDERS_FIRST_PAGE,
+    limit: DEFAULT_LIST_PAGE_SIZE,
   },
   pageKey: 'page',
   searchKey: 'q',

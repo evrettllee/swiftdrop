@@ -31,12 +31,14 @@ export const ADMIN_USER_SORT = {
   NEWEST: 'newest',
   OLDEST: 'oldest',
   NAME: 'name',
+  NAME_DESC: 'name_desc',
 } as const;
 
 export const ADMIN_USER_SORTS = [
   ADMIN_USER_SORT.NEWEST,
   ADMIN_USER_SORT.OLDEST,
   ADMIN_USER_SORT.NAME,
+  ADMIN_USER_SORT.NAME_DESC,
 ] as const;
 
 export type AdminUserSort = (typeof ADMIN_USER_SORTS)[number];

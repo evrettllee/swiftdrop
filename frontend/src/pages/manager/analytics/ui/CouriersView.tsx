@@ -35,9 +35,12 @@ export function CouriersView({ request, isDesktop, sort, onSort, footer }: Couri
 
   if (request.data.items.length === 0) {
     return (
-      <p className="rounded-lg bg-surface p-6 text-center text-fg-secondary shadow-md dark:border dark:border-border">
-        {TEXTS.NO_COURIERS}
-      </p>
+      <div className="flex flex-col gap-4">
+        <p className="rounded-lg bg-surface p-6 text-center text-fg-secondary shadow-md dark:border dark:border-border">
+          {TEXTS.NO_COURIERS}
+        </p>
+        {footer}
+      </div>
     );
   }
 

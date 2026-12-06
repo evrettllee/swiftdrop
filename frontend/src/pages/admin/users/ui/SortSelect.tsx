@@ -9,12 +9,14 @@ const SORT_LABELS: Record<AdminUserSort, string> = {
   newest: TEXTS.SORT_NEWEST,
   oldest: TEXTS.SORT_OLDEST,
   name: TEXTS.SORT_NAME,
+  name_desc: TEXTS.SORT_NAME_DESC,
 };
 
 const SHORT_SORT_LABELS: Record<AdminUserSort, string> = {
   newest: TEXTS.SORT_NEWEST_SHORT,
   oldest: TEXTS.SORT_OLDEST_SHORT,
-  name: TEXTS.SORT_NAME,
+  name: TEXTS.SORT_NAME_SHORT,
+  name_desc: TEXTS.SORT_NAME_DESC_SHORT,
 };
 
 type SortSelectProps = {

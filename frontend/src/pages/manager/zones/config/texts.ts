@@ -20,6 +20,13 @@ export const MANAGER_ZONES_TEXTS = {
   bySearch: (query: string) => `По запросу «${query}» зон нет.`,
   NO_ACTIVE_SHOWN: 'Включённых зон нет. Включите «Показывать выключенные».',
   shown: (from: number, to: number, total: number) => `${from}–${to} из ${total}`,
+  SORT: 'Сортировка',
+  SORT_NAME_ASC: 'По названию (А–Я)',
+  SORT_NAME_DESC: 'По названию (Я–А)',
+  SORT_PRIORITY_DESC: 'Сначала высокий приоритет',
+  SORT_AREA_DESC: 'Сначала большая площадь',
+  SORT_STATUS_DESC: 'Сначала включённые',
+  SORT_UPDATED_DESC: 'Сначала недавно изменённые',
 } as const;
 
 export const COLUMN_TEXTS = {

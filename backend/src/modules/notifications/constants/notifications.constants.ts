@@ -1,5 +1,5 @@
 import { CronExpression } from '@nestjs/schedule';
-import { LIST_LIMIT_MIN, SORT_DIRECTION } from '@/common/constants/list.constants';
+import { LIST_LIMIT_MAX, LIST_LIMIT_MIN, SORT_DIRECTION } from '@/common/constants/list.constants';
 import { NOTIFICATION_FIELD_LENGTH } from '@/common/constants/field-lengths.constants';
 
 export const NOTIFICATION_ID_ROUTE_PARAM = ':notificationId';
@@ -13,7 +13,7 @@ export const NOTIFICATIONS_ROUTES = {
 } as const;
 
 export const NOTIFICATIONS_PAGE_SIZE_DEFAULT = 20;
-export const NOTIFICATIONS_PAGE_SIZE_MAX = 50;
+export const NOTIFICATIONS_PAGE_SIZE_MAX = LIST_LIMIT_MAX;
 export const NOTIFICATIONS_BATCH_READ_MAX = 100;
 
 export const NOTIFICATIONS_SORT_KEY = {

@@ -1,3 +1,5 @@
+import { DEFAULT_LIST_PAGE_SIZE, LIST_COLLECTION } from '@/shared/config';
+import { readPageSizePreference } from '@/shared/lib/list-params';
 import { useAuthStore } from '@/shared/session';
 import { NOTIFICATION_LOAD_STATUS } from '../config/notification-config';
 import { DEFAULT_NOTIFICATION_FILTERS } from '../lib/notification-filters';
@@ -34,6 +36,7 @@ export const INITIAL_NOTIFICATION_SNAPSHOT: Omit<
   items: [],
   nextCursor: null,
   total: null,
+  batchSize: DEFAULT_LIST_PAGE_SIZE,
   filters: DEFAULT_NOTIFICATION_FILTERS,
   listStatus: NOTIFICATION_LOAD_STATUS.IDLE,
   listErrorMessage: null,
@@ -135,6 +138,7 @@ export function resolveSessionContext(
     set(() => ({
       ...INITIAL_NOTIFICATION_SNAPSHOT,
       ownerUserId: auth.user?.userId ?? null,
+      batchSize: readPageSizePreference(auth.user?.userId ?? null, LIST_COLLECTION.NOTIFICATIONS),
       loadToken: nextToken,
       listRequestId: current.listRequestId + 1,
     }));

@@ -1,5 +1,5 @@
 import type { ManagerOrderListItem, ManagerOrdersSort } from '@/shared/staff-api';
-import { Pagination } from '@/shared/ui/pagination';
+import { PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import {
   headerSortState,
   nextHeaderSort,
@@ -12,7 +12,6 @@ import { SORT_KEY, type SortableKey } from '../config/table';
 import { MANAGER_ORDERS_TEXTS } from '../config/texts';
 import type { RowAction } from '../lib/row-actions';
 import { OrderRow } from './OrderRow';
-import { PageSizeSelect } from './PageSizeSelect';
 
 type OrdersTableHeadProps = {
   isAttention: boolean;

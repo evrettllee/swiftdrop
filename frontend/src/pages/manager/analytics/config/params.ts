@@ -4,8 +4,9 @@ import {
   ANALYTICS_DEFAULT_COURIER_SORT,
   type AnalyticsCourierSort,
 } from '@/shared/analytics-api';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '@/shared/config';
 import { isCalendarDate } from '@/shared/lib/calendar';
-import type { ListParamsConfig } from '@/shared/lib/list-params';
+import { type ListParamsConfig, listPageSizeSchema } from '@/shared/lib/list-params';
 import { ANALYTICS_PERIOD, type AnalyticsPeriod } from './analytics';
 
 const PAGE_MAX = 10_000;
@@ -34,6 +35,7 @@ export const PERIOD_PARAMS_CONFIG: ListParamsConfig<PeriodParams> = {
 export type CouriersParams = PeriodParams & {
   sort: AnalyticsCourierSort;
   page: number;
+  limit: ListPageSize;
 };
 
 export const COURIERS_PARAMS_CONFIG: ListParamsConfig<CouriersParams> = {
@@ -45,8 +47,14 @@ export const COURIERS_PARAMS_CONFIG: ListParamsConfig<CouriersParams> = {
         ANALYTICS_COURIER_SORTS.some((sort) => sort === value),
       ),
     page: z.coerce.number().int().min(1).max(PAGE_MAX),
+    limit: listPageSizeSchema,
   }),
-  defaults: { ...PERIOD_DEFAULTS, sort: ANALYTICS_DEFAULT_COURIER_SORT, page: 1 },
+  defaults: {
+    ...PERIOD_DEFAULTS,
+    sort: ANALYTICS_DEFAULT_COURIER_SORT,
+    page: 1,
+    limit: DEFAULT_LIST_PAGE_SIZE,
+  },
   pageKey: 'page',
 };
 

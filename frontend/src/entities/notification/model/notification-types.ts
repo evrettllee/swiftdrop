@@ -1,4 +1,5 @@
 import type { NotificationItem } from '@/shared/api';
+import type { ListPageSize } from '@/shared/config';
 import type { NotificationLoadStatus } from '../config/notification-config';
 import type { NotificationsQueryFilters } from '../lib/notification-filters';
 
@@ -16,6 +17,7 @@ export type NotificationStoreSnapshot = {
   items: NotificationItem[];
   nextCursor: string | null;
   total: number | null;
+  batchSize: ListPageSize;
   filters: NotificationsQueryFilters;
   listStatus: NotificationLoadStatus;
   listErrorMessage: string | null;

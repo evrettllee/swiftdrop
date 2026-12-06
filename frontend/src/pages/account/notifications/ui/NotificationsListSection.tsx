@@ -11,7 +11,7 @@ import { NotificationListItem } from '@/features/notification-center';
 import type { NotificationItem } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { InlineAlert } from '@/shared/ui/inline-alert';
+import { CursorFeedFooter } from '@/shared/ui/pagination';
 import { NotificationsErrorBanner, NotificationsListSkeleton } from './NotificationsPageStates';
 
 type NotificationsListSectionProps = {
@@ -27,24 +27,49 @@ function EmptyNotificationsCard({
   onResetFilters: () => void;
 }): ReactNode {
   return (
-    <div className="rounded-xl border border-border bg-surface shadow-sm">
-      <EmptyState
-        icon={BellIcon}
-        title={
-          isDefaultFilters ? NOTIFICATION_TEXTS.EMPTY_TITLE : NOTIFICATION_TEXTS.EMPTY_FILTER_TITLE
+    <EmptyState
+      icon={BellIcon}
+      title={
+        isDefaultFilters ? NOTIFICATION_TEXTS.EMPTY_TITLE : NOTIFICATION_TEXTS.EMPTY_FILTER_TITLE
+      }
+      text={
+        isDefaultFilters
+          ? NOTIFICATION_TEXTS.EMPTY_DESCRIPTION
+          : NOTIFICATION_TEXTS.EMPTY_FILTER_DESCRIPTION
+      }
+    >
+      {isDefaultFilters ? null : (
+        <Button variant="secondary" onClick={onResetFilters}>
+          {NOTIFICATION_TEXTS.RESET_FILTERS}
+        </Button>
+      )}
+    </EmptyState>
+  );
+}
+
+function NotificationsSectionFooter() {
+  const shown = useNotificationStore((state) => state.items.length);
+  const nextCursor = useNotificationStore((state) => state.nextCursor);
+  const total = useNotificationStore((state) => state.total);
+  const batchSize = useNotificationStore((state) => state.batchSize);
+  const isLoadingMore = useNotificationStore((state) => state.isLoadingMore);
+  const loadMoreErrorMessage = useNotificationStore((state) => state.loadMoreErrorMessage);
+
+  return (
+    <div className="border-t border-border p-4">
+      <CursorFeedFooter
+        shown={shown}
+        total={total}
+        pageSize={batchSize}
+        hasMore={nextCursor !== null}
+        isLoading={isLoadingMore}
+        showMoreLabel={
+          isLoadingMore ? NOTIFICATION_TEXTS.LOADING_MORE : NOTIFICATION_TEXTS.LOAD_MORE
         }
-        text={
-          isDefaultFilters
-            ? NOTIFICATION_TEXTS.EMPTY_DESCRIPTION
-            : NOTIFICATION_TEXTS.EMPTY_FILTER_DESCRIPTION
-        }
-      >
-        {isDefaultFilters ? null : (
-          <Button variant="secondary" onClick={onResetFilters}>
-            {NOTIFICATION_TEXTS.RESET_FILTERS}
-          </Button>
-        )}
-      </EmptyState>
+        errorMessage={loadMoreErrorMessage}
+        onPageSizeChange={(size) => void useNotificationStore.getState().setBatchSize(size)}
+        onShowMore={() => void useNotificationStore.getState().loadMore()}
+      />
     </div>
   );
 }
@@ -55,11 +80,8 @@ export function NotificationsListSection({
 }: NotificationsListSectionProps): ReactNode {
   const items = useNotificationStore((state) => state.items);
   const filters = useNotificationStore((state) => state.filters);
-  const nextCursor = useNotificationStore((state) => state.nextCursor);
   const listStatus = useNotificationStore((state) => state.listStatus);
   const listErrorMessage = useNotificationStore((state) => state.listErrorMessage);
-  const isLoadingMore = useNotificationStore((state) => state.isLoadingMore);
-  const loadMoreErrorMessage = useNotificationStore((state) => state.loadMoreErrorMessage);
   const pendingReadIds = useNotificationStore((state) => state.pendingReadIds);
   const isSelectionMode = useNotificationStore((state) => state.isSelectionMode);
   const selectedIds = useNotificationStore((state) => state.selectedIds);
@@ -79,10 +101,13 @@ export function NotificationsListSection({
   }
   if (items.length === 0) {
     return (
-      <EmptyNotificationsCard
-        isDefaultFilters={areNotificationFiltersDefault(filters)}
-        onResetFilters={onResetFilters}
-      />
+      <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+        <EmptyNotificationsCard
+          isDefaultFilters={areNotificationFiltersDefault(filters)}
+          onResetFilters={onResetFilters}
+        />
+        <NotificationsSectionFooter />
+      </section>
     );
   }
 
@@ -112,22 +137,7 @@ export function NotificationsListSection({
           ))}
         </div>
       ))}
-      {nextCursor === null && loadMoreErrorMessage === null ? null : (
-        <div className="flex flex-col items-center gap-3 border-t border-border p-4">
-          {loadMoreErrorMessage === null ? null : (
-            <InlineAlert variant="error" title={loadMoreErrorMessage} />
-          )}
-          {nextCursor === null ? null : (
-            <Button
-              variant="secondary"
-              loading={isLoadingMore}
-              onClick={() => void useNotificationStore.getState().loadMore()}
-            >
-              {isLoadingMore ? NOTIFICATION_TEXTS.LOADING_MORE : NOTIFICATION_TEXTS.LOAD_MORE}
-            </Button>
-          )}
-        </div>
-      )}
+      <NotificationsSectionFooter />
     </section>
   );
 }

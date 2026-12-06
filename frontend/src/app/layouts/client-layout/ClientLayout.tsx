@@ -26,8 +26,8 @@ export function ClientLayout() {
         notificationsTo={APP_ROUTES.NOTIFICATIONS}
         settingsTo={APP_ROUTES.SETTINGS}
         profileTo={APP_ROUTES.PROFILE}
+        contentStart={<PostDeliveryPrompt />}
       />
-      <PostDeliveryPrompt />
       <ToastViewport />
     </>
   );

@@ -8,7 +8,12 @@ import {
   orderStatusSchema,
 } from '@/shared/api';
 import { type SupportTicketStatus, supportTicketStatusSchema } from '@/shared/staff-api';
-import { SUPPORT_SIDE, supportTicketPath, supportTicketsPath } from './support-tickets';
+import {
+  SUPPORT_SIDE,
+  type SupportSort,
+  supportTicketPath,
+  supportTicketsPath,
+} from './support-tickets';
 
 export const SUPPORT_TOPIC = {
   ORDER_PROBLEM: 'order_problem',
@@ -61,6 +66,7 @@ export type MyTicketsQuery = {
   status: SupportTicketStatus;
   cursor: string | null;
   limit: number;
+  sort?: SupportSort | null;
 };
 
 export async function getMyTickets(
@@ -71,6 +77,10 @@ export async function getMyTickets(
 
   if (query.cursor !== null) {
     search.set('cursor', query.cursor);
+  }
+
+  if (query.sort !== undefined && query.sort !== null) {
+    search.set('sort', query.sort);
   }
 
   return myTicketsPageSchema.parse(

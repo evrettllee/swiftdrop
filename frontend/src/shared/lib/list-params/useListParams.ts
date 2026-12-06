@@ -8,11 +8,15 @@ import {
   readListParams,
   untilForKey,
 } from './list-params';
-import { createListParamsStore, LIST_HISTORY_MODE } from './list-params-store';
+import {
+  createListParamsStore,
+  LIST_HISTORY_MODE,
+  type ListHistoryMode,
+} from './list-params-store';
 
 export type ListParams<T extends ListParamValues> = {
   values: T;
-  update: (patch: Partial<T>) => void;
+  update: (patch: Partial<T>, mode?: ListHistoryMode) => void;
   searchText: string;
   setSearchText: (text: string) => void;
   until: number | null;
@@ -28,34 +32,32 @@ function searchOf<T extends ListParamValues>(values: T, config: ListParamsConfig
 
 export function useListParams<T extends ListParamValues>(
   config: ListParamsConfig<T>,
+  defaultOverrides?: Partial<T>,
 ): ListParams<T> {
   const [searchParams, setSearchParams] = useSearchParams();
-  const values = useMemo(() => readListParams(searchParams, config), [searchParams, config]);
+  const values = useMemo(
+    () => readListParams(searchParams, config, defaultOverrides),
+    [searchParams, config, defaultOverrides],
+  );
   const key = listParamsKey(values, config);
   const urlSearch = searchOf(values, config);
   const [searchText, setText] = useState(urlSearch);
   const [syncedSearch, setSyncedSearch] = useState(urlSearch);
   const [untilState, setUntilState] = useState<ListUntil | null>(null);
-
   if (urlSearch !== syncedSearch) {
     setSyncedSearch(urlSearch);
-
-    if (urlSearch !== searchText.trim()) {
-      setText(urlSearch);
-    }
+    if (urlSearch !== searchText.trim()) setText(urlSearch);
   }
-
   const store = useMemo(
     () =>
       createListParamsStore(config, {
         write: (next, mode) =>
           setSearchParams(next, { replace: mode === LIST_HISTORY_MODE.REPLACE }),
+        defaults: defaultOverrides,
       }),
-    [config, setSearchParams],
+    [config, setSearchParams, defaultOverrides],
   );
-
   useEffect(() => () => store.cancelSearch(), [store]);
-
   const setSearchText = useCallback(
     (text: string) => {
       setText(text);
@@ -63,12 +65,10 @@ export function useListParams<T extends ListParamValues>(
     },
     [store],
   );
-
   const setUntil = useCallback(
     (until: number | null) => setUntilState(until === null ? null : { key, until }),
     [key],
   );
-
   const resetUntil = useCallback(() => setUntilState(null), []);
 
   return {

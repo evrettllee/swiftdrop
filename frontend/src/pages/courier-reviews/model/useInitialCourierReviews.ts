@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  type CourierReviewsSort,
-  getApiErrorMessage,
-  getCourierReviews,
-  REVIEWS_PAGE_SIZE_DEFAULT,
-} from '@/shared/api';
-import { LIST_STATUS } from '@/shared/config';
+import { type CourierReviewsSort, getApiErrorMessage, getCourierReviews } from '@/shared/api';
+import { LIST_STATUS, type ListPageSize } from '@/shared/config';
 import { useAuthStore } from '@/shared/session';
 import { COURIER_REVIEWS_TEXTS } from '../config/texts';
 import {
@@ -18,6 +13,7 @@ import {
 export function useInitialCourierReviews(
   requestKey: string,
   sessionEpoch: number,
+  limit: ListPageSize,
   rating: number | null,
   sort: CourierReviewsSort,
 ): InitialLoadState {
@@ -25,13 +21,14 @@ export function useInitialCourierReviews(
 
   useEffect(() => {
     const controller = new AbortController();
-    getCourierReviews({ limit: REVIEWS_PAGE_SIZE_DEFAULT, rating, sort }, controller.signal).then(
+    getCourierReviews({ limit, rating, sort }, controller.signal).then(
       (page) => {
         if (!controller.signal.aborted && useAuthStore.getState().sessionEpoch === sessionEpoch) {
           setAnswer({
             requestKey,
             status: LIST_STATUS.READY,
             items: page.items,
+            total: page.total ?? null,
             summary: page.summary,
             distribution: page.distribution,
             nextCursor: page.nextCursor,
@@ -45,6 +42,7 @@ export function useInitialCourierReviews(
             requestKey,
             status: LIST_STATUS.ERROR,
             items: [],
+            total: null,
             summary: EMPTY_SUMMARY,
             distribution: EMPTY_DISTRIBUTION,
             nextCursor: null,
@@ -54,7 +52,7 @@ export function useInitialCourierReviews(
       },
     );
     return () => controller.abort();
-  }, [requestKey, sessionEpoch, rating, sort]);
+  }, [requestKey, sessionEpoch, limit, rating, sort]);
 
   return answer.requestKey === requestKey ? answer : INITIAL_ANSWER;
 }

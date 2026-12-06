@@ -1,4 +1,4 @@
-import { asc, type SQL } from 'drizzle-orm';
+import { asc, desc, type SQL } from 'drizzle-orm';
 import { SORT_DIRECTION, SORT_VALUE_KIND } from '@/common/constants/list.constants';
 import type { SortSpec } from '@/common/database/list-sort';
 import { users } from '@/database/schema';
@@ -16,3 +16,9 @@ export const ADMIN_USERS_SORT_SPEC: SortSpec<AdminUsersSortKey> = {
 };
 
 export const NAME_ORDER: SQL[] = [asc(users.lastName), asc(users.firstName), asc(users.userId)];
+
+export const NAME_DESC_ORDER: SQL[] = [
+  desc(users.lastName),
+  desc(users.firstName),
+  desc(users.userId),
+];

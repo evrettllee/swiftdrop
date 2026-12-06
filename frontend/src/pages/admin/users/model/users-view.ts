@@ -7,7 +7,6 @@ import {
   type ManagedRole,
 } from '@/entities/admin-user';
 import { DEFAULT_USER_STATUSES, USER_STATUS_FILTER_LABELS } from '../config/admin-user';
-import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
 import type { UsersParams } from '../config/list-params';
 import { ADMIN_USERS_TEXTS as TEXTS } from '../config/texts';
 import { VEHICLE_FILTER_LABELS } from '../config/vehicle-labels';
@@ -59,7 +58,7 @@ export function toUsersQuery(
   values: UsersParams,
   page: number,
   until: number | null,
-  limit: number = LIST_PAGE_SIZE,
+  limit: number = values.limit,
 ): AdminUsersQuery {
   return {
     role: values.role,

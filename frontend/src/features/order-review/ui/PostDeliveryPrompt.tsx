@@ -60,7 +60,7 @@ export function PostDeliveryPrompt() {
       {activeOrderId === null || userId === null ? null : (
         <aside
           aria-label={ORDER_REVIEW_TEXTS.promptTitle(formatOrderNumber(activeOrderId))}
-          className="fixed end-4 bottom-20 z-30 w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-surface p-4 shadow-lg lg:end-6 lg:bottom-6"
+          className="mb-4 w-full rounded-xl border border-border bg-surface p-4 shadow-sm lg:fixed lg:end-6 lg:bottom-6 lg:z-30 lg:mb-0 lg:w-[calc(100%-2rem)] lg:max-w-sm lg:shadow-lg"
         >
           <div className="flex items-start gap-3">
             <StarIcon

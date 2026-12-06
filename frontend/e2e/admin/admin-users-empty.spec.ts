@@ -52,6 +52,8 @@ test('should offer the only add button on an empty managers tab', async () => {
   await expect(page.getByRole('button', { name: TEXTS.ADD_STAFF })).toHaveCount(1);
   await expect(page.getByRole('searchbox', { name: TEXTS.SEARCH_LABEL })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: new RegExp(TEXTS.TAB_MANAGERS) })).toContainText('0');
+  await expect(page.getByText(/из 0|Страница 1 из 1/)).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Показывать по' })).toBeVisible();
 });
 
 test('should show nobody found without a button and reset through the chips', async () => {
@@ -63,6 +65,11 @@ test('should show nobody found without a button and reset through the chips', as
 
   await expect(page.getByRole('heading', { name: TEXTS.EMPTY_SEARCH_TITLE })).toBeVisible();
   await expect(page).toHaveURL(/q=/);
+  await expect(page.getByText(/из 0|Страница 1 из 1/)).toHaveCount(0);
+  const pageSize = page.getByRole('combobox', { name: 'Показывать по' });
+  await expect(pageSize).toBeVisible();
+  await pageSize.selectOption('50');
+  await expect(pageSize).toHaveValue('50');
   const chips = page.getByRole('group', { name: TEXTS.APPLIED_FILTERS });
   await expect(chips.getByRole('button', { name: /Поиск/ })).toBeVisible();
   await expect(page.getByRole('main').getByRole('button', { name: TEXTS.ADD_STAFF })).toHaveCount(

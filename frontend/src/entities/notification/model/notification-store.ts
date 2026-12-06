@@ -1,14 +1,14 @@
 import { create } from 'zustand';
 import type { NotificationItem } from '@/shared/api';
-import { NOTIFICATION_LOAD_STATUS } from '../config/notification-config';
+import type { ListPageSize } from '@/shared/config';
 import {
   DEFAULT_NOTIFICATION_FILTERS,
   type NotificationsQueryFilters,
-  serializeNotificationFilters,
 } from '../lib/notification-filters';
 import { runMarkAllRead, runMarkNotificationRead } from './notification-actions';
 import { runMarkSelectedRead } from './notification-batch-read';
-import { runListLoad, runLoadMore } from './notification-loader';
+import { runLoadMore } from './notification-load-more';
+import { runListLoad } from './notification-loader';
 import { runPreviewLoad, runUnreadCountSync } from './notification-preview-loader';
 import {
   applyRealtimeNewNotification,
@@ -22,21 +22,17 @@ import {
 } from './notification-reconcile';
 import {
   abortAllNotificationRequests,
-  abortListPaginationRequests,
   INITIAL_NOTIFICATION_SNAPSHOT,
 } from './notification-session';
-import type {
-  NotificationActionResult,
-  NotificationStoreGetter,
-  NotificationStoreSetter,
-  NotificationStoreSnapshot,
-} from './notification-types';
+import type { NotificationActionResult, NotificationStoreSnapshot } from './notification-types';
+import { applyBatchSizeUpdate, applyFilterUpdate } from './notification-updates';
 
 type NotificationStoreState = NotificationStoreSnapshot & {
   syncUnreadCount: (options?: { silent?: boolean }) => Promise<void>;
   loadPreview: () => Promise<void>;
   loadInitialPage: () => Promise<void>;
   loadMore: () => Promise<void>;
+  setBatchSize: (batchSize: ListPageSize) => Promise<void>;
   setFilters: (patch: Partial<NotificationsQueryFilters>) => Promise<void>;
   resetFilters: () => Promise<void>;
   toggleSelectionMode: () => void;
@@ -54,33 +50,6 @@ type NotificationStoreState = NotificationStoreSnapshot & {
   reset: () => void;
 };
 
-async function applyFilterUpdate(
-  patch: Partial<NotificationsQueryFilters>,
-  get: NotificationStoreGetter,
-  set: NotificationStoreSetter,
-): Promise<void> {
-  const previous = get().filters;
-  const nextFilters = { ...previous, ...patch };
-  if (
-    serializeNotificationFilters(previous) === serializeNotificationFilters(nextFilters) &&
-    get().listStatus !== NOTIFICATION_LOAD_STATUS.ERROR
-  ) {
-    set(() => ({ filters: nextFilters, isSelectionMode: false, selectedIds: [] }));
-    return;
-  }
-  abortListPaginationRequests();
-  set((prev) => ({
-    filters: nextFilters,
-    nextCursor: null,
-    listErrorMessage: null,
-    loadMoreErrorMessage: null,
-    isSelectionMode: false,
-    selectedIds: [],
-    listRequestId: prev.listRequestId + 1,
-  }));
-  await runListLoad(get, set);
-}
-
 export const useNotificationStore = create<NotificationStoreState>()((set, get) => ({
   ...INITIAL_NOTIFICATION_SNAPSHOT,
   loadToken: 0,
@@ -89,6 +58,7 @@ export const useNotificationStore = create<NotificationStoreState>()((set, get) 
   loadPreview: () => runPreviewLoad(get, set),
   loadInitialPage: () => runListLoad(get, set),
   loadMore: () => runLoadMore(get, set),
+  setBatchSize: (batchSize) => applyBatchSizeUpdate(batchSize, get, set),
   setFilters: (patch) => applyFilterUpdate(patch, get, set),
   resetFilters: () => get().setFilters(DEFAULT_NOTIFICATION_FILTERS),
   toggleSelectionMode: () =>

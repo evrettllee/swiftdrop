@@ -27,6 +27,7 @@ type AccountShellProps = {
   profileAlsoActiveOn?: readonly string[];
   profileMeta?: ReactNode;
   headerEnd?: ReactNode;
+  contentStart?: ReactNode;
 };
 
 function renderMobileEnd(headerEnd: ReactNode, notificationsTo?: string): ReactNode {
@@ -54,6 +55,7 @@ export function AccountShell({
   profileAlsoActiveOn,
   profileMeta,
   headerEnd,
+  contentStart,
 }: AccountShellProps) {
   useNotificationSync();
   const [searchParams] = useSearchParams();
@@ -83,6 +85,7 @@ export function AccountShell({
         {/* A column, so that a loader of a page can fill the space between the header and the
             bottom navigation (flex-1) and stand in its center. */}
         <main id={MAIN_CONTENT_ID} className="flex flex-1 flex-col px-4 pt-4 pb-24 lg:p-12">
+          {contentStart}
           <Suspense fallback={<ContentLoader />}>
             <Outlet />
           </Suspense>
