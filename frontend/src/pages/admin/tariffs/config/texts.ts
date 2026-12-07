@@ -38,12 +38,21 @@ export const ADMIN_TARIFFS_TEXTS = {
   RETRY: 'Повторить',
   SORT: 'Сортировка',
   SORT_STATUS_DESC: 'Сначала включённые',
+  SORT_STATUS_ASC: 'Сначала выключённые',
   SORT_NAME_ASC: 'По названию (А–Я)',
   SORT_NAME_DESC: 'По названию (Я–А)',
   SORT_MIN_ASC: 'Сначала дешевле минимум',
   SORT_MIN_DESC: 'Сначала дороже минимум',
   SORT_KM_ASC: 'Сначала дешевле за км',
+  SORT_KM_DESC: 'Сначала дороже за км',
+  SORT_KG_ASC: 'Сначала дешевле за кг',
+  SORT_KG_DESC: 'Сначала дороже за кг',
+  SORT_FRAGILE_ASC: 'Сначала дешевле за хрупкое',
+  SORT_FRAGILE_DESC: 'Сначала дороже за хрупкое',
+  SORT_ZONES_DESC: 'Сначала больше зон',
+  SORT_ZONES_ASC: 'Сначала меньше зон',
   SORT_UPDATED_DESC: 'Сначала недавно изменённые',
+  SORT_UPDATED_ASC: 'Сначала давно изменённые',
 } as const;
 
 export const EDIT_TEXTS = {

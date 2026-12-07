@@ -40,3 +40,38 @@ test('should fall back to default status sort when unknown sort value passed', (
 
   expect(sorted.map((item) => item.tariffId)).toEqual([3, 1, 2]);
 });
+
+test('should sort tariffs by active zone count, total zones, and zone names', () => {
+  const withZones: AdminTariff[] = [
+    makeTariff({ tariffId: 1, name: 'Без зон', zones: [] }),
+    makeTariff({
+      tariffId: 2,
+      name: 'Одна активная',
+      zones: [{ zoneId: 10, name: 'Север', isActive: true }],
+    }),
+    makeTariff({
+      tariffId: 3,
+      name: 'Две активные',
+      zones: [
+        { zoneId: 11, name: 'Центр', isActive: true },
+        { zoneId: 12, name: 'Юг', isActive: true },
+      ],
+    }),
+    makeTariff({
+      tariffId: 4,
+      name: 'Только выключенная',
+      zones: [{ zoneId: 13, name: 'Запад', isActive: false }],
+    }),
+  ];
+
+  expect(
+    sortTariffs(withZones, `${TARIFF_SORT_KEY.ZONES}:${HEADER_SORT_DIRECTION.DESC}`).map(
+      (item) => item.tariffId,
+    ),
+  ).toEqual([3, 2, 4, 1]);
+  expect(
+    sortTariffs(withZones, `${TARIFF_SORT_KEY.ZONES}:${HEADER_SORT_DIRECTION.ASC}`).map(
+      (item) => item.tariffId,
+    ),
+  ).toEqual([1, 4, 2, 3]);
+});

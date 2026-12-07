@@ -12,6 +12,20 @@ export const CHAT_ATTACHMENT_ALLOWED_MIME_TYPES: readonly string[] = [
 ];
 export const CHAT_ATTACHMENT_INPUT_ACCEPT = 'image/jpeg,image/png,image/webp';
 
+export type AttachmentPolicy = {
+  maxFiles: number;
+  maxFileBytes: number;
+  maxTotalBytes: number;
+  allowedMimeTypes: readonly string[];
+};
+
+export const ORDER_CHAT_ATTACHMENT_POLICY: AttachmentPolicy = {
+  maxFiles: CHAT_ATTACHMENT_MAX_FILES,
+  maxFileBytes: CHAT_ATTACHMENT_MAX_BYTES,
+  maxTotalBytes: CHAT_ATTACHMENT_MAX_TOTAL_BYTES,
+  allowedMimeTypes: CHAT_ATTACHMENT_ALLOWED_MIME_TYPES,
+};
+
 export const CHAT_UI_TEXTS = {
   TODAY: 'Сегодня',
   READ: 'Прочитано',

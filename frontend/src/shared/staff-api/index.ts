@@ -104,6 +104,7 @@ export type {
 export {
   EXPORT_FORMAT,
   EXPORT_TOO_LARGE_CODE,
+  isKeysetManagerOrdersSort,
   LIST_CURSOR_FIRST,
   LIST_VALUES_SEPARATOR,
   MANAGER_FLAG_TRUE,

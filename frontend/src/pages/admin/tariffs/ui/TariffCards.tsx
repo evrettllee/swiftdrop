@@ -13,15 +13,29 @@ import { zonesText } from '../lib/zones';
 import type { TariffEdit } from '../model/useTariffEdit';
 import type { useTariffStatus } from '../model/useTariffStatus';
 
-const SORT_OPTIONS = [
-  { value: TARIFF_SORTS[0], label: TEXTS.SORT_STATUS_DESC },
-  { value: TARIFF_SORTS[1], label: TEXTS.SORT_NAME_ASC },
-  { value: TARIFF_SORTS[2], label: TEXTS.SORT_NAME_DESC },
-  { value: TARIFF_SORTS[3], label: TEXTS.SORT_MIN_ASC },
-  { value: TARIFF_SORTS[4], label: TEXTS.SORT_MIN_DESC },
-  { value: TARIFF_SORTS[5], label: TEXTS.SORT_KM_ASC },
-  { value: TARIFF_SORTS[6], label: TEXTS.SORT_UPDATED_DESC },
-] as const;
+const SORT_OPTION_LABELS: Record<TariffSort, string> = {
+  'status:desc': TEXTS.SORT_STATUS_DESC,
+  'status:asc': TEXTS.SORT_STATUS_ASC,
+  'name:asc': TEXTS.SORT_NAME_ASC,
+  'name:desc': TEXTS.SORT_NAME_DESC,
+  'minPrice:asc': TEXTS.SORT_MIN_ASC,
+  'minPrice:desc': TEXTS.SORT_MIN_DESC,
+  'pricePerKm:asc': TEXTS.SORT_KM_ASC,
+  'pricePerKm:desc': TEXTS.SORT_KM_DESC,
+  'pricePerKg:asc': TEXTS.SORT_KG_ASC,
+  'pricePerKg:desc': TEXTS.SORT_KG_DESC,
+  'fragileFee:asc': TEXTS.SORT_FRAGILE_ASC,
+  'fragileFee:desc': TEXTS.SORT_FRAGILE_DESC,
+  'zones:desc': TEXTS.SORT_ZONES_DESC,
+  'zones:asc': TEXTS.SORT_ZONES_ASC,
+  'updatedAt:desc': TEXTS.SORT_UPDATED_DESC,
+  'updatedAt:asc': TEXTS.SORT_UPDATED_ASC,
+};
+
+const SORT_OPTIONS = TARIFF_SORTS.map((value) => ({
+  value,
+  label: SORT_OPTION_LABELS[value],
+}));
 
 function Price({ label, value }: { label: string; value: number }) {
   return (

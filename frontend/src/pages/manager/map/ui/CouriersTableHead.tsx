@@ -32,7 +32,9 @@ export function CouriersTableHead({
         <TableHeaderCell {...sortProps(MANAGER_COURIER_SORT_KEY.NAME)}>
           {WORKSPACE_TEXTS.COLUMN_COURIER}
         </TableHeaderCell>
-        <TableHeaderCell>{WORKSPACE_TEXTS.COLUMN_PHONE}</TableHeaderCell>
+        <TableHeaderCell {...sortProps(MANAGER_COURIER_SORT_KEY.PHONE)}>
+          {WORKSPACE_TEXTS.COLUMN_PHONE}
+        </TableHeaderCell>
         <TableHeaderCell {...sortProps(MANAGER_COURIER_SORT_KEY.VEHICLE)}>
           {WORKSPACE_TEXTS.COLUMN_VEHICLE}
         </TableHeaderCell>
@@ -44,7 +46,7 @@ export function CouriersTableHead({
         >
           {WORKSPACE_TEXTS.COLUMN_RATING}
         </TableHeaderCell>
-        <TableHeaderCell>
+        <TableHeaderCell {...sortProps(MANAGER_COURIER_SORT_KEY.ACTIVE_ORDER)}>
           <span className="inline-block max-w-24 text-start leading-tight whitespace-normal">
             {WORKSPACE_TEXTS.COLUMN_ORDER}
           </span>

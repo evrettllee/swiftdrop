@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ApiError,
   type CourierHistoryOrder,
@@ -6,6 +6,7 @@ import {
   HTTP_STATUS,
 } from '@/shared/api';
 import { LIST_STATUS, type ListStatus } from '@/shared/config';
+import { SOCKET_EVENTS, useSocketEventBatch } from '@/shared/realtime';
 
 type OrderAnswer = {
   key: string;
@@ -60,10 +61,13 @@ export function useHistoryOrder(orderId: number) {
     return () => controller.abort();
   }, [orderId, key]);
 
+  const reload = useCallback(() => setAttempt((current) => current + 1), []);
+  useSocketEventBatch([SOCKET_EVENTS.SUPPORT_TICKET], reload);
+
   const state = !isOrderId(orderId) ? NOT_FOUND : answer;
 
   return {
     ...(state.key === key || state === NOT_FOUND ? state : LOADING),
-    retry: () => setAttempt((current) => current + 1),
+    retry: reload,
   };
 }

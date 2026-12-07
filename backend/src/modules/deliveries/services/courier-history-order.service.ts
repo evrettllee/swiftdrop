@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { findOpenOrderTicket } from '@/common/database/order-support-ticket';
 import { parcelColumns } from '@/common/database/parcel-columns';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
@@ -16,7 +17,7 @@ import {
 } from '../constants/deliveries.constants';
 import type { CourierHistoryOrder } from '../types/deliveries.types';
 
-type HistoryOrderRow = Omit<CourierHistoryOrder, 'finishedAt' | 'history'> & {
+type HistoryOrderRow = Omit<CourierHistoryOrder, 'finishedAt' | 'history' | 'supportTicket'> & {
   finishedAt: Date | null;
 };
 
@@ -27,21 +28,33 @@ type HistoryOrderRow = Omit<CourierHistoryOrder, 'finishedAt' | 'history'> & {
 export class CourierHistoryOrderService {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  async findOne(courierProfileId: number, orderId: number): Promise<CourierHistoryOrder> {
+  async findOne(
+    courierProfileId: number,
+    orderId: number,
+    userId: number,
+  ): Promise<CourierHistoryOrder> {
     const { finishedAt, ...row } = await this.findRow(courierProfileId, orderId);
     // Read only after the order proved to be the courier's.
-    const history = await this.db
-      .select({ status: orderStatusHistory.status, changedAt: orderStatusHistory.changedAt })
-      .from(orderStatusHistory)
-      .where(
-        and(
-          eq(orderStatusHistory.orderId, orderId),
-          inArray(orderStatusHistory.status, [...COURIER_STAGE_STATUSES]),
-        ),
-      )
-      .orderBy(asc(orderStatusHistory.changedAt), asc(orderStatusHistory.statusHistoryId));
+    const [history, supportTicket] = await Promise.all([
+      this.db
+        .select({ status: orderStatusHistory.status, changedAt: orderStatusHistory.changedAt })
+        .from(orderStatusHistory)
+        .where(
+          and(
+            eq(orderStatusHistory.orderId, orderId),
+            inArray(orderStatusHistory.status, [...COURIER_STAGE_STATUSES]),
+          ),
+        )
+        .orderBy(asc(orderStatusHistory.changedAt), asc(orderStatusHistory.statusHistoryId)),
+      findOpenOrderTicket(this.db, userId, orderId),
+    ]);
 
-    return { ...row, finishedAt: finishedAt?.toISOString() ?? null, history };
+    return {
+      ...row,
+      finishedAt: finishedAt?.toISOString() ?? null,
+      history,
+      supportTicket,
+    };
   }
 
   async findRow(courierProfileId: number, orderId: number): Promise<HistoryOrderRow> {

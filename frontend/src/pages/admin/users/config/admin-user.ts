@@ -32,6 +32,14 @@ export const ADMIN_USER_SORT = {
   OLDEST: 'oldest',
   NAME: 'name',
   NAME_DESC: 'name_desc',
+  PHONE: 'phone',
+  PHONE_DESC: 'phone_desc',
+  VEHICLE: 'vehicle',
+  VEHICLE_DESC: 'vehicle_desc',
+  ORDERS: 'orders',
+  ORDERS_DESC: 'orders_desc',
+  STATUS: 'status',
+  STATUS_DESC: 'status_desc',
 } as const;
 
 export const ADMIN_USER_SORTS = [
@@ -39,6 +47,14 @@ export const ADMIN_USER_SORTS = [
   ADMIN_USER_SORT.OLDEST,
   ADMIN_USER_SORT.NAME,
   ADMIN_USER_SORT.NAME_DESC,
+  ADMIN_USER_SORT.PHONE,
+  ADMIN_USER_SORT.PHONE_DESC,
+  ADMIN_USER_SORT.VEHICLE,
+  ADMIN_USER_SORT.VEHICLE_DESC,
+  ADMIN_USER_SORT.ORDERS_DESC,
+  ADMIN_USER_SORT.ORDERS,
+  ADMIN_USER_SORT.STATUS,
+  ADMIN_USER_SORT.STATUS_DESC,
 ] as const;
 
 export type AdminUserSort = (typeof ADMIN_USER_SORTS)[number];

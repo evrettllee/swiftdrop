@@ -71,10 +71,17 @@ export function ImageViewer({
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         handleClose();
       }}
-      onClose={handleClose}
-      onClick={onClick}
+      onClose={(event) => {
+        event.stopPropagation();
+        handleClose();
+      }}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick(event);
+      }}
       className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden border-0 bg-page p-0 text-fg backdrop:bg-transparent transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none"
     >
       <ImageViewerStage

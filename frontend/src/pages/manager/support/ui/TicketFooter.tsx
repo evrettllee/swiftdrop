@@ -1,9 +1,8 @@
 import { LockIcon, ProhibitIcon } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
-import { supportSendError } from '@/features/support-thread';
+import { SupportComposer } from '@/features/support-thread';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { SUPPORT_SEND_FAILURE } from '@/shared/support-api';
-import { ChatComposerField } from '@/shared/ui/chat';
 import { DIALOG_TEXTS, REPLY_PLACEHOLDERS } from '../config/dialog-texts';
 import { closedLine } from '../lib/ticket-lines';
 import type { TicketModel } from '../model/useTicket';
@@ -52,14 +51,12 @@ export function TicketFooter({ model }: { model: TicketModel }) {
   }
 
   return (
-    <ChatComposerField
+    <SupportComposer
+      send={send}
       label={REPLY_PLACEHOLDERS[ticket.author.role]}
       placeholder={REPLY_PLACEHOLDERS[ticket.author.role]}
-      value={send.text}
-      isSending={send.isSending}
-      error={supportSendError(send, DIALOG_TEXTS.TICKET_CLOSED)}
-      onChange={send.setText}
-      onSubmit={send.send}
+      closedText={DIALOG_TEXTS.TICKET_CLOSED}
+      canWrite={model.isOpen}
     />
   );
 }

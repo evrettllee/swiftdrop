@@ -9,6 +9,7 @@ export {
   SCROLL_LOCK_OVERFLOW,
 } from './dom';
 export {
+  type AttachmentPolicy,
   BYTES_PER_MIB,
   CHAT_ATTACHMENT_ALLOWED_MIME_TYPES,
   CHAT_ATTACHMENT_INPUT_ACCEPT,
@@ -19,6 +20,7 @@ export {
   CHAT_ATTACHMENT_MAX_TOTAL_SIZE_MB,
   CHAT_MESSAGE_MAX_LENGTH,
   CHAT_UI_TEXTS,
+  ORDER_CHAT_ATTACHMENT_POLICY,
 } from './chat';
 export { DELIVERY_CODE_LENGTH } from './delivery-code';
 export { IS_MAPBOX_CONFIGURED, MAPBOX_TOKEN } from './env';

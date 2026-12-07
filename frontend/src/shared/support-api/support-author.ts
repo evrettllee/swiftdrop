@@ -1,13 +1,7 @@
 import { z } from 'zod';
-import {
-  ApiError,
-  dateSchema,
-  HTTP_STATUS,
-  type HttpOptions,
-  http,
-  orderStatusSchema,
-} from '@/shared/api';
+import { dateSchema, type HttpOptions, http, orderStatusSchema } from '@/shared/api';
 import { type SupportTicketStatus, supportTicketStatusSchema } from '@/shared/staff-api';
+import { buildCreateTicketFormData } from './support-attachments';
 import {
   SUPPORT_SIDE,
   type SupportSort,
@@ -38,7 +32,12 @@ export const myTicketItemSchema = z.object({
   createdAt: dateSchema,
   order: z.object({ orderId: z.number(), status: orderStatusSchema }).nullable(),
   lastMessage: z
-    .object({ text: z.string(), fromStaff: z.boolean(), createdAt: dateSchema })
+    .object({
+      text: z.string(),
+      attachmentCount: z.number().default(0),
+      fromStaff: z.boolean(),
+      createdAt: dateSchema,
+    })
     .nullable(),
   unreadCount: z.number(),
 });
@@ -99,66 +98,20 @@ export type NewTicket = {
   subject: string | null;
   orderId: number | null;
   message: string;
+  files?: readonly File[];
 };
 
 export async function createMyTicket(ticket: NewTicket): Promise<MyTicket> {
-  const body = {
-    topic: ticket.topic,
-    message: ticket.message,
-    ...(ticket.subject === null ? {} : { subject: ticket.subject }),
-    ...(ticket.orderId === null ? {} : { orderId: ticket.orderId }),
-  };
+  const files = ticket.files ?? [];
+  const body =
+    files.length > 0
+      ? buildCreateTicketFormData({ ...ticket, files })
+      : {
+          topic: ticket.topic,
+          message: ticket.message,
+          ...(ticket.subject === null ? {} : { subject: ticket.subject }),
+          ...(ticket.orderId === null ? {} : { orderId: ticket.orderId }),
+        };
 
   return myTicketSchema.parse(await http.post(supportTicketsPath(SUPPORT_SIDE.AUTHOR), body));
-}
-
-export const CREATE_TICKET_FAILURE = {
-  ALREADY_OPEN: 'already_open',
-  TOO_MANY: 'too_many',
-  INVALID: 'invalid',
-  OTHER: 'other',
-} as const;
-
-export type CreateTicketFailure =
-  | { kind: typeof CREATE_TICKET_FAILURE.ALREADY_OPEN; ticketId: number | null }
-  | { kind: typeof CREATE_TICKET_FAILURE.TOO_MANY }
-  | {
-      kind: typeof CREATE_TICKET_FAILURE.INVALID;
-      message: string;
-      fields: Partial<Record<string, string>>;
-    }
-  | { kind: typeof CREATE_TICKET_FAILURE.OTHER; error: unknown };
-
-const alreadyOpenSchema = z.object({
-  code: z.literal('TICKET_ALREADY_OPEN'),
-  ticketId: z.number().nullable().optional(),
-});
-
-export function createTicketFailureOf(error: unknown): CreateTicketFailure {
-  if (!(error instanceof ApiError)) {
-    return { kind: CREATE_TICKET_FAILURE.OTHER, error };
-  }
-
-  const alreadyOpen = alreadyOpenSchema.safeParse(error.body);
-
-  if (error.status === HTTP_STATUS.CONFLICT && alreadyOpen.success) {
-    return {
-      kind: CREATE_TICKET_FAILURE.ALREADY_OPEN,
-      ticketId: alreadyOpen.data.ticketId ?? null,
-    };
-  }
-
-  if (error.status === HTTP_STATUS.TOO_MANY_REQUESTS) {
-    return { kind: CREATE_TICKET_FAILURE.TOO_MANY };
-  }
-
-  if (error.status === HTTP_STATUS.BAD_REQUEST) {
-    return {
-      kind: CREATE_TICKET_FAILURE.INVALID,
-      message: error.message,
-      fields: Object.fromEntries(error.fieldErrors.map((item) => [item.field, item.message])),
-    };
-  }
-
-  return { kind: CREATE_TICKET_FAILURE.OTHER, error };
 }

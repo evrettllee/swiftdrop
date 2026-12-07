@@ -1,11 +1,20 @@
 import { useState } from 'react';
 import { AnalyticsExportButton, AnalyticsExportDialog } from '@/features/analytics-export';
-import { ANALYTICS_DEFAULT_COURIER_SORT, ANALYTICS_EXPORT_ROLE } from '@/shared/analytics-api';
+import {
+  ANALYTICS_COURIER_SORTS,
+  ANALYTICS_EXPORT_ROLE,
+  type AnalyticsCourierSort,
+} from '@/shared/analytics-api';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
 import { useMediaQuery } from '@/shared/lib/dom';
 import { APP_ROUTES } from '@/shared/routes';
+import { Select } from '@/shared/ui/select';
 import { TextLink } from '@/shared/ui/text-link';
-import { MANAGER_ANALYTICS_TEXTS as TEXTS } from '../config/texts';
+import {
+  COURIER_TEXTS,
+  MANAGER_ANALYTICS_TEXTS as TEXTS,
+  SORT_LABELS,
+} from '../config/texts';
 import { summaryLine } from '../lib/period';
 import { useAnalyticsPage } from '../model/useAnalyticsPage';
 import { AnalyticsCharts } from './AnalyticsCharts';
@@ -19,9 +28,12 @@ function withSearch(path: string, search: string): string {
   return search === '' ? path : `${path}?${search}`;
 }
 
+const COURIER_SORT_OPTIONS: readonly { value: AnalyticsCourierSort; label: string }[] =
+  ANALYTICS_COURIER_SORTS.map((sort) => ({ value: sort, label: SORT_LABELS[sort] }));
+
 export function ManagerAnalyticsPage() {
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
-  const { period, summary, couriers } = useAnalyticsPage();
+  const { period, summary, couriers, courierSort, setCourierSort } = useAnalyticsPage();
   const [isExportOpen, setIsExportOpen] = useState(false);
   const data = summary.data;
   const exportPeriod =
@@ -64,10 +76,19 @@ export function ManagerAnalyticsPage() {
             {TEXTS.ALL_COURIERS}
           </TextLink>
         </div>
+        {!isDesktop && (couriers.data?.items.length ?? 0) > 1 ? (
+          <Select
+            label={COURIER_TEXTS.SORT}
+            options={COURIER_SORT_OPTIONS}
+            value={courierSort}
+            onChange={setCourierSort}
+          />
+        ) : null}
         <CouriersView
           request={couriers}
           isDesktop={isDesktop}
-          sort={ANALYTICS_DEFAULT_COURIER_SORT}
+          sort={courierSort}
+          onSort={setCourierSort}
         />
       </section>
       <AnalyticsExportDialog

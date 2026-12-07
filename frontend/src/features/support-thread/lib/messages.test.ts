@@ -10,6 +10,7 @@ function message(id: number, patch: Partial<SupportMessage> = {}): SupportMessag
     fromStaff: false,
     authorName: 'Анна Кравец',
     isRead: false,
+    attachments: [],
     ...patch,
   };
 }

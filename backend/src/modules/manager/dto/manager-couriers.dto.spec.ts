@@ -31,8 +31,19 @@ describe('managerCouriersSchema', () => {
     });
   });
 
+  it('should accept phone and activeOrder sort fields', () => {
+    expect(managerCouriersSchema.parse({ sort: 'phone:asc' }).sort).toEqual({
+      key: 'phone',
+      direction: 'asc',
+    });
+    expect(managerCouriersSchema.parse({ sort: 'activeOrder:desc' }).sort).toEqual({
+      key: 'activeOrder',
+      direction: 'desc',
+    });
+  });
+
   it('should reject invalid sort fields, cursor mode, invalid limits, and unknown params', () => {
-    expect(managerCouriersSchema.safeParse({ sort: 'phone:asc' }).success).toBe(false);
+    expect(managerCouriersSchema.safeParse({ sort: 'unknown:asc' }).success).toBe(false);
     expect(managerCouriersSchema.safeParse({ sort: 'name:sideways' }).success).toBe(false);
     expect(managerCouriersSchema.safeParse({ cursor: 'abc' }).success).toBe(false);
     expect(managerCouriersSchema.safeParse({ limit: '101' }).success).toBe(false);

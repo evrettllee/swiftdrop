@@ -64,7 +64,7 @@ describe('Manager couriers list (e2e)', () => {
     await listCouriers(client).expect(HttpStatus.FORBIDDEN);
     await listCouriers(courierCookies).expect(HttpStatus.FORBIDDEN);
     await listCouriers(null).expect(HttpStatus.UNAUTHORIZED);
-    await listCouriers(manager, { sort: 'phone:asc' }).expect(HttpStatus.BAD_REQUEST);
+    await listCouriers(manager, { sort: 'unknown:asc' }).expect(HttpStatus.BAD_REQUEST);
   });
 
   it('should return paginated items with avatars, ratings, active orders, and sort with nulls last', async () => {
@@ -116,5 +116,12 @@ describe('Manager couriers list (e2e)', () => {
     await placeCourierAt(db, freeCourierId, MINSK_PICKUP, new Date(MAP_STALE_AT.getTime() - 60_000));
     const vehicleRes = await listCouriers(manager, { sort: 'vehicle:asc' }).expect(HttpStatus.OK);
     expect(vehicleRes.body.items[0].vehicleType).toBe(VEHICLE_TYPE.FOOT);
+
+    const activeAsc = await listCouriers(manager, { sort: 'activeOrder:asc' }).expect(HttpStatus.OK);
+    expect(activeAsc.body.items[0].activeOrder).not.toBeNull();
+    expect(activeAsc.body.items.at(-1).activeOrder).toBeNull();
+
+    const phoneAsc = await listCouriers(manager, { sort: 'phone:asc' }).expect(HttpStatus.OK);
+    expect(phoneAsc.body.items).toHaveLength(4);
   });
 });

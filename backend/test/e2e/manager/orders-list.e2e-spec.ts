@@ -119,6 +119,26 @@ describe('Manager orders list (e2e)', () => {
     expect(third.nextCursor).toBeNull();
   });
 
+  it('should sort orders by client, route, courier with nulls last, and status', async () => {
+    await setOrderStatus(db, firstIds[0], ORDER_STATUS.DELIVERED);
+    await setOrderStatus(db, firstIds[1], ORDER_STATUS.CANCELLED);
+
+    const byClient = await list({ sort: 'client:asc' });
+    const byClientDesc = await list({ sort: 'client:desc' });
+    expect(idsOf(byClient)).toHaveLength(5);
+    expect(idsOf(byClient)).toEqual(idsOf(byClientDesc).reverse());
+
+    const byStatus = await list({ sort: 'status:asc' });
+    const byStatusDesc = await list({ sort: 'status:desc' });
+    expect(idsOf(byStatus).reverse()).toEqual(idsOf(byStatusDesc));
+
+    const byRoute = await list({ sort: 'route:asc' });
+    expect(byRoute.items).toHaveLength(5);
+
+    const byCourier = await list({ sort: 'courier:asc' });
+    expect(byCourier.items).toHaveLength(5);
+  });
+
   it.each([
     [{ status: 'delivered' }],
     [{ payment: 'pending' }],

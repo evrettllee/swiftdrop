@@ -6,14 +6,25 @@ import { ZONE_LIST_SORTS, type ZoneListSort } from '../lib/zone-list';
 
 const SEARCH_MAX_LENGTH = 80;
 
-const SORT_OPTIONS = [
-  { value: ZONE_LIST_SORTS[0], label: TEXTS.SORT_NAME_ASC },
-  { value: ZONE_LIST_SORTS[1], label: TEXTS.SORT_NAME_DESC },
-  { value: ZONE_LIST_SORTS[2], label: TEXTS.SORT_PRIORITY_DESC },
-  { value: ZONE_LIST_SORTS[3], label: TEXTS.SORT_AREA_DESC },
-  { value: ZONE_LIST_SORTS[4], label: TEXTS.SORT_STATUS_DESC },
-  { value: ZONE_LIST_SORTS[5], label: TEXTS.SORT_UPDATED_DESC },
-] as const;
+const SORT_OPTION_LABELS: Record<ZoneListSort, string> = {
+  'name:asc': TEXTS.SORT_NAME_ASC,
+  'name:desc': TEXTS.SORT_NAME_DESC,
+  'tariff:asc': TEXTS.SORT_TARIFF_ASC,
+  'tariff:desc': TEXTS.SORT_TARIFF_DESC,
+  'priority:desc': TEXTS.SORT_PRIORITY_DESC,
+  'priority:asc': TEXTS.SORT_PRIORITY_ASC,
+  'area:desc': TEXTS.SORT_AREA_DESC,
+  'area:asc': TEXTS.SORT_AREA_ASC,
+  'updatedAt:desc': TEXTS.SORT_UPDATED_DESC,
+  'updatedAt:asc': TEXTS.SORT_UPDATED_ASC,
+  'status:desc': TEXTS.SORT_STATUS_DESC,
+  'status:asc': TEXTS.SORT_STATUS_ASC,
+};
+
+const SORT_OPTIONS = ZONE_LIST_SORTS.map((value) => ({
+  value,
+  label: SORT_OPTION_LABELS[value],
+}));
 
 type ZonesToolbarProps = {
   search: string;

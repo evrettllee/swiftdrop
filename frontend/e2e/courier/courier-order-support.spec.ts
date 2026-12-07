@@ -12,6 +12,8 @@ import {
   stubCourierOnOrder,
 } from '../support/courier/courier-order';
 import { stubMapbox } from '../support/mapbox';
+import { answerAs, stubHistoryOrder } from '../support/courier/courier-history-order';
+import { getCourierHistoryOrderPath } from '../../src/shared/routes/app-routes';
 import {
   ENTRY_TICKET_ID,
   helpButton,
@@ -84,4 +86,28 @@ test('should keep the help at the end of the order on a phone', async ({ page })
   await expect(helpButton(page)).toBeVisible();
   await expect(helpButton(page)).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+});
+
+test('should offer help on a delivered courier history order and open new ticket', async ({
+  page,
+}) => {
+  const state = buildOrderStubState(buildTestOrder(ORDER_ID, ORDER_STATUS.DELIVERED));
+  state.order = null;
+  state.profile.activeOrderId = null;
+  await stubSession(page, ROLE.COURIER);
+  await stubCourierOnOrder(page, state);
+  await stubOrderLive(page);
+  await stubMapbox(page);
+  await stubRouteLines(page, ROUTING_API_PATHS.courierHistoryOrder(ORDER_ID), () => [PARCEL_SEGMENT]);
+  await stubHistoryOrder(page, () => answerAs(ORDER_STATUS.DELIVERED));
+  await stubSupportPages(page);
+
+  await page.goto(getCourierHistoryOrderPath(ORDER_ID));
+  await expect(helpButton(page)).toBeVisible();
+  await expect(helpButton(page)).toHaveAttribute(
+    'href',
+    `${APP_ROUTES.COURIER_SUPPORT}?new=1&orderId=${ORDER_ID}`,
+  );
+  await helpButton(page).click();
+  await expect(page.getByRole('dialog', { name: 'Новое обращение' })).toBeVisible();
 });

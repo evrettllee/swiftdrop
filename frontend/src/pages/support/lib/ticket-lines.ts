@@ -1,4 +1,5 @@
 import { formatOrderNumber, getOrderStatusMeta, STATUS_AUDIENCE } from '@/entities/order';
+import { formatSupportLastMessagePreview } from '@/features/support-thread';
 import type { OrderStatus } from '@/shared/api';
 import { formatShortDateTime, formatShortDay, formatTime } from '@/shared/lib/format';
 import { SUPPORT_TICKET_STATUS } from '@/shared/staff-api';
@@ -30,7 +31,7 @@ export function previewLine(ticket: Pick<MyTicketItem, 'order' | 'lastMessage'>)
 
   if (ticket.lastMessage !== null) {
     const who = ticket.lastMessage.fromStaff ? SUPPORT_TEXTS.STAFF : SUPPORT_TEXTS.YOU;
-    parts.push(SUPPORT_TEXTS.preview(who, ticket.lastMessage.text));
+    parts.push(SUPPORT_TEXTS.preview(who, formatSupportLastMessagePreview(ticket.lastMessage)));
   }
 
   return SUPPORT_TEXTS.joined(parts);

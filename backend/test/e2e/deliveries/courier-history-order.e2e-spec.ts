@@ -79,6 +79,7 @@ describe('Finished order of the courier (e2e)', () => {
         status,
         changedAt: expect.any(String),
       })),
+      supportTicket: null,
     });
   });
 

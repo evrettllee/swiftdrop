@@ -28,11 +28,22 @@ test('should ask for a subject only for the topic «Другое»', () => {
   expect(validateDraft({ ...draft, subject: 'Не приходят заказы', message: ' ' })).toEqual({
     message: 'Напишите сообщение',
   });
+  expect(validateDraft({ ...draft, subject: 'Не приходят заказы', message: ' ' }, 1)).toEqual({});
+  const photo = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], 'a.png', {
+    type: 'image/png',
+  });
   expect(toNewTicket({ ...draft, subject: ' Не приходят заказы ', message: ' Да ' })).toEqual({
     topic: SUPPORT_TOPIC.OTHER,
     subject: 'Не приходят заказы',
     orderId: null,
     message: 'Да',
+  });
+  expect(toNewTicket({ ...draft, subject: 'Фото без текста', message: ' ' }, [photo])).toEqual({
+    topic: SUPPORT_TOPIC.OTHER,
+    subject: 'Фото без текста',
+    orderId: null,
+    message: '',
+    files: [photo],
   });
   expect(toNewTicket({ ...draft, topic: SUPPORT_TOPIC.ACCOUNT, subject: 'Лишнее' }).subject).toBe(
     null,
@@ -63,15 +74,26 @@ test('should write the lines of a ticket and of an order', () => {
   expect(
     previewLine({
       order: { orderId: 48232, status: 'in_transit' },
-      lastMessage: { text: 'Сейчас передам курьеру', fromStaff: true, createdAt: NOW },
+      lastMessage: {
+        text: 'Сейчас передам курьеру',
+        attachmentCount: 0,
+        fromStaff: true,
+        createdAt: NOW,
+      },
     }),
   ).toBe('Заказ №48232, поддержка: Сейчас передам курьеру');
   expect(
     previewLine({
       order: null,
-      lastMessage: { text: 'Стою у двери', fromStaff: false, createdAt: NOW },
+      lastMessage: { text: 'Стою у двери', attachmentCount: 0, fromStaff: false, createdAt: NOW },
     }),
   ).toBe('вы: Стою у двери');
+  expect(
+    previewLine({
+      order: null,
+      lastMessage: { text: '', attachmentCount: 2, fromStaff: false, createdAt: NOW },
+    }),
+  ).toBe('вы: 2 фото');
 
   const order = {
     at: new Date(2026, 9, 26, 14, 0),

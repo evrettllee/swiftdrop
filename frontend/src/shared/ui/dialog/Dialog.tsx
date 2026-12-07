@@ -63,10 +63,17 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) {
+          return;
+        }
         event.preventDefault();
         onClose();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
       onClick={onClick}
       className={`${DIALOG_CLASS} ${WIDTH_CLASSES[width]} ${isBodyScrolling ? SCROLL_CLASSES.dialog : SCROLL_CLASSES.whole}`}
     >

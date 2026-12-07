@@ -70,7 +70,13 @@ export const supportTicketItemSchema = z.object({
   waitingSec: z.number().nullable(),
   author: authorSchema,
   order: z.object({ orderId: z.number(), status: orderStatusSchema }).nullable(),
-  lastMessage: z.object({ text: z.string(), fromStaff: z.boolean() }).nullable(),
+  lastMessage: z
+    .object({
+      text: z.string(),
+      attachmentCount: z.number().default(0),
+      fromStaff: z.boolean(),
+    })
+    .nullable(),
 });
 
 export type SupportTicketItem = z.infer<typeof supportTicketItemSchema>;

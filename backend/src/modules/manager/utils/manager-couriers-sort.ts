@@ -27,11 +27,19 @@ export const MANAGER_COURIERS_SORT_SPEC: SortSpec<ManagerCourierSortKey> = {
       column: courierProfiles.courierProfileId,
       kind: SORT_VALUE_KIND.INTEGER,
     },
+    [MANAGER_COURIER_SORT_KEY.PHONE]: {
+      column: courierProfiles.courierProfileId,
+      kind: SORT_VALUE_KIND.INTEGER,
+    },
     [MANAGER_COURIER_SORT_KEY.VEHICLE]: {
       column: courierProfiles.courierProfileId,
       kind: SORT_VALUE_KIND.INTEGER,
     },
     [MANAGER_COURIER_SORT_KEY.RATING]: {
+      column: courierProfiles.courierProfileId,
+      kind: SORT_VALUE_KIND.INTEGER,
+    },
+    [MANAGER_COURIER_SORT_KEY.ACTIVE_ORDER]: {
       column: courierProfiles.courierProfileId,
       kind: SORT_VALUE_KIND.INTEGER,
     },
@@ -57,10 +65,12 @@ export function managerCourierOrderBy(
     courierId: Parameters<typeof asc>[0];
     firstName: Parameters<typeof asc>[0];
     lastName: Parameters<typeof asc>[0];
+    phone: Parameters<typeof asc>[0];
     vehicleType: Parameters<typeof asc>[0];
     state: Parameters<typeof asc>[0];
     ratingAverage: Parameters<typeof asc>[0];
     ratingCount: Parameters<typeof asc>[0];
+    activeOrderId: Parameters<typeof asc>[0];
     positionAt: Parameters<typeof asc>[0];
   },
   sort: ListSort<ManagerCourierSortKey>,
@@ -73,6 +83,8 @@ export function managerCourierOrderBy(
   switch (sort.key) {
     case MANAGER_COURIER_SORT_KEY.NAME:
       return [order(columns.lastName), order(columns.firstName), order(columns.courierId)];
+    case MANAGER_COURIER_SORT_KEY.PHONE:
+      return [sql`nullif(${columns.phone}, '') ${dir} nulls last`, ...byName];
     case MANAGER_COURIER_SORT_KEY.VEHICLE:
       return [
         sql`${caseRankSql(columns.vehicleType, VEHICLE_TYPE_VALUES)} ${dir} nulls last`,
@@ -80,6 +92,8 @@ export function managerCourierOrderBy(
       ];
     case MANAGER_COURIER_SORT_KEY.RATING:
       return [sql`${columns.ratingAverage} ${dir} nulls last`, order(columns.ratingCount), ...byName];
+    case MANAGER_COURIER_SORT_KEY.ACTIVE_ORDER:
+      return [sql`${columns.activeOrderId} ${dir} nulls last`, ...byName];
     case MANAGER_COURIER_SORT_KEY.ACTIVITY:
       return [sql`${columns.positionAt} ${dir} nulls last`, order(columns.courierId)];
     case MANAGER_COURIER_SORT_KEY.STATUS:

@@ -43,3 +43,27 @@ test('should sort zones by priority descending and tie-break by name ascending',
 
   expect(sorted.map((zone) => zone.id)).toEqual([2, 3, 1]);
 });
+
+test('should sort zones by tariff name and area in both directions', () => {
+  const mixedTariffs: ManagerZone[] = [
+    makeZone({ id: 1, name: 'Центр', tariff: { id: 2, name: 'Экспресс' }, areaKm2: 24 }),
+    makeZone({ id: 2, name: 'Юг', tariff: { id: 1, name: 'Базовый' }, areaKm2: 8 }),
+    makeZone({ id: 3, name: 'Арбат', tariff: { id: 3, name: 'Стандарт' }, areaKm2: 15 }),
+  ];
+
+  expect(
+    visibleZones(mixedTariffs, '', true, `${ZONE_SORT_KEY.TARIFF}:${HEADER_SORT_DIRECTION.ASC}`).map(
+      (zone) => zone.id,
+    ),
+  ).toEqual([2, 3, 1]);
+  expect(
+    visibleZones(mixedTariffs, '', true, `${ZONE_SORT_KEY.AREA}:${HEADER_SORT_DIRECTION.ASC}`).map(
+      (zone) => zone.id,
+    ),
+  ).toEqual([2, 3, 1]);
+  expect(
+    visibleZones(mixedTariffs, '', true, `${ZONE_SORT_KEY.AREA}:${HEADER_SORT_DIRECTION.DESC}`).map(
+      (zone) => zone.id,
+    ),
+  ).toEqual([1, 3, 2]);
+});

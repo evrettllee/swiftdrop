@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { formatSupportLastMessagePreview } from '@/features/support-thread';
 import { COLOR_TRANSITION_CLASS } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
 import { formatElapsedFromSeconds, getNameInitials } from '@/shared/lib/format';
@@ -77,7 +78,9 @@ export const TicketRow = memo(function TicketRow({
         </span>
         <span className="truncate font-semibold">{ticket.title}</span>
         <span className="truncate text-small text-fg-secondary">
-          {ticket.lastMessage?.text ?? ''}
+          {ticket.lastMessage === null
+            ? ''
+            : formatSupportLastMessagePreview(ticket.lastMessage)}
         </span>
       </button>
     </li>

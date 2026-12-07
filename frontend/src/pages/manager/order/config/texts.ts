@@ -69,6 +69,15 @@ export const OFFERS_TEXTS = {
   PICKUP: 'До забора',
   ANSWER: 'Ответ',
   TIME: 'Время',
+  SORT: 'Сортировка',
+  SORT_TIME_DESC: 'Сначала новые предложения',
+  SORT_TIME_ASC: 'Сначала ранние предложения',
+  SORT_PICKUP_ASC: 'Ближе до забора',
+  SORT_PICKUP_DESC: 'Дальше до забора',
+  SORT_COURIER_ASC: 'По курьеру (А–Я)',
+  SORT_COURIER_DESC: 'По курьеру (Я–А)',
+  SORT_STATUS_ASC: 'По ответу (сначала ожидание)',
+  SORT_STATUS_DESC: 'По ответу (в обратном порядке)',
   minutes: (minutes: number) => `${minutes} мин`,
 } as const;
 

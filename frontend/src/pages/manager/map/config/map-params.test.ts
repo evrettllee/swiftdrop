@@ -22,7 +22,7 @@ test('should read valid single state, multiple vehicles, sort, page, limit, and 
 test('should fall back to defaults for invalid state, vehicleType, sort, page, limit, or overlong search', () => {
   const tooLong = 'а'.repeat(MANAGER_SEARCH_MAX_LENGTH + 1);
   const params = new URLSearchParams(
-    `state=offer&vehicleType=car,plane&q=${tooLong}&sort=phone:asc&page=0&limit=33`,
+    `state=offer&vehicleType=car,plane&q=${tooLong}&sort=unknown:asc&page=0&limit=33`,
   );
 
   expect(readListParams(params, MAP_PARAMS_CONFIG)).toEqual(MAP_PARAMS_CONFIG.defaults);

@@ -13,8 +13,10 @@ export const MANAGER_COURIERS_API_PATH = '/manager/couriers';
 export const MANAGER_COURIER_SORT_KEY = {
   STATUS: 'status',
   NAME: 'name',
+  PHONE: 'phone',
   VEHICLE: 'vehicle',
   RATING: 'rating',
+  ACTIVE_ORDER: 'activeOrder',
   ACTIVITY: 'activity',
 } as const;
 
@@ -23,10 +25,14 @@ export const MANAGER_COURIER_SORT = {
   STATUS_DESC: 'status:desc',
   NAME_ASC: 'name:asc',
   NAME_DESC: 'name:desc',
+  PHONE_ASC: 'phone:asc',
+  PHONE_DESC: 'phone:desc',
   VEHICLE_ASC: 'vehicle:asc',
   VEHICLE_DESC: 'vehicle:desc',
   RATING_DESC: 'rating:desc',
   RATING_ASC: 'rating:asc',
+  ACTIVE_ORDER_ASC: 'activeOrder:asc',
+  ACTIVE_ORDER_DESC: 'activeOrder:desc',
   ACTIVITY_DESC: 'activity:desc',
   ACTIVITY_ASC: 'activity:asc',
 } as const;
@@ -36,10 +42,14 @@ export const MANAGER_COURIER_SORT_VALUES = [
   MANAGER_COURIER_SORT.STATUS_DESC,
   MANAGER_COURIER_SORT.NAME_ASC,
   MANAGER_COURIER_SORT.NAME_DESC,
+  MANAGER_COURIER_SORT.PHONE_ASC,
+  MANAGER_COURIER_SORT.PHONE_DESC,
   MANAGER_COURIER_SORT.VEHICLE_ASC,
   MANAGER_COURIER_SORT.VEHICLE_DESC,
   MANAGER_COURIER_SORT.RATING_DESC,
   MANAGER_COURIER_SORT.RATING_ASC,
+  MANAGER_COURIER_SORT.ACTIVE_ORDER_ASC,
+  MANAGER_COURIER_SORT.ACTIVE_ORDER_DESC,
   MANAGER_COURIER_SORT.ACTIVITY_DESC,
   MANAGER_COURIER_SORT.ACTIVITY_ASC,
 ] as const;

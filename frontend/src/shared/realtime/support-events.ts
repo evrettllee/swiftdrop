@@ -14,6 +14,15 @@ export const SUPPORT_READ_BY = {
   STAFF: 'staff',
 } as const;
 
+const supportEventAttachmentSchema = z.object({
+  id: z.number(),
+  url: z.string(),
+  mimeType: z.string(),
+  sizeBytes: z.number(),
+  width: z.number(),
+  height: z.number(),
+});
+
 export const SUPPORT_EVENT_SCHEMAS = {
   [SOCKET_EVENTS.SUPPORT_MESSAGE]: z.object({
     ticketId: z.number(),
@@ -24,6 +33,7 @@ export const SUPPORT_EVENT_SCHEMAS = {
       fromStaff: z.boolean(),
       authorName: z.string(),
       isRead: z.boolean(),
+      attachments: z.array(supportEventAttachmentSchema).default([]),
     }),
   }),
   [SOCKET_EVENTS.SUPPORT_READ]: z.object({

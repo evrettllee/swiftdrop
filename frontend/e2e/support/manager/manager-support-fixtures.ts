@@ -1,4 +1,5 @@
 import { fromFixedNow } from '../clock';
+import type { SupportAttachmentBody } from '../support-attachments';
 
 export const ORDER_ID = 48232;
 const MESSAGES_PAGE = 30;
@@ -10,6 +11,7 @@ export type RawMessage = {
   fromStaff: boolean;
   authorName: string;
   isRead: boolean;
+  attachments?: SupportAttachmentBody[];
 };
 
 export type RawTicket = ReturnType<typeof ticket>;
@@ -36,7 +38,11 @@ function ticket(
     waitingSec: (waitMin * 60) as number | null,
     author: { userId: id * 10, name, role, phone: '+375296182240' },
     order: null as { orderId: number; status: string; deliveryAddress: string } | null,
-    lastMessage: { text: 'Он уже 5 минут ищет', fromStaff: false },
+    lastMessage: { text: 'Он уже 5 минут ищет', attachmentCount: 0, fromStaff: false } as {
+      text: string;
+      attachmentCount?: number;
+      fromStaff: boolean;
+    },
     closedAt: null as string | null,
     closedBy: null as { role: 'author' | 'staff'; name: string } | null,
   };

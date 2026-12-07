@@ -69,7 +69,12 @@ function TariffsTableHead({
             {column.label}
           </TableHeaderCell>
         ))}
-        <TableHeaderCell>{TEXTS.COLUMN_ZONES}</TableHeaderCell>
+        <TableHeaderCell
+          sort={headerSortState(sort, TARIFF_SORT_KEY.ZONES)}
+          onSort={() => toggleSort(TARIFF_SORT_KEY.ZONES, true)}
+        >
+          {TEXTS.COLUMN_ZONES}
+        </TableHeaderCell>
         <TableHeaderCell
           sort={headerSortState(sort, TARIFF_SORT_KEY.UPDATED)}
           onSort={() => toggleSort(TARIFF_SORT_KEY.UPDATED, true)}

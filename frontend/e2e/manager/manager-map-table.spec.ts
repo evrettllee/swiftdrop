@@ -78,6 +78,11 @@ test('should sort across dataset, paginate, persist page size, and keep map mark
   await expect.poll(() => lastListRequest(stub).get('sort')).toBe('rating:desc');
   await expect(table(page).locator('tbody tr').last()).not.toContainText('Курьер 25');
 
+  await table(page).getByRole('button', { name: 'Телефон' }).click();
+  await expect.poll(() => lastListRequest(stub).get('sort')).toBe('phone:asc');
+  await table(page).getByRole('button', { name: 'Активный заказ' }).click();
+  await expect.poll(() => lastListRequest(stub).get('sort')).toBe('activeOrder:asc');
+
   const mapCallsBeforePaging = stub.requests.length;
   await page.getByRole('combobox', { name: 'Показывать по' }).selectOption('50');
   await expect(table(page).locator('tbody tr')).toHaveCount(25);

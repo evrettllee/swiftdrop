@@ -2,12 +2,15 @@ import { APP_LOCALE } from '@/shared/config';
 import { HEADER_SORT_DIRECTION, type HeaderSortValue } from '@/shared/ui/table';
 import type { AdminTariff } from '../api/admin-tariffs';
 
+import { zonesText } from './zones';
+
 export const TARIFF_SORT_KEY = {
   NAME: 'name',
   KM: 'pricePerKm',
   KG: 'pricePerKg',
   MIN: 'minPrice',
   FRAGILE: 'fragileFee',
+  ZONES: 'zones',
   UPDATED: 'updatedAt',
   STATUS: 'status',
 } as const;
@@ -19,12 +22,21 @@ export const DEFAULT_TARIFF_SORT: TariffSort = `${TARIFF_SORT_KEY.STATUS}:${HEAD
 
 export const TARIFF_SORTS: readonly TariffSort[] = [
   `${TARIFF_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.DESC}`,
+  `${TARIFF_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.ASC}`,
   `${TARIFF_SORT_KEY.NAME}:${HEADER_SORT_DIRECTION.ASC}`,
   `${TARIFF_SORT_KEY.NAME}:${HEADER_SORT_DIRECTION.DESC}`,
   `${TARIFF_SORT_KEY.MIN}:${HEADER_SORT_DIRECTION.ASC}`,
   `${TARIFF_SORT_KEY.MIN}:${HEADER_SORT_DIRECTION.DESC}`,
   `${TARIFF_SORT_KEY.KM}:${HEADER_SORT_DIRECTION.ASC}`,
+  `${TARIFF_SORT_KEY.KM}:${HEADER_SORT_DIRECTION.DESC}`,
+  `${TARIFF_SORT_KEY.KG}:${HEADER_SORT_DIRECTION.ASC}`,
+  `${TARIFF_SORT_KEY.KG}:${HEADER_SORT_DIRECTION.DESC}`,
+  `${TARIFF_SORT_KEY.FRAGILE}:${HEADER_SORT_DIRECTION.ASC}`,
+  `${TARIFF_SORT_KEY.FRAGILE}:${HEADER_SORT_DIRECTION.DESC}`,
+  `${TARIFF_SORT_KEY.ZONES}:${HEADER_SORT_DIRECTION.DESC}`,
+  `${TARIFF_SORT_KEY.ZONES}:${HEADER_SORT_DIRECTION.ASC}`,
   `${TARIFF_SORT_KEY.UPDATED}:${HEADER_SORT_DIRECTION.DESC}`,
+  `${TARIFF_SORT_KEY.UPDATED}:${HEADER_SORT_DIRECTION.ASC}`,
 ];
 
 const nameCollator = new Intl.Collator(APP_LOCALE);
@@ -55,6 +67,17 @@ function compareField(left: AdminTariff, right: AdminTariff, key: TariffSortKey)
       return left.minPrice - right.minPrice;
     case TARIFF_SORT_KEY.FRAGILE:
       return left.fragileFee - right.fragileFee;
+    case TARIFF_SORT_KEY.ZONES: {
+      const activeDiff =
+        left.zones.filter((zone) => zone.isActive).length -
+        right.zones.filter((zone) => zone.isActive).length;
+
+      return (
+        activeDiff ||
+        left.zones.length - right.zones.length ||
+        nameCollator.compare(zonesText(left.zones, false), zonesText(right.zones, false))
+      );
+    }
     case TARIFF_SORT_KEY.UPDATED:
       return left.updatedAt.getTime() - right.updatedAt.getTime();
     case TARIFF_SORT_KEY.STATUS:

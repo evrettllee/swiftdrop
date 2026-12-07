@@ -40,6 +40,7 @@ export function UsersToolbar({
         <div className="flex gap-3 lg:contents">
           <FiltersControl values={values} isDesktop={isDesktop} onApply={onChange} />
           <SortSelect
+            role={values.role}
             isDesktop={isDesktop}
             value={values.sort}
             onChange={(sort) => onChange({ sort })}

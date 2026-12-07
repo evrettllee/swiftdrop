@@ -11,6 +11,7 @@ import { NEW_TICKET_TEXTS } from '../config/new-ticket';
 import { needsSubject } from '../lib/new-ticket';
 import { useNewTicket } from '../model/useNewTicket';
 import type { SupportRole } from '../model/useSupportRole';
+import { NewTicketPhotosField } from './NewTicketPhotosField';
 import { OrderField } from './OrderField';
 import { TopicField } from './TopicField';
 
@@ -30,7 +31,7 @@ export function NewTicketDialog({ role, initialOrderId, ...events }: NewTicketDi
     (signal) => getRecentOrders(role.role, { signal }),
     NEW_TICKET_TEXTS.FAILED,
   );
-  const { draft, errors } = model;
+  const { draft, errors, attachments } = model;
 
   return (
     <Dialog
@@ -45,7 +46,7 @@ export function NewTicketDialog({ role, initialOrderId, ...events }: NewTicketDi
           <Button type="submit" form={formId} loading={model.isSending}>
             {NEW_TICKET_TEXTS.SEND}
           </Button>
-          <Button variant="secondary" onClick={events.onClose}>
+          <Button variant="secondary" disabled={model.isSending} onClick={events.onClose}>
             {NEW_TICKET_TEXTS.CANCEL}
           </Button>
         </>
@@ -80,6 +81,13 @@ export function NewTicketDialog({ role, initialOrderId, ...events }: NewTicketDi
           error={errors.message}
           counterLabel={NEW_TICKET_TEXTS.counter}
           onChange={(event) => model.setMessage(event.target.value)}
+        />
+        <NewTicketPhotosField
+          drafts={attachments.drafts}
+          attachError={attachments.attachError}
+          isSending={model.isSending}
+          onSelectFiles={model.selectFiles}
+          onRemove={model.removeAttachment}
         />
         {model.formError === null ? null : (
           <div role="alert">

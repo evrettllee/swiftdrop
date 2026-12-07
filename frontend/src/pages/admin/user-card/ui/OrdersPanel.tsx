@@ -1,88 +1,21 @@
-import { ArrowRightIcon } from '@phosphor-icons/react';
+import { useMemo, useState } from 'react';
 import { MANAGED_ROLE } from '@/entities/admin-user';
 import { formatOrderNumber, OrderStatusBadge, STATUS_AUDIENCE } from '@/entities/order';
-import { APP_CURRENCY, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
-import { formatMoney, formatShortDate, formatShortDay } from '@/shared/lib/format';
+import { formatShortDay } from '@/shared/lib/format';
 import { Panel } from '@/shared/ui/panel';
-import { TABLE_ALIGN, TableCell, TableHeaderCell } from '@/shared/ui/table';
+import { Select, SELECT_LABEL } from '@/shared/ui/select';
 import type { AdminUserCard, RecentOrder } from '../api/admin-user-card';
 import { USER_CARD_TEXTS as TEXTS } from '../config/texts';
 import { ordersSummary } from '../lib/card-view';
+import {
+  DEFAULT_USER_ORDER_SORT,
+  sortRecentOrders,
+  type UserOrderSort,
+  userOrderSortOptions,
+} from '../lib/orders-sort';
+import { OrderPriceText, UserOrdersTable } from './UserOrdersTable';
 
-const EDGE_CELL_CLASS = 'first:ps-0 last:pe-0';
-
-function Route({ order }: { order: RecentOrder }) {
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="truncate">{order.from}</span>
-      <ArrowRightIcon
-        size={ICON_SIZE.SMALL}
-        weight={ICON_WEIGHT}
-        aria-label={TEXTS.ROUTE_TO}
-        className="shrink-0 text-fg-secondary"
-      />
-      <span className="truncate">{order.to}</span>
-    </span>
-  );
-}
-
-function Price({ price }: { price: number | null }) {
-  return price === null ? null : (
-    <span className="font-semibold whitespace-nowrap tabular-nums">
-      {formatMoney(price, APP_CURRENCY)}
-    </span>
-  );
-}
-
-function OrdersTable({ orders, hasPrice }: { orders: RecentOrder[]; hasPrice: boolean }) {
-  return (
-    <table aria-label={TEXTS.ORDERS} className="w-full border-collapse text-small">
-      <thead>
-        <tr>
-          <TableHeaderCell className={EDGE_CELL_CLASS}>{TEXTS.COLUMN_ORDER}</TableHeaderCell>
-          <TableHeaderCell className={EDGE_CELL_CLASS}>{TEXTS.COLUMN_ROUTE}</TableHeaderCell>
-          {hasPrice ? (
-            <TableHeaderCell align={TABLE_ALIGN.END} className={EDGE_CELL_CLASS}>
-              {TEXTS.COLUMN_SUM}
-            </TableHeaderCell>
-          ) : null}
-          <TableHeaderCell className={`min-w-38 ${EDGE_CELL_CLASS}`}>
-            {TEXTS.COLUMN_STATUS}
-          </TableHeaderCell>
-        </tr>
-      </thead>
-      <tbody>
-        {orders.map((order) => (
-          <tr key={order.orderId} className="[&:last-child>td]:border-b-0">
-            <TableCell className={EDGE_CELL_CLASS}>
-              <span className="flex flex-col">
-                <span className="text-body font-semibold whitespace-nowrap tabular-nums">
-                  {formatOrderNumber(order.orderId)}
-                </span>
-                <span className="text-caption text-fg-secondary tabular-nums">
-                  {formatShortDate(order.createdAt)}
-                </span>
-              </span>
-            </TableCell>
-            <TableCell className={`max-w-0 w-full ${EDGE_CELL_CLASS}`}>
-              <Route order={order} />
-            </TableCell>
-            {hasPrice ? (
-              <TableCell align={TABLE_ALIGN.END} className={EDGE_CELL_CLASS}>
-                <Price price={order.price} />
-              </TableCell>
-            ) : null}
-            <TableCell className={EDGE_CELL_CLASS}>
-              <OrderStatusBadge status={order.status} audience={STATUS_AUDIENCE.STAFF} />
-            </TableCell>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function OrdersList({ orders }: { orders: RecentOrder[] }) {
+function OrdersList({ orders }: { orders: readonly RecentOrder[] }) {
   return (
     <ul aria-label={TEXTS.ORDERS} className="flex flex-col">
       {orders.map((order) => (
@@ -103,7 +36,7 @@ function OrdersList({ orders }: { orders: RecentOrder[] }) {
             <span className="truncate text-small text-fg-secondary">
               {`${order.from} → ${order.to}`}
             </span>
-            <Price price={order.price} />
+            <OrderPriceText price={order.price} />
           </span>
         </li>
       ))}
@@ -118,7 +51,10 @@ type OrdersPanelProps = {
 
 export function OrdersPanel({ card, isDesktop }: OrdersPanelProps) {
   const isCourier = card.role === MANAGED_ROLE.COURIER;
-  const orders = card.orders.recent;
+  const hasPrice = !isCourier;
+  const [sort, setSort] = useState<UserOrderSort>(DEFAULT_USER_ORDER_SORT);
+  const orders = useMemo(() => sortRecentOrders(card.orders.recent, sort), [card.orders.recent, sort]);
+  const sortOptions = useMemo(() => userOrderSortOptions(hasPrice), [hasPrice]);
   const summary = ordersSummary(card);
 
   return (
@@ -136,9 +72,22 @@ export function OrdersPanel({ card, isDesktop }: OrdersPanelProps) {
         </p>
       ) : null}
       {orders.length > 0 && isDesktop ? (
-        <OrdersTable orders={orders} hasPrice={!isCourier} />
+        <UserOrdersTable orders={orders} hasPrice={hasPrice} sort={sort} onSort={setSort} />
       ) : null}
-      {orders.length > 0 && !isDesktop ? <OrdersList orders={orders} /> : null}
+      {orders.length > 0 && !isDesktop ? (
+        <div className="flex flex-col gap-3">
+          {orders.length > 1 ? (
+            <Select<UserOrderSort>
+              label={TEXTS.SORT}
+              labelMode={SELECT_LABEL.HIDDEN}
+              options={sortOptions}
+              value={sort}
+              onChange={setSort}
+            />
+          ) : null}
+          <OrdersList orders={orders} />
+        </div>
+      ) : null}
     </Panel>
   );
 }

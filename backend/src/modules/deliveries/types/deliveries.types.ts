@@ -47,6 +47,7 @@ export type CourierHistoryOrder = {
   parcel: PackageSpec;
   distanceKm: number;
   history: { status: OrderStatus; changedAt: Date }[];
+  supportTicket: OrderSupportTicket | null;
 };
 
 // An order as the courier sees it after accepting.

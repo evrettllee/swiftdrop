@@ -4,17 +4,23 @@ import { SEND_FAILURE_TEXTS, SUPPORT_THREAD_TEXTS } from '../config/texts';
 import type { SupportSend } from '../model/useSupportSend';
 
 export function supportSendError(send: SupportSend, closedText: string): ReactNode {
-  const { failure } = send;
+  if (send.attachError !== null) {
+    return send.attachError;
+  }
+
+  const { failure, errorMessage } = send;
 
   if (failure === null) {
     return null;
   }
 
-  return failure === SUPPORT_SEND_FAILURE.CLOSED ? (
-    closedText
-  ) : (
+  if (failure === SUPPORT_SEND_FAILURE.CLOSED) {
+    return closedText;
+  }
+
+  return (
     <>
-      {SEND_FAILURE_TEXTS[failure]}
+      {errorMessage ?? SEND_FAILURE_TEXTS[failure]}
       {failure === SUPPORT_SEND_FAILURE.NETWORK ? (
         <button
           type="button"
