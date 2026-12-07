@@ -82,6 +82,10 @@ describe('Profile avatars private RustFS lifecycle (e2e)', () => {
       () => getAdminUserAvatar(app, admin, courier.userId),
     ]) {
       const res = await fetchAvatar().buffer(true).expect(HttpStatus.OK);
+      expect(res.headers['cache-control']).toBe('private, no-store');
+      expect(res.headers['vary']).toBe('Cookie');
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['content-disposition']).toMatch(/^inline;/);
       const meta = await sharp(res.body as Buffer).metadata();
       expect(meta).toMatchObject({ format: 'webp', width: 512, height: 512 });
       expect([meta.orientation, meta.exif, meta.xmp].every((v) => v === undefined)).toBe(true);

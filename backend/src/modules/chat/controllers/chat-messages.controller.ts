@@ -115,7 +115,7 @@ export class ChatMessagesController {
     @CurrentUser() user: AuthUser,
     @Param(new ZodValidationPipe(orderMessageParamSchema)) params: OrderMessageParamDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<StreamableFile> {
+  ): Promise<StreamableFile | undefined> {
     const attachment = await this.attachments.getLegacyAttachmentStream(
       user,
       params.orderId,
@@ -132,7 +132,7 @@ export class ChatMessagesController {
     @Param(new ZodValidationPipe(orderMessageAttachmentParamSchema))
     params: OrderMessageAttachmentParamDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<StreamableFile> {
+  ): Promise<StreamableFile | undefined> {
     const attachment = await this.attachments.getAttachmentStreamById(
       user,
       params.orderId,

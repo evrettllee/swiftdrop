@@ -137,4 +137,19 @@ describe('ImageProcessingService (avatar policy)', () => {
       BadRequestException,
     );
   });
+
+  it('should process concurrent realistic image batches cleanly with metadata stripping intact', async () => {
+    const rawJpeg = await createOrientationFixtureJpeg();
+    const batch = await Promise.all(
+      Array.from({ length: 8 }, () => service.process(rawJpeg, AVATAR_TEST_POLICY)),
+    );
+
+    expect(batch).toHaveLength(8);
+    for (const item of batch) {
+      expect(item).toMatchObject({ mimeType: STORAGE_MIME_TYPE.WEBP, width: 512, height: 512 });
+      const meta = await sharp(item.buffer).metadata();
+      expect(meta.exif).toBeUndefined();
+      expect(meta.xmp).toBeUndefined();
+    }
+  });
 });

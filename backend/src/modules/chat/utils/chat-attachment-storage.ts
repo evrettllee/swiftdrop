@@ -1,6 +1,7 @@
 import { NotFoundException, PayloadTooLargeException, ServiceUnavailableException } from '@nestjs/common';
 import { Readable } from 'node:stream';
 import type { PrivateImageStream } from '@/integrations/media/utils/http-image-stream.util';
+export { clearMulterBuffers } from '@/integrations/media/utils/multer-buffers.util';
 import { STORAGE_MIME_EXTENSION } from '@/integrations/storage/constants/storage.constants';
 import {
   StorageError,
@@ -25,14 +26,6 @@ function resolveExtension(contentType: string): string {
   const map: Record<string, string> = STORAGE_MIME_EXTENSION;
 
   return map[contentType] ?? CHAT_ATTACHMENT_DEFAULT_EXTENSION;
-}
-
-export function clearMulterBuffers(files: readonly Express.Multer.File[]): void {
-  for (const file of files) {
-    if (file.buffer.byteLength > 0) {
-      file.buffer = Buffer.alloc(0);
-    }
-  }
 }
 
 export async function uploadNormalizedChatImage(
@@ -117,6 +110,7 @@ export async function streamChatAttachmentObject(
       contentType: object.contentType,
       sizeBytes: object.sizeBytes,
       filename: `${baseFilename}.${resolveExtension(object.contentType)}`,
+      etag: object.etag,
     };
   } catch (error) {
     if (error instanceof StorageObjectNotFoundError) {

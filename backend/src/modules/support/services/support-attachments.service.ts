@@ -11,6 +11,7 @@ import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { MEDIA_ALLOWED_IMAGE_MIME_TYPES } from '@/integrations/media/constants/media.constants';
 import type { PrivateImageStream } from '@/integrations/media/utils/http-image-stream.util';
+import { clearMulterBuffers } from '@/integrations/media/utils/multer-buffers.util';
 import { STORAGE_MIME_EXTENSION } from '@/integrations/storage/constants/storage.constants';
 import {
   StorageError,
@@ -57,12 +58,11 @@ export class SupportAttachmentsService {
       return [];
     }
 
-    this.images.inspectBatch(files);
-
     const uploaded: UploadedSupportAttachment[] = [];
     let totalOutputBytes = 0;
 
     try {
+      this.images.inspectBatch(files);
       for (let position = 0; position < files.length; position += 1) {
         const normalized = await this.images.processOne(files[position]);
         totalOutputBytes += normalized.sizeBytes;
@@ -85,6 +85,8 @@ export class SupportAttachmentsService {
     } catch (error) {
       await this.cleanupUploaded(uploaded, SUPPORT_ATTACHMENT_CLEANUP_REASONS.UPLOAD_FAILED);
       throw error;
+    } finally {
+      clearMulterBuffers(files);
     }
   }
 

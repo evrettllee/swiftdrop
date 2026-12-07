@@ -32,8 +32,8 @@ function hasWildcardPrincipal(principal: unknown): boolean {
     return principal.some((item) => hasWildcardPrincipal(item));
   }
 
-  if (typeof principal === 'object' && principal !== null && 'AWS' in principal) {
-    return hasWildcardPrincipal(principal.AWS);
+  if (typeof principal === 'object' && principal !== null) {
+    return Object.values(principal).some((value) => hasWildcardPrincipal(value));
   }
 
   return false;

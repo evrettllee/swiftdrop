@@ -88,16 +88,18 @@ describe('Support ticket photo attachments private RustFS lifecycle (e2e)', () =
     const direct = await fetch(`${storageEndpoint}/${storageBucket}/${rows[0].objectKey}`);
     expect(direct.status).toBe(HttpStatus.FORBIDDEN);
 
-    const download = await getSupportAttachment(
-      app,
-      manager.cookies,
-      message.attachments[0].url.replace('/api/support/tickets/', '/api/manager/support/tickets/'),
-    )
+    const authorPath = message.attachments[0].url as string;
+    const staffPath = authorPath.replace('/api/support/tickets/', '/api/manager/support/tickets/');
+    const download = await getSupportAttachment(app, manager.cookies, staffPath)
       .buffer(true)
       .expect(HttpStatus.OK);
     expect(download.headers['x-content-type-options']).toBe('nosniff');
     expect(download.headers['cache-control']).toBe('private, no-store');
+    expect(download.headers['vary']).toBe('Cookie');
+    expect(download.headers['etag']).toBeUndefined();
     expect(download.headers['content-disposition']).toMatch(/^inline;/);
+    await getSupportAttachment(app, manager.cookies, authorPath).expect(HttpStatus.FORBIDDEN);
+    await getSupportAttachment(app, client.cookies, staffPath).expect(HttpStatus.FORBIDDEN);
     const meta = await sharp(download.body as Buffer).metadata();
     expect(meta).toMatchObject({ format: 'jpeg', width: 8, height: 12 });
     expect([meta.orientation, meta.exif, meta.xmp, meta.iptc].every((v) => v === undefined)).toBe(

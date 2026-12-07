@@ -40,4 +40,8 @@ export const MEDIA_RESPONSE_HEADERS = {
   NOSNIFF: 'nosniff',
   CACHE_CONTROL: 'Cache-Control',
   CONTENT_DISPOSITION: 'Content-Disposition',
+  VARY: 'Vary',
+  VARY_COOKIE: 'Cookie',
+  ETAG: 'ETag',
+  IF_NONE_MATCH: 'if-none-match',
 } as const;

@@ -115,6 +115,17 @@ describe('Chat JPEG orientation, EXIF removal, private RustFS retrieval & realti
       .expect(HttpStatus.OK);
     expect(downloadRes.headers['x-content-type-options']).toBe('nosniff');
     expect(downloadRes.headers['cache-control']).toBe('private, max-age=0, must-revalidate');
+    expect(downloadRes.headers['vary']).toBe('Cookie');
+    expect(downloadRes.headers['etag']).toBeDefined();
+    await getChatAttachmentById(
+      app,
+      courierCookies,
+      orderId,
+      message.messageId,
+      message.attachments[0].attachmentId,
+    )
+      .set('If-None-Match', downloadRes.headers['etag'])
+      .expect(HttpStatus.NOT_MODIFIED);
 
     const meta = await sharp(downloadRes.body as Buffer).metadata();
     expect(meta).toMatchObject({ format: 'jpeg', width: 8, height: 12 });
@@ -128,18 +139,17 @@ describe('Chat JPEG orientation, EXIF removal, private RustFS retrieval & realti
       CAR,
       MINSK_PICKUP,
     );
-    await getChatAttachment(app, outsiderClient, orderId, message.messageId).expect(
-      HttpStatus.NOT_FOUND,
-    );
-    await getChatAttachment(app, outsiderCourier, orderId, message.messageId).expect(
-      HttpStatus.NOT_FOUND,
-    );
-    await getChatAttachment(app, await createAdmin(app, db), orderId, message.messageId).expect(
-      HttpStatus.FORBIDDEN,
-    );
-    await getChatAttachment(app, await createManager(app, db), orderId, message.messageId).expect(
-      HttpStatus.FORBIDDEN,
-    );
+    const adminCookies = await createAdmin(app, db);
+    const managerCookies = await createManager(app, db);
+    const attId = message.attachments[0].attachmentId;
+    await getChatAttachment(app, outsiderClient, orderId, message.messageId).expect(HttpStatus.NOT_FOUND);
+    await getChatAttachmentById(app, outsiderClient, orderId, message.messageId, attId).expect(HttpStatus.NOT_FOUND);
+    await getChatAttachment(app, outsiderCourier, orderId, message.messageId).expect(HttpStatus.NOT_FOUND);
+    await getChatAttachmentById(app, outsiderCourier, orderId, message.messageId, attId).expect(HttpStatus.NOT_FOUND);
+    await getChatAttachment(app, adminCookies, orderId, message.messageId).expect(HttpStatus.FORBIDDEN);
+    await getChatAttachmentById(app, adminCookies, orderId, message.messageId, attId).expect(HttpStatus.FORBIDDEN);
+    await getChatAttachment(app, managerCookies, orderId, message.messageId).expect(HttpStatus.FORBIDDEN);
+    await getChatAttachmentById(app, managerCookies, orderId, message.messageId, attId).expect(HttpStatus.FORBIDDEN);
 
     await Promise.all([clientSocket, courierSocket].map((s) => roundTrip(s)));
     expect(courierMsgs).toEqual([{ orderId, message }]);

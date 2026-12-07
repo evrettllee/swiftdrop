@@ -137,13 +137,22 @@ describe('ProfileAvatarService', () => {
     expect(deleteObjectSafely).toHaveBeenCalledWith(NEW_KEY, ROLLBACK);
   });
 
-  it('should map StorageError during upload to ServiceUnavailableException', async () => {
+  it('should map StorageError during upload to ServiceUnavailableException and clear buffers', async () => {
     const service = createService([[activeProfileRow()]]);
+    const file = fakeFile();
     uploadStream.mockRejectedValue(new StorageError('s3 down', 'UPLOAD_FAILED'));
 
-    await expect(service.uploadAvatar(USER_ID, fakeFile())).rejects.toThrow(
-      ServiceUnavailableException,
-    );
+    await expect(service.uploadAvatar(USER_ID, file)).rejects.toThrow(ServiceUnavailableException);
+    expect(file.buffer.byteLength).toBe(0);
+  });
+
+  it('should clear multer buffer even when processing rejects', async () => {
+    const service = createService([[activeProfileRow()]]);
+    const file = fakeFile();
+    processImage.mockRejectedValueOnce(new BadRequestException('invalid image'));
+
+    await expect(service.uploadAvatar(USER_ID, file)).rejects.toThrow(BadRequestException);
+    expect(file.buffer.byteLength).toBe(0);
   });
 
   it('should remove avatar idempotently and clean up old object only when present', async () => {

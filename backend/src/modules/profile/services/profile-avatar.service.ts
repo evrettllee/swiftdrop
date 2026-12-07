@@ -7,7 +7,6 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Readable } from 'node:stream';
 import { ROW_LOCK_NO_KEY_UPDATE } from '@/common/constants/database.constants';
 import { withLockConflict } from '@/common/database/lock-conflict';
 import { isAmbiguousCommitError } from '@/common/database/pg-errors';
@@ -15,21 +14,18 @@ import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { ImageProcessingService } from '@/integrations/media/services/image-processing.service';
 import type { PrivateImageStream } from '@/integrations/media/utils/http-image-stream.util';
-import { STORAGE_MIME_TYPE } from '@/integrations/storage/constants/storage.constants';
-import { StorageError } from '@/integrations/storage/errors/storage.error';
+import { clearMulterBuffers } from '@/integrations/media/utils/multer-buffers.util';
 import { StorageService } from '@/integrations/storage/services/storage.service';
-import type { StoredObjectMetadata } from '@/integrations/storage/types/storage.types';
 import { AUTH_ERROR_MESSAGES } from '@/modules/auth/constants/access.constants';
 import { UserAvatarsService } from '@/modules/users/services/user-avatars.service';
 import {
   PROFILE_AVATAR_CLEANUP_REASONS,
   PROFILE_AVATAR_IMAGE_POLICY,
-  PROFILE_AVATAR_MAX_OUTPUT_BYTES,
-  PROFILE_AVATAR_STORAGE_PREFIX,
   PROFILE_LOG_MESSAGES as LOG,
   PROFILE_MESSAGES,
 } from '../constants/profile.constants';
 import type { ProfileResponse } from '../types/profile.types';
+import { uploadNormalizedAvatar } from '../utils/avatar-storage';
 import { findActiveProfileRecord, lockActiveProfileUser } from '../utils/profile-queries';
 import { ProfileService } from './profile.service';
 
@@ -53,13 +49,28 @@ export class ProfileAvatarService {
       throw new BadRequestException(PROFILE_MESSAGES.AVATAR_REQUIRED);
     }
 
-    await this.ensureActiveUser(userId);
-    const normalized = await this.images.process(file.buffer, PROFILE_AVATAR_IMAGE_POLICY);
-    file.buffer = Buffer.alloc(0);
-    const uploaded = await this.uploadNormalizedAvatar(normalized.buffer);
-    const outcome = await this.persistAvatar(userId, uploaded.key, normalized.sizeBytes);
+    let normalizedBuffer: Buffer = Buffer.alloc(0);
+    let normalizedSizeBytes = 0;
+    let uploadedKey: string | null = null;
 
-    if (outcome.previousKey !== null && outcome.previousKey !== uploaded.key) {
+    try {
+      await this.ensureActiveUser(userId);
+      const normalized = await this.images.process(file.buffer, PROFILE_AVATAR_IMAGE_POLICY);
+      normalizedBuffer = normalized.buffer;
+      normalizedSizeBytes = normalized.sizeBytes;
+      clearMulterBuffers([file]);
+      const uploaded = await uploadNormalizedAvatar(this.storage, normalizedBuffer);
+      uploadedKey = uploaded.key;
+    } finally {
+      clearMulterBuffers([file]);
+      if (normalizedBuffer.byteLength > 0) {
+        normalizedBuffer = Buffer.alloc(0);
+      }
+    }
+
+    const outcome = await this.persistAvatar(userId, uploadedKey, normalizedSizeBytes);
+
+    if (outcome.previousKey !== null && outcome.previousKey !== uploadedKey) {
       await this.userAvatars.deleteObjectSafely(
         outcome.previousKey,
         PROFILE_AVATAR_CLEANUP_REASONS.REPLACED,
@@ -144,25 +155,6 @@ export class ProfileAvatarService {
 
     if (!user) {
       throw new UnauthorizedException(AUTH_ERROR_MESSAGES.INVALID_SESSION);
-    }
-  }
-
-  private async uploadNormalizedAvatar(buffer: Buffer): Promise<StoredObjectMetadata> {
-    try {
-      return await this.storage.uploadStream({
-        stream: Readable.from([buffer]),
-        policy: {
-          prefix: PROFILE_AVATAR_STORAGE_PREFIX,
-          allowedMimeTypes: [STORAGE_MIME_TYPE.WEBP],
-          maxBytes: PROFILE_AVATAR_MAX_OUTPUT_BYTES,
-        },
-      });
-    } catch (error) {
-      if (error instanceof StorageError) {
-        throw new ServiceUnavailableException(PROFILE_MESSAGES.AVATAR_STORAGE_UNAVAILABLE);
-      }
-
-      throw error;
     }
   }
 }
