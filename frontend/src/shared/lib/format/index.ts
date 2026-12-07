@@ -9,6 +9,13 @@ export {
   shareOf,
 } from './analytics-numbers';
 export { countCharacters } from './character-count';
+export type { ElapsedDuration } from './elapsed-duration';
+export {
+  elapsedMsBetween,
+  formatElapsedFromMinutes,
+  formatElapsedFromMs,
+  formatElapsedFromSeconds,
+} from './elapsed-duration';
 export type { PluralForms } from './count';
 export { formatCount, pluralize } from './count';
 export {

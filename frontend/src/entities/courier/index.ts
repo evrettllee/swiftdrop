@@ -21,11 +21,18 @@ export {
 } from './model/courier-position';
 export type { CourierProfileStatus } from './model/courier-profile';
 export {
+  getUnshownAutoOfflineAt,
+  markAutoOfflineNoticeShown,
+  readAcknowledgedAutoOfflineAt,
+  resetAutoOfflineNoticeMemory,
+} from './model/auto-offline-notice';
+export {
   COURIER_PROFILE_STATUS,
   dropActiveOrder,
   getCourierProfile,
   refreshCourierProfile,
   resetCourierSessionState,
+  setCourierAutoOffline,
   setCourierProfile,
   setCourierShiftTransitionPending,
   setCourierVehicle,

@@ -128,6 +128,7 @@ export function createLocationLifecycle(deps: LocationLifecycleDeps) {
     onTick: (): Promise<void> => sendLatestPoint(state, deps),
     onDenied: (): void => {
       if (!state.isDisposed && state.isAvailable) {
+        state.latest = null;
         state.problem = GEO_PROBLEM.DENIED;
         emitLifecycleSnapshot(state, deps);
       }

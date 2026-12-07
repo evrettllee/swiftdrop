@@ -31,5 +31,6 @@ export function toCourierMe(
     activeOrderId,
     ratingAverage: rating.ratingAverage,
     ratingCount: rating.ratingCount,
+    autoOfflineAt: row.autoOfflineAt ? row.autoOfflineAt.toISOString() : null,
   };
 }

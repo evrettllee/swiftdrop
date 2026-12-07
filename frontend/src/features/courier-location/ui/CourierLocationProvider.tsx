@@ -13,7 +13,9 @@ export function CourierLocationProvider({ children }: CourierLocationProviderPro
   const profile = useCourierProfile();
   const ownerId = useAuthStore((state) => state.user?.userId ?? null);
   const isConnected = useConnectionStatus() === CONNECTION_STATUS.CONNECTED;
-  const location = useLocationSharing(profile?.isAvailable === true, isConnected, ownerId);
+  const isSharingEnabled =
+    profile !== null && (profile.isAvailable || profile.activeOrderId !== null);
+  const location = useLocationSharing(isSharingEnabled, isConnected, ownerId);
 
   return <LocationContext value={location}>{children}</LocationContext>;
 }

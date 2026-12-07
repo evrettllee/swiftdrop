@@ -31,8 +31,8 @@ export const MANAGER_SUPPORT_TEXTS = {
   NOTHING_TITLE: 'Ничего не найдено',
   SELECT_TITLE: 'Выберите обращение',
   SELECT_TEXT: 'Переписка откроется здесь.',
-  waiting: (minutes: number) => `ждёт ${minutes} мин`,
-  waitingShort: (minutes: number) => `${minutes} мин`,
+  waiting: (duration: string) => `ждёт ${duration}`,
+  waitingShort: (duration: string) => duration,
 } as const;
 
 export const VIEW_LABELS: Record<SupportView, string> = {

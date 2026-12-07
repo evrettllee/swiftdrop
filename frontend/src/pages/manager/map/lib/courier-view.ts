@@ -1,12 +1,12 @@
 import { formatOrderNumber, getOrderStatusMeta, STATUS_AUDIENCE } from '@/entities/order';
 import { MS_PER_MINUTE, MS_PER_SECOND } from '@/shared/config';
+import { formatElapsedFromMs } from '@/shared/lib/format';
 import { COURIER_MAP_STATE, type CourierMapState } from '@/shared/staff-api';
 import { PIN_TONE, type PinTone } from '@/shared/ui/route-map';
 import { MANAGER_MAP_TEXTS as TEXTS } from '../config/texts';
 import { CARD_TEXTS, DURATION_TEXTS, STATE_TEXTS } from '../config/texts';
 import type { LiveCourier } from './courier-state';
 
-const MINUTES_PER_HOUR = 60;
 const SECONDS_PER_MINUTE = 60;
 
 const STATE_LABELS: Record<CourierMapState, string> = {
@@ -23,17 +23,27 @@ const PIN_TONES: Record<CourierMapState, PinTone> = {
   [COURIER_MAP_STATE.NO_SIGNAL]: PIN_TONE.MUTED,
 };
 
+export function elapsedPositionMs(
+  seenAt: number | null | undefined,
+  now: number,
+): number | null {
+  if (seenAt === null || seenAt === undefined || !Number.isFinite(seenAt) || !Number.isFinite(now)) {
+    return null;
+  }
+
+  return Math.max(0, now - seenAt);
+}
+
 export function durationText(ms: number): string {
-  const seconds = Math.max(Math.floor(ms / MS_PER_SECOND), 0);
+  const safeMs = Number.isFinite(ms) ? Math.max(0, ms) : 0;
+  const seconds = Math.floor(safeMs / MS_PER_SECOND);
   const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
 
   if (minutes === 0) {
     return DURATION_TEXTS.seconds(seconds);
   }
 
-  return minutes < MINUTES_PER_HOUR
-    ? DURATION_TEXTS.minutes(minutes)
-    : DURATION_TEXTS.hours(Math.floor(minutes / MINUTES_PER_HOUR));
+  return formatElapsedFromMs(safeMs)?.compact ?? DURATION_TEXTS.seconds(seconds);
 }
 
 export function stateLabel(state: CourierMapState): string {
@@ -41,8 +51,10 @@ export function stateLabel(state: CourierMapState): string {
 }
 
 export function stateText(courier: LiveCourier, now: number): string {
-  if (courier.state === COURIER_MAP_STATE.NO_SIGNAL && courier.seenAt !== null) {
-    return STATE_TEXTS.noSignalFor(durationText(now - courier.seenAt));
+  const elapsedMs = elapsedPositionMs(courier.seenAt, now);
+
+  if (courier.state === COURIER_MAP_STATE.NO_SIGNAL && elapsedMs !== null) {
+    return STATE_TEXTS.noSignalFor(durationText(elapsedMs));
   }
 
   return STATE_LABELS[courier.state];
@@ -53,7 +65,9 @@ export function pinTone(state: CourierMapState): PinTone {
 }
 
 export function positionAgo(courier: LiveCourier, now: number): string | null {
-  return courier.seenAt === null ? null : CARD_TEXTS.ago(durationText(now - courier.seenAt));
+  const elapsedMs = elapsedPositionMs(courier.seenAt, now);
+
+  return elapsedMs === null ? null : CARD_TEXTS.ago(durationText(elapsedMs));
 }
 
 export type CourierOrderLink = { orderId: number; text: string };

@@ -126,6 +126,7 @@ export class CourierProfilesService {
       .select({
         courierProfileId: courierProfiles.courierProfileId,
         isAvailable: courierProfiles.isAvailable,
+        autoOfflineAt: courierProfiles.autoOfflineAt,
         vehicleType: vehicles.type,
         brand: vehicles.brand,
         model: vehicles.model,

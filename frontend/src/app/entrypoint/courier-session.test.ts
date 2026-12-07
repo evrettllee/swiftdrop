@@ -32,6 +32,7 @@ test('should clear courier position and profile on logout, expiry, and user repl
     activeOrderId: null,
     ratingAverage: null,
     ratingCount: 0,
+    autoOfflineAt: null,
   });
 
   useAuthStore.setState({ user: makeCourier(1), status: AUTH_STATUS.AUTHENTICATED });

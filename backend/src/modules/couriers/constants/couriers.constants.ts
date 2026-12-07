@@ -1,5 +1,12 @@
+import { MS_PER_MINUTE, MS_PER_SECOND } from '@/common/constants/time.constants';
 import { VEHICLE_FIELD_LENGTH } from '@/common/constants/field-lengths.constants';
 import { VEHICLE_TYPE, type VehicleType } from '@/common/enums/vehicle-type.enum';
+
+export const COURIER_AUTO_OFFLINE_TIMEOUT_MS = 5 * MS_PER_MINUTE;
+export const COURIER_AUTO_OFFLINE_RECONCILE_INTERVAL_MS = 30 * MS_PER_SECOND;
+export const COURIER_AUTO_OFFLINE_BATCH_SIZE = 100;
+export const COURIER_AUTO_OFFLINE_MAX_BATCHES_PER_RUN = 10;
+export const COURIER_AUTO_OFFLINE_LOCK_KEY = 362501;
 
 // Routes
 export const COURIERS_ROUTES = {

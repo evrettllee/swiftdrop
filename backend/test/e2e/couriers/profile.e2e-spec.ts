@@ -46,6 +46,7 @@ describe('Courier profile (e2e)', () => {
       activeOrderId: null,
       ratingAverage: null,
       ratingCount: 0,
+      autoOfflineAt: null,
     });
     expect(await db.select().from(courierProfiles)).toHaveLength(1);
   });

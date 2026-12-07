@@ -286,21 +286,28 @@
       "idx": 40,
       "version": "7",
       "when": 1796062864873,
-      "tag": "0040_cultured_storm",
+      "tag": "0040_user_avatars",
       "breakpoints": true
     },
     {
       "idx": 41,
       "version": "7",
       "when": 1796108561537,
-      "tag": "0041_modern_skrulls",
+      "tag": "0041_support_message_attachments",
       "breakpoints": true
     },
     {
       "idx": 42,
       "version": "7",
       "when": 1796515160624,
-      "tag": "0042_quiet_typhoid_mary",
+      "tag": "0042_order_message_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796580886558,
+      "tag": "0043_courier_auto_offline",
       "breakpoints": true
     }
   ]

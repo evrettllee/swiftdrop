@@ -37,7 +37,7 @@ export const STATUS_LINE_TEXTS = {
   offeredNobody: (count: string, couriers: string) =>
     `Заказ предлагали ${count} ${couriers}, никто не принял.`,
   NO_OFFERS: 'Свободных курьеров рядом не нашлось.',
-  waiting: (minutes: number) => `Ждёт назначения ${minutes} мин.`,
+  waiting: (duration: string) => `Ждёт назначения ${duration}.`,
   pickupIn: (minutes: number) => `Курьер приедет за посылкой через ${minutes} мин`,
   HEADING_TO_PICKUP: 'Курьер едет за посылкой',
   CARRYING: 'Курьер везёт посылку',
@@ -74,7 +74,7 @@ export const OFFERS_TEXTS = {
 
 export const TICKET_TEXTS = {
   SEPARATOR: ', ',
-  waiting: (minutes: number) => `ждёт ответа ${minutes} мин`,
+  waiting: (duration: string) => `ждёт ответа ${duration}`,
   CLOSED: 'закрыто',
 } as const;
 

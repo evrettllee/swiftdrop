@@ -1,16 +1,18 @@
 import { memo } from 'react';
 import { COLOR_TRANSITION_CLASS } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
-import { getNameInitials } from '@/shared/lib/format';
+import { formatElapsedFromSeconds, getNameInitials } from '@/shared/lib/format';
 import type { SupportTicketItem } from '@/shared/support-api';
 import { Avatar } from '@/shared/ui/avatar';
+import { Tooltip } from '@/shared/ui/tooltip';
 import { MANAGER_SUPPORT_TEXTS as TEXTS, ROLE_TAGS } from '../config/texts';
 import { LONG_WAIT_MINUTES, rowTime, waitingMinutes } from '../lib/ticket-lines';
 
 function RowMark({ ticket, now }: { ticket: SupportTicketItem; now: Date }) {
   const minutes = waitingMinutes(ticket);
+  const elapsed = formatElapsedFromSeconds(ticket.waitingSec);
 
-  if (!ticket.awaitingStaff || minutes === null) {
+  if (!ticket.awaitingStaff || minutes === null || elapsed === null) {
     return (
       <span className="shrink-0 text-caption text-fg-secondary tabular-nums">
         {rowTime(ticket.lastMessageAt, now)}
@@ -21,16 +23,18 @@ function RowMark({ ticket, now }: { ticket: SupportTicketItem; now: Date }) {
   const isLong = minutes >= LONG_WAIT_MINUTES;
 
   return (
-    <span
-      className={joinClassNames(
-        'inline-flex shrink-0 items-center gap-1.5 text-caption tabular-nums',
-        isLong ? 'font-semibold text-warning' : 'text-fg-secondary',
-      )}
-    >
-      <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-      <span className="hidden lg:inline">{TEXTS.waiting(minutes)}</span>
-      <span className="lg:hidden">{TEXTS.waitingShort(minutes)}</span>
-    </span>
+    <Tooltip content={elapsed.full} enabled={elapsed.hasOmittedUnits}>
+      <span
+        className={joinClassNames(
+          'inline-flex shrink-0 items-center gap-1.5 text-caption tabular-nums',
+          isLong ? 'font-semibold text-warning' : 'text-fg-secondary',
+        )}
+      >
+        <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
+        <span className="hidden lg:inline">{TEXTS.waiting(elapsed.compactLowercase)}</span>
+        <span className="lg:hidden">{TEXTS.waitingShort(elapsed.compact)}</span>
+      </span>
+    </Tooltip>
   );
 }
 

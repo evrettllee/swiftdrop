@@ -6,6 +6,7 @@ import { RoutingModule } from '@/modules/routing/routing.module';
 import { CourierOffersController } from './controllers/courier-offers.controller';
 import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { AssignmentJob } from './jobs/assignment.job';
+import { CourierAutoOfflineJob } from './jobs/courier-auto-offline.job';
 import { AssignmentRoundService } from './services/assignment-round.service';
 import { CourierCandidatesService } from './services/courier-candidates.service';
 import { DispatchOrdersService } from './services/dispatch-orders.service';
@@ -40,6 +41,7 @@ import { TrackingModule } from '@/modules/tracking/tracking.module';
     OrderDispatchService,
     AssignmentRoundService,
     AssignmentJob,
+    CourierAutoOfflineJob,
   ],
   exports: [DispatchOrdersService, OfferNotifierService, OrderDispatchService, StaleOffersService],
 })

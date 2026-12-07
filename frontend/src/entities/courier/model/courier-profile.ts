@@ -85,6 +85,20 @@ export function setCourierProfile(profile: CourierMe): void {
   useCourierProfileStore.setState({ status: COURIER_PROFILE_STATUS.READY, profile });
 }
 
+export function setCourierAutoOffline(autoOfflineAt: string): void {
+  useCourierProfileStore.setState(({ profile }) => {
+    if (profile === null || profile.activeOrderId !== null) {
+      return { profile };
+    }
+
+    return {
+      status: COURIER_PROFILE_STATUS.READY,
+      profile: { ...profile, isAvailable: false, autoOfflineAt },
+    };
+  });
+  setCourierPosition(null);
+}
+
 // The vehicle the backend saved: the profile is not loaded again for it.
 export function setCourierVehicle(vehicle: CourierVehicle): void {
   useCourierProfileStore.setState(({ profile }) => ({

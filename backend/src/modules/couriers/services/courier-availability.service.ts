@@ -8,7 +8,11 @@ import type { Database, Transaction } from '@/database/database.module';
 import { courierProfiles, courierShifts, roles, users, vehicles } from '@/database/schema';
 import { FORBIDDEN_MESSAGE } from '@/modules/auth/constants/access.constants';
 import { COURIERS_ERROR_MESSAGES } from '../constants/couriers.constants';
-import type { CourierMe, CourierShiftEvent } from '../types/couriers.types';
+import type {
+  CourierMe,
+  CourierShiftEvent,
+  TakeOffShiftOptions,
+} from '../types/couriers.types';
 import { CourierProfilesService } from './courier-profiles.service';
 import { CourierShiftEventsService } from './courier-shift-events.service';
 
@@ -66,9 +70,20 @@ export class CourierAvailabilityService {
     // A courier off shift keeps no position: assignment must never use a stale one. Only reached
     // without an active order, so a tracked courier never loses the position.
     if (isAvailable) {
+      const clearPreviousPosition =
+        !profile.isAvailable &&
+        (await this.profiles.findActiveOrderId(profile.courierProfileId, tx)) === null;
+
       await tx
         .update(courierProfiles)
-        .set({ isAvailable })
+        .set({
+          isAvailable,
+          availableSince: profile.isAvailable ? undefined : sql`now()`,
+          autoOfflineAt: null,
+          ...(clearPreviousPosition
+            ? { currentLat: null, currentLng: null, locationUpdatedAt: null }
+            : {}),
+        })
         .where(eq(courierProfiles.courierProfileId, profile.courierProfileId));
       await this.recordShift(tx, profile.courierProfileId, isAvailable, profile.isAvailable);
     } else {
@@ -82,10 +97,21 @@ export class CourierAvailabilityService {
       : { courierProfileId: profile.courierProfileId, isAvailable };
   }
 
-  async takeOffShift(tx: Transaction, courierProfileId: number): Promise<void> {
+  async takeOffShift(
+    tx: Transaction,
+    courierProfileId: number,
+    options?: TakeOffShiftOptions,
+  ): Promise<void> {
     await tx
       .update(courierProfiles)
-      .set({ isAvailable: false, currentLat: null, currentLng: null, locationUpdatedAt: null })
+      .set({
+        isAvailable: false,
+        currentLat: null,
+        currentLng: null,
+        locationUpdatedAt: null,
+        availableSince: null,
+        autoOfflineAt: options?.autoOfflineAt ?? null,
+      })
       .where(eq(courierProfiles.courierProfileId, courierProfileId));
     await this.recordShift(tx, courierProfileId, false, true);
   }

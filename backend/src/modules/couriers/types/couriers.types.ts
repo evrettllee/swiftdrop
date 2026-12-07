@@ -14,6 +14,7 @@ export type CourierMe = {
   activeOrderId: number | null;
   ratingAverage: number | null;
   ratingCount: number;
+  autoOfflineAt: string | null;
 };
 
 // A profile held by its row lock for the rest of a transaction.
@@ -26,6 +27,7 @@ export type LockedProfile = {
 export type CourierProfileRow = {
   courierProfileId: number;
   isAvailable: boolean;
+  autoOfflineAt: Date | null;
   vehicleType: VehicleType | null;
   brand: string | null;
   model: string | null;
@@ -35,4 +37,14 @@ export type CourierProfileRow = {
 export type CourierShiftEvent = {
   courierProfileId: number;
   isAvailable: boolean;
+  autoOfflineAt?: string;
+};
+
+export type TakeOffShiftOptions = {
+  autoOfflineAt?: Date | null;
+};
+
+export type CourierAutoOfflineResult = {
+  transitionedCount: number;
+  courierProfileIds: number[];
 };

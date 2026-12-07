@@ -24,6 +24,7 @@ export const SOCKET_EVENTS = {
   ORDER_COURIER: 'order:courier',
   STAFF_COURIER_LOCATION: 'staff:courier-location',
   STAFF_COURIER: 'staff:courier',
+  COURIER_AUTO_OFFLINE: 'courier:auto-offline',
   STAFF_ZONE: 'staff:zone',
   TICKET_JOIN: 'ticket:join',
   TICKET_LEAVE: 'ticket:leave',

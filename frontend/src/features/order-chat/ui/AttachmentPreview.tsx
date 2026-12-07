@@ -44,7 +44,7 @@ export function AttachmentPreview({
               src={draft.objectUrl}
               alt={CHAT_TEXTS.PREVIEW_ALT}
               className={joinClassNames(
-                'size-14 rounded-lg border border-border object-cover transition-opacity duration-150',
+                'size-14 rounded-lg border border-border-elevated bg-field object-cover transition-opacity duration-150',
                 isSending ? 'opacity-60' : 'opacity-100',
               )}
             />

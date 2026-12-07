@@ -18,6 +18,7 @@ const BASE_COURIER: CourierMe = {
   },
   ratingAverage: null,
   ratingCount: 0,
+  autoOfflineAt: null,
 };
 
 test('should allow vehicle onboarding or editing only when courier is offline without active order', () => {

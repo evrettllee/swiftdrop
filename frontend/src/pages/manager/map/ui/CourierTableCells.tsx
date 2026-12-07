@@ -1,9 +1,15 @@
 import { createElement } from 'react';
-import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
-import { buildTelHref, formatPhone, formatShortDateTime } from '@/shared/lib/format';
+import { ICON_SIZE, ICON_WEIGHT, MS_PER_MINUTE } from '@/shared/config';
+import {
+  buildTelHref,
+  formatElapsedFromMs,
+  formatPhone,
+  formatShortDateTime,
+} from '@/shared/lib/format';
+import { Tooltip } from '@/shared/ui/tooltip';
 import { WORKSPACE_TEXTS } from '../config/workspace-texts';
 import type { LiveCourier } from '../lib/courier-state';
-import { durationText } from '../lib/courier-view';
+import { durationText, elapsedPositionMs } from '../lib/courier-view';
 import { vehicleIcon, vehicleLabel } from '../lib/vehicle';
 
 export function CourierPhoneCell({ phone }: { phone: string | null }) {
@@ -21,13 +27,19 @@ export function CourierPhoneCell({ phone }: { phone: string | null }) {
 }
 
 export function CourierActivityCell({ seenAt, now }: { seenAt: number | null; now: number }) {
-  if (seenAt === null) {
+  const elapsedMs = elapsedPositionMs(seenAt, now);
+
+  if (seenAt === null || elapsedMs === null) {
     return <span className="text-fg-muted">{WORKSPACE_TEXTS.NO_ACTIVITY}</span>;
   }
 
+  const elapsed = elapsedMs >= MS_PER_MINUTE ? formatElapsedFromMs(elapsedMs) : null;
+
   return (
     <div className="flex flex-col leading-tight tabular-nums">
-      <span>{`${durationText(now - seenAt)} назад`}</span>
+      <Tooltip content={elapsed?.full ?? ''} enabled={elapsed?.hasOmittedUnits === true}>
+        <span>{`${durationText(elapsedMs)} назад`}</span>
+      </Tooltip>
       <span className="text-caption text-fg-secondary">
         {formatShortDateTime(new Date(seenAt))}
       </span>

@@ -1,7 +1,7 @@
 import { TICKET_TOPIC_LABELS } from '@/entities/support-ticket';
 import { STAFF_VEHICLE_LABELS } from '@/entities/courier';
 import type { CourierVehicle } from '@/shared/api';
-import { formatTime } from '@/shared/lib/format';
+import { elapsedMsBetween, formatElapsedFromMs, formatTime } from '@/shared/lib/format';
 import type { StaffOrderTarget } from '@/features/manager-order-actions';
 import {
   type ManagerOrderActions,
@@ -12,7 +12,7 @@ import {
   SUPPORT_TICKET_STATUS,
 } from '@/shared/staff-api';
 import { ACTOR_LABELS, OFFERS_TEXTS, TICKET_TEXTS } from '../config/texts';
-import { minutesSince, secondsToMinutes } from './minutes';
+import { secondsToMinutes } from './minutes';
 
 export function toActionTarget(order: ManagerOrderDetails): StaffOrderTarget {
   return {
@@ -60,7 +60,8 @@ export function ticketCaption(ticket: ManagerOrderTicket, nowMs: number, hasTime
   if (ticket.status === SUPPORT_TICKET_STATUS.CLOSED) {
     state = TICKET_TEXTS.CLOSED;
   } else if (ticket.awaitingStaff) {
-    state = TICKET_TEXTS.waiting(minutesSince(ticket.lastMessageAt, nowMs));
+    const waitText = formatElapsedFromMs(elapsedMsBetween(ticket.lastMessageAt, nowMs))?.compactLowercase;
+    state = waitText === undefined ? null : TICKET_TEXTS.waiting(waitText);
   }
 
   return [ACTOR_LABELS[ticket.author], hasTime ? formatTime(ticket.lastMessageAt) : null, state]

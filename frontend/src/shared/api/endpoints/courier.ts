@@ -35,6 +35,7 @@ export const courierMeSchema = z.object({
   activeOrderId: z.number().nullable(),
   ratingAverage: z.number().nullable().default(null),
   ratingCount: z.number().int().nonnegative().default(0),
+  autoOfflineAt: z.iso.datetime().nullable().optional(),
 });
 
 export type CourierMe = z.infer<typeof courierMeSchema>;

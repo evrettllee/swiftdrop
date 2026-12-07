@@ -19,10 +19,12 @@ import { CourierStatusIndicator } from './CourierStatusIndicator';
 import { COURIER_BOTTOM_NAV_ITEMS, COURIER_LAYOUT_TEXTS, COURIER_NAV_ITEMS } from './navigation';
 import { useActiveOrderRoom } from './useActiveOrderRoom';
 import { useActiveOrderSender } from './useActiveOrderSender';
+import { useCourierAutoOfflineSync } from './useCourierAutoOfflineSync';
 
 export function CourierLayout() {
   useAppSocket();
   useCourierProfileLoader();
+  useCourierAutoOfflineSync();
   useEffect(() => {
     void useUserSettingsStore.getState().preloadSilently();
   }, []);

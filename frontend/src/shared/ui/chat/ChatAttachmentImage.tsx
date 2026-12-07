@@ -102,7 +102,7 @@ export const ChatAttachmentImage = memo(function ChatAttachmentImage({
       onLoad={() => setState({ source: src, attempt: effectiveAttempt, status: 'loaded' })}
       onError={() => setState({ source: src, attempt: effectiveAttempt, status: 'error' })}
       className={joinClassNames(
-        'block rounded-lg transition-opacity duration-150',
+        'block transition-opacity duration-150',
         isGrid ? 'size-full object-cover' : 'max-h-80 w-auto max-w-full object-contain lg:max-w-72',
         isLoaded ? 'opacity-100' : 'pointer-events-none absolute inset-0 h-full w-full opacity-0',
       )}
@@ -112,13 +112,13 @@ export const ChatAttachmentImage = memo(function ChatAttachmentImage({
   return (
     <div
       className={joinClassNames(
-        'relative overflow-hidden rounded-lg bg-surface-muted',
-        isGrid ? 'aspect-square w-full' : 'max-w-full',
+        'relative overflow-hidden rounded-lg border border-border-elevated bg-field',
+        isGrid ? 'aspect-square w-full' : 'w-fit max-w-full',
       )}
     >
       {isLoaded ? null : (
         <Skeleton
-          className={isGrid ? 'size-full rounded-lg' : 'h-44 w-60 max-w-full rounded-lg lg:w-72'}
+          className={isGrid ? 'size-full' : 'h-44 w-60 max-w-full lg:w-72'}
         />
       )}
       {isLoaded ? (
@@ -127,7 +127,7 @@ export const ChatAttachmentImage = memo(function ChatAttachmentImage({
           aria-label={openLabel}
           onClick={() => onOpen?.(renderSrc)}
           className={joinClassNames(
-            'block cursor-zoom-in overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            'block cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
             isGrid ? 'size-full' : 'max-w-full',
           )}
         >
