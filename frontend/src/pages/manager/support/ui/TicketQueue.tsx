@@ -68,14 +68,11 @@ function QueueBody({
 
   if (data.items.length === 0) {
     return (
-      <>
-        <EmptyState
-          icon={isFiltered ? MagnifyingGlassIcon : ChatsCircleIcon}
-          title={empty.title}
-          text={empty.text}
-        />
-        {paginationBar}
-      </>
+      <EmptyState
+        icon={isFiltered ? MagnifyingGlassIcon : ChatsCircleIcon}
+        title={empty.title}
+        text={empty.text}
+      />
     );
   }
 

@@ -1,11 +1,23 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MapFocusTarget } from '@/shared/ui/route-map';
 import { DESKTOP_WORKSPACE_MODE, MOBILE_WORKSPACE_MODE } from '../config/map';
-import { pointOf } from '../lib/courier-state';
+import { pointOf, type LiveCourier } from '../lib/courier-state';
 import { useManagerMap } from './useManagerMap';
 import { useResizablePanel } from './useResizablePanel';
 import { useSplitScroll } from './useSplitScroll';
 import { useWorkspacePreferences } from './useWorkspacePreferences';
+
+function findCourierPoint(
+  couriers: { listShown: readonly LiveCourier[]; shown: readonly LiveCourier[] },
+  courierId: number,
+) {
+  const target =
+    couriers.listShown.find((item) => item.courierId === courierId) ??
+    couriers.shown.find((item) => item.courierId === courierId) ??
+    null;
+
+  return pointOf(target);
+}
 
 export function useCourierMapWorkspace(isDesktop: boolean) {
   const { prefs, setDesktopMode, setMobileMode, setPanelWidth, setCamera } =
@@ -14,6 +26,13 @@ export function useCourierMapWorkspace(isDesktop: boolean) {
   const page = useManagerMap();
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(null);
   const focusSeqRef = useRef(0);
+  const couriersRef = useRef({ listShown: page.listShown, shown: page.shown });
+  const selectCourier = page.select;
+
+  useEffect(() => {
+    couriersRef.current = { listShown: page.listShown, shown: page.shown };
+  }, [page.listShown, page.shown]);
+
   const isSplit = isDesktop && prefs.desktopMode === DESKTOP_WORKSPACE_MODE.SPLIT;
   const splitScroll = useSplitScroll(isSplit, [
     page.params.values.state,
@@ -25,17 +44,13 @@ export function useCourierMapWorkspace(isDesktop: boolean) {
   ]);
   const handleShowOnMap = useCallback(
     (courierId: number) => {
-      const target =
-        page.listShown.find((item) => item.courierId === courierId) ??
-        page.shown.find((item) => item.courierId === courierId) ??
-        null;
-      const point = pointOf(target);
+      const point = findCourierPoint(couriersRef.current, courierId);
 
       if (point === null) {
         return;
       }
 
-      page.select(courierId);
+      selectCourier(courierId);
       focusSeqRef.current += 1;
       setFocusTarget({ point, seq: focusSeqRef.current });
 
@@ -45,7 +60,7 @@ export function useCourierMapWorkspace(isDesktop: boolean) {
         setDesktopMode(DESKTOP_WORKSPACE_MODE.SPLIT);
       }
     },
-    [page, isDesktop, prefs.desktopMode, setMobileMode, setDesktopMode],
+    [selectCourier, isDesktop, prefs.desktopMode, setMobileMode, setDesktopMode],
   );
 
   return {

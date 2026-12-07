@@ -106,7 +106,6 @@ export function NotificationsListSection({
           isDefaultFilters={areNotificationFiltersDefault(filters)}
           onResetFilters={onResetFilters}
         />
-        <NotificationsSectionFooter />
       </section>
     );
   }

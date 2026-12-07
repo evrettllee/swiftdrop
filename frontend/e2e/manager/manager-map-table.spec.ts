@@ -97,7 +97,7 @@ test('should sort across dataset, paginate, persist page size, and keep map mark
   expect(lastMapRequest(stub).get('limit')).toBeNull();
 });
 
-test('should clamp out-of-range page, expose page size when empty, and isolate map API failures from table', async ({
+test('should clamp out-of-range page, hide empty pagination controls, and isolate map API failures from table', async ({
   page,
 }) => {
   await page.setViewportSize(DESKTOP);
@@ -111,7 +111,7 @@ test('should clamp out-of-range page, expose page size when empty, and isolate m
   await page.getByRole('searchbox', { name: 'Поиск курьера' }).fill('НетТакогоКурьера');
   await expect(page.getByRole('heading', { name: 'Ничего не найдено' })).toBeVisible();
   await expect(page.getByText(/из 0|Страница 1 из 1/)).toHaveCount(0);
-  await expect(page.getByRole('combobox', { name: 'Показывать по' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Показывать по' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Очистить поиск' }).click();
   await expect(page).not.toHaveURL(/q=/);

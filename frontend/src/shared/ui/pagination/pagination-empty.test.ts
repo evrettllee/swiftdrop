@@ -7,8 +7,8 @@ import { Pagination } from './Pagination';
 
 const noop = () => undefined;
 
-test('should render only page-size selector when pagination total is zero', () => {
-  const html = renderToStaticMarkup(
+test('should hide page-size selector, range, and controls when pagination total is zero', () => {
+  const withStart = renderToStaticMarkup(
     createElement(Pagination, {
       page: 1,
       totalPages: 1,
@@ -18,14 +18,7 @@ test('should render only page-size selector when pagination total is zero', () =
       start: createElement(PageSizeSelect, { value: 20, onChange: noop }),
     }),
   );
-
-  expect(html).toContain('Показывать по');
-  expect(html).not.toContain('из 0');
-  expect(html).not.toContain('Страница');
-});
-
-test('should render nothing for empty pagination without start selector', () => {
-  const html = renderToStaticMarkup(
+  const withoutStart = renderToStaticMarkup(
     createElement(Pagination, {
       page: 1,
       totalPages: 1,
@@ -35,10 +28,11 @@ test('should render nothing for empty pagination without start selector', () => 
     }),
   );
 
-  expect(html).toBe('');
+  expect(withStart).toBe('');
+  expect(withoutStart).toBe('');
 });
 
-test('should render full range and page counter when pagination has records', () => {
+test('should render full range, page-size selector, and controls when pagination has records', () => {
   const html = renderToStaticMarkup(
     createElement(Pagination, {
       page: 1,
@@ -55,7 +49,7 @@ test('should render full range and page counter when pagination has records', ()
   expect(html).toContain('Страница 1 из 1');
 });
 
-test('should hide shown counter when cursor feed is empty and keep batch-size selector', () => {
+test('should hide cursor feed footer controls and batch-size selector when empty without error', () => {
   const html = renderToStaticMarkup(
     createElement(CursorFeedFooter, {
       shown: 0,
@@ -69,7 +63,5 @@ test('should hide shown counter when cursor feed is empty and keep batch-size se
     }),
   );
 
-  expect(html).toContain('Показывать по');
-  expect(html).not.toContain('Показано');
-  expect(html).not.toContain('Показать ещё');
+  expect(html).toBe('');
 });

@@ -50,7 +50,15 @@ export function drawMap(page: Page): Locator {
 }
 
 export async function clickAt(page: Page, x: number, y: number): Promise<void> {
-  const box = await drawMap(page).boundingBox();
+  const map = drawMap(page);
+  let box = await map.boundingBox();
+  const viewportHeight = page.viewportSize()?.height ?? 0;
+
+  if (box !== null && viewportHeight > 0 && box.y + box.height * y >= viewportHeight) {
+    await map.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    box = await map.boundingBox();
+  }
+
   const left = box?.x ?? 0;
   const top = box?.y ?? 0;
   const width = box?.width ?? 0;

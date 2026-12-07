@@ -33,13 +33,27 @@ export function CursorFeedFooter({
   onShowMore,
   onRetry,
 }: CursorFeedFooterProps) {
+  if (shown <= 0) {
+    if (errorMessage === null) {
+      return null;
+    }
+
+    return (
+      <InlineAlert variant="error" title={errorMessage}>
+        {onRetry !== undefined && retryLabel !== undefined ? (
+          <Button variant="text" onClick={onRetry}>
+            {retryLabel}
+          </Button>
+        ) : null}
+      </InlineAlert>
+    );
+  }
+
   const countLabel =
-    shown === 0
+    shownText ??
+    (total === null
       ? null
-      : (shownText ??
-        (total === null
-          ? null
-          : `Показано ${formatCount(shown)} из ${formatCount(Math.max(shown, total))}`));
+      : `Показано ${formatCount(shown)} из ${formatCount(Math.max(shown, total))}`);
 
   return (
     <div className="flex flex-col gap-3">

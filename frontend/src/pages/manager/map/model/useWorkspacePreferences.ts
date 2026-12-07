@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthStore } from '@/shared/session';
 import type { MapCamera } from '@/shared/ui/route-map';
 import type { DesktopWorkspaceMode, MobileWorkspaceMode } from '../config/map';
@@ -56,17 +56,24 @@ export function useWorkspacePreferences(isDesktop: boolean) {
     updatePrefs((current) => syncModeForBreakpoint(current, isDesktop));
   }, [isDesktop, updatePrefs]);
 
+  const setters = useMemo(
+    () => ({
+      setDesktopMode: (desktopMode: DesktopWorkspaceMode) =>
+        updatePrefs((current) => ({ ...current, desktopMode })),
+      setMobileMode: (mobileMode: MobileWorkspaceMode) =>
+        updatePrefs((current) => ({ ...current, mobileMode })),
+      setPanelWidth: (panelWidth: number, containerWidth: number | null = null) =>
+        updatePrefs((current) => ({
+          ...current,
+          panelWidth: clampSplitPanelWidth(panelWidth, containerWidth),
+        })),
+      setCamera: (camera: MapCamera) => updatePrefs((current) => ({ ...current, camera })),
+    }),
+    [updatePrefs],
+  );
+
   return {
     prefs: userId === null ? DEFAULT_WORKSPACE_PREFERENCES : prefs,
-    setDesktopMode: (desktopMode: DesktopWorkspaceMode) =>
-      updatePrefs((current) => ({ ...current, desktopMode })),
-    setMobileMode: (mobileMode: MobileWorkspaceMode) =>
-      updatePrefs((current) => ({ ...current, mobileMode })),
-    setPanelWidth: (panelWidth: number, containerWidth: number | null = null) =>
-      updatePrefs((current) => ({
-        ...current,
-        panelWidth: clampSplitPanelWidth(panelWidth, containerWidth),
-      })),
-    setCamera: (camera: MapCamera) => updatePrefs((current) => ({ ...current, camera })),
+    ...setters,
   };
 }

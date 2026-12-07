@@ -23,6 +23,31 @@ type CourierRowProps = {
   onShowOnMap?: (courierId: number) => void;
 };
 
+function areCourierRowPropsEqual(prev: CourierRowProps, next: CourierRowProps): boolean {
+  const a = prev.courier;
+  const b = next.courier;
+
+  return (
+    prev.now === next.now &&
+    prev.isSelected === next.isSelected &&
+    prev.onSelect === next.onSelect &&
+    prev.onShowOnMap === next.onShowOnMap &&
+    a.courierId === b.courierId &&
+    a.name === b.name &&
+    a.avatarUrl === b.avatarUrl &&
+    a.vehicleType === b.vehicleType &&
+    a.state === b.state &&
+    a.lat === b.lat &&
+    a.lng === b.lng &&
+    a.seenAt === b.seenAt &&
+    a.ratingAverage === b.ratingAverage &&
+    a.ratingCount === b.ratingCount &&
+    a.openOfferOrderId === b.openOfferOrderId &&
+    a.activeOrder?.orderId === b.activeOrder?.orderId &&
+    a.activeOrder?.status === b.activeOrder?.status
+  );
+}
+
 export const CourierRow = memo(function CourierRow({
   courier,
   now,
@@ -96,4 +121,4 @@ export const CourierRow = memo(function CourierRow({
       </div>
     </li>
   );
-});
+}, areCourierRowPropsEqual);

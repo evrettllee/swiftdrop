@@ -22,18 +22,7 @@ export function Pagination({
   start,
 }: PaginationProps) {
   if (total <= 0) {
-    if (start === undefined) {
-      return null;
-    }
-
-    return (
-      <nav
-        aria-label={PAGINATION_TEXTS.LABEL}
-        className="flex grow flex-wrap items-center justify-between gap-3 sm:gap-4"
-      >
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">{start}</div>
-      </nav>
-    );
+    return null;
   }
 
   const first = (page - 1) * pageSize + 1;
