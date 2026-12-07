@@ -13,6 +13,11 @@ describe('convertBynToUsdMinor', () => {
   it('should charge at least one cent when the amount is tiny', () => {
     expect(convertBynToUsdMinor(0.01, 3)).toBe(1);
   });
+
+  it('should not overcharge by one cent due to binary float division noise on exact multiples', () => {
+    expect(convertBynToUsdMinor(15.05, 3.01)).toBe(500);
+    expect(convertBynToUsdMinor(31.27, 3.127)).toBe(1000);
+  });
 });
 
 describe('formatMinorAmount', () => {

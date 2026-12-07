@@ -123,11 +123,15 @@ describe('Courier history and today stats (e2e)', () => {
     });
   });
 
-  it('should not count a delivery of another day', async () => {
-    await finish(deliveredId, ORDER_STATUS.DELIVERED, new Date(Date.now() - TWO_DAYS_MS));
+  it('should not count a delivery of another day or duplicate status history rows', async () => {
+    await finish(deliveredId, ORDER_STATUS.DELIVERED, new Date());
+    await db
+      .insert(orderStatusHistory)
+      .values({ orderId: deliveredId, status: ORDER_STATUS.DELIVERED, changedBy: null });
+    await finish(cancelledId, ORDER_STATUS.DELIVERED, new Date(Date.now() - TWO_DAYS_MS));
 
     const response = await get(TODAY_PATH).expect(HttpStatus.OK);
 
-    expect(response.body).toMatchObject({ delivered: 0, distanceKm: 0 });
+    expect(response.body).toMatchObject({ delivered: 1, distanceKm: ROUTE.distanceKm });
   });
 });

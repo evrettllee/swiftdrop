@@ -137,4 +137,31 @@ describe('Payment webhook (e2e)', () => {
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.FAILED);
     expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.PENDING);
   });
+
+  it('should settle cleanly on out-of-order and concurrent duplicate webhook deliveries without throttling', async () => {
+    gateway.parseWebhook.mockReturnValueOnce({
+      type: PAYMENT_EVENT.EXPIRED,
+      orderId,
+      sessionId: CHECKOUT_SESSION.sessionId,
+    });
+    await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
+    expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.FAILED);
+
+    gateway.parseWebhook.mockReturnValue(paidEvent());
+    const concurrent = await Promise.all([
+      postWebhook(app, WEBHOOK_SIGNATURE),
+      postWebhook(app, WEBHOOK_SIGNATURE),
+    ]);
+    expect(concurrent.map((r) => r.status)).toEqual([HttpStatus.OK, HttpStatus.OK]);
+    expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.PAID);
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
+
+    gateway.parseWebhook.mockReturnValueOnce({
+      type: PAYMENT_EVENT.EXPIRED,
+      orderId,
+      sessionId: CHECKOUT_SESSION.sessionId,
+    });
+    await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
+    expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.PAID);
+  });
 });

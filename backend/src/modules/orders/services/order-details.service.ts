@@ -1,11 +1,13 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { CURRENCY } from '@/common/constants/money.constants';
 import { findOrderReview } from '@/common/database/order-review';
 import { findOpenOrderTicket } from '@/common/database/order-support-ticket';
+import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
+import { sqlLiteral } from '@/database/sql-literal';
 import { orders, orderStatusHistory, packages, payments } from '@/database/schema';
 import { ORDERS_ERROR_MESSAGES } from '../constants/orders.constants';
 import { toOrderHistory } from '../mappers/order-history.mapper';
@@ -93,13 +95,17 @@ export class OrderDetailsService {
       .orderBy(asc(orderStatusHistory.changedAt), asc(orderStatusHistory.statusHistoryId));
   }
 
-  // The newest attempt shows the current state, older failed attempts are not interesting to the client.
+  // Prefers an active paid payment over a newer refunded/failed attempt from double-payment recovery.
   private async findLatestPayment(orderId: number): Promise<OrderPaymentView | null> {
     const [latest] = await this.db
       .select({ status: payments.status, amountUsd: payments.amountUsd })
       .from(payments)
       .where(eq(payments.orderId, orderId))
-      .orderBy(desc(payments.createdAt), desc(payments.paymentId))
+      .orderBy(
+        sql`case when ${payments.status} = ${sqlLiteral(PAYMENT_STATUS.PAID)} then 0 else 1 end`,
+        desc(payments.createdAt),
+        desc(payments.paymentId),
+      )
       .limit(SINGLE_ROW_LIMIT);
 
     return latest ? { status: latest.status, amountUsd: Number(latest.amountUsd) } : null;

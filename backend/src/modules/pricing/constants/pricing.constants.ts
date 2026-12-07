@@ -1,3 +1,4 @@
+import { MONEY_PRECISION_DIGITS } from '@/common/constants/money.constants';
 import { MS_PER_MINUTE } from '@/common/constants/time.constants';
 import type { VehicleType } from '@/common/enums/vehicle-type.enum';
 import { buildThrottleOverride } from '@/common/utils/throttle';
@@ -24,7 +25,7 @@ export const NEUTRAL_COEFFICIENT = COEFFICIENT_MIN;
 
 // Money
 // Trims float noise such as 922.4999999999999 before rounding to cents.
-export const MONEY_PRECISION_DIGITS = 12;
+export { MONEY_PRECISION_DIGITS };
 
 // Estimate
 // Time for a courier to reach the pickup point, added to the route time before an order exists.

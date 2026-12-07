@@ -60,7 +60,7 @@ export class UnpaidOrdersService {
         });
 
         if (updated) {
-          await this.paymentCancellation.releaseOrderPayments(orderId);
+          await this.paymentCancellation.releaseOrderPayments(orderId, orderTx);
         }
 
         return Boolean(updated);

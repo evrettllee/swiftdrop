@@ -1,4 +1,4 @@
-import { Logger, HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
@@ -147,5 +147,15 @@ describe('Order cancellation with a session that is no longer open (e2e)', () =>
     });
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.FAILED);
     expect(await readPaymentStatus(db, paidId)).toBe(PAYMENT_STATUS.REFUNDED);
+  });
+
+  it('should roll back markPaid when cancelling a pending order fails during Stripe refund', async () => {
+    paySession();
+    gateway.refund.mockRejectedValueOnce(new ServiceUnavailableException());
+
+    await cancelOrder(app, cookies, orderId).expect(HttpStatus.SERVICE_UNAVAILABLE);
+
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.PENDING);
+    expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.PENDING);
   });
 });

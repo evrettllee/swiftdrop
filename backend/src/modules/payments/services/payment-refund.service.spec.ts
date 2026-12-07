@@ -1,7 +1,12 @@
 import { is, SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
+import type { OrderTransaction } from '@/common/database/order-status-transition';
 import type { Database, Transaction } from '@/database/database.module';
 import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
+import {
+  attachOrderTransactionContext,
+  readOrderTransactionContext,
+} from '@/modules/tracking/utils/order-transaction-context';
 import type { PaymentGateway } from '../contracts/payment-gateway.contract';
 import { PaymentRefundService } from './payment-refund.service';
 
@@ -96,5 +101,25 @@ describe('PaymentRefundService', () => {
 
     expect(refund).toHaveBeenCalledWith('pi_1');
     expect(publish).not.toHaveBeenCalled();
+  });
+
+  it('should update inside the caller order transaction and defer notification publish when orderTx is provided', async () => {
+    const { db, sets } = fakeDatabase({ status: 'paid', paymentRef: 'pi_1' });
+    const txSpy = jest.spyOn(db, 'transaction');
+    const { refunds, publish, createInTx } = service(db);
+    const orderTx: OrderTransaction = {
+      tx: db as unknown as Transaction,
+      statusChanges: [],
+      courierChanges: [],
+    };
+    attachOrderTransactionContext(orderTx);
+
+    await expect(refunds.refundPayment(5, orderTx)).resolves.toBe(true);
+
+    expect(txSpy).not.toHaveBeenCalled();
+    expect(createInTx).not.toHaveBeenCalled();
+    expect(publish).not.toHaveBeenCalled();
+    expect(sets).toHaveLength(1);
+    expect(readOrderTransactionContext(orderTx)?.extraNotifications).toHaveLength(1);
   });
 });

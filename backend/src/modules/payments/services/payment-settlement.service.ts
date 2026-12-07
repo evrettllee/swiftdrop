@@ -33,8 +33,8 @@ export class PaymentSettlementService {
     return payment;
   }
 
-  async markFailed(sessionId: string): Promise<void> {
-    await this.db
+  async markFailed(sessionId: string, executor: Database | Transaction = this.db): Promise<void> {
+    await executor
       .update(payments)
       .set({ status: PAYMENT_STATUS.FAILED })
       .where(
