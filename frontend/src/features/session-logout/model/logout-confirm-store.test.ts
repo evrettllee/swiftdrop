@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ApiError } from '@/shared/api';
 import { AUTH_STATUS, ROLE, useAuthStore } from '@/shared/session';
 import { openLogoutConfirm, useLogoutConfirmStore } from './logout-confirm-store';
 
@@ -77,4 +78,28 @@ test('should reset stale confirmation state when session transitions to guest or
   useLogoutConfirmStore.getState().open(null);
   useAuthStore.setState({ user: null, status: AUTH_STATUS.GUEST });
   expect(useLogoutConfirmStore.getState().isOpen).toBe(false);
+});
+
+test('should keep confirmation dialog open with error message when signOut fails', async () => {
+  const originalSignOut = useAuthStore.getState().signOut;
+  const logoutError = 'Сервер временно недоступен';
+  const statusInternalServerError = 500;
+
+  useAuthStore.setState({
+    signOut: async () => {
+      throw new ApiError(statusInternalServerError, logoutError);
+    },
+  });
+
+  try {
+    useLogoutConfirmStore.getState().open(null);
+    await useLogoutConfirmStore.getState().confirm();
+
+    expect(useAuthStore.getState().status).toBe(AUTH_STATUS.AUTHENTICATED);
+    expect(useLogoutConfirmStore.getState().isOpen).toBe(true);
+    expect(useLogoutConfirmStore.getState().isPending).toBe(false);
+    expect(useLogoutConfirmStore.getState().error).toBe(logoutError);
+  } finally {
+    useAuthStore.setState({ signOut: originalSignOut });
+  }
 });

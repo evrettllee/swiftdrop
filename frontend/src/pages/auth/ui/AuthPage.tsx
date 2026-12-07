@@ -28,12 +28,16 @@ function getInitialTab(searchParams: URLSearchParams): AuthTabId {
     : AUTH_TAB.LOGIN;
 }
 
+function getAuthErrorText(records: Record<string, string>, code: string | null): string | undefined {
+  return code !== null && Object.hasOwn(records, code) ? records[code] : undefined;
+}
+
 // The backend redirects here with ?error=<code> after a failed provider login.
 function OAuthErrorAlert() {
   const [searchParams] = useSearchParams();
   const code = searchParams.get(AUTH_ERROR_QUERY_PARAM);
-  const title = code === null ? undefined : AUTH_ERROR_MESSAGES[code];
-  const hint = code === null ? undefined : AUTH_ERROR_HINTS[code];
+  const title = getAuthErrorText(AUTH_ERROR_MESSAGES, code);
+  const hint = getAuthErrorText(AUTH_ERROR_HINTS, code);
 
   return title === undefined ? null : (
     <InlineAlert variant="error" title={title}>

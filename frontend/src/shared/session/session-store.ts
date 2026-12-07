@@ -104,11 +104,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
   startVerificationCooldown: (durationMs = EMAIL_VERIFICATION_RESEND_COOLDOWN_MS) =>
     set({ verificationCooldownUntilMs: Date.now() + durationMs }),
   signOut: async () => {
-    try {
-      await logout();
-    } finally {
-      set(toGuestState);
-    }
+    await logout();
+    set(toGuestState);
   },
 }));
 

@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { CourierMe, CourierVehicle } from '@/shared/api';
 import { useAuthStore } from '@/shared/session';
 import { getCourierMe } from '../api/get-courier-me';
+import { resetAutoOfflineNoticeMemory } from './auto-offline-notice';
 import { setCourierPosition } from './courier-position';
 
 export const COURIER_PROFILE_STATUS = {
@@ -118,6 +119,7 @@ export function dropActiveOrder(orderId: number): void {
 export function resetCourierSessionState(): void {
   useCourierProfileStore.setState(INITIAL_STATE);
   setCourierPosition(null);
+  resetAutoOfflineNoticeMemory();
 }
 
 // Loads the profile while the cabinet is open and forgets it (and the position) when the cabinet is
