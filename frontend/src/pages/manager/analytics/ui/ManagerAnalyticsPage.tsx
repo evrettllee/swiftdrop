@@ -10,11 +10,7 @@ import { useMediaQuery } from '@/shared/lib/dom';
 import { APP_ROUTES } from '@/shared/routes';
 import { Select } from '@/shared/ui/select';
 import { TextLink } from '@/shared/ui/text-link';
-import {
-  COURIER_TEXTS,
-  MANAGER_ANALYTICS_TEXTS as TEXTS,
-  SORT_LABELS,
-} from '../config/texts';
+import { COURIER_TEXTS, MANAGER_ANALYTICS_TEXTS as TEXTS, SORT_LABELS } from '../config/texts';
 import { summaryLine } from '../lib/period';
 import { useAnalyticsPage } from '../model/useAnalyticsPage';
 import { AnalyticsCharts } from './AnalyticsCharts';

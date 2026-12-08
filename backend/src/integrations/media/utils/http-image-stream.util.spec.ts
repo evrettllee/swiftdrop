@@ -2,10 +2,7 @@ import { HttpStatus, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
-import {
-  MEDIA_CACHE_CONTROL_NO_STORE,
-  MEDIA_RESPONSE_HEADERS,
-} from '../constants/media.constants';
+import { MEDIA_CACHE_CONTROL_NO_STORE, MEDIA_RESPONSE_HEADERS } from '../constants/media.constants';
 import { streamPrivateImageResponse } from './http-image-stream.util';
 
 const PRIVATE_REVALIDATE = 'private, max-age=0, must-revalidate';

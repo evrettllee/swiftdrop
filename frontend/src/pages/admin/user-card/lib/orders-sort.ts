@@ -30,24 +30,50 @@ const ORDER_STATUS_RANK: Record<OrderStatus, number> = {
 
 const collator = new Intl.Collator(APP_LOCALE);
 
-export function userOrderSortOptions(hasPrice: boolean): readonly { value: UserOrderSort; label: string }[] {
+export function userOrderSortOptions(
+  hasPrice: boolean,
+): readonly { value: UserOrderSort; label: string }[] {
   const options: { value: UserOrderSort; label: string }[] = [
-    { value: `${USER_ORDER_SORT_KEY.ORDER}:${HEADER_SORT_DIRECTION.DESC}`, label: TEXTS.SORT_NEWEST },
-    { value: `${USER_ORDER_SORT_KEY.ORDER}:${HEADER_SORT_DIRECTION.ASC}`, label: TEXTS.SORT_OLDEST },
-    { value: `${USER_ORDER_SORT_KEY.ROUTE}:${HEADER_SORT_DIRECTION.ASC}`, label: TEXTS.SORT_ROUTE_ASC },
-    { value: `${USER_ORDER_SORT_KEY.ROUTE}:${HEADER_SORT_DIRECTION.DESC}`, label: TEXTS.SORT_ROUTE_DESC },
+    {
+      value: `${USER_ORDER_SORT_KEY.ORDER}:${HEADER_SORT_DIRECTION.DESC}`,
+      label: TEXTS.SORT_NEWEST,
+    },
+    {
+      value: `${USER_ORDER_SORT_KEY.ORDER}:${HEADER_SORT_DIRECTION.ASC}`,
+      label: TEXTS.SORT_OLDEST,
+    },
+    {
+      value: `${USER_ORDER_SORT_KEY.ROUTE}:${HEADER_SORT_DIRECTION.ASC}`,
+      label: TEXTS.SORT_ROUTE_ASC,
+    },
+    {
+      value: `${USER_ORDER_SORT_KEY.ROUTE}:${HEADER_SORT_DIRECTION.DESC}`,
+      label: TEXTS.SORT_ROUTE_DESC,
+    },
   ];
 
   if (hasPrice) {
     options.push(
-      { value: `${USER_ORDER_SORT_KEY.PRICE}:${HEADER_SORT_DIRECTION.DESC}`, label: TEXTS.SORT_PRICE_DESC },
-      { value: `${USER_ORDER_SORT_KEY.PRICE}:${HEADER_SORT_DIRECTION.ASC}`, label: TEXTS.SORT_PRICE_ASC },
+      {
+        value: `${USER_ORDER_SORT_KEY.PRICE}:${HEADER_SORT_DIRECTION.DESC}`,
+        label: TEXTS.SORT_PRICE_DESC,
+      },
+      {
+        value: `${USER_ORDER_SORT_KEY.PRICE}:${HEADER_SORT_DIRECTION.ASC}`,
+        label: TEXTS.SORT_PRICE_ASC,
+      },
     );
   }
 
   options.push(
-    { value: `${USER_ORDER_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.ASC}`, label: TEXTS.SORT_STATUS_ASC },
-    { value: `${USER_ORDER_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.DESC}`, label: TEXTS.SORT_STATUS_DESC },
+    {
+      value: `${USER_ORDER_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.ASC}`,
+      label: TEXTS.SORT_STATUS_ASC,
+    },
+    {
+      value: `${USER_ORDER_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.DESC}`,
+      label: TEXTS.SORT_STATUS_DESC,
+    },
   );
 
   return options;
@@ -78,7 +104,12 @@ function comparePrice(left: number | null, right: number | null, sign: number): 
   return (left - right) * sign;
 }
 
-function compareOrderField(left: RecentOrder, right: RecentOrder, key: UserOrderSortKey, sign: number): number {
+function compareOrderField(
+  left: RecentOrder,
+  right: RecentOrder,
+  key: UserOrderSortKey,
+  sign: number,
+): number {
   switch (key) {
     case USER_ORDER_SORT_KEY.ORDER:
       return (left.createdAt.getTime() - right.createdAt.getTime()) * sign;
@@ -91,7 +122,10 @@ function compareOrderField(left: RecentOrder, right: RecentOrder, key: UserOrder
   }
 }
 
-export function sortRecentOrders(orders: readonly RecentOrder[], sort: UserOrderSort): RecentOrder[] {
+export function sortRecentOrders(
+  orders: readonly RecentOrder[],
+  sort: UserOrderSort,
+): RecentOrder[] {
   const parsed = parseOrderSort(sort);
   const sign = parsed.direction === HEADER_SORT_DIRECTION.ASC ? 1 : -1;
 

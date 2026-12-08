@@ -76,23 +76,47 @@ describe('Chat attachments auth, CSRF, and multipart limits (e2e)', () => {
     const managerCookies = await createManager(app, db);
     const server = app.getHttpServer();
 
-    await request(server).post(attachmentsPath(orderId)).set(CSRF_HEADER_NAME, CSRF_HEADER_VALUE).attach(CHAT_ATTACHMENT_FILE_FIELD, png, 'a.png').expect(HttpStatus.UNAUTHORIZED);
-    await request(server).post(attachmentsPath(orderId)).set(COOKIE_HEADER, clientCookies).attach(CHAT_ATTACHMENT_FILE_FIELD, png, 'a.png').expect(HttpStatus.FORBIDDEN);
+    await request(server)
+      .post(attachmentsPath(orderId))
+      .set(CSRF_HEADER_NAME, CSRF_HEADER_VALUE)
+      .attach(CHAT_ATTACHMENT_FILE_FIELD, png, 'a.png')
+      .expect(HttpStatus.UNAUTHORIZED);
+    await request(server)
+      .post(attachmentsPath(orderId))
+      .set(COOKIE_HEADER, clientCookies)
+      .attach(CHAT_ATTACHMENT_FILE_FIELD, png, 'a.png')
+      .expect(HttpStatus.FORBIDDEN);
 
     for (const staffCookies of [adminCookies, managerCookies]) {
-      await uploadChatAttachment(app, staffCookies, orderId, png, 'a.png').expect(HttpStatus.FORBIDDEN);
+      await uploadChatAttachment(app, staffCookies, orderId, png, 'a.png').expect(
+        HttpStatus.FORBIDDEN,
+      );
     }
-    await uploadChatAttachment(app, outsiderCookies, orderId, png, 'a.png').expect(HttpStatus.NOT_FOUND);
+    await uploadChatAttachment(app, outsiderCookies, orderId, png, 'a.png').expect(
+      HttpStatus.NOT_FOUND,
+    );
 
     await setOrderStatus(db, orderId, ORDER_STATUS.DELIVERED);
-    await uploadChatAttachment(app, clientCookies, orderId, png, 'a.png').expect(HttpStatus.CONFLICT);
+    await uploadChatAttachment(app, clientCookies, orderId, png, 'a.png').expect(
+      HttpStatus.CONFLICT,
+    );
     expect(uploadStream).not.toHaveBeenCalled();
   });
 
   it('should enforce multipart limits, reject APNG, animated WebP, SVG, and mixed invalid batches', async () => {
     const png = await createSolidPng(8, 8);
-    await sendChatMessage(app, clientCookies, orderId, { content: '   ' }).expect(HttpStatus.BAD_REQUEST);
-    await uploadChatAttachment(app, clientCookies, orderId, png, 'a.png', undefined, 'photo').expect(HttpStatus.BAD_REQUEST);
+    await sendChatMessage(app, clientCookies, orderId, { content: '   ' }).expect(
+      HttpStatus.BAD_REQUEST,
+    );
+    await uploadChatAttachment(
+      app,
+      clientCookies,
+      orderId,
+      png,
+      'a.png',
+      undefined,
+      'photo',
+    ).expect(HttpStatus.BAD_REQUEST);
     await request(app.getHttpServer())
       .post(attachmentsPath(orderId))
       .set(CSRF_HEADER_NAME, CSRF_HEADER_VALUE)
@@ -113,10 +137,21 @@ describe('Chat attachments auth, CSRF, and multipart limits (e2e)', () => {
     ]).expect(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
     expect(uploadStream).not.toHaveBeenCalled();
 
-    await uploadChatAttachment(app, clientCookies, orderId, Buffer.concat([png, Buffer.alloc(CHAT_IMAGE_MAX_BYTES)]), 'huge.png').expect(HttpStatus.PAYLOAD_TOO_LARGE);
-    await uploadChatAttachment(app, clientCookies, orderId, await createApngFixture(), 'anim.png').expect(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
-    await uploadChatAttachment(app, clientCookies, orderId, await createAnimatedWebpFixture(), 'anim.webp').expect(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
-    await uploadChatAttachment(app, clientCookies, orderId, Buffer.from('<svg></svg>'), 'evil.jpg').expect(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    const rejectedUploads: Array<[Buffer, string, HttpStatus]> = [
+      [
+        Buffer.concat([png, Buffer.alloc(CHAT_IMAGE_MAX_BYTES)]),
+        'huge.png',
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      ],
+      [await createApngFixture(), 'anim.png', HttpStatus.UNSUPPORTED_MEDIA_TYPE],
+      [await createAnimatedWebpFixture(), 'anim.webp', HttpStatus.UNSUPPORTED_MEDIA_TYPE],
+      [Buffer.from('<svg></svg>'), 'evil.jpg', HttpStatus.UNSUPPORTED_MEDIA_TYPE],
+    ];
+    for (const [buffer, filename, expectedStatus] of rejectedUploads) {
+      await uploadChatAttachment(app, clientCookies, orderId, buffer, filename).expect(
+        expectedStatus,
+      );
+    }
     expect(await countOrderMessages(db, orderId)).toBe(0);
   });
 });

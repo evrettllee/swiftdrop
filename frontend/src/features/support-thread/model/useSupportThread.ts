@@ -102,7 +102,9 @@ function useLoadOlder(
     update((value) => ({ ...value, isLoadingOlder: true }));
 
     try {
-      const page = await getSupportMessages(side, ticketId, nextCursor, { signal: controller.signal });
+      const page = await getSupportMessages(side, ticketId, nextCursor, {
+        signal: controller.signal,
+      });
       if (!controller.signal.aborted) {
         update((value) => ({
           ...value,
@@ -139,7 +141,13 @@ export function useSupportThread(side: SupportSide, ticketId: number, joins: num
   useFirstPage(side, ticketId, rejoins, update);
   useThreadEvents(side, ticketId, update);
 
-  const loadOlder = useLoadOlder(side, ticketId, current.nextCursor, current.isLoadingOlder, update);
+  const loadOlder = useLoadOlder(
+    side,
+    ticketId,
+    current.nextCursor,
+    current.isLoadingOlder,
+    update,
+  );
 
   const add = useCallback(
     (message: SupportMessage) =>

@@ -13,12 +13,7 @@ import { createSolidPng } from '@test/support/chat-images';
 import { resetTestData } from '@test/support/database';
 import { createMemoryStorageGateway } from '@test/support/memory-storage';
 import { createRoleSession } from '@test/support/profile';
-import {
-  connectAppSocket,
-  emitWithAck,
-  listenTestApp,
-  waitForEvent,
-} from '@test/support/sockets';
+import { connectAppSocket, emitWithAck, listenTestApp, waitForEvent } from '@test/support/sockets';
 import {
   getSupportAttachment,
   postAuthorMessageMultipart,
@@ -76,13 +71,9 @@ describe('Support realtime attachment URL scoping (e2e)', () => {
       clientSock,
       SOCKET_EVENTS.SUPPORT_MESSAGE,
     );
-    const staffReply = await postStaffMessageMultipart(
-      app,
-      manager.cookies,
-      ticketId,
-      undefined,
-      [{ buffer: png, filename: 'staff.png' }],
-    ).expect(HttpStatus.CREATED);
+    const staffReply = await postStaffMessageMultipart(app, manager.cookies, ticketId, undefined, [
+      { buffer: png, filename: 'staff.png' },
+    ]).expect(HttpStatus.CREATED);
     const clientEvent = await staffToAuthor;
 
     expect(supportMessageEventSchema.safeParse(clientEvent).success).toBe(true);
@@ -97,13 +88,9 @@ describe('Support realtime attachment URL scoping (e2e)', () => {
       staffSock,
       SOCKET_EVENTS.SUPPORT_MESSAGE,
     );
-    const authorReply = await postAuthorMessageMultipart(
-      app,
-      client.cookies,
-      ticketId,
-      undefined,
-      [{ buffer: png, filename: 'author.png' }],
-    ).expect(HttpStatus.CREATED);
+    const authorReply = await postAuthorMessageMultipart(app, client.cookies, ticketId, undefined, [
+      { buffer: png, filename: 'author.png' },
+    ]).expect(HttpStatus.CREATED);
     const staffEvent = await authorToStaff;
 
     expect(supportMessageEventSchema.safeParse(staffEvent).success).toBe(true);

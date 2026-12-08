@@ -12,10 +12,7 @@ import {
   COURIER_AUTO_OFFLINE_TIMEOUT_MS,
 } from '../constants/couriers.constants';
 import type { CourierAutoOfflineResult, CourierShiftEvent } from '../types/couriers.types';
-import {
-  findAutoOfflineCandidateIds,
-  isCourierAutoOfflineEligible,
-} from '../utils/auto-offline';
+import { findAutoOfflineCandidateIds, isCourierAutoOfflineEligible } from '../utils/auto-offline';
 import { CourierAvailabilityService } from './courier-availability.service';
 import { CourierProfilesService } from './courier-profiles.service';
 import { CourierShiftEventsService } from './courier-shift-events.service';

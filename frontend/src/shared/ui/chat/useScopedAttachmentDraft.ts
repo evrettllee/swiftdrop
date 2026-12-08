@@ -96,7 +96,11 @@ function removeActiveDraft(
   const nextDrafts = activeDraftsRef.current.filter((item) => item.id !== id);
   revokeAttachmentDraft(removed);
   activeDraftsRef.current = nextDrafts;
-  setState((prev) => ({ ...baseDraftState(prev, scopeKey), drafts: nextDrafts, attachError: null }));
+  setState((prev) => ({
+    ...baseDraftState(prev, scopeKey),
+    drafts: nextDrafts,
+    attachError: null,
+  }));
 }
 
 export function useScopedAttachmentDraft(
@@ -118,7 +122,11 @@ export function useScopedAttachmentDraft(
   const current = baseDraftState(state, scopeKey);
   const setText = useCallback(
     (nextText: string) =>
-      setState((prev) => ({ ...baseDraftState(prev, scopeKey), text: nextText, attachError: null })),
+      setState((prev) => ({
+        ...baseDraftState(prev, scopeKey),
+        text: nextText,
+        attachError: null,
+      })),
     [scopeKey],
   );
   const selectFiles = useCallback(

@@ -1,6 +1,7 @@
 import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { withLockConflict } from '@/common/database/lock-conflict';
-import { orderParticipant, type OrderParticipantActor, participantActor } from '@/common/database/order-participant';
+import { orderParticipant, participantActor } from '@/common/database/order-participant';
+import type { OrderParticipantActor } from '@/common/database/order-participant';
 import { isAmbiguousCommitError } from '@/common/database/pg-errors';
 import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
@@ -84,10 +85,11 @@ export class ChatSendService {
       throw error;
     }
 
-    this.events.toOrder(orderId, SOCKET_EVENTS.MESSAGE_NEW, { orderId, message: committed.message });
-    this.notifications.publish(committed.pendingNotifications);
+    const { message, pendingNotifications } = committed;
+    this.events.toOrder(orderId, SOCKET_EVENTS.MESSAGE_NEW, { orderId, message });
+    this.notifications.publish(pendingNotifications);
 
-    return { message: committed.message };
+    return { message };
   }
 
   private async save(
@@ -119,16 +121,12 @@ export class ChatSendService {
         isRead: messages.isRead,
       });
     const savedAttachments = await insertOrderAttachmentsInTx(tx, row.messageId, attachments);
-    const pendingNotifications = await this.createChatNotification(
-      tx,
-      actor.userId,
-      receiverId,
-      orderId,
-      row.messageId,
-    );
+    const noteArgs = [tx, actor.userId, receiverId, orderId, row.messageId] as const;
+    const pendingNotifications = await this.createChatNotification(...noteArgs);
+    const messageRow = { ...row, attachments: savedAttachments };
 
     return {
-      message: toChatMessage({ ...row, attachments: savedAttachments }, participant.clientUserId, orderId),
+      message: toChatMessage(messageRow, participant.clientUserId, orderId),
       pendingNotifications,
     };
   }

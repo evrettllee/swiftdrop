@@ -4,7 +4,14 @@ import { positionAgeMsSql } from '@/common/database/position-age';
 import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import type { VehicleType } from '@/common/enums/vehicle-type.enum';
 import type { Database } from '@/database/database.module';
-import { courierProfiles, orderOffers, orders, userAvatars, users, vehicles } from '@/database/schema';
+import {
+  courierProfiles,
+  orderOffers,
+  orders,
+  userAvatars,
+  users,
+  vehicles,
+} from '@/database/schema';
 import { sqlLiteral } from '@/database/sql-literal';
 import { courierAccountActive } from '@/modules/assignment/utils/courier-eligibility';
 import { COURIER_LOCATION_STALE_MS } from '@/modules/deliveries/constants/deliveries.constants';

@@ -40,7 +40,9 @@ describe('ChatAttachmentService retrieval and empty batch validation', () => {
         .mockReturnValueOnce({
           from: jest.fn().mockReturnValue({
             leftJoin: jest.fn().mockReturnValue({
-              where: jest.fn().mockReturnValue({ limit: jest.fn().mockResolvedValue([PARTICIPANT]) }),
+              where: jest
+                .fn()
+                .mockReturnValue({ limit: jest.fn().mockResolvedValue([PARTICIPANT]) }),
             }),
           }),
         })
@@ -52,7 +54,12 @@ describe('ChatAttachmentService retrieval and empty batch validation', () => {
           }),
         }),
     } as unknown as Database;
-    const service = new ChatAttachmentService(dbMissingChild, {} as ChatImageService, {} as StorageService, {} as ChatSendService);
+    const service = new ChatAttachmentService(
+      dbMissingChild,
+      {} as ChatImageService,
+      {} as StorageService,
+      {} as ChatSendService,
+    );
 
     await expect(
       service.getAttachmentStreamById({ role: ROLE.CLIENT, userId: 10 }, 55, 88, 999),
@@ -66,7 +73,9 @@ describe('ChatAttachmentService retrieval and empty batch validation', () => {
         .mockReturnValueOnce({
           from: jest.fn().mockReturnValue({
             leftJoin: jest.fn().mockReturnValue({
-              where: jest.fn().mockReturnValue({ limit: jest.fn().mockResolvedValue([PARTICIPANT]) }),
+              where: jest
+                .fn()
+                .mockReturnValue({ limit: jest.fn().mockResolvedValue([PARTICIPANT]) }),
             }),
           }),
         })
@@ -82,15 +91,24 @@ describe('ChatAttachmentService retrieval and empty batch validation', () => {
         .mockReturnValueOnce({
           from: jest.fn().mockReturnValue({
             where: jest.fn().mockReturnValue({
-              limit: jest.fn().mockResolvedValue([{ messageId: 88, attachmentUrl: 'chat/orders/a.jpg' }]),
+              limit: jest
+                .fn()
+                .mockResolvedValue([{ messageId: 88, attachmentUrl: 'chat/orders/a.jpg' }]),
             }),
           }),
         }),
     } as unknown as Database;
     const storageMissing = {
-      getObjectStream: jest.fn().mockRejectedValue(new StorageObjectNotFoundError('storage_object_not_found', 'missing')),
+      getObjectStream: jest
+        .fn()
+        .mockRejectedValue(new StorageObjectNotFoundError('storage_object_not_found', 'missing')),
     } as unknown as StorageService;
-    const service = new ChatAttachmentService(dbMissingStorage, {} as ChatImageService, storageMissing, {} as ChatSendService);
+    const service = new ChatAttachmentService(
+      dbMissingStorage,
+      {} as ChatImageService,
+      storageMissing,
+      {} as ChatSendService,
+    );
 
     await expect(
       service.getLegacyAttachmentStream({ role: ROLE.CLIENT, userId: 10 }, 55, 88),

@@ -73,7 +73,9 @@ test('should reject empty, >5 MiB, HEIC, animated, GIF, and SVG files in support
   });
 
   expect(
-    await checkFile(new File([new TextEncoder().encode('<svg/>')], 'a.svg', { type: 'image/svg+xml' })),
+    await checkFile(
+      new File([new TextEncoder().encode('<svg/>')], 'a.svg', { type: 'image/svg+xml' }),
+    ),
   ).toEqual({ ok: false, error: SUPPORT_ATTACHMENT_TEXTS.ERROR_UNSUPPORTED_FORMAT });
 });
 
@@ -85,7 +87,12 @@ test('should enforce 3-photo limit, combined 15 MiB total, and draft URL revocat
   ];
 
   expect(
-    await validateAttachmentBatch(twoDrafts, [file], SUPPORT_ATTACHMENT_POLICY, SUPPORT_VALIDATION_TEXTS),
+    await validateAttachmentBatch(
+      twoDrafts,
+      [file],
+      SUPPORT_ATTACHMENT_POLICY,
+      SUPPORT_VALIDATION_TEXTS,
+    ),
   ).toEqual({ ok: true });
   expect(
     await validateAttachmentBatch(
@@ -101,7 +108,10 @@ test('should enforce 3-photo limit, combined 15 MiB total, and draft URL revocat
   const fiveMb = new File([fiveMbBytes], 'big.png', { type: 'image/png' });
   expect(
     await validateAttachmentBatch(
-      [createAttachmentDraft(fiveMb, () => 'blob:b1'), createAttachmentDraft(fiveMb, () => 'blob:b2')],
+      [
+        createAttachmentDraft(fiveMb, () => 'blob:b1'),
+        createAttachmentDraft(fiveMb, () => 'blob:b2'),
+      ],
       [fiveMb],
       SUPPORT_ATTACHMENT_POLICY,
       SUPPORT_VALIDATION_TEXTS,

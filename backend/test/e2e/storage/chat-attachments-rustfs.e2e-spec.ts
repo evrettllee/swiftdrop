@@ -142,14 +142,18 @@ describe('Chat JPEG orientation, EXIF removal, private RustFS retrieval & realti
     const adminCookies = await createAdmin(app, db);
     const managerCookies = await createManager(app, db);
     const attId = message.attachments[0].attachmentId;
-    await getChatAttachment(app, outsiderClient, orderId, message.messageId).expect(HttpStatus.NOT_FOUND);
-    await getChatAttachmentById(app, outsiderClient, orderId, message.messageId, attId).expect(HttpStatus.NOT_FOUND);
-    await getChatAttachment(app, outsiderCourier, orderId, message.messageId).expect(HttpStatus.NOT_FOUND);
-    await getChatAttachmentById(app, outsiderCourier, orderId, message.messageId, attId).expect(HttpStatus.NOT_FOUND);
-    await getChatAttachment(app, adminCookies, orderId, message.messageId).expect(HttpStatus.FORBIDDEN);
-    await getChatAttachmentById(app, adminCookies, orderId, message.messageId, attId).expect(HttpStatus.FORBIDDEN);
-    await getChatAttachment(app, managerCookies, orderId, message.messageId).expect(HttpStatus.FORBIDDEN);
-    await getChatAttachmentById(app, managerCookies, orderId, message.messageId, attId).expect(HttpStatus.FORBIDDEN);
+    const forbiddenActors: Array<[Cookies, HttpStatus]> = [
+      [outsiderClient, HttpStatus.NOT_FOUND],
+      [outsiderCourier, HttpStatus.NOT_FOUND],
+      [adminCookies, HttpStatus.FORBIDDEN],
+      [managerCookies, HttpStatus.FORBIDDEN],
+    ];
+    for (const [actorCookies, expectedStatus] of forbiddenActors) {
+      await getChatAttachment(app, actorCookies, orderId, message.messageId).expect(expectedStatus);
+      await getChatAttachmentById(app, actorCookies, orderId, message.messageId, attId).expect(
+        expectedStatus,
+      );
+    }
 
     await Promise.all([clientSocket, courierSocket].map((s) => roundTrip(s)));
     expect(courierMsgs).toEqual([{ orderId, message }]);

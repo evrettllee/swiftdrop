@@ -31,10 +31,25 @@ describe('Admin analytics service (e2e)', () => {
       { ...server, lastAt: '2026-10-08T09:00:00Z', repeats: 9 },
       { service: NAME.OSRM, code: CODE.osrm.TIMEOUT, lastAt: '2026-10-02T09:00:00Z', repeats: 2 },
       { service: NAME.OSRM, code: CODE.osrm.BAD_RESPONSE, lastAt: '2026-10-05T09:00:00Z' },
-      { service: NAME.MAIL, code: CODE.mail.SEND_FAILED, lastAt: '2026-10-04T10:00:00Z', repeats: 3 },
+      {
+        service: NAME.MAIL,
+        code: CODE.mail.SEND_FAILED,
+        lastAt: '2026-10-04T10:00:00Z',
+        repeats: 3,
+      },
       { service: NAME.MAIL, code: CODE.mail.TIMEOUT, lastAt: '2026-10-06T09:00:00Z' },
-      { service: NAME.NBRB, code: CODE.nbrb.SAVED_RATE_USED, lastAt: '2026-10-03T09:00:00Z', repeats: 6 },
-      { service: NAME.STRIPE, code: CODE.stripe.API_ERROR, lastAt: '2026-09-27T09:00:00Z', repeats: 2 },
+      {
+        service: NAME.NBRB,
+        code: CODE.nbrb.SAVED_RATE_USED,
+        lastAt: '2026-10-03T09:00:00Z',
+        repeats: 6,
+      },
+      {
+        service: NAME.STRIPE,
+        code: CODE.stripe.API_ERROR,
+        lastAt: '2026-09-27T09:00:00Z',
+        repeats: 2,
+      },
     ]);
   });
 

@@ -53,7 +53,10 @@ export function OrdersPanel({ card, isDesktop }: OrdersPanelProps) {
   const isCourier = card.role === MANAGED_ROLE.COURIER;
   const hasPrice = !isCourier;
   const [sort, setSort] = useState<UserOrderSort>(DEFAULT_USER_ORDER_SORT);
-  const orders = useMemo(() => sortRecentOrders(card.orders.recent, sort), [card.orders.recent, sort]);
+  const orders = useMemo(
+    () => sortRecentOrders(card.orders.recent, sort),
+    [card.orders.recent, sort],
+  );
   const sortOptions = useMemo(() => userOrderSortOptions(hasPrice), [hasPrice]);
   const summary = ordersSummary(card);
 

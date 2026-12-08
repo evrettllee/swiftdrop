@@ -49,7 +49,14 @@ test('should truncate seconds and milliseconds cleanly and convert units explici
 });
 
 test('should return null safely for missing, negative, or non-finite duration values', () => {
-  for (const invalid of [null, undefined, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+  for (const invalid of [
+    null,
+    undefined,
+    -1,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+  ]) {
     expect(formatElapsedFromMinutes(invalid)).toBeNull();
     expect(formatElapsedFromSeconds(invalid)).toBeNull();
     expect(formatElapsedFromMs(invalid)).toBeNull();

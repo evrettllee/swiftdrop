@@ -1,7 +1,4 @@
-export type {
-  CreateTicketMultipartInput,
-  SupportAttachment,
-} from './support-attachments';
+export type { CreateTicketMultipartInput, SupportAttachment } from './support-attachments';
 export {
   buildCreateTicketFormData,
   buildSendSupportMessageFormData,

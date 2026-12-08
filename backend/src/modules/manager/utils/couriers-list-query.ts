@@ -59,7 +59,10 @@ export function couriersListQueries(db: Database, query: CouriersListQueryArgs) 
   const offset = (query.page - LIST_FIRST_PAGE) * query.limit;
 
   return {
-    maxId: db.select({ maxId: max(rows.courierId) }).from(rows).where(stateWhere),
+    maxId: db
+      .select({ maxId: max(rows.courierId) })
+      .from(rows)
+      .where(stateWhere),
     items: db
       .select()
       .from(rows)

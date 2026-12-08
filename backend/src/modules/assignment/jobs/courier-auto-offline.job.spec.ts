@@ -33,9 +33,7 @@ describe('CourierAutoOfflineJob', () => {
   });
 
   it('should avoid redundant offer closure when no courier was transitioned offline', async () => {
-    const reconcile = jest
-      .fn()
-      .mockResolvedValue({ transitionedCount: 0, courierProfileIds: [] });
+    const reconcile = jest.fn().mockResolvedValue({ transitionedCount: 0, courierProfileIds: [] });
     const close = jest.fn();
     const job = new CourierAutoOfflineJob(
       { reconcile } as unknown as CourierAutoOfflineService,

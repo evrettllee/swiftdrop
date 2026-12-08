@@ -29,7 +29,10 @@ async function submitTicket(
   setIsSending(true);
   try {
     const ticket = await createMyTicket(
-      toNewTicket(draft, attachments.drafts.map((item) => item.file)),
+      toNewTicket(
+        draft,
+        attachments.drafts.map((item) => item.file),
+      ),
     );
     attachments.clearAfterSend(NEW_TICKET_SCOPE);
     callbacks.onCreated(ticket.id);

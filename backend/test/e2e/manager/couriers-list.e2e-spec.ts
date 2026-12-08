@@ -72,9 +72,11 @@ describe('Manager couriers list (e2e)', () => {
       .select({ userId: courierProfiles.userId })
       .from(courierProfiles)
       .where(eq(courierProfiles.courierProfileId, freeCourierId));
-    await db
-      .insert(userAvatars)
-      .values({ userId: profile.userId, objectKey: `avatars/${profile.userId}.webp`, sizeBytes: 1200 });
+    await db.insert(userAvatars).values({
+      userId: profile.userId,
+      objectKey: `avatars/${profile.userId}.webp`,
+      sizeBytes: 1200,
+    });
     await db.insert(reviews).values({
       orderId: orderIds[2],
       courierId: freeCourierId,
@@ -94,7 +96,9 @@ describe('Manager couriers list (e2e)', () => {
     expect(ratedRes.body.items).toHaveLength(2);
     expect(ratedRes.body.items[0]).toMatchObject({
       courierId: freeCourierId,
-      avatarUrl: expect.stringMatching(new RegExp(`^/api/manager/couriers/${freeCourierId}/avatar\\?v=\\d+$`)),
+      avatarUrl: expect.stringMatching(
+        new RegExp(`^/api/manager/couriers/${freeCourierId}/avatar\\?v=\\d+$`),
+      ),
       ratingAverage: 5,
       ratingCount: 1,
     });
@@ -113,11 +117,18 @@ describe('Manager couriers list (e2e)', () => {
     const activityRes = await listCouriers(manager, { sort: 'activity:asc' }).expect(HttpStatus.OK);
     expect(activityRes.body.items[0].courierId).toBe(noSignalCourierId);
 
-    await placeCourierAt(db, freeCourierId, MINSK_PICKUP, new Date(MAP_STALE_AT.getTime() - 60_000));
+    await placeCourierAt(
+      db,
+      freeCourierId,
+      MINSK_PICKUP,
+      new Date(MAP_STALE_AT.getTime() - 60_000),
+    );
     const vehicleRes = await listCouriers(manager, { sort: 'vehicle:asc' }).expect(HttpStatus.OK);
     expect(vehicleRes.body.items[0].vehicleType).toBe(VEHICLE_TYPE.FOOT);
 
-    const activeAsc = await listCouriers(manager, { sort: 'activeOrder:asc' }).expect(HttpStatus.OK);
+    const activeAsc = await listCouriers(manager, { sort: 'activeOrder:asc' }).expect(
+      HttpStatus.OK,
+    );
     expect(activeAsc.body.items[0].activeOrder).not.toBeNull();
     expect(activeAsc.body.items.at(-1).activeOrder).toBeNull();
 

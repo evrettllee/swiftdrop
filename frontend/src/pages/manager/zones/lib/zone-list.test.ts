@@ -52,9 +52,12 @@ test('should sort zones by tariff name and area in both directions', () => {
   ];
 
   expect(
-    visibleZones(mixedTariffs, '', true, `${ZONE_SORT_KEY.TARIFF}:${HEADER_SORT_DIRECTION.ASC}`).map(
-      (zone) => zone.id,
-    ),
+    visibleZones(
+      mixedTariffs,
+      '',
+      true,
+      `${ZONE_SORT_KEY.TARIFF}:${HEADER_SORT_DIRECTION.ASC}`,
+    ).map((zone) => zone.id),
   ).toEqual([2, 3, 1]);
   expect(
     visibleZones(mixedTariffs, '', true, `${ZONE_SORT_KEY.AREA}:${HEADER_SORT_DIRECTION.ASC}`).map(

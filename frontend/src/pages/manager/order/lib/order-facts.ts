@@ -60,7 +60,9 @@ export function ticketCaption(ticket: ManagerOrderTicket, nowMs: number, hasTime
   if (ticket.status === SUPPORT_TICKET_STATUS.CLOSED) {
     state = TICKET_TEXTS.CLOSED;
   } else if (ticket.awaitingStaff) {
-    const waitText = formatElapsedFromMs(elapsedMsBetween(ticket.lastMessageAt, nowMs))?.compactLowercase;
+    const waitText = formatElapsedFromMs(
+      elapsedMsBetween(ticket.lastMessageAt, nowMs),
+    )?.compactLowercase;
     state = waitText === undefined ? null : TICKET_TEXTS.waiting(waitText);
   }
 

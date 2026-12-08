@@ -23,6 +23,17 @@ function row(
   };
 }
 
+function attachmentRow(
+  attachmentId: number,
+  position: number,
+  mimeType: string,
+  sizeBytes: number,
+  width: number,
+  height: number,
+) {
+  return { attachmentId, messageId: 99, position, mimeType, sizeBytes, width, height };
+}
+
 function rowsDown(from: number, to: number): ChatMessageRow[] {
   return Array.from({ length: from - to + 1 }, (_, index) => row(from - index));
 }
@@ -31,17 +42,20 @@ describe('toChatMessage', () => {
   it.each([
     [CLIENT_USER_ID, ROLE.CLIENT],
     [COURIER_USER_ID, ROLE.COURIER],
-  ])('should tell the side of sender %i: %s, with null attachmentUrl for text', (senderId, senderRole) => {
-    expect(toChatMessage(row(1, senderId), CLIENT_USER_ID, ORDER_ID)).toEqual({
-      messageId: 1,
-      senderRole,
-      content: 'text 1',
-      attachmentUrl: null,
-      attachments: [],
-      sentAt: SENT_AT,
-      isRead: false,
-    });
-  });
+  ])(
+    'should tell the side of sender %i: %s, with null attachmentUrl for text',
+    (senderId, senderRole) => {
+      expect(toChatMessage(row(1, senderId), CLIENT_USER_ID, ORDER_ID)).toEqual({
+        messageId: 1,
+        senderRole,
+        content: 'text 1',
+        attachmentUrl: null,
+        attachments: [],
+        sentAt: SENT_AT,
+        isRead: false,
+      });
+    },
+  );
 
   it('should map legacy storage key to authorized retrieval route without exposing raw key', () => {
     const mapped = toChatMessage(
@@ -67,8 +81,8 @@ describe('toChatMessage', () => {
       {
         ...row(99, CLIENT_USER_ID, null),
         attachments: [
-          { attachmentId: 12, messageId: 99, position: 1, mimeType: 'image/png', sizeBytes: 2048, width: 300, height: 200 },
-          { attachmentId: 5, messageId: 99, position: 0, mimeType: 'image/jpeg', sizeBytes: 1024, width: 100, height: 100 },
+          attachmentRow(12, 1, 'image/png', 2048, 300, 200),
+          attachmentRow(5, 0, 'image/jpeg', 1024, 100, 100),
         ],
       },
       CLIENT_USER_ID,
@@ -77,8 +91,22 @@ describe('toChatMessage', () => {
 
     expect(mapped.attachmentUrl).toBe(`/api/orders/${ORDER_ID}/messages/99/attachments/5`);
     expect(mapped.attachments).toEqual([
-      { attachmentId: 5, url: `/api/orders/${ORDER_ID}/messages/99/attachments/5`, mimeType: 'image/jpeg', sizeBytes: 1024, width: 100, height: 100 },
-      { attachmentId: 12, url: `/api/orders/${ORDER_ID}/messages/99/attachments/12`, mimeType: 'image/png', sizeBytes: 2048, width: 300, height: 200 },
+      {
+        attachmentId: 5,
+        url: `/api/orders/${ORDER_ID}/messages/99/attachments/5`,
+        mimeType: 'image/jpeg',
+        sizeBytes: 1024,
+        width: 100,
+        height: 100,
+      },
+      {
+        attachmentId: 12,
+        url: `/api/orders/${ORDER_ID}/messages/99/attachments/12`,
+        mimeType: 'image/png',
+        sizeBytes: 2048,
+        width: 300,
+        height: 200,
+      },
     ]);
   });
 });
@@ -102,7 +130,10 @@ describe('toChatHistoryPage', () => {
   });
 
   it('should give an empty page for an empty chat', () => {
-    expect(toChatHistoryPage([], 3, CLIENT_USER_ID, ORDER_ID)).toEqual({ items: [], nextBeforeId: null });
+    expect(toChatHistoryPage([], 3, CLIENT_USER_ID, ORDER_ID)).toEqual({
+      items: [],
+      nextBeforeId: null,
+    });
   });
 });
 

@@ -111,7 +111,9 @@ describe('Chat photo attachments persistent notifications integration (e2e)', ()
       'd.png',
     ).expect(HttpStatus.CREATED);
     const courierMsg = (courierRes.body as SentChatMessage).message;
-    createdKeys.push(...(await findStoredMessageRow(db, courierMsg.messageId)).attachments.map((i) => i.objectKey));
+    createdKeys.push(
+      ...(await findStoredMessageRow(db, courierMsg.messageId)).attachments.map((i) => i.objectKey),
+    );
     expect(
       await db
         .select()
@@ -137,7 +139,9 @@ describe('Chat photo attachments persistent notifications integration (e2e)', ()
       'muted.png',
     ).expect(HttpStatus.CREATED);
     const msg = (res.body as SentChatMessage).message;
-    createdKeys.push(...(await findStoredMessageRow(db, msg.messageId)).attachments.map((i) => i.objectKey));
+    createdKeys.push(
+      ...(await findStoredMessageRow(db, msg.messageId)).attachments.map((i) => i.objectKey),
+    );
     expect(
       await db
         .select()

@@ -61,9 +61,17 @@ test('should ignore manual offline, online shifts, and active orders', () => {
 
   expect(getUnshownAutoOfflineAt(1, BASE_PROFILE, storage)).toBeNull();
   expect(
-    getUnshownAutoOfflineAt(1, { ...BASE_PROFILE, isAvailable: true, autoOfflineAt: incident }, storage),
+    getUnshownAutoOfflineAt(
+      1,
+      { ...BASE_PROFILE, isAvailable: true, autoOfflineAt: incident },
+      storage,
+    ),
   ).toBeNull();
   expect(
-    getUnshownAutoOfflineAt(1, { ...BASE_PROFILE, activeOrderId: 77, autoOfflineAt: incident }, storage),
+    getUnshownAutoOfflineAt(
+      1,
+      { ...BASE_PROFILE, activeOrderId: 77, autoOfflineAt: incident },
+      storage,
+    ),
   ).toBeNull();
 });

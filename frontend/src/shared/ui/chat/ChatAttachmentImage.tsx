@@ -117,9 +117,7 @@ export const ChatAttachmentImage = memo(function ChatAttachmentImage({
       )}
     >
       {isLoaded ? null : (
-        <Skeleton
-          className={isGrid ? 'size-full' : 'h-44 w-60 max-w-full lg:w-72'}
-        />
+        <Skeleton className={isGrid ? 'size-full' : 'h-44 w-60 max-w-full lg:w-72'} />
       )}
       {isLoaded ? (
         <button

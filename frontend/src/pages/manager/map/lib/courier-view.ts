@@ -23,11 +23,13 @@ const PIN_TONES: Record<CourierMapState, PinTone> = {
   [COURIER_MAP_STATE.NO_SIGNAL]: PIN_TONE.MUTED,
 };
 
-export function elapsedPositionMs(
-  seenAt: number | null | undefined,
-  now: number,
-): number | null {
-  if (seenAt === null || seenAt === undefined || !Number.isFinite(seenAt) || !Number.isFinite(now)) {
+export function elapsedPositionMs(seenAt: number | null | undefined, now: number): number | null {
+  if (
+    seenAt === null ||
+    seenAt === undefined ||
+    !Number.isFinite(seenAt) ||
+    !Number.isFinite(now)
+  ) {
     return null;
   }
 

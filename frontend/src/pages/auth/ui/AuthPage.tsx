@@ -28,7 +28,10 @@ function getInitialTab(searchParams: URLSearchParams): AuthTabId {
     : AUTH_TAB.LOGIN;
 }
 
-function getAuthErrorText(records: Record<string, string>, code: string | null): string | undefined {
+function getAuthErrorText(
+  records: Record<string, string>,
+  code: string | null,
+): string | undefined {
   return code !== null && Object.hasOwn(records, code) ? records[code] : undefined;
 }
 

@@ -39,7 +39,10 @@ describe('toCourierMapItem', () => {
 
   it('should build manager courier avatar url when avatar timestamp exists', () => {
     expect(
-      toCourierMapItem({ ...ROW, avatarUpdatedAt: POSITION_AT }, { ratingAverage: 4.8, ratingCount: 5 }),
+      toCourierMapItem(
+        { ...ROW, avatarUpdatedAt: POSITION_AT },
+        { ratingAverage: 4.8, ratingCount: 5 },
+      ),
     ).toMatchObject({
       avatarUrl: `/api/manager/couriers/3/avatar?v=${POSITION_AT.getTime()}`,
       ratingAverage: 4.8,

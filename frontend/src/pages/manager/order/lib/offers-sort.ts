@@ -1,5 +1,9 @@
 import { APP_LOCALE } from '@/shared/config';
-import { ORDER_OFFER_STATUS, type ManagerOrderOffer, type OrderOfferStatus } from '@/shared/staff-api';
+import {
+  ORDER_OFFER_STATUS,
+  type ManagerOrderOffer,
+  type OrderOfferStatus,
+} from '@/shared/staff-api';
 import { HEADER_SORT_DIRECTION, type HeaderSortValue } from '@/shared/ui/table';
 import { OFFERS_TEXTS } from '../config/texts';
 
@@ -16,14 +20,38 @@ export type OfferSort = HeaderSortValue<OfferSortKey>;
 export const DEFAULT_OFFER_SORT: OfferSort = `${OFFER_SORT_KEY.TIME}:${HEADER_SORT_DIRECTION.DESC}`;
 
 export const OFFER_SORT_OPTIONS: readonly { value: OfferSort; label: string }[] = [
-  { value: `${OFFER_SORT_KEY.TIME}:${HEADER_SORT_DIRECTION.DESC}`, label: OFFERS_TEXTS.SORT_TIME_DESC },
-  { value: `${OFFER_SORT_KEY.TIME}:${HEADER_SORT_DIRECTION.ASC}`, label: OFFERS_TEXTS.SORT_TIME_ASC },
-  { value: `${OFFER_SORT_KEY.PICKUP}:${HEADER_SORT_DIRECTION.ASC}`, label: OFFERS_TEXTS.SORT_PICKUP_ASC },
-  { value: `${OFFER_SORT_KEY.PICKUP}:${HEADER_SORT_DIRECTION.DESC}`, label: OFFERS_TEXTS.SORT_PICKUP_DESC },
-  { value: `${OFFER_SORT_KEY.COURIER}:${HEADER_SORT_DIRECTION.ASC}`, label: OFFERS_TEXTS.SORT_COURIER_ASC },
-  { value: `${OFFER_SORT_KEY.COURIER}:${HEADER_SORT_DIRECTION.DESC}`, label: OFFERS_TEXTS.SORT_COURIER_DESC },
-  { value: `${OFFER_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.ASC}`, label: OFFERS_TEXTS.SORT_STATUS_ASC },
-  { value: `${OFFER_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.DESC}`, label: OFFERS_TEXTS.SORT_STATUS_DESC },
+  {
+    value: `${OFFER_SORT_KEY.TIME}:${HEADER_SORT_DIRECTION.DESC}`,
+    label: OFFERS_TEXTS.SORT_TIME_DESC,
+  },
+  {
+    value: `${OFFER_SORT_KEY.TIME}:${HEADER_SORT_DIRECTION.ASC}`,
+    label: OFFERS_TEXTS.SORT_TIME_ASC,
+  },
+  {
+    value: `${OFFER_SORT_KEY.PICKUP}:${HEADER_SORT_DIRECTION.ASC}`,
+    label: OFFERS_TEXTS.SORT_PICKUP_ASC,
+  },
+  {
+    value: `${OFFER_SORT_KEY.PICKUP}:${HEADER_SORT_DIRECTION.DESC}`,
+    label: OFFERS_TEXTS.SORT_PICKUP_DESC,
+  },
+  {
+    value: `${OFFER_SORT_KEY.COURIER}:${HEADER_SORT_DIRECTION.ASC}`,
+    label: OFFERS_TEXTS.SORT_COURIER_ASC,
+  },
+  {
+    value: `${OFFER_SORT_KEY.COURIER}:${HEADER_SORT_DIRECTION.DESC}`,
+    label: OFFERS_TEXTS.SORT_COURIER_DESC,
+  },
+  {
+    value: `${OFFER_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.ASC}`,
+    label: OFFERS_TEXTS.SORT_STATUS_ASC,
+  },
+  {
+    value: `${OFFER_SORT_KEY.STATUS}:${HEADER_SORT_DIRECTION.DESC}`,
+    label: OFFERS_TEXTS.SORT_STATUS_DESC,
+  },
 ];
 
 const ANSWER_RANK: Record<OrderOfferStatus, number> = {
@@ -65,7 +93,10 @@ function compareOfferField(
   }
 }
 
-export function sortOffers(offers: readonly ManagerOrderOffer[], sort: OfferSort): ManagerOrderOffer[] {
+export function sortOffers(
+  offers: readonly ManagerOrderOffer[],
+  sort: OfferSort,
+): ManagerOrderOffer[] {
   const parsed = parseOfferSort(sort);
   const sign = parsed.direction === HEADER_SORT_DIRECTION.ASC ? 1 : -1;
 

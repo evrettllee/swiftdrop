@@ -91,7 +91,11 @@ export function managerCourierOrderBy(
         ...byName,
       ];
     case MANAGER_COURIER_SORT_KEY.RATING:
-      return [sql`${columns.ratingAverage} ${dir} nulls last`, order(columns.ratingCount), ...byName];
+      return [
+        sql`${columns.ratingAverage} ${dir} nulls last`,
+        order(columns.ratingCount),
+        ...byName,
+      ];
     case MANAGER_COURIER_SORT_KEY.ACTIVE_ORDER:
       return [sql`${columns.activeOrderId} ${dir} nulls last`, ...byName];
     case MANAGER_COURIER_SORT_KEY.ACTIVITY:

@@ -12,6 +12,10 @@ import { ChatCommitUncertainError, type ChatSendService } from './chat-send.serv
 
 const PARTICIPANT = { status: ORDER_STATUS.IN_TRANSIT, clientUserId: 10, courierUserId: 20 };
 
+function uploadedObject(key: string) {
+  return { key, sizeBytes: 3, contentType: STORAGE_MIME_TYPE.JPEG };
+}
+
 function createParticipantDb(row: unknown = PARTICIPANT): Database {
   const limit = jest.fn().mockResolvedValue(row ? [row] : []);
   const where = jest.fn().mockReturnValue({ limit });
@@ -37,7 +41,13 @@ function createMulterFile(name = 'photo.jpg'): Express.Multer.File {
 }
 
 function createImageMock(): ChatImageService {
-  const normalized = { buffer: Buffer.from([0xff, 0xd8, 0xff]), mimeType: STORAGE_MIME_TYPE.JPEG, sizeBytes: 3, width: 10, height: 10 };
+  const normalized = {
+    buffer: Buffer.from([0xff, 0xd8, 0xff]),
+    mimeType: STORAGE_MIME_TYPE.JPEG,
+    sizeBytes: 3,
+    width: 10,
+    height: 10,
+  };
 
   return {
     inspectBatch: jest.fn(),
@@ -52,8 +62,8 @@ describe('ChatAttachmentService upload lifecycle', () => {
   it('should preserve deterministic positions and clean up uploaded objects on persistence failure', async () => {
     const uploadStream = jest
       .fn()
-      .mockResolvedValueOnce({ key: 'chat/orders/2026/11/first.jpg', sizeBytes: 3, contentType: STORAGE_MIME_TYPE.JPEG })
-      .mockResolvedValueOnce({ key: 'chat/orders/2026/11/second.jpg', sizeBytes: 3, contentType: STORAGE_MIME_TYPE.JPEG });
+      .mockResolvedValueOnce(uploadedObject('chat/orders/2026/11/first.jpg'))
+      .mockResolvedValueOnce(uploadedObject('chat/orders/2026/11/second.jpg'));
     const deleteObjectSafely = jest.fn().mockResolvedValue(true);
     const saveWithAttachments = jest.fn().mockRejectedValue(new ConflictException('order closed'));
     const service = new ChatAttachmentService(
@@ -64,27 +74,52 @@ describe('ChatAttachmentService upload lifecycle', () => {
     );
 
     await expect(
-      service.sendAttachments({ role: ROLE.CLIENT, userId: 10 }, 55, [createMulterFile('1.jpg'), createMulterFile('2.jpg')], 'Фото'),
+      service.sendAttachments(
+        { role: ROLE.CLIENT, userId: 10 },
+        55,
+        [createMulterFile('1.jpg'), createMulterFile('2.jpg')],
+        'Фото',
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
 
-    expect(saveWithAttachments).toHaveBeenCalledWith({ userId: 10, role: ROLE.CLIENT }, 55, 'Фото', [
-      expect.objectContaining({ position: 0, objectKey: 'chat/orders/2026/11/first.jpg' }),
-      expect.objectContaining({ position: 1, objectKey: 'chat/orders/2026/11/second.jpg' }),
-    ]);
-    expect(deleteObjectSafely).toHaveBeenCalledWith('chat/orders/2026/11/first.jpg', 'chat_message_persist_failed');
-    expect(deleteObjectSafely).toHaveBeenCalledWith('chat/orders/2026/11/second.jpg', 'chat_message_persist_failed');
+    expect(saveWithAttachments).toHaveBeenCalledWith(
+      { userId: 10, role: ROLE.CLIENT },
+      55,
+      'Фото',
+      [
+        expect.objectContaining({ position: 0, objectKey: 'chat/orders/2026/11/first.jpg' }),
+        expect.objectContaining({ position: 1, objectKey: 'chat/orders/2026/11/second.jpg' }),
+      ],
+    );
+    expect(deleteObjectSafely).toHaveBeenCalledWith(
+      'chat/orders/2026/11/first.jpg',
+      'chat_message_persist_failed',
+    );
+    expect(deleteObjectSafely).toHaveBeenCalledWith(
+      'chat/orders/2026/11/second.jpg',
+      'chat_message_persist_failed',
+    );
   });
 
   it('should retain uploaded objects when transaction commit outcome is uncertain', async () => {
     const deleteObjectSafely = jest.fn().mockResolvedValue(true);
     const storage = {
-      uploadStream: jest.fn().mockResolvedValue({ key: 'chat/orders/2026/11/uncertain.jpg', sizeBytes: 3, contentType: STORAGE_MIME_TYPE.JPEG }),
+      uploadStream: jest
+        .fn()
+        .mockResolvedValue(uploadedObject('chat/orders/2026/11/uncertain.jpg')),
       deleteObjectSafely,
     } as unknown as StorageService;
     const chatSend = {
-      saveWithAttachments: jest.fn().mockRejectedValue(new ChatCommitUncertainError(new Error('Connection terminated'))),
+      saveWithAttachments: jest
+        .fn()
+        .mockRejectedValue(new ChatCommitUncertainError(new Error('Connection terminated'))),
     } as unknown as ChatSendService;
-    const service = new ChatAttachmentService(createParticipantDb(), createImageMock(), storage, chatSend);
+    const service = new ChatAttachmentService(
+      createParticipantDb(),
+      createImageMock(),
+      storage,
+      chatSend,
+    );
 
     await expect(
       service.sendAttachments({ role: ROLE.CLIENT, userId: 10 }, 55, [createMulterFile()], null),
@@ -98,16 +133,26 @@ describe('ChatAttachmentService upload lifecycle', () => {
     const storage = {
       uploadStream: jest
         .fn()
-        .mockResolvedValueOnce({ key: 'chat/orders/2026/11/partial.jpg', sizeBytes: 3, contentType: STORAGE_MIME_TYPE.JPEG })
+        .mockResolvedValueOnce(uploadedObject('chat/orders/2026/11/partial.jpg'))
         .mockRejectedValueOnce(new StorageUnavailableError('storage_unavailable', 'down')),
       deleteObjectSafely,
     } as unknown as StorageService;
-    const service = new ChatAttachmentService(createParticipantDb(), createImageMock(), storage, { saveWithAttachments } as unknown as ChatSendService);
+    const service = new ChatAttachmentService(createParticipantDb(), createImageMock(), storage, {
+      saveWithAttachments,
+    } as unknown as ChatSendService);
 
     await expect(
-      service.sendAttachments({ role: ROLE.CLIENT, userId: 10 }, 55, [createMulterFile('1.jpg'), createMulterFile('2.jpg')], null),
+      service.sendAttachments(
+        { role: ROLE.CLIENT, userId: 10 },
+        55,
+        [createMulterFile('1.jpg'), createMulterFile('2.jpg')],
+        null,
+      ),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(saveWithAttachments).not.toHaveBeenCalled();
-    expect(deleteObjectSafely).toHaveBeenCalledWith('chat/orders/2026/11/partial.jpg', 'chat_attachment_upload_failed');
+    expect(deleteObjectSafely).toHaveBeenCalledWith(
+      'chat/orders/2026/11/partial.jpg',
+      'chat_attachment_upload_failed',
+    );
   });
 });

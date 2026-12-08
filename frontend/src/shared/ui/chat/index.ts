@@ -11,10 +11,7 @@ export {
 } from './attachment-policy';
 export { AttachPhotoButton } from './AttachPhotoButton';
 export { ChatAttachmentImage } from './ChatAttachmentImage';
-export {
-  ChatAttachmentPreview,
-  type ChatAttachmentPreviewTexts,
-} from './ChatAttachmentPreview';
+export { ChatAttachmentPreview, type ChatAttachmentPreviewTexts } from './ChatAttachmentPreview';
 export { ChatBubble } from './ChatBubble';
 export { ChatComposerField } from './ChatComposerField';
 export { ChatDaySection } from './ChatDaySection';

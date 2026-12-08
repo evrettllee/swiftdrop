@@ -1,11 +1,7 @@
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { useId } from 'react';
 import { MANAGED_ROLE, type ManagedRole } from '@/entities/admin-user';
-import {
-  ADMIN_USER_SORT,
-  ADMIN_USER_SORTS,
-  type AdminUserSort,
-} from '../config/admin-user';
+import { ADMIN_USER_SORT, ADMIN_USER_SORTS, type AdminUserSort } from '../config/admin-user';
 import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { Select, SELECT_LABEL } from '@/shared/ui/select';
 import { ADMIN_USERS_TEXTS as TEXTS } from '../config/texts';

@@ -4,11 +4,7 @@ import { SUPPORT_PREVIEW_TEXTS, SUPPORT_PREVIEW_VIEWER_TEXTS } from '@/features/
 import { CHAT_ATTACHMENT_INPUT_ACCEPT, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { SUPPORT_ATTACHMENT_MAX_FILES } from '@/shared/support-api';
 import { Button } from '@/shared/ui/button';
-import {
-  type AttachmentDraft,
-  ChatAttachmentPreview,
-  DraftPreviewViewer,
-} from '@/shared/ui/chat';
+import { type AttachmentDraft, ChatAttachmentPreview, DraftPreviewViewer } from '@/shared/ui/chat';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Tooltip } from '@/shared/ui/tooltip';
 import { NEW_TICKET_TEXTS } from '../config/new-ticket';

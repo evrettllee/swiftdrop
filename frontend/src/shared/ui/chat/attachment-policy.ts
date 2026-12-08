@@ -22,8 +22,7 @@ export type AttachmentValidationTexts = {
 };
 
 export type AttachmentValidationResult =
-  | { ok: true; format: ImageMagicFormat }
-  | { ok: false; error: string };
+  { ok: true; format: ImageMagicFormat } | { ok: false; error: string };
 
 export type AttachmentDraft = {
   id: string;

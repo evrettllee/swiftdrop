@@ -41,16 +41,17 @@ function OrdersTableHead({ isAttention, sort, sorts, onSort }: OrdersTableHeadPr
         <TableHeaderCell {...sortProps(SORT_KEY.CREATED_AT)}>
           {MANAGER_ORDERS_TEXTS.COLUMN_ORDER}
         </TableHeaderCell>
-        <TableHeaderCell className="w-48" {...sortProps(SORT_KEY.CLIENT, HEADER_SORT_DIRECTION.ASC)}>
+        <TableHeaderCell
+          className="w-48"
+          {...sortProps(SORT_KEY.CLIENT, HEADER_SORT_DIRECTION.ASC)}
+        >
           {MANAGER_ORDERS_TEXTS.COLUMN_CLIENT}
         </TableHeaderCell>
         <TableHeaderCell {...sortProps(SORT_KEY.ROUTE, HEADER_SORT_DIRECTION.ASC)}>
           {MANAGER_ORDERS_TEXTS.COLUMN_ROUTE}
         </TableHeaderCell>
         {isAttention ? (
-          <TableHeaderCell
-            {...sortProps(SORT_KEY.STATUS_CHANGED_AT, HEADER_SORT_DIRECTION.ASC)}
-          >
+          <TableHeaderCell {...sortProps(SORT_KEY.STATUS_CHANGED_AT, HEADER_SORT_DIRECTION.ASC)}>
             {MANAGER_ORDERS_TEXTS.COLUMN_WAITING}
           </TableHeaderCell>
         ) : (

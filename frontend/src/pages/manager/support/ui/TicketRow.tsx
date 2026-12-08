@@ -78,9 +78,7 @@ export const TicketRow = memo(function TicketRow({
         </span>
         <span className="truncate font-semibold">{ticket.title}</span>
         <span className="truncate text-small text-fg-secondary">
-          {ticket.lastMessage === null
-            ? ''
-            : formatSupportLastMessagePreview(ticket.lastMessage)}
+          {ticket.lastMessage === null ? '' : formatSupportLastMessagePreview(ticket.lastMessage)}
         </span>
       </button>
     </li>

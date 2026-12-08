@@ -44,10 +44,10 @@ function createHarness(lockAcquired: boolean, batches: number[][], plans: Savepo
       const chain = {
         from: (table: unknown) => {
           const isOuter =
-            typeof table === 'object' &&
-            table !== null &&
-            'courierProfileId' in table;
-          const rows = isOuter ? (batches[batchIndex++] ?? []).map((id) => ({ courierProfileId: id })) : [];
+            typeof table === 'object' && table !== null && 'courierProfileId' in table;
+          const rows = isOuter
+            ? (batches[batchIndex++] ?? []).map((id) => ({ courierProfileId: id }))
+            : [];
           return queueDatabase([rows]).db;
         },
       };
@@ -84,10 +84,14 @@ describe('CourierAutoOfflineService', () => {
   afterAll(() => logError.mockRestore());
 
   it('should transition eligible inactive couriers offline and publish events after commit', async () => {
-    const h = createHarness(true, [[11, 12]], [
-      { row: row(STALE, STALE, STALE), activeOrderId: null },
-      { row: row(null, STALE, FRESH), activeOrderId: null },
-    ]);
+    const h = createHarness(
+      true,
+      [[11, 12]],
+      [
+        { row: row(STALE, STALE, STALE), activeOrderId: null },
+        { row: row(null, STALE, FRESH), activeOrderId: null },
+      ],
+    );
     const result = await h.service.reconcile(NOW);
 
     expect(result).toEqual({ transitionedCount: 2, courierProfileIds: [11, 12] });
@@ -114,11 +118,15 @@ describe('CourierAutoOfflineService', () => {
   });
 
   it('should skip couriers whose position became fresh or who received an active order', async () => {
-    const h = createHarness(true, [[11, 12, 13]], [
-      { row: row(FRESH, STALE, STALE) },
-      { row: row(STALE, STALE, STALE), activeOrderId: 99 },
-      { row: null },
-    ]);
+    const h = createHarness(
+      true,
+      [[11, 12, 13]],
+      [
+        { row: row(FRESH, STALE, STALE) },
+        { row: row(STALE, STALE, STALE), activeOrderId: 99 },
+        { row: null },
+      ],
+    );
     const result = await h.service.reconcile(NOW);
 
     expect(result).toEqual({ transitionedCount: 0, courierProfileIds: [] });

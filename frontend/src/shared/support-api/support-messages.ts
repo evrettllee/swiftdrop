@@ -63,8 +63,7 @@ export async function sendSupportMessage(
   text: string,
   files: readonly File[] = [],
 ): Promise<SupportMessage> {
-  const payload =
-    files.length > 0 ? buildSendSupportMessageFormData(text, files) : { text };
+  const payload = files.length > 0 ? buildSendSupportMessageFormData(text, files) : { text };
   const answer = z
     .object({ message: supportMessageSchema })
     .parse(await http.post(messagesPath(side, ticketId), payload));

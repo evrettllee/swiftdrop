@@ -69,7 +69,9 @@ describe('Courier auto-offline batch & timestamp invariants (e2e)', () => {
     expect(fresh.locationUpdatedAt).toBeNull();
     expect(fresh.availableSince).not.toBeNull();
 
-    const beforeGrace = new Date(fresh.availableSince!.getTime() + COURIER_AUTO_OFFLINE_TIMEOUT_MS - 5_000);
+    const beforeGrace = new Date(
+      fresh.availableSince!.getTime() + COURIER_AUTO_OFFLINE_TIMEOUT_MS - 5_000,
+    );
     expect((await autoOffline.reconcile(beforeGrace)).transitionedCount).toBe(0);
   });
 

@@ -84,16 +84,33 @@ describe('Order chat attachments schema constraints and legacy backfill (e2e)', 
       .select()
       .from(orderMessageAttachments)
       .where(eq(orderMessageAttachments.messageId, legacyMsg.messageId));
-    expect(child).toMatchObject({ position: 0, objectKey: legacyKey, sizeBytes: null, width: null, height: null });
+    expect(child).toMatchObject({
+      position: 0,
+      objectKey: legacyKey,
+      sizeBytes: null,
+      width: null,
+      height: null,
+    });
 
     await expect(
-      db.insert(orderMessageAttachments).values({ messageId: legacyMsg.messageId, position: 5, objectKey: 'x/1.jpg', mimeType: 'image/jpeg' }),
+      db.insert(orderMessageAttachments).values({
+        messageId: legacyMsg.messageId,
+        position: 5,
+        objectKey: 'x/1.jpg',
+        mimeType: 'image/jpeg',
+      }),
     ).rejects.toThrow();
     await expect(
-      db.insert(orderMessageAttachments).values({ messageId: legacyMsg.messageId, position: 0, objectKey: 'x/2.jpg', mimeType: 'image/jpeg' }),
+      db.insert(orderMessageAttachments).values({
+        messageId: legacyMsg.messageId,
+        position: 0,
+        objectKey: 'x/2.jpg',
+        mimeType: 'image/jpeg',
+      }),
     ).rejects.toThrow();
 
-    const history = (await getChatHistory(app, clientCookies, orderId).expect(HttpStatus.OK)).body as ChatHistory;
+    const history = (await getChatHistory(app, clientCookies, orderId).expect(HttpStatus.OK))
+      .body as ChatHistory;
     expect(history.items[0].messageId).toBe(legacyMsg.messageId);
     expect(new Date(history.items[0].sentAt).toISOString()).toBe(legacyMsg.sentAt.toISOString());
     expect(history.items[0].attachments[0].url).toBe(
@@ -101,6 +118,12 @@ describe('Order chat attachments schema constraints and legacy backfill (e2e)', 
     );
 
     await getChatAttachment(app, clientCookies, orderId, legacyMsg.messageId).expect(HttpStatus.OK);
-    await getChatAttachmentById(app, clientCookies, orderId, legacyMsg.messageId, child.attachmentId).expect(HttpStatus.OK);
+    await getChatAttachmentById(
+      app,
+      clientCookies,
+      orderId,
+      legacyMsg.messageId,
+      child.attachmentId,
+    ).expect(HttpStatus.OK);
   });
 });

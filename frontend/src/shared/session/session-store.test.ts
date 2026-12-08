@@ -41,7 +41,11 @@ test('should preserve authenticated state when logout request fails', async () =
     expect(useAuthStore.getState().user?.userId).toBe(7);
   } finally {
     globalThis.fetch = originalFetch;
-    useAuthStore.setState({ user: null, status: AUTH_STATUS.GUEST, verificationCooldownUntilMs: null });
+    useAuthStore.setState({
+      user: null,
+      status: AUTH_STATUS.GUEST,
+      verificationCooldownUntilMs: null,
+    });
   }
 });
 
@@ -61,6 +65,10 @@ test('should transition to guest state when logout request succeeds', async () =
     expect(useAuthStore.getState().user).toBeNull();
   } finally {
     globalThis.fetch = originalFetch;
-    useAuthStore.setState({ user: null, status: AUTH_STATUS.GUEST, verificationCooldownUntilMs: null });
+    useAuthStore.setState({
+      user: null,
+      status: AUTH_STATUS.GUEST,
+      verificationCooldownUntilMs: null,
+    });
   }
 });

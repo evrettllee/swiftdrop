@@ -65,7 +65,13 @@ export function uploadChatAttachment(
   content?: string,
   fieldName = CHAT_ATTACHMENT_FILE_FIELD,
 ) {
-  return uploadChatAttachments(app, cookies, orderId, [{ buffer: fileBuffer, filename, fieldName }], content);
+  return uploadChatAttachments(
+    app,
+    cookies,
+    orderId,
+    [{ buffer: fileBuffer, filename, fieldName }],
+    content,
+  );
 }
 
 export function getChatAttachment(

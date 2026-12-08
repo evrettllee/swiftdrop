@@ -146,7 +146,5 @@ export async function findLegacyOrderAttachment(
     .where(and(eq(messages.messageId, messageId), eq(messages.orderId, orderId)))
     .limit(SINGLE_ROW_LIMIT);
 
-  return row?.attachmentUrl
-    ? { objectKey: row.attachmentUrl, mimeType: null, sizeBytes: 0 }
-    : null;
+  return row?.attachmentUrl ? { objectKey: row.attachmentUrl, mimeType: null, sizeBytes: 0 } : null;
 }

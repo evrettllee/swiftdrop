@@ -62,7 +62,12 @@ export class ManagerOrdersService {
           .leftJoin(aliases.courierUser, eq(aliases.courierUser.userId, courierProfiles.userId))
       : base;
 
-    return joined.where(where).orderBy(...orderBy).limit(limit).offset(offset).as(PAGE_ALIAS);
+    return joined
+      .where(where)
+      .orderBy(...orderBy)
+      .limit(limit)
+      .offset(offset)
+      .as(PAGE_ALIAS);
   }
 
   private fetch(options: ListFetch, aliases: ManagerOrderSortAliases, withJoins: boolean) {

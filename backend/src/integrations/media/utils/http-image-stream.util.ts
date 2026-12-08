@@ -1,10 +1,7 @@
 import { HttpStatus, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import type { Readable } from 'node:stream';
-import {
-  MEDIA_CACHE_CONTROL_NO_STORE,
-  MEDIA_RESPONSE_HEADERS,
-} from '../constants/media.constants';
+import { MEDIA_CACHE_CONTROL_NO_STORE, MEDIA_RESPONSE_HEADERS } from '../constants/media.constants';
 
 const WEAK_ETAG_PREFIX = 'W/';
 const WILDCARD_ETAG = '*';
@@ -73,8 +70,7 @@ export function streamPrivateImageResponse(
   res.setHeader(MEDIA_RESPONSE_HEADERS.CACHE_CONTROL, cacheControl);
   res.setHeader(MEDIA_RESPONSE_HEADERS.VARY, MEDIA_RESPONSE_HEADERS.VARY_COOKIE);
 
-  const etag =
-    cacheControl === MEDIA_CACHE_CONTROL_NO_STORE ? null : normalizeEtag(image.etag);
+  const etag = cacheControl === MEDIA_CACHE_CONTROL_NO_STORE ? null : normalizeEtag(image.etag);
 
   if (etag !== null) {
     res.setHeader(MEDIA_RESPONSE_HEADERS.ETAG, etag);

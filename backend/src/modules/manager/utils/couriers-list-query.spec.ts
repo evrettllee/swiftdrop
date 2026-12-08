@@ -5,7 +5,10 @@ import { couriersListQueries } from './couriers-list-query';
 
 const db = drizzle.mock({ schema, casing: 'snake_case' }) as unknown as Database;
 
-function render(sortKey: 'status' | 'name' | 'vehicle' | 'rating' | 'activity', direction: 'asc' | 'desc') {
+function render(
+  sortKey: 'status' | 'name' | 'vehicle' | 'rating' | 'activity',
+  direction: 'asc' | 'desc',
+) {
   const queries = couriersListQueries(db, {
     filters: { states: ['free'], vehicleTypes: ['car'], search: null },
     sort: { key: sortKey, direction },

@@ -157,7 +157,9 @@ describe('Notifications backend filtering, sorting, search and pagination (e2e)'
     }).expect(HttpStatus.OK);
     expect(foreignCat.body).toEqual({ items: [], nextCursor: null, total: 0 });
 
-    await getUnreadNotificationsCount(app, client.cookies).expect(HttpStatus.OK, { unreadCount: 2 });
+    await getUnreadNotificationsCount(app, client.cookies).expect(HttpStatus.OK, {
+      unreadCount: 2,
+    });
     await getUnreadNotificationsCount(app, admin.cookies).expect(HttpStatus.OK, { unreadCount: 0 });
   });
 });

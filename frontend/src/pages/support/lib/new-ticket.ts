@@ -73,7 +73,10 @@ function isNewTicketField(name: string): name is NewTicketField {
 
 export function newTicketFailureOutcome(error: unknown): NewTicketFailureOutcome {
   const failure = createTicketFailureOf(error);
-  const fail = (formError: string | null, errors: NewTicketErrors = {}): NewTicketFailureOutcome => ({
+  const fail = (
+    formError: string | null,
+    errors: NewTicketErrors = {},
+  ): NewTicketFailureOutcome => ({
     openTicketId: null,
     errors,
     formError,

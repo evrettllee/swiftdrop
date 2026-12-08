@@ -1,9 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import {
-  onTypedSocketEvent,
-  SOCKET_EVENTS,
-  STAFF_COURIER_EVENT_KIND,
-} from '@/shared/realtime';
+import { onTypedSocketEvent, SOCKET_EVENTS, STAFF_COURIER_EVENT_KIND } from '@/shared/realtime';
 import type { PositionUpdate } from '../lib/live-couriers';
 
 export function useLivePositions(

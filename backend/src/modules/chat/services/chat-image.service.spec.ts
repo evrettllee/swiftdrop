@@ -126,7 +126,10 @@ describe('ChatImageService', () => {
       BadRequestException,
     );
 
-    const fiveHugeHeader = Buffer.concat([png, Buffer.alloc(CHAT_IMAGE_MAX_BYTES - png.byteLength + 1)]);
+    const fiveHugeHeader = Buffer.concat([
+      png,
+      Buffer.alloc(CHAT_IMAGE_MAX_BYTES - png.byteLength + 1),
+    ]);
     expect(() =>
       service.inspectBatch(Array.from({ length: 5 }, () => makeFile(fiveHugeHeader))),
     ).toThrow(PayloadTooLargeException);

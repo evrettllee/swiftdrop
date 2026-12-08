@@ -104,7 +104,10 @@ describe('Admin users sort columns (e2e)', () => {
       'deleted@x.by',
     ]);
     expect(emailsOf(await list('vehicle')).slice(0, 2)).toEqual(['blocked@x.by', 'active@x.by']);
-    expect(emailsOf(await list('vehicle_desc')).slice(0, 2)).toEqual(['active@x.by', 'blocked@x.by']);
+    expect(emailsOf(await list('vehicle_desc')).slice(0, 2)).toEqual([
+      'active@x.by',
+      'blocked@x.by',
+    ]);
     expect(emailsOf(await list('status'))).toEqual([
       'active@x.by',
       'invited@x.by',

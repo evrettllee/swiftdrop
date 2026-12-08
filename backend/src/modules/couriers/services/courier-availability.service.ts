@@ -8,11 +8,7 @@ import type { Database, Transaction } from '@/database/database.module';
 import { courierProfiles, courierShifts, roles, users, vehicles } from '@/database/schema';
 import { FORBIDDEN_MESSAGE } from '@/modules/auth/constants/access.constants';
 import { COURIERS_ERROR_MESSAGES } from '../constants/couriers.constants';
-import type {
-  CourierMe,
-  CourierShiftEvent,
-  TakeOffShiftOptions,
-} from '../types/couriers.types';
+import type { CourierMe, CourierShiftEvent, TakeOffShiftOptions } from '../types/couriers.types';
 import { CourierProfilesService } from './courier-profiles.service';
 import { CourierShiftEventsService } from './courier-shift-events.service';
 

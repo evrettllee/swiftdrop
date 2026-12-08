@@ -21,10 +21,7 @@ function loadTopCouriers(
   query: AnalyticsPeriodQuery & { sort: AnalyticsCourierSort },
   signal: AbortSignal,
 ) {
-  return getAnalyticsCouriers(
-    { ...query, page: 1, limit: TOP_COURIERS_LIMIT },
-    { signal },
-  );
+  return getAnalyticsCouriers({ ...query, page: 1, limit: TOP_COURIERS_LIMIT }, { signal });
 }
 
 export function useAnalyticsPage() {

@@ -24,11 +24,7 @@ type ChatMessageAttachmentsProps = {
   onOpen: (selection: ChatViewerSelection) => void;
 };
 
-export function ChatMessageAttachments({
-  photos,
-  texts,
-  onOpen,
-}: ChatMessageAttachmentsProps) {
+export function ChatMessageAttachments({ photos, texts, onOpen }: ChatMessageAttachmentsProps) {
   if (photos.length === 0) {
     return null;
   }

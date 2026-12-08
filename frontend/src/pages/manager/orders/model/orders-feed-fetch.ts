@@ -23,7 +23,11 @@ export async function fetchOrdersFeedFirst(
 ): Promise<FetchOutcome<OrdersFeedPageData>> {
   if (isKeysetManagerOrdersSort(query.sort)) {
     const result = await fetchOutcome(() =>
-      getManagerOrdersCursorPage(query, { mode: 'cursor', cursor: LIST_CURSOR_FIRST, limit }, signal),
+      getManagerOrdersCursorPage(
+        query,
+        { mode: 'cursor', cursor: LIST_CURSOR_FIRST, limit },
+        signal,
+      ),
     );
 
     return result.data === null

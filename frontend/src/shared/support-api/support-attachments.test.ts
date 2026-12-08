@@ -92,7 +92,9 @@ test('should map 413, 415, 503 and network errors for support attachment actions
   const unavailable = new ApiError(HTTP_STATUS.SERVICE_UNAVAILABLE, API_ERROR_MESSAGES.GENERIC, []);
   const network = new ApiError(NETWORK_ERROR_STATUS, API_ERROR_MESSAGES.NETWORK, []);
 
-  expect(resolveSupportAttachmentErrorMessage(tooLarge)).toBe('Размер изображения не должен превышать 5 МБ');
+  expect(resolveSupportAttachmentErrorMessage(tooLarge)).toBe(
+    'Размер изображения не должен превышать 5 МБ',
+  );
   expect(supportSendErrorDetails(badType)).toEqual({
     kind: SUPPORT_SEND_FAILURE.VALIDATION,
     message: 'Поддерживаются только изображения JPEG, PNG и WebP',

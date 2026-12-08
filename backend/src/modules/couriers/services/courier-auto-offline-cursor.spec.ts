@@ -88,7 +88,14 @@ function createCursorService(seenCursors: number[]) {
       }
       return work(
         queueDatabase([
-          [{ isAvailable: true, locationUpdatedAt: STALE, availableSince: STALE, updatedAt: STALE }],
+          [
+            {
+              isAvailable: true,
+              locationUpdatedAt: STALE,
+              availableSince: STALE,
+              updatedAt: STALE,
+            },
+          ],
         ]).tx,
       );
     }),

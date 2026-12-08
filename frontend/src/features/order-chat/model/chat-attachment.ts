@@ -25,9 +25,7 @@ export const ORDER_CHAT_VALIDATION_TEXTS: AttachmentValidationTexts = {
   animated: CHAT_TEXTS.ERROR_ANIMATED,
 };
 
-export function validateChatAttachmentFile(
-  file: File,
-): Promise<ChatAttachmentValidationResult> {
+export function validateChatAttachmentFile(file: File): Promise<ChatAttachmentValidationResult> {
   return validateAttachmentFile(file, ORDER_CHAT_ATTACHMENT_POLICY, ORDER_CHAT_VALIDATION_TEXTS);
 }
 
