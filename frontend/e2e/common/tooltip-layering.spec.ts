@@ -5,11 +5,15 @@ import { openRoleCabinet, ROLE_CASES } from '../support/collapsible-sidebar';
 
 const DESKTOP = { width: 1440, height: 900 };
 
-async function expectTopPortalTooltip(
-  page: Page,
-  trigger: Locator,
-  label: string,
-): Promise<void> {
+async function collapseSidebar(sidebar: Locator): Promise<void> {
+  await sidebar.getByRole('button', { name: 'Свернуть меню' }).click();
+  await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+  await sidebar.evaluate((el) =>
+    Promise.all(el.getAnimations().map((animation) => animation.finished)),
+  );
+}
+
+async function expectTopPortalTooltip(page: Page, trigger: Locator, label: string): Promise<void> {
   await trigger.hover();
   const tooltip = page.getByRole('tooltip', { name: label });
   await expect(tooltip).toBeVisible();
@@ -59,7 +63,7 @@ for (const cfg of ROLE_CASES) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('tooltip', { name: 'Свернуть меню' })).toHaveCount(0);
 
-    await collapseButton.click();
+    await collapseSidebar(sidebar);
     const navLink = sidebar
       .getByRole('navigation', { name: cfg.navLabel })
       .getByRole('link', { name: cfg.tooltipLabel });
@@ -80,7 +84,7 @@ test('should layer sidebar tooltip above leaflet map and table surfaces while yi
   await page.goto(APP_ROUTES.MANAGER_MAP);
   await expect(page.locator('.leaflet-container')).toBeVisible();
 
-  await page.locator('aside').getByRole('button', { name: 'Свернуть меню' }).click();
+  await collapseSidebar(page.locator('aside'));
   const ordersNav = page
     .locator('aside')
     .getByRole('navigation', { name: 'Меню менеджера' })

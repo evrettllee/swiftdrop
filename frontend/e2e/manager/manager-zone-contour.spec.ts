@@ -44,6 +44,8 @@ test('should save only the moved border with the time of the loaded zone', async
 test('should read the border again after it was changed by someone else', async ({ page }) => {
   const stub = await stubZoneDraw(page);
   await page.goto(CONTOUR_PATH);
+  await expect(page.getByText('Минск, центр', { exact: true })).toBeVisible();
+  await expect(drawMap(page)).toBeVisible();
   await expect(drawMap(page).locator(VERTEX)).toHaveCount(4);
   stub.zones.failure = zoneConflict('ZONE_CHANGED');
   await dragFirstVertex(page, -30, 20);
