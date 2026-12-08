@@ -31,6 +31,8 @@ SwiftDrop: веб-приложение и информационная сист�
    docker compose -f docker-compose.dev.yml up -d
 ```
 
+Примечание по локальному RustFS (`swiftdrop-storage`): порт S3 `9000` (и консоль `9001`) должен оставаться доступным; `healthcheck` контейнера `storage` уже настроен в `docker-compose.dev.yml`. Периодическая фоновая задача сверки и очистки потерянных объектов в RustFS (по связям в БД с безопасным grace-окном, без общего TTL на бакет) запланирована в предрелизном списке перед выходом в production.
+
 4. Примените миграции и заполните справочники (роли, тариф, зона Минска, администратор из `SEED_ADMIN_*`):
 
 ```bash
@@ -67,13 +69,22 @@ SwiftDrop: веб-приложение и информационная сист�
 | `DATABASE_URL`          | Подключение backend и drizzle-kit к базе                                 | `postgresql://swiftdrop:swiftdrop@localhost:5432/swiftdrop`      |
 | `TEST_DATABASE_URL`     | База для тестов, имя должно оканчиваться на `_test`                      | `postgresql://swiftdrop:swiftdrop@localhost:5432/swiftdrop_test` |
 | `S3_ENDPOINT`           | Адрес S3-хранилища                                                       | `http://localhost:9000`                                          |
+| `S3_REGION`             | Регион S3 для подписи SigV4                                              | `us-east-1`                                                      |
 | `S3_ACCESS_KEY`         | Ключ доступа хранилища (контейнер `storage`)                             | `swiftdrop`                                                      |
 | `S3_SECRET_KEY`         | Секретный ключ хранилища (контейнер `storage`)                           | `swiftdrop123`                                                   |
 | `S3_BUCKET`             | Имя бакета                                                               | `swiftdrop`                                                      |
+| `S3_FORCE_PATH_STYLE`   | Path-style адресация S3 (`true` для RustFS)                              | `true`                                                           |
+| `S3_TIMEOUT_MS`         | Таймаут операций S3 в миллисекундах (1000–60000)                         | `10000`                                                          |
+| `S3_SIGNED_URL_TTL_SECONDS` | Время жизни временной ссылки GET в секундах (1–300)                  | `60`                                                             |
 | `OSRM_URL`              | Адрес сервиса маршрутизации OSRM                                         | `https://routing.openstreetmap.de`                               |
 | `SEED_ADMIN_EMAIL`      | Email администратора, которого создаёт `db:seed`                         | `admin@swiftdrop.local`                                          |
 | `SEED_ADMIN_PASSWORD`   | Пароль этого администратора                                              | `Admin12345`                                                     |
+| `SEED_MANAGER_EMAIL`    | Необязательный email менеджера для `db:seed`                             | пусто                                                            |
+| `SEED_MANAGER_PASSWORD` | Пароль этого менеджера (если указан `SEED_MANAGER_EMAIL`)                | пусто                                                            |
+| `SEED_COURIER_EMAIL`    | Необязательный email курьера для `db:seed`                               | пусто                                                            |
+| `SEED_COURIER_PASSWORD` | Пароль этого курьера (если указан `SEED_COURIER_EMAIL`)                  | пусто                                                            |
 | `JWT_ACCESS_SECRET`     | Секрет подписи access-токенов, не короче 32 символов                     | случайная строка                                                 |
+| `OTP_HMAC_SECRET`       | Секрет HMAC одноразовых OTP-кодов подтверждения/смены email (от 32 симв.) | случайная строка                                                 |
 | `GOOGLE_CLIENT_ID`      | OAuth-клиент Google                                                      | из Google Cloud Console                                          |
 | `GOOGLE_CLIENT_SECRET`  | Секрет OAuth-клиента Google                                              | из Google Cloud Console                                          |
 | `GOOGLE_CALLBACK_URL`   | Адрес возврата после входа через Google                                  | `http://localhost:5173/api/auth/google/callback`                 |
@@ -95,7 +106,7 @@ SwiftDrop: веб-приложение и информационная сист�
 - `OSRM_URL` обязателен: backend не стартует без него, и через него считается маршрут для расчёта стоимости.
 - `VITE_MAPBOX_TOKEN` нужен для карты и поиска адресов; без него вместо карты показывается заглушка. Токен вшивается в сборку frontend на этапе `npm run build`, поэтому в CI и Docker его нужно передавать при сборке, а не при запуске.
 - `NODE_ENV` обязателен: в `production` cookie сессии получают флаг `Secure`. Тесты Jest задают `test` сами.
-- Backend при старте проверяет `NODE_ENV`, `APP_URL`, `DATABASE_URL`, `OSRM_URL`, `JWT_ACCESS_SECRET`, `STRIPE_*` и все `GOOGLE_*`, `YANDEX_*`: без них он не запустится. Ключ Stripe должен начинаться с `sk_`, секрет вебхука с `whsec_`.
+- Backend при старте проверяет `NODE_ENV`, `APP_URL`, `DATABASE_URL`, `OSRM_URL`, `JWT_ACCESS_SECRET`, `OTP_HMAC_SECRET`, `STRIPE_*` и все `GOOGLE_*`, `YANDEX_*`: без них он не запустится. Ключ Stripe должен начинаться с `sk_`, секрет вебхука с `whsec_`. В `production` также обязательны `S3_*` (с HTTPS-эндпоинтом и без dev-учётных данных) и `MAIL_*`.
 
 ## Платежи (Stripe, тестовый режим)
 
@@ -150,8 +161,9 @@ npm run build
 
 ```bash
 cd backend
-npm test           # unit
-npm run test:e2e   # e2e
+npm test                 # unit
+npm run test:e2e         # e2e (изолированная база TEST_DATABASE_URL)
+npm run db:check         # проверка консистентности миграций и снимков Drizzle
 ```
 
 E2e-тесты работают с отдельной базой `swiftdrop_test` из `TEST_DATABASE_URL` (имя обязано оканчиваться на `_test`, миграции применяются автоматически, данные очищаются между тестами). Docker compose создаёт только основную базу, тестовую нужно создать один раз:
@@ -183,9 +195,10 @@ docker exec swiftdrop-postgres createdb -U swiftdrop swiftdrop_test
 ```bash
 npm run lint       # oxlint
 npm run lint:fsd   # Steiger, правила FSD
-npm run build      # проверка типов и сборка
+npm run typecheck  # проверка типов app, node и e2e
+npm run build      # проверка типов и production-сборка Vite
 npm run test:unit  # unit-тесты моделей (src/**/*.test.ts) в Node через Playwright Test, без браузера и серверов
-npm run test:e2e   # сквозные тесты Playwright: нужны поднятый в Docker PostgreSQL, миграции и db:seed
+npm run test:e2e   # сквозные тесты Playwright (проекты chromium, admin, courier): нужен PostgreSQL, миграции и TEST_DATABASE_URL
 ```
 
 ## Структура репозитория
@@ -193,7 +206,7 @@ npm run test:e2e   # сквозные тесты Playwright: нужны подн
 ```text
 backend/                 API на NestJS, Drizzle ORM, миграции в backend/drizzle, тесты в backend/test
 frontend/                SPA на React, Vite и Tailwind CSS, слои FSD в frontend/src (см. раздел «Frontend»)
-.github/workflows/ci.yml CI: lint, build и тесты backend, lint, lint:fsd и build frontend
+.github/workflows/ci.yml CI: lint, build, unit и e2e тесты backend (включая RustFS), lint, lint:fsd, typecheck, test:unit, build и Playwright e2e frontend
 docker-compose.dev.yml   PostgreSQL и S3-хранилище для разработки
 .env.example             шаблон единого .env
 .nvmrc                   версия Node.js

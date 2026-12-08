@@ -3,12 +3,17 @@ import { VEHICLE_TYPE } from '@/shared/api';
 export const COURIER_VEHICLE_TEXTS = {
   PAGE_TITLE: 'Ваш транспорт',
   NO_VEHICLE: 'Укажите транспорт, чтобы выйти на линию',
+  EDIT_LOCKED_TITLE: 'Изменение транспорта сейчас недоступно',
+  CURRENT_VEHICLE_LABEL: 'Текущий транспорт',
   TYPE_LEGEND: 'Тип транспорта',
   BRAND: 'Марка',
   MODEL: 'Модель',
   LICENSE_PLATE: 'Госномер',
   LICENSE_PLATE_HINT: 'Как на номерном знаке, например 1234 AB-7',
   SUBMIT: 'Сохранить транспорт',
+  CANCEL: 'Отмена',
+  BACK_TO_PROFILE: 'Вернуться в профиль',
+  BACK_TO_WORK: 'На страницу работы',
   NO_FRAGILE: 'Без хрупких посылок',
   weightLimit: (kilograms: number) => `до ${kilograms} кг`,
 } as const;

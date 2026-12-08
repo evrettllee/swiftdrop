@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { BlockLoader } from '@/shared/ui/page-loader';
+import { PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import { MANAGER_ZONES_TEXTS as TEXTS } from '../config/texts';
 import { ZoneCards } from './ZoneCards';
 import { type ZoneListProps, ZonesTable } from './ZonesTable';
@@ -42,18 +43,37 @@ export function ZonesContent({
     );
   }
 
+  const emptyFooter = (
+    <Pagination
+      page={1}
+      totalPages={1}
+      total={0}
+      pageSize={list.pageSize}
+      onChange={list.onPage}
+      start={<PageSizeSelect value={list.pageSize} onChange={list.onPageSize} />}
+    />
+  );
+
   if (all.length === 0) {
     return (
-      <EmptyState icon={PentagonIcon} title={TEXTS.EMPTY_TITLE} text={TEXTS.EMPTY_TEXT}>
-        {newZone}
-      </EmptyState>
+      <div className="flex flex-col gap-4">
+        <EmptyState icon={PentagonIcon} title={TEXTS.EMPTY_TITLE} text={TEXTS.EMPTY_TEXT}>
+          {newZone}
+        </EmptyState>
+        {emptyFooter}
+      </div>
     );
   }
 
   if (list.zones.length === 0) {
     const text = search.trim() === '' ? TEXTS.NO_ACTIVE_SHOWN : TEXTS.bySearch(search.trim());
 
-    return <EmptyState icon={MagnifyingGlassIcon} title={TEXTS.NOTHING_TITLE} text={text} />;
+    return (
+      <div className="flex flex-col gap-4">
+        <EmptyState icon={MagnifyingGlassIcon} title={TEXTS.NOTHING_TITLE} text={text} />
+        {emptyFooter}
+      </div>
+    );
   }
 
   return isDesktop ? <ZonesTable {...list} /> : <ZoneCards {...list} />;

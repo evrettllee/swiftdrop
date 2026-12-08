@@ -13,6 +13,13 @@ import {
 } from './author-support-fixtures';
 import { buildOrderStubState, buildTestOrder, stubCourierOnOrder } from './courier/courier-order';
 import { messagesPage, type RawMessage } from './manager/manager-support-fixtures';
+import {
+  buildAuthorMessage,
+  createSupportAttachmentBackend,
+  parseSupportRequest,
+  type SupportAttachmentBackend,
+  stubSupportAttachmentDownloads,
+} from './support-attachments';
 import { stubSession } from './stub-session';
 import { fixClock } from './clock';
 
@@ -31,48 +38,42 @@ export type AuthorSupportStub = {
   sent: string[];
   sendFailure: { status: number; json: object } | null;
   reads: number[];
+  attachments: SupportAttachmentBackend;
   socket: AppSocketStub;
 };
 
 function createTicket(stub: AuthorSupportStub, route: Route) {
-  const body = route.request().postDataJSON() as Record<string, unknown>;
-  stub.created.push(body);
-
+  const { body, fileCount } = parseSupportRequest(route.request());
+  stub.created.push(fileCount > 0 ? { ...body, fileCount } : body);
   if (stub.createAnswer !== null) {
     return route.fulfill(stub.createAnswer);
   }
-
   const id = 200 + stub.created.length;
-  const ticket = myTicket(
-    id,
-    typeof body.subject === 'string' ? body.subject : 'Проблема с заказом',
-    0,
-  );
+  const ticket = myTicket(id, typeof body.subject === 'string' ? body.subject : 'Проблема с заказом', 0);
+  const text = typeof body.message === 'string' ? body.message : '';
   ticket.awaitingStaff = true;
+  ticket.lastMessage = { text, attachmentCount: fileCount, fromStaff: false, createdAt: ticket.createdAt };
   stub.tickets.push(ticket);
-  stub.messages.set(id, []);
-
+  stub.messages.set(id, [buildAuthorMessage(stub.attachments, 1000 + id, id, text, ticket.createdAt, fileCount)]);
   return route.fulfill({ status: 201, json: ticket });
 }
 
 function sendMessage(stub: AuthorSupportStub, route: Route, ticketId: number) {
-  const { text } = route.request().postDataJSON() as { text: string };
+  const { body, fileCount } = parseSupportRequest(route.request());
+  const text = typeof body.text === 'string' ? body.text : '';
   stub.sent.push(text);
-
   if (stub.sendFailure !== null) {
     return route.fulfill(stub.sendFailure);
   }
-
-  const message = {
-    id: 1000 + stub.sent.length,
+  const message: RawMessage = buildAuthorMessage(
+    stub.attachments,
+    1000 + stub.sent.length,
+    ticketId,
     text,
-    createdAt: new Date().toISOString(),
-    fromStaff: false,
-    authorName: 'Анна Тестова',
-    isRead: false,
-  };
+    new Date().toISOString(),
+    fileCount,
+  );
   stub.messages.set(ticketId, [...(stub.messages.get(ticketId) ?? []), message]);
-
   return route.fulfill({ status: 201, json: { message } });
 }
 
@@ -109,9 +110,14 @@ async function stubRole(page: Page, role: typeof ROLE.CLIENT | typeof ROLE.COURI
   await stubSession(page, role);
 
   if (role === ROLE.CLIENT) {
-    await page.route(CLIENT_ORDERS_URL, (route) =>
-      route.fulfill({ json: { items: clientOrders(), total: 2, page: 1, limit: 10 } }),
-    );
+    await page.route(CLIENT_ORDERS_URL, (route) => {
+      const isPendingReviews = new URL(route.request().url()).searchParams.get('unrated') === 'true';
+      return route.fulfill({
+        json: isPendingReviews
+          ? { items: [], total: 0, page: 1, limit: 1 }
+          : { items: clientOrders(), total: 2, page: 1, limit: 10 },
+      });
+    });
 
     return;
   }
@@ -140,8 +146,11 @@ export async function stubAuthorSupport(
     sent: [],
     sendFailure: null,
     reads: [],
+    attachments: createSupportAttachmentBackend(),
     socket: await stubOrderLive(page),
   };
+
+  await stubSupportAttachmentDownloads(page, stub.attachments);
 
   await page.route(TICKETS_URL, (route) => {
     if (route.request().method() === 'POST') {

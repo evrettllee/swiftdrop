@@ -70,6 +70,11 @@ describe('Manager analytics summary (e2e)', () => {
       },
       courierSearch: { current: { avgMin: 5.7, manual: 1 }, previous: { avgMin: 2, manual: 0 } },
     });
+    const zoneOrders = body.zones.reduce(
+      (sum: number, zone: { orders: number }) => sum + zone.orders,
+      0,
+    );
+    expect(zoneOrders).toBe(body.kpis.delivered.current.total);
   });
 
   it('should give every day of the period and the average orders of every hour', async () => {

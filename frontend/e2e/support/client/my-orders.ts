@@ -28,12 +28,17 @@ const GROUPS: Record<string, readonly string[]> = {
 
 function matches(item: RawMyOrder, params: URLSearchParams): boolean {
   const status = params.get('status');
+  const unrated = params.get('unrated');
   const q = params.get('q');
   const day = MINSK_DAY.format(new Date(item.createdAt));
   const from = params.get('from');
   const to = params.get('to');
 
   if (status !== null && !GROUPS[status].includes(item.status)) {
+    return false;
+  }
+
+  if (unrated === 'true' && (item.status !== 'delivered' || item.hasReview || item.courier === null)) {
     return false;
   }
 

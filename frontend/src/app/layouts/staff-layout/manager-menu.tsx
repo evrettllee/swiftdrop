@@ -21,6 +21,8 @@ function useManagerNav(): StaffNav {
 export const MANAGER_MENU: StaffMenu = {
   homeTo: APP_ROUTES.MANAGER_ORDERS,
   navLabel: MANAGER_LAYOUT_TEXTS.NAV_LABEL,
-  userCaption: MANAGER_LAYOUT_TEXTS.ROLE,
+  notificationsTo: APP_ROUTES.MANAGER_NOTIFICATIONS,
+  settingsTo: APP_ROUTES.MANAGER_SETTINGS,
+  profileTo: APP_ROUTES.MANAGER_PROFILE,
   useNav: useManagerNav,
 };

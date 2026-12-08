@@ -48,6 +48,14 @@ test('should name the sorts of the manager orders shortly on a phone', async ({ 
   await expect(sortOptions(page)).toHaveText([
     'Новые',
     'Старые',
+    'Клиент А–Я',
+    'Клиент Я–А',
+    'Маршрут А–Я',
+    'Маршрут Я–А',
+    'Курьер А–Я',
+    'Курьер Я–А',
+    'Статус (ранние)',
+    'Статус (поздние)',
     'Дороже',
     'Дешевле',
     'Без изменений',
@@ -55,6 +63,28 @@ test('should name the sorts of the manager orders shortly on a phone', async ({ 
   ]);
 
   await page.goto(`${APP_ROUTES.MANAGER_ORDERS}?status=attention`);
-  await expect(sortOptions(page)).toHaveText(['Дольше ждёт', 'Недавние']);
-  expect(await fullLabels(page)).toEqual(['Дольше всего ждёт', 'Недавно появились']);
+  await expect(sortOptions(page)).toHaveText([
+    'Дольше ждёт',
+    'Недавние',
+    'Новые',
+    'Старые',
+    'Клиент А–Я',
+    'Клиент Я–А',
+    'Маршрут А–Я',
+    'Маршрут Я–А',
+    'Дороже',
+    'Дешевле',
+  ]);
+  expect(await fullLabels(page)).toEqual([
+    'Дольше всего ждёт',
+    'Недавно появились',
+    'Сначала новые',
+    'Сначала старые',
+    'По клиенту (А–Я)',
+    'По клиенту (Я–А)',
+    'По маршруту (А–Я)',
+    'По маршруту (Я–А)',
+    'Сначала дороже',
+    'Сначала дешевле',
+  ]);
 });

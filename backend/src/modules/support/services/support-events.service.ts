@@ -74,7 +74,7 @@ export class SupportEventsService {
       message: toTicketMessage(message, ticket.userId, 'author'),
     };
 
-    if (!fromStaff) {
+    if (!fromStaff && message.attachments.length === 0) {
       this.events.toTicket(ticket.ticketId, SOCKET_EVENTS.SUPPORT_MESSAGE, forAuthor);
 
       return;

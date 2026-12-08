@@ -2,11 +2,16 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { ROW_LOCK_NO_KEY_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { isLockConflict } from '@/common/database/lock-conflict';
+import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
+import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { orderOffers, orders } from '@/database/schema';
+import { courierProfiles, orderOffers, orders } from '@/database/schema';
 import { CourierProfilesService } from '@/modules/couriers/services/courier-profiles.service';
+import { NOTIFICATION_EVENT_TEMPLATES } from '@/modules/notifications/constants/notification-texts.constants';
+import { NotificationsService } from '@/modules/notifications/services/notifications.service';
+import type { PublishedNotification } from '@/modules/notifications/types/notifications.types';
 import { OFFER_TTL_MS } from '../constants/assignment.constants';
 import type { OfferPlan } from '../types/assignment.types';
 
@@ -17,16 +22,18 @@ export class OrderOffersService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly profiles: CourierProfilesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
-  // Opens an offer for the planned courier and returns its id, or null when it no longer fits:
-  // the order left confirmed, the courier went off shift, or another offer of the order or of
-  // the courier opened in between.
   async create(orderId: number, plan: OfferPlan, now: Date = new Date()): Promise<number | null> {
-    let offerId: number | null = null;
+    let result: { offerId: number | null; pendingNotifications: PublishedNotification[] } = {
+      offerId: null,
+      pendingNotifications: [],
+    };
 
     try {
-      offerId = await this.db.transaction((tx) => this.insertOffer(tx, orderId, plan, now));
+      result = await this.db.transaction((tx) => this.insertOffer(tx, orderId, plan, now));
+      this.notifications.publish(result.pendingNotifications);
     } catch (error) {
       if (!isLockConflict(error)) {
         throw error;
@@ -37,17 +44,15 @@ export class OrderOffersService {
       );
     }
 
-    return offerId;
+    return result.offerId;
   }
 
-  // The order and the courier stay locked until the commit, so a cancellation or going off shift
-  // waits for the offer and then sees it.
   private async insertOffer(
     tx: Transaction,
     orderId: number,
     plan: OfferPlan,
     now: Date,
-  ): Promise<number | null> {
+  ): Promise<{ offerId: number | null; pendingNotifications: PublishedNotification[] }> {
     const [order] = await tx
       .select({ status: orders.status, round: orders.assignmentRound })
       .from(orders)
@@ -57,10 +62,9 @@ export class OrderOffersService {
     const isOnShift = await this.profiles.lockIsAvailable(tx, plan.courierProfileId);
 
     if (order?.status !== ORDER_STATUS.CONFIRMED || !isOnShift) {
-      return null;
+      return { offerId: null, pendingNotifications: [] };
     }
 
-    // The unique indexes keep one open offer per order and per courier: a conflict inserts nothing.
     const [offer] = await tx
       .insert(orderOffers)
       .values({
@@ -75,6 +79,46 @@ export class OrderOffersService {
       .onConflictDoNothing()
       .returning({ offerId: orderOffers.offerId });
 
-    return offer?.offerId ?? null;
+    if (!offer) {
+      return { offerId: null, pendingNotifications: [] };
+    }
+
+    const pendingNotifications = await this.recordOfferNotification(
+      tx,
+      orderId,
+      offer.offerId,
+      plan.courierProfileId,
+    );
+
+    return { offerId: offer.offerId, pendingNotifications };
+  }
+
+  private async recordOfferNotification(
+    tx: Transaction,
+    orderId: number,
+    offerId: number,
+    courierProfileId: number,
+  ): Promise<PublishedNotification[]> {
+    const [profile] = await tx
+      .select({ userId: courierProfiles.userId })
+      .from(courierProfiles)
+      .where(eq(courierProfiles.courierProfileId, courierProfileId))
+      .limit(SINGLE_ROW_LIMIT);
+
+    if (!profile) {
+      return [];
+    }
+
+    const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.ORDER_OFFER_RECEIVED];
+
+    return this.notifications.createInTx(tx, {
+      userId: profile.userId,
+      category: NOTIFICATION_CATEGORY.ORDERS,
+      eventType: NOTIFICATION_EVENT_TYPE.ORDER_OFFER_RECEIVED,
+      title: template.title,
+      body: template.body(orderId),
+      payload: { orderId, offerId },
+      eventKey: `order_offer:${offerId}`,
+    });
   }
 }

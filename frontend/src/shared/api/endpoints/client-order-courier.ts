@@ -10,6 +10,8 @@ export const clientOrderCourierSchema = z.object({
       // "Дмитрий С.": the first name and the first letter of the last name.
       name: z.string(),
       vehicle: courierVehicleSchema.nullable(),
+      ratingAverage: z.number().nullable().default(null),
+      ratingCount: z.number().int().nonnegative().default(0),
       // Only while the order is with the courier (assigned, picked up, in transit) and the courier
       // has a phone: otherwise the key is absent, not null, and the client cannot call.
       phone: z.string().optional(),

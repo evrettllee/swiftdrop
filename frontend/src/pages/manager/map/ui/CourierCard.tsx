@@ -1,6 +1,7 @@
 import { PhoneIcon, XIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { CourierRatingBadge } from '@/entities/courier';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { buildTelHref, getNameInitials } from '@/shared/lib/format';
 import { getManagerOrderPath } from '@/shared/routes';
@@ -37,12 +38,16 @@ export function CourierCard({ courier, now, eta, onClose }: CourierCardProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <Avatar initials={getNameInitials(courier.name)} />
+        <Avatar src={courier.avatarUrl} initials={getNameInitials(courier.name)} />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-semibold">{courier.name}</span>
           <span className="truncate text-small text-fg-secondary">
             {vehicleLabel(courier.vehicleType)}
           </span>
+          <CourierRatingBadge
+            ratingAverage={courier.ratingAverage}
+            ratingCount={courier.ratingCount}
+          />
         </div>
         <IconButton aria-label={CARD_TEXTS.CLOSE} onClick={onClose} className="-me-3 shrink-0">
           <XIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />

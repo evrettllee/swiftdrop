@@ -1,6 +1,6 @@
 import { type SQL, sql } from 'drizzle-orm';
-import { SORT_DIRECTION } from '@/common/constants/list.constants';
-import { LIST_FIRST_PAGE } from '@/common/constants/list.constants';
+import { LIST_FIRST_PAGE, SORT_DIRECTION } from '@/common/constants/list.constants';
+import { courierRatingsCteSql } from '@/common/database/courier-ratings';
 import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import { displayNameSql } from '@/database/sql-expressions';
 import { sqlLiteral } from '@/database/sql-literal';
@@ -66,6 +66,7 @@ function courierRowsSql(range: AnalyticsRange): SQL {
     group by 1
   ),
   shifts as (${shiftHoursSql(range)}),
+  ratings as (${courierRatingsCteSql()}),
   courier_rows as (
     select ${courierProfiles.courierProfileId} as courier_id,
       ${displayNameSql(users.firstName, users.lastName)} as name,
@@ -75,13 +76,16 @@ function courierRowsSql(range: AnalyticsRange): SQL {
       ${roundedSql(sql`100.0 * done.on_time / nullif(done.timed, 0)`, ANALYTICS_DECIMALS.PERCENT)} as on_time_pct,
       ${roundedSql(sql`done.avg_delivery`, ANALYTICS_DECIMALS.MINUTES)} as avg_delivery_min,
       coalesce(offers.declined, 0) as declined_offers,
-      ${roundedSql(sql`coalesce(shifts.hours, 0)`, ANALYTICS_DECIMALS.HOURS_ONLINE)} as hours_online
+      ${roundedSql(sql`coalesce(shifts.hours, 0)`, ANALYTICS_DECIMALS.HOURS_ONLINE)} as hours_online,
+      ratings.rating_average as rating_average,
+      coalesce(ratings.rating_count, 0)::int as rating_count
     from ${courierProfiles}
     inner join ${users} on ${users.userId} = ${courierProfiles.userId}
     left join ${vehicles} on ${vehicles.courierProfileId} = ${courierProfiles.courierProfileId}
     left join done on done.courier_id = ${courierProfiles.courierProfileId}
     left join offers on offers.courier_id = ${courierProfiles.courierProfileId}
     left join shifts on shifts.courier_id = ${courierProfiles.courierProfileId}
+    left join ratings on ratings.courier_id = ${courierProfiles.courierProfileId}
     where done.courier_id is not null or offers.courier_id is not null or shifts.courier_id is not null
   )`;
 }
@@ -93,7 +97,8 @@ export function analyticsCouriersSql({ period, sort, page, limit }: AnalyticsCou
   return sql`${courierRowsSql(period.current)}
   select courier_id as "courierId", name, vehicle_type as "vehicleType", delivered,
     on_time_pct as "onTimePct", avg_delivery_min as "avgDeliveryMin",
-    declined_offers as "declinedOffers", hours_online as "hoursOnline"
+    declined_offers as "declinedOffers", hours_online as "hoursOnline",
+    rating_average as "ratingAverage", rating_count as "ratingCount"
   from courier_rows
   order by ${SORT_COLUMNS[sort.key]} ${direction} nulls last, courier_id ${direction}
   limit ${limit} offset ${offset}`;

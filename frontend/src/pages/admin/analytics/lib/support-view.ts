@@ -50,7 +50,7 @@ function buildSupportKpis(data: SupportAnalytics): readonly KpiCardView[] {
       key: 'unanswered',
       label: SUPPORT_TEXTS.KPI_UNANSWERED,
       value: formatWhole(unansweredNow.count),
-      change: { tone: 'neutral', text: waitText },
+      change: waitText === null ? null : { tone: 'neutral', text: waitText },
     },
     buildPctKpi(
       'closed',

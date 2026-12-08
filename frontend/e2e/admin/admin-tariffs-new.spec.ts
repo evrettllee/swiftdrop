@@ -63,8 +63,9 @@ test('should refuse a duplicate name, then create the tariff on top, switched on
   await expect(created.getByRole('cell').nth(3)).toHaveText('6,00');
   await expect(created.getByRole('cell').nth(4)).toHaveText('2,50');
   await expect(created.getByRole('switch')).toBeChecked();
-  await expect(tariffsTable(page).getByRole('row').nth(1)).toContainText(name);
   await expect(page.getByRole('button', { name: TEXTS.NEW })).toBeEnabled();
+  await tariffsTable(page).getByRole('button', { name: TEXTS.COLUMN_CHANGED }).click();
+  await expect(tariffsTable(page).getByRole('row').nth(1)).toContainText(name);
 });
 
 test('should drop a new row on Cancel and leave the list as it was', async () => {

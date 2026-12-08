@@ -36,15 +36,15 @@ export class InternalErrorFilter extends BaseExceptionFilter {
         SERVICE_FAILURE_CODE.server.INTERNAL_ERROR,
         serverFailureMessage(request, exception),
       );
-    }
 
-    const response: unknown = host.switchToHttp().getResponse();
-    // Registered as APP_FILTER, the filter gets the adapter through its host, as the base filter does.
-    const adapter = this.applicationRef ?? this.httpAdapterHost?.httpAdapter;
-    adapter?.reply(
-      response,
-      { statusCode: HttpStatus.INTERNAL_SERVER_ERROR, message: INTERNAL_ERROR_MESSAGE },
-      HttpStatus.INTERNAL_SERVER_ERROR,
-    );
+      const response: unknown = host.switchToHttp().getResponse();
+      // Registered as APP_FILTER, the filter gets the adapter through its host, as the base filter does.
+      const adapter = this.applicationRef ?? this.httpAdapterHost?.httpAdapter;
+      adapter?.reply(
+        response,
+        { statusCode: HttpStatus.INTERNAL_SERVER_ERROR, message: INTERNAL_ERROR_MESSAGE },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
   }
 }

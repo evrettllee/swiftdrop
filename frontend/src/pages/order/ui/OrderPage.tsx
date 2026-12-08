@@ -20,6 +20,10 @@ export function OrderPage() {
   const paymentReturn = usePaymentReturn(details.order, details.reload);
   const status = details.order?.status ?? null;
   const { courier, deliveryCode, refresh: refreshCourier } = useOrderCourier(orderId, status);
+  const refreshReviewContext = () => {
+    details.refresh();
+    refreshCourier();
+  };
   // The events of the room of the order keep the page in step: no polling.
   const live = useOrderLive(orderId, {
     order: details.order,
@@ -32,12 +36,14 @@ export function OrderPage() {
   if (details.order !== null) {
     content = (
       <OrderContent
+        key={details.order.orderId}
         order={details.order}
         courier={courier}
         deliveryCode={deliveryCode}
         paymentReturn={paymentReturn}
         live={live}
         onReload={details.reload}
+        onReviewSubmitted={refreshReviewContext}
       />
     );
   } else if (details.status === LIST_STATUS.LOADING) {

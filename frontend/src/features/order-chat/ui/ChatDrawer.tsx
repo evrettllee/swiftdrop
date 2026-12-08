@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef } from 'react';
 import { useEscapeKey } from '@/shared/lib/dom';
 import { ChatHeader, type ChatPerson } from './ChatHeader';
 import { ChatCloseButton } from './ChatHeaderButtons';
@@ -14,8 +14,13 @@ type ChatDrawerProps = {
 
 export function ChatDrawer({ id, label, person, call, onClose, children }: ChatDrawerProps) {
   const drawer = useRef<HTMLElement>(null);
+  const handleEscape = useCallback(() => {
+    if (document.querySelector('dialog[open]') === null) {
+      onClose();
+    }
+  }, [onClose]);
 
-  useEscapeKey(onClose, true);
+  useEscapeKey(handleEscape, true);
 
   useEffect(() => {
     drawer.current?.focus();

@@ -11,6 +11,9 @@ type ChatComposerFieldProps = {
   isSending: boolean;
   error: ReactNode;
   autoFocus?: boolean;
+  leading?: ReactNode;
+  preview?: ReactNode;
+  canSubmit?: boolean;
   onChange: (text: string) => void;
   onSubmit: () => void;
 };
@@ -22,12 +25,15 @@ export function ChatComposerField({
   isSending,
   error,
   autoFocus = false,
+  leading,
+  preview,
+  canSubmit: canSubmitOverride,
   onChange,
   onSubmit,
 }: ChatComposerFieldProps) {
   const errorId = useId();
   const hasError = error !== null && error !== undefined;
-  const canSubmit = isSendableText(value) && !isSending;
+  const canSubmit = (canSubmitOverride ?? isSendableText(value)) && !isSending;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -42,7 +48,9 @@ export function ChatComposerField({
       onSubmit={handleSubmit}
       className="flex shrink-0 flex-col gap-2 p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:pb-4"
     >
+      {preview}
       <div className="flex items-center gap-2">
+        {leading}
         <input
           autoFocus={autoFocus}
           type="text"

@@ -19,9 +19,10 @@ export function myTicket(id: number, title: string, minutes: number) {
     order: null as { orderId: number; status: string; deliveryAddress: string } | null,
     lastMessage: {
       text: 'Сейчас передам курьеру',
+      attachmentCount: 0,
       fromStaff: true,
       createdAt: minutesAgo(minutes),
-    } as { text: string; fromStaff: boolean; createdAt: string } | null,
+    } as { text: string; attachmentCount?: number; fromStaff: boolean; createdAt: string } | null,
     unreadCount: 0,
     closedAt: null as string | null,
   };

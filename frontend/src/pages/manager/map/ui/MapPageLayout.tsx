@@ -1,54 +1,140 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode, Ref } from 'react';
+import {
+  DESKTOP_WORKSPACE_MODE,
+  type DesktopWorkspaceMode,
+  MOBILE_WORKSPACE_MODE,
+  type MobileWorkspaceMode,
+} from '../config/map';
 import { MANAGER_MAP_TEXTS as TEXTS } from '../config/texts';
+import { WORKSPACE_TEXTS } from '../config/workspace-texts';
 
 const PANEL_CLASS = 'rounded-lg bg-surface shadow-md dark:border dark:border-border';
 
+type SeparatorProps = {
+  onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+};
+
 type MapPageLayoutProps = {
   isDesktop: boolean;
+  desktopMode: DesktopWorkspaceMode;
+  mobileMode: MobileWorkspaceMode;
   toolbar: ReactNode;
-  failure: ReactNode;
+  mapFailure: ReactNode;
+  listFailure: ReactNode;
   map: ReactNode;
   card: { label: string; content: ReactNode } | null;
   list: ReactNode;
+  table: ReactNode;
+  splitContainerRef: Ref<HTMLDivElement>;
+  splitWidth: number;
+  minSplitWidth: number;
+  maxSplitWidth: number;
+  separatorProps: SeparatorProps;
 };
 
-export function MapPageLayout({
-  isDesktop,
-  toolbar,
-  failure,
+function MobileWorkspace({
+  mobileMode,
+  mapFailure,
+  listFailure,
   map,
   card,
   list,
-}: MapPageLayoutProps) {
-  if (isDesktop) {
+}: Pick<
+  MapPageLayoutProps,
+  'mobileMode' | 'mapFailure' | 'listFailure' | 'map' | 'card' | 'list'
+>) {
+  if (mobileMode === MOBILE_WORKSPACE_MODE.LIST) {
     return (
-      <div className="grid h-[calc(100dvh-11.75rem)] min-h-120 grid-cols-[22.5rem_minmax(0,1fr)] gap-6">
-        <section aria-label={TEXTS.PANEL_LABEL} className={`flex min-h-0 flex-col ${PANEL_CLASS}`}>
-          <div className="flex flex-col gap-3 border-b border-border p-4">
-            {toolbar}
-            {failure}
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-2 [scrollbar-width:thin]">{list}</div>
-        </section>
-        {map}
-      </div>
+      <>
+        {listFailure}
+        {list === null ? null : (
+          <section aria-label={TEXTS.PANEL_LABEL} className={`p-4 ${PANEL_CLASS}`}>
+            {list}
+          </section>
+        )}
+      </>
     );
   }
 
   return (
     <>
-      {toolbar}
-      {failure}
+      {mapFailure}
       {map}
       {card === null ? null : (
         <section aria-label={card.label} className={`p-4 ${PANEL_CLASS}`}>
           {card.content}
         </section>
       )}
-      {list === null ? null : (
-        <section aria-label={TEXTS.PANEL_LABEL} className={`p-6 ${PANEL_CLASS}`}>
-          {list}
-        </section>
+    </>
+  );
+}
+
+function DesktopSplitWorkspace({
+  desktopMode,
+  mapFailure,
+  listFailure,
+  map,
+  list,
+  splitContainerRef,
+  splitWidth,
+  minSplitWidth,
+  maxSplitWidth,
+  separatorProps,
+}: Omit<MapPageLayoutProps, 'isDesktop' | 'mobileMode' | 'toolbar' | 'card' | 'table'>) {
+  return (
+    <div ref={splitContainerRef} className="flex h-[calc(100dvh-18rem)] min-h-104 items-stretch">
+      {desktopMode === DESKTOP_WORKSPACE_MODE.SPLIT ? (
+        <>
+          <section
+            aria-label={TEXTS.PANEL_LABEL}
+            style={{ width: splitWidth }}
+            className={`flex min-h-0 shrink-0 flex-col overflow-hidden ${PANEL_CLASS}`}
+          >
+            {listFailure === null ? null : (
+              <div className="border-b border-border p-4">{listFailure}</div>
+            )}
+            {list}
+          </section>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={WORKSPACE_TEXTS.RESIZER_LABEL}
+            aria-valuemin={minSplitWidth}
+            aria-valuemax={maxSplitWidth}
+            aria-valuenow={splitWidth}
+            tabIndex={0}
+            {...separatorProps}
+            className="group flex w-4 shrink-0 cursor-col-resize touch-none items-center justify-center select-none focus-visible:outline-none"
+          >
+            <span
+              aria-hidden="true"
+              className="h-10 w-1 rounded-full bg-border group-hover:bg-accent group-focus-visible:bg-accent"
+            />
+          </div>
+        </>
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        {mapFailure}
+        {map}
+      </div>
+    </div>
+  );
+}
+
+export function MapPageLayout(props: MapPageLayoutProps) {
+  return (
+    <>
+      {props.toolbar}
+      {!props.isDesktop ? (
+        <MobileWorkspace {...props} />
+      ) : props.desktopMode === DESKTOP_WORKSPACE_MODE.TABLE ? (
+        <>
+          {props.listFailure}
+          {props.table}
+        </>
+      ) : (
+        <DesktopSplitWorkspace {...props} />
       )}
     </>
   );

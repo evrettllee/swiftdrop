@@ -30,6 +30,7 @@ export function CardHeader({ card, listSearch }: CardHeaderProps) {
         <Avatar
           size="large"
           tone={isDeleted ? 'muted' : 'primary'}
+          src={isDeleted ? null : card.avatarUrl}
           initials={isDeleted ? TEXTS.DELETED_AVATAR : getInitials(card.firstName, card.lastName)}
         />
         <div className="flex min-w-0 flex-col gap-1">

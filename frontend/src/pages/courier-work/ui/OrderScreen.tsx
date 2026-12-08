@@ -108,7 +108,10 @@ export function OrderScreen({
         </div>
         <OrderParcel order={order} step={step} button={button} help={help} />
       </div>
-      <div className="flex flex-col lg:hidden">{help}</div>
+      <div className="flex flex-col gap-4 lg:hidden">
+        <Divider />
+        {help}
+      </div>
       <OrderActionBar>{button}</OrderActionBar>
       {chatView.isDrawerOpen ? <CourierChat chat={chat} order={order} view={chatView} /> : null}
     </div>

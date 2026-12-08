@@ -7,14 +7,17 @@ import {
   useState,
 } from 'react';
 import {
-  getManagerOrdersCursorPage,
-  LIST_CURSOR_FIRST,
+  isKeysetManagerOrdersSort,
   type ManagerOrderListItem,
-  type ManagerOrdersCursorPage,
   type ManagerOrdersListQuery,
 } from '@/shared/staff-api';
 import { LIST_STATUS, type ListStatus } from '@/shared/config';
-import { fetchOutcome, type FetchOutcome } from './orders-fetch';
+import type { FetchOutcome } from './orders-fetch';
+import {
+  fetchOrdersFeedFirst,
+  fetchOrdersFeedNext,
+  type OrdersFeedPageData,
+} from './orders-feed-fetch';
 
 type FeedState = {
   key: string;
@@ -22,6 +25,8 @@ type FeedState = {
   items: ManagerOrderListItem[];
   total: number;
   nextCursor: string | null;
+  page: number;
+  until: number | null;
   message: string | null;
 };
 
@@ -31,31 +36,44 @@ const NO_FEED: FeedState = {
   items: [],
   total: 0,
   nextCursor: null,
+  page: 1,
+  until: null,
   message: null,
 };
 
-function firstFeed(key: string, outcome: FetchOutcome<ManagerOrdersCursorPage>): FeedState {
+function firstFeed(key: string, outcome: FetchOutcome<OrdersFeedPageData>): FeedState {
   return outcome.data === null
     ? { ...NO_FEED, key, status: LIST_STATUS.ERROR, message: outcome.message }
     : {
         key,
         status: LIST_STATUS.READY,
         items: outcome.data.items,
-        total: outcome.data.total ?? outcome.data.items.length,
+        total: outcome.data.total,
         nextCursor: outcome.data.nextCursor,
+        page: outcome.data.page,
+        until: outcome.data.until,
         message: null,
       };
 }
 
-function nextFeed(previous: FeedState, outcome: FetchOutcome<ManagerOrdersCursorPage>): FeedState {
+function nextFeed(previous: FeedState, outcome: FetchOutcome<OrdersFeedPageData>): FeedState {
   return outcome.data === null
     ? { ...previous, status: LIST_STATUS.ERROR, message: outcome.message }
     : {
         ...previous,
         status: LIST_STATUS.READY,
         items: [...previous.items, ...outcome.data.items],
+        total: outcome.data.total || previous.total,
         nextCursor: outcome.data.nextCursor,
+        page: outcome.data.page,
+        until: outcome.data.until,
       };
+}
+
+function hasMoreItems(feed: FeedState, query: ManagerOrdersListQuery): boolean {
+  return isKeysetManagerOrdersSort(query.sort)
+    ? feed.nextCursor !== null
+    : feed.items.length < feed.total;
 }
 
 type FeedRequest = { key: string; query: ManagerOrdersListQuery; limit: number };
@@ -70,9 +88,7 @@ function useShowMore(
   useEffect(() => () => moreRef.current?.abort(), [request.key]);
 
   return useCallback(() => {
-    const cursor = feed.nextCursor;
-
-    if (cursor === null || feed.key !== request.key) {
+    if (feed.key !== request.key || !hasMoreItems(feed, request.query)) {
       return;
     }
 
@@ -80,10 +96,14 @@ function useShowMore(
     const controller = new AbortController();
     moreRef.current = controller;
     setFeed((previous) => ({ ...previous, status: LIST_STATUS.LOADING, message: null }));
-    const pagination = { mode: 'cursor', cursor, limit: request.limit } as const;
 
-    void fetchOutcome(() =>
-      getManagerOrdersCursorPage(request.query, pagination, controller.signal),
+    void fetchOrdersFeedNext(
+      request.query,
+      request.limit,
+      feed.nextCursor,
+      feed.page,
+      feed.until,
+      controller.signal,
     ).then((outcome) => {
       if (!controller.signal.aborted) {
         setFeed((previous) =>
@@ -91,7 +111,7 @@ function useShowMore(
         );
       }
     });
-  }, [feed.nextCursor, feed.key, request, setFeed]);
+  }, [feed, request, setFeed]);
 }
 
 type OrdersFeedOptions = {
@@ -112,15 +132,12 @@ export function useOrdersFeed({ query, limit, isEnabled }: OrdersFeedOptions) {
     }
 
     const controller = new AbortController();
-    const pagination = { mode: 'cursor', cursor: LIST_CURSOR_FIRST, limit } as const;
 
-    void fetchOutcome(() => getManagerOrdersCursorPage(query, pagination, controller.signal)).then(
-      (outcome) => {
-        if (!controller.signal.aborted) {
-          setFeed(firstFeed(key, outcome));
-        }
-      },
-    );
+    void fetchOrdersFeedFirst(query, limit, controller.signal).then((outcome) => {
+      if (!controller.signal.aborted) {
+        setFeed(firstFeed(key, outcome));
+      }
+    });
 
     return () => controller.abort();
   }, [key, query, limit, isEnabled]);
@@ -134,7 +151,7 @@ export function useOrdersFeed({ query, limit, isEnabled }: OrdersFeedOptions) {
     items: isCurrent ? feed.items : [],
     total: isCurrent ? feed.total : 0,
     message: isCurrent ? feed.message : null,
-    hasMore: isCurrent && feed.nextCursor !== null,
+    hasMore: isCurrent && hasMoreItems(feed, query),
     hasExtraPages: isCurrent && feed.items.length > limit,
     showMore,
     reload,

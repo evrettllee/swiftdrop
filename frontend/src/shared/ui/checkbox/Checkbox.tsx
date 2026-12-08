@@ -23,7 +23,7 @@ export function Checkbox({ label, error, ...inputProps }: CheckboxProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex cursor-pointer items-start gap-3 text-body">
+      <label className="flex cursor-pointer items-start gap-3 text-body text-fg">
         <input
           id={id}
           type="checkbox"

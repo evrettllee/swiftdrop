@@ -12,7 +12,6 @@ import type { NavItem } from '../account-shell/nav-item';
 
 export const MANAGER_LAYOUT_TEXTS = {
   NAV_LABEL: 'Меню менеджера',
-  ROLE: 'Менеджер',
   NAV_ORDERS: UI_TEXTS.ORDERS,
   NAV_MAP: 'Карта курьеров',
   NAV_MAP_SHORT: 'Карта',
@@ -80,6 +79,7 @@ export const MORE_NAV_ITEMS: readonly NavItem[] = [
     label: MANAGER_LAYOUT_TEXTS.NAV_PROFILE,
     icon: UserIcon,
     isExact: true,
+    alsoActiveOn: [APP_ROUTES.MANAGER_SETTINGS],
   },
 ];
 

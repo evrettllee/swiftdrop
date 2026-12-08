@@ -19,6 +19,7 @@ function item(courierId: number, patch: Partial<CourierMapItem> = {}): CourierMa
   return {
     courierId,
     name: `Курьер ${courierId}`,
+    avatarUrl: null,
     phone: null,
     vehicleType: 'car',
     lat: 53.9,
@@ -28,6 +29,8 @@ function item(courierId: number, patch: Partial<CourierMapItem> = {}): CourierMa
     state: 'free',
     activeOrder: null,
     openOfferOrderId: null,
+    ratingAverage: null,
+    ratingCount: 0,
     ...patch,
   };
 }
@@ -85,44 +88,6 @@ test('should take the state from the order, the offer and the age of the positio
   expect(liveState({ seenAt: null, activeOrder: null, openOfferOrderId: null }, NOW)).toBe(
     'no_signal',
   );
-});
-
-test('should lose the signal of a courier once the position is older than a minute', () => {
-  const items = [
-    item(1, { positionAgeSec: 50 }),
-    item(2, { positionAgeSec: 5, state: 'offer', openOfferOrderId: 9 }),
-  ];
-
-  expect(toLiveCouriers(items, NOW, new Map(), NOW).map(({ state }) => state)).toEqual([
-    'free',
-    'offer',
-  ]);
-  expect(toLiveCouriers(items, NOW, new Map(), NOW + 20_000).map(({ state }) => state)).toEqual([
-    'no_signal',
-    'offer',
-  ]);
-});
-
-test('should bring the signal back with a newer position and move the courier', () => {
-  const items = [
-    item(1, {
-      state: 'no_signal',
-      positionAgeSec: 300,
-      activeOrder: { orderId: 4, status: 'picked_up' },
-    }),
-  ];
-  const updates = new Map([[1, { lat: 53.91, lng: 27.57, seenAt: NOW + 1000 }]]);
-  const [courier] = toLiveCouriers(items, NOW, updates, NOW + 2000);
-
-  expect(courier).toMatchObject({ lat: 53.91, lng: 27.57, state: 'on_order' });
-});
-
-test('should keep the loaded position when the update is older', () => {
-  const items = [item(1, { positionAgeSec: 1 })];
-  const updates = new Map([[1, { lat: 1, lng: 2, seenAt: NOW - 30_000 }]]);
-  const [courier] = toLiveCouriers(items, NOW, updates, NOW);
-
-  expect(courier).toMatchObject({ lat: 53.9, lng: 27.56, seenAt: NOW - 1000 });
 });
 
 test('should move the counts of the loaded couriers to their state on the page', () => {

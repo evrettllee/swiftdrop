@@ -1,35 +1,39 @@
 import { ChatsCircleIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import type { ListPageSize } from '@/shared/config';
+import type { Loaded } from '@/shared/lib/async';
 import { useMinuteNow } from '@/shared/lib/clock';
 import type { SupportTicketsPage } from '@/shared/support-api';
 import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { InlineAlert } from '@/shared/ui/inline-alert';
-import { Pagination } from '@/shared/ui/pagination';
+import { PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import { Spinner } from '@/shared/ui/spinner';
-import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
 import { MANAGER_SUPPORT_TEXTS as TEXTS } from '../config/texts';
 import type { QueueEmpty } from '../lib/queue-empty';
-import type { Loaded } from '@/shared/lib/async';
 import { TicketRow } from './TicketRow';
 
 type TicketQueueProps = {
   list: Loaded<SupportTicketsPage>;
   page: number;
+  limit: ListPageSize;
   empty: QueueEmpty;
   isFiltered: boolean;
   selectedId: number | null;
   onSelect: (ticketId: number) => void;
   onPage: (page: number) => void;
+  onLimit: (limit: ListPageSize) => void;
 };
 
 function QueueBody({
   list,
   page,
+  limit,
   empty,
   isFiltered,
   selectedId,
   onSelect,
   onPage,
+  onLimit,
 }: TicketQueueProps) {
   const now = new Date(useMinuteNow());
   const data = list.data;
@@ -48,6 +52,19 @@ function QueueBody({
       </div>
     );
   }
+
+  const paginationBar = (
+    <div className="mt-auto border-t border-border px-2 pt-3">
+      <Pagination
+        page={data.total === 0 ? 1 : page}
+        totalPages={Math.max(1, Math.ceil(data.total / limit))}
+        total={data.total}
+        pageSize={limit}
+        onChange={onPage}
+        start={<PageSizeSelect value={limit} onChange={onLimit} />}
+      />
+    </div>
+  );
 
   if (data.items.length === 0) {
     return (
@@ -72,17 +89,7 @@ function QueueBody({
           />
         ))}
       </ul>
-      {data.total > LIST_PAGE_SIZE ? (
-        <div className="mt-auto border-t border-border px-2 pt-3">
-          <Pagination
-            page={page}
-            totalPages={Math.ceil(data.total / LIST_PAGE_SIZE)}
-            total={data.total}
-            pageSize={LIST_PAGE_SIZE}
-            onChange={onPage}
-          />
-        </div>
-      ) : null}
+      {paginationBar}
     </>
   );
 }

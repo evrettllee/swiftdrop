@@ -42,7 +42,7 @@ test('should show the new ticket once: in the empty state, then in the header', 
 
   await page.getByRole('tab', { name: /Закрытые/ }).click();
   await expect(page.getByRole('button', NEW_TICKET)).toHaveCount(1);
-  await expect(panel.getByRole('button', NEW_TICKET)).toHaveCount(0);
+  await expect(panel.getByRole('button', NEW_TICKET)).toBeVisible();
 
   stub.tickets = tickets;
   await page.goto(APP_ROUTES.SUPPORT);

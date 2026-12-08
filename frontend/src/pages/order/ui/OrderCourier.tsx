@@ -1,6 +1,10 @@
 import { ChatTextIcon, PhoneIcon } from '@phosphor-icons/react';
 import { type Ref, useId } from 'react';
-import { formatCourierVehicle, formatCourierVehicleShort } from '@/entities/courier';
+import {
+  CourierRatingBadge,
+  formatCourierVehicle,
+  formatCourierVehicleShort,
+} from '@/entities/courier';
 import type { ClientOrderCourier } from '@/shared/api';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { buildTelHref, getNameInitials } from '@/shared/lib/format';
@@ -36,8 +40,14 @@ export function OrderCourier({
     <Section title={ORDER_COURIER_TEXTS.SECTION}>
       <div className="flex items-center gap-3">
         <Avatar initials={getNameInitials(courier.name)} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span>{courier.name}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>{courier.name}</span>
+            <CourierRatingBadge
+              ratingAverage={courier.ratingAverage}
+              ratingCount={courier.ratingCount}
+            />
+          </div>
           {vehicle === null ? null : (
             <span className="truncate text-small text-fg-secondary tabular-nums" title={vehicle}>
               <span className="hidden lg:inline">{vehicle}</span>

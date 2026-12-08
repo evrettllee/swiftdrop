@@ -106,7 +106,7 @@ test('should read the list again after a courier event and keep the choice', asy
   await expect(page).toHaveURL(/courier=2/);
 });
 
-test('should put the card under the map and the list under the card on a phone', async ({
+test('should put the card under the map on phone map mode and toggle exclusively to list mode', async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
@@ -117,15 +117,16 @@ test('should put the card under the map and the list under the card on a phone',
   const card = page.getByRole('region', { name: 'Курьер Алина Гордей' });
   const list = page.getByRole('region', { name: 'Курьеры на линии' });
   await expect(card).toBeVisible();
+  await expect(list).toHaveCount(0);
   await expect(map.getByRole('region', { name: 'Курьер Алина Гордей' })).toHaveCount(0);
-  const [mapBox, cardBox, listBox] = await Promise.all([
-    map.boundingBox(),
-    card.boundingBox(),
-    list.boundingBox(),
-  ]);
+  const [mapBox, cardBox] = await Promise.all([map.boundingBox(), card.boundingBox()]);
   expect(cardBox?.y ?? 0).toBeGreaterThan((mapBox?.y ?? 0) + (mapBox?.height ?? 0) - 1);
-  expect(listBox?.y ?? 0).toBeGreaterThan((cardBox?.y ?? 0) + (cardBox?.height ?? 0) - 1);
   await expect(map.getByRole('button', { name: 'Приблизить' })).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
+
+  await page.getByRole('radiogroup', { name: 'Режим отображения' }).getByRole('radio', { name: 'Список' }).click();
+  await expect(list).toBeVisible();
+  await expect(map).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
 });
 

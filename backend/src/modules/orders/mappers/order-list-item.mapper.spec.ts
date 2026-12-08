@@ -15,6 +15,7 @@ function row(status: OrderStatus, patch: Partial<OrderListRow> = {}): OrderListR
     delivery: address,
     courierFirstName: 'Дмитрий',
     courierLastName: 'Соколов',
+    reviewId: null,
     ...patch,
   };
 }
@@ -51,5 +52,13 @@ describe('toOrderListItem', () => {
 
     expect(item.courier).toBeNull();
     expect(item).not.toHaveProperty('courierFirstName');
+    expect(item.hasReview).toBe(false);
+  });
+
+  it('should map hasReview from reviewId without leaking reviewId', () => {
+    const item = toOrderListItem(row(ORDER_STATUS.DELIVERED, { reviewId: 77 }));
+
+    expect(item.hasReview).toBe(true);
+    expect(item).not.toHaveProperty('reviewId');
   });
 });

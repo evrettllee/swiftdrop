@@ -22,6 +22,7 @@ describe('toCourierMapItem', () => {
     expect(toCourierMapItem(ROW)).toEqual({
       courierId: 3,
       name: 'Дмитрий Соколов',
+      avatarUrl: null,
       phone: '+375331112233',
       vehicleType: 'car',
       lat: 53.9,
@@ -31,6 +32,21 @@ describe('toCourierMapItem', () => {
       state: 'on_order',
       activeOrder: { orderId: 42, status: 'picked_up' },
       openOfferOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
+    });
+  });
+
+  it('should build manager courier avatar url when avatar timestamp exists', () => {
+    expect(
+      toCourierMapItem(
+        { ...ROW, avatarUpdatedAt: POSITION_AT },
+        { ratingAverage: 4.8, ratingCount: 5 },
+      ),
+    ).toMatchObject({
+      avatarUrl: `/api/manager/couriers/3/avatar?v=${POSITION_AT.getTime()}`,
+      ratingAverage: 4.8,
+      ratingCount: 5,
     });
   });
 

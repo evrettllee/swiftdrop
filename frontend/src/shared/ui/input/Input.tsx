@@ -1,10 +1,11 @@
-import { type InputHTMLAttributes, type ReactNode, useId } from 'react';
+import { type InputHTMLAttributes, type ReactNode, type Ref, useId } from 'react';
 import { COLOR_TRANSITION_CLASS, ID_PART } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
 import { FieldError } from '@/shared/ui/field-error';
 import { Spinner } from '@/shared/ui/spinner';
 
 export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
+  ref?: Ref<HTMLInputElement>;
   label: string;
   // A small mark before the label, for example the point of a route.
   labelAdornment?: ReactNode;
@@ -29,6 +30,7 @@ function getFieldClassName(hasError: boolean, hasAdornment: boolean): string {
 }
 
 export function Input({
+  ref,
   label,
   labelAdornment,
   error,
@@ -53,12 +55,13 @@ export function Input({
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="flex items-center gap-2 text-small font-semibold">
+      <label htmlFor={id} className="flex items-center gap-2 text-small font-semibold text-fg">
         {labelAdornment}
         {label}
       </label>
       <div className="relative">
         <input
+          ref={ref}
           id={id}
           aria-invalid={hasError}
           aria-describedby={describedBy}

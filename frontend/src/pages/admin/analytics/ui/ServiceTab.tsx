@@ -4,21 +4,10 @@ import type { ServiceAnalytics } from '@/shared/analytics-api';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { VerticalBarChart } from '@/shared/ui/analytics';
 import { Panel } from '@/shared/ui/panel';
-import {
-  TABLE_ALIGN,
-  TABLE_SORT,
-  Table,
-  TableCell,
-  TableHeaderCell,
-  TableRow,
-} from '@/shared/ui/table';
 import { SERVICE_TEXTS } from '../config/service-tab-texts';
-import {
-  buildServiceTabView,
-  type ExternalServiceRowView,
-  type RecentFailureRowView,
-} from '../lib/service-view';
+import { buildServiceTabView, type ExternalServiceRowView } from '../lib/service-view';
 import { KpiGrid } from './KpiGrid';
+import { RecentFailuresSection } from './RecentFailuresSection';
 
 function ExternalServicesPanel({ services }: { services: readonly ExternalServiceRowView[] }) {
   return (
@@ -58,61 +47,6 @@ function ExternalServicesPanel({ services }: { services: readonly ExternalServic
   );
 }
 
-function RecentFailuresSection({ recent }: { recent: readonly RecentFailureRowView[] }) {
-  return (
-    <section aria-labelledby="admin-analytics-recent" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 id="admin-analytics-recent" className="text-heading-sm font-semibold">
-          {SERVICE_TEXTS.RECENT_TITLE}
-        </h2>
-        <span className="text-caption text-fg-secondary">{SERVICE_TEXTS.RECENT_SUBTITLE}</span>
-      </div>
-      {recent.length === 0 ? (
-        <p className="text-small text-fg-secondary">{SERVICE_TEXTS.RECENT_EMPTY}</p>
-      ) : (
-        <Table label={SERVICE_TEXTS.RECENT_TITLE}>
-          <thead>
-            <TableRow>
-              <TableHeaderCell sort={TABLE_SORT.DESCENDING}>
-                {SERVICE_TEXTS.COL_TIME}
-              </TableHeaderCell>
-              <TableHeaderCell>{SERVICE_TEXTS.COL_SERVICE}</TableHeaderCell>
-              <TableHeaderCell>{SERVICE_TEXTS.COL_REASON}</TableHeaderCell>
-              <TableHeaderCell align={TABLE_ALIGN.END}>{SERVICE_TEXTS.COL_REPEATS}</TableHeaderCell>
-            </TableRow>
-          </thead>
-          <tbody>
-            {recent.map((row) => (
-              <TableRow key={row.key}>
-                <TableCell className="whitespace-nowrap text-fg-secondary tabular-nums">
-                  {row.time}
-                </TableCell>
-                <TableCell>
-                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                    <WarningIcon
-                      size={ICON_SIZE.SMALL}
-                      weight={ICON_WEIGHT}
-                      aria-hidden="true"
-                      className={row.isServer ? 'text-danger' : 'text-warning'}
-                    />
-                    <span>{row.serviceLabel}</span>
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span title={row.tooltip}>{row.whatHappened}</span>
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {row.repeats}
-                </TableCell>
-              </TableRow>
-            ))}
-          </tbody>
-        </Table>
-      )}
-    </section>
-  );
-}
-
 type ServiceTabProps = {
   data: ServiceAnalytics;
   isDesktop: boolean;
@@ -134,7 +68,7 @@ export const ServiceTab = memo(function ServiceTab({ data, isDesktop }: ServiceT
         </Panel>
         <ExternalServicesPanel services={view.services} />
       </div>
-      <RecentFailuresSection recent={view.recent} />
+      <RecentFailuresSection period={data.period} />
     </div>
   );
 });

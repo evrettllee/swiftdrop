@@ -17,7 +17,13 @@ export class OrderEtaStore {
     let entry = this.entries.get(orderId);
 
     if (!entry) {
-      entry = { computedAtMs: 0, inFlight: false, forceQueued: false, courierLeg: null };
+      entry = {
+        computedAtMs: 0,
+        generation: 0,
+        inFlight: false,
+        forceQueued: false,
+        courierLeg: null,
+      };
       this.entries.set(orderId, entry);
     }
 
@@ -26,6 +32,20 @@ export class OrderEtaStore {
 
   delete(orderId: number): void {
     this.entries.delete(orderId);
+  }
+
+  invalidate(orderId: number): void {
+    const entry = this.entries.get(orderId);
+
+    if (entry) {
+      entry.generation += 1;
+      entry.courierLeg = null;
+      entry.computedAtMs = 0;
+    }
+  }
+
+  isCurrent(orderId: number, entry: OrderEtaEntry, generation: number): boolean {
+    return this.entries.get(orderId) === entry && entry.generation === generation;
   }
 
   // Forgets everything, as a restart of the server does.

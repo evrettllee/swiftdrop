@@ -3,11 +3,23 @@ import {
   COURIER_VEHICLE_TEXTS,
   VEHICLE_VALIDATION_MESSAGES,
 } from '../../src/pages/courier-vehicle/config/texts';
+import { PROFILE_TEXTS } from '../../src/pages/profile/config/texts';
+import { COURIERS_API_PATHS } from '../../src/shared/api/endpoints/courier';
+import {
+  API_BASE_PATH,
+  CSRF_HEADER_NAME,
+  CSRF_HEADER_VALUE,
+  HTTP_STATUS,
+} from '../../src/shared/api/request-config';
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
 import {
+  getCourierMe,
   requireCourier,
+  restoreVehicle,
+  setCourierAvailability,
   signInAsCourier,
   signInAsCourierByForm,
+  signInCourierByApi,
   stubCourierWithoutVehicle,
 } from '../support/courier/courier';
 import { fillCar, saveVehicleButton, waitForPath } from '../support/courier/courier-pages';
@@ -52,4 +64,53 @@ test('should show the error under the plate and send nothing when the plate is w
   await expect(plate).toHaveAccessibleDescription(VEHICLE_VALIDATION_MESSAGES.PLATE_INVALID);
   await expect(plate).toBeFocused();
   expect(isSent).toBe(false);
+});
+
+test('should enforce real backend courier vehicle availability restriction on shift and recover safely', async ({
+  page,
+}) => {
+  await signInCourierByApi(page.request);
+  const original = await getCourierMe(page.request);
+  test.skip(original.activeOrderId !== null, 'Seeded courier has an active order');
+
+  try {
+    if (original.isAvailable) {
+      await setCourierAvailability(page.request, false);
+    }
+
+    await page.goto(APP_ROUTES.COURIER_PROFILE);
+    const changeLink = page.getByRole('link', { name: PROFILE_TEXTS.COURIER_VEHICLE_CHANGE });
+    await expect(changeLink).toBeVisible();
+    await changeLink.click();
+
+    await page.getByRole('button', { name: COURIER_VEHICLE_TEXTS.CANCEL }).click();
+    await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.COURIER_PROFILE}$`));
+
+    await page.getByRole('link', { name: PROFILE_TEXTS.COURIER_VEHICLE_CHANGE }).click();
+    await fillCar(page, '7777 KA-7');
+    await saveVehicleButton(page).click();
+    await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.COURIER_PROFILE}$`));
+    await expect(page.getByText(/7777 KA-7/)).toBeVisible();
+
+    await setCourierAvailability(page.request, true);
+    await page.reload();
+    await expect(page.getByRole('button', { name: PROFILE_TEXTS.COURIER_VEHICLE_CHANGE })).toBeDisabled();
+    await expect(page.getByText('Чтобы изменить транспорт, завершите смену.')).toBeVisible();
+
+    await page.goto(APP_ROUTES.COURIER_VEHICLE);
+    await expect(page.getByText(COURIER_VEHICLE_TEXTS.EDIT_LOCKED_TITLE)).toBeVisible();
+    await expect(page.getByText('Чтобы изменить транспорт, завершите смену.')).toBeVisible();
+
+    const conflictResponse = await page.request.put(`${API_BASE_PATH}${COURIERS_API_PATHS.VEHICLE}`, {
+      headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
+      data: { type: 'bicycle' },
+    });
+    expect(conflictResponse.status()).toBe(HTTP_STATUS.CONFLICT);
+  } finally {
+    await setCourierAvailability(page.request, false);
+    await restoreVehicle(page.request, original.vehicle);
+    if (original.isAvailable) {
+      await setCourierAvailability(page.request, true);
+    }
+  }
 });

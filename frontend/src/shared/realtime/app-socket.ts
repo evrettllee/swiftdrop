@@ -1,6 +1,8 @@
 import { io, type Socket } from 'socket.io-client';
 import { refreshSessionOrExpire } from '@/shared/api';
 import { CONNECTION_STATUS, setConnectionStatus } from './connection-status';
+import { runServerDisconnect } from './server-disconnect';
+import { clearSessionRotationGrace, invalidateSessionRotation } from './session-rotation';
 import {
   APP_SOCKET_NAMESPACE,
   DISCONNECT_REASON,
@@ -20,6 +22,8 @@ let isRefused = false;
 // The session is refreshed once per lost connection: a second refusal right after a refresh means
 // the refresh does not help, so the socket gives up instead of refreshing in a loop.
 let hasRefreshed = false;
+let refreshInFlight: Promise<boolean> | null = null;
+let socketGeneration = 0;
 
 // An owner is there and the account was not refused: a refresh that ends after the last owner left
 // must not connect again.
@@ -30,6 +34,11 @@ function isWanted(): boolean {
 // The access token in the cookie has expired: the socket is opened again with a fresh one. The
 // order rooms of the socket are joined again on its next connect.
 export async function reconnectWithFreshSession(current: Socket): Promise<void> {
+  if (refreshInFlight !== null) {
+    await refreshInFlight;
+    return;
+  }
+
   if (hasRefreshed) {
     setConnectionStatus(CONNECTION_STATUS.OFFLINE);
 
@@ -38,11 +47,29 @@ export async function reconnectWithFreshSession(current: Socket): Promise<void> 
 
   hasRefreshed = true;
   setConnectionStatus(CONNECTION_STATUS.RECONNECTING);
+  const attempt = refreshSessionOrExpire().finally(() => {
+    refreshInFlight = null;
+  });
+  refreshInFlight = attempt;
 
   // A failed refresh signs the user out, which closes the cabinet or the page and the socket.
-  if ((await refreshSessionOrExpire()) && isWanted()) {
+  if ((await attempt) && isWanted()) {
     current.connect();
   }
+}
+
+function handleServerDisconnect(created: Socket): Promise<void> {
+  const generation = socketGeneration;
+
+  return runServerDisconnect({
+    connect: () => created.connect(),
+    reconnectWithFreshSession: () => reconnectWithFreshSession(created),
+    isStillActive: () => generation === socketGeneration && isWanted(),
+    setReconnecting: () => setConnectionStatus(CONNECTION_STATUS.RECONNECTING),
+    clearRefreshed: () => {
+      hasRefreshed = false;
+    },
+  });
 }
 
 // The account was blocked: the backend closes the socket, and a refreshed session would not let it
@@ -50,6 +77,8 @@ export async function reconnectWithFreshSession(current: Socket): Promise<void> 
 // the next request of the page signs the user out.
 export function closeRefusedSocket(current: Socket): void {
   isRefused = true;
+  socketGeneration += 1;
+  invalidateSessionRotation();
   current.disconnect();
   setConnectionStatus(CONNECTION_STATUS.OFFLINE);
 }
@@ -64,17 +93,18 @@ function createSocket(): Socket {
 
   created.on(SOCKET_EVENT.CONNECT, () => {
     hasRefreshed = false;
+    clearSessionRotationGrace();
     setConnectionStatus(CONNECTION_STATUS.CONNECTED);
   });
 
   // A lost network is socket.io's own business: it is `active` and reconnects by itself.
   created.on(SOCKET_EVENT.DISCONNECT, (reason) => {
     if (reason === DISCONNECT_REASON.SERVER) {
-      void reconnectWithFreshSession(created);
+      void handleServerDisconnect(created);
+    } else if (refreshInFlight !== null || created.active) {
+      setConnectionStatus(CONNECTION_STATUS.RECONNECTING);
     } else {
-      setConnectionStatus(
-        created.active ? CONNECTION_STATUS.RECONNECTING : CONNECTION_STATUS.OFFLINE,
-      );
+      setConnectionStatus(CONNECTION_STATUS.OFFLINE);
     }
   });
 
@@ -112,6 +142,7 @@ export function connectAppSocket(): () => void {
   if (owners === 1) {
     isRefused = false;
     hasRefreshed = false;
+    socketGeneration += 1;
   }
 
   const current = getSocket();
@@ -130,6 +161,8 @@ export function connectAppSocket(): () => void {
     owners -= 1;
 
     if (owners === 0) {
+      socketGeneration += 1;
+      invalidateSessionRotation();
       current.disconnect();
       setConnectionStatus(CONNECTION_STATUS.OFFLINE);
     }

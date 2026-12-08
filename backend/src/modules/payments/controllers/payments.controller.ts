@@ -1,4 +1,5 @@
 import { Body, Controller, Headers, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import type { AuthUser } from '@/modules/auth/types/auth.types';
@@ -35,6 +36,7 @@ export class PaymentsController {
   @Post(PAYMENTS_ROUTES.WEBHOOK)
   @Public()
   @SkipCsrf()
+  @SkipThrottle()
   @HttpCode(HttpStatus.OK)
   receiveWebhook(
     @Req() request: RawBodyRequest<Request>,

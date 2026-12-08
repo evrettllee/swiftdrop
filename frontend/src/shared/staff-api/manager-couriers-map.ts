@@ -24,6 +24,7 @@ const courierMapStateSchema = z.enum(COURIER_MAP_STATE);
 export const courierMapItemSchema = z.object({
   courierId: z.number(),
   name: z.string(),
+  avatarUrl: z.string().nullable().default(null),
   phone: z.string().nullable(),
   vehicleType: z.enum(VEHICLE_TYPE).nullable(),
   lat: z.number().nullable(),
@@ -33,6 +34,8 @@ export const courierMapItemSchema = z.object({
   state: courierMapStateSchema,
   activeOrder: z.object({ orderId: z.number(), status: orderStatusSchema }).nullable(),
   openOfferOrderId: z.number().nullable(),
+  ratingAverage: z.number().nullable().default(null),
+  ratingCount: z.number().default(0),
 });
 
 export type CourierMapItem = z.infer<typeof courierMapItemSchema>;
@@ -50,7 +53,11 @@ export type CouriersMapQuery = {
   search: string | null;
 };
 
-function toSearchParams({ states, vehicleTypes, search }: CouriersMapQuery): URLSearchParams {
+export function toCouriersSearchParams({
+  states,
+  vehicleTypes,
+  search,
+}: CouriersMapQuery): URLSearchParams {
   const query = new URLSearchParams();
 
   if (states !== null && states.length > 0) {
@@ -72,7 +79,7 @@ export async function getCouriersMap(
   request: CouriersMapQuery,
   signal?: AbortSignal,
 ): Promise<CouriersMap> {
-  const query = toSearchParams(request).toString();
+  const query = toCouriersSearchParams(request).toString();
   const path = query === '' ? COURIERS_MAP_API_PATH : `${COURIERS_MAP_API_PATH}?${query}`;
 
   return couriersMapSchema.parse(await http.get(path, { signal }));

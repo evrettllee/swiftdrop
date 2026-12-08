@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-  clickAt,
+  drawClosedPolygon,
   drawMap,
   drawSquare,
   drawSquareInside,
@@ -31,11 +31,11 @@ test('should not send a zone without a shape or with a too small one', async ({ 
     await page.waitForTimeout(ZOOM_WAIT_MS);
   }
 
-  await page.getByRole('button', { name: 'Многоугольник' }).click();
-  await clickAt(page, 0.45, 0.45);
-  await clickAt(page, 0.55, 0.45);
-  await clickAt(page, 0.55, 0.55);
-  await clickAt(page, 0.45, 0.45);
+  await drawClosedPolygon(page, [
+    [0.45, 0.45],
+    [0.55, 0.45],
+    [0.55, 0.55],
+  ]);
   await page.getByRole('button', { name: 'Сохранить зону' }).click();
   await expect(page.getByRole('alert')).toHaveText(REASONS.too_small);
   expect(stub.posts).toEqual([]);

@@ -98,6 +98,8 @@ describe('Admin role change to courier and of invited staff (e2e)', () => {
       cancelledCount: 0,
       isAvailable: false,
       activeOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
     });
     expect(await profilesOf(userId)).toHaveLength(0);
     await getManagerOrders(app, aged).expect(HttpStatus.UNAUTHORIZED);

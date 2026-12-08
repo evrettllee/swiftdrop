@@ -153,7 +153,13 @@ export class CourierLocationService {
     return this.db
       .select({ userId: users.userId })
       .from(users)
-      .where(and(eq(users.userId, courierProfiles.userId), eq(users.isBlocked, false)));
+      .where(
+        and(
+          eq(users.userId, courierProfiles.userId),
+          eq(users.isBlocked, false),
+          isNull(users.deletedAt),
+        ),
+      );
   }
 
   // The order of the courier of the outer row, found by the partial unique index of active orders.

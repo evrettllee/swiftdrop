@@ -1,12 +1,4 @@
 export { AUTH_API_PATHS } from './endpoints/auth';
-export type {
-  ChatHistory,
-  ChatMessage,
-  ChatReadResult,
-  ChatSendFailure,
-  ChatSendFailureKind,
-  ChatSenderRole,
-} from './endpoints/chat';
 export {
   CHAT_API_PATHS,
   CHAT_PAGE_SIZE,
@@ -17,8 +9,16 @@ export {
   chatReadResultSchema,
   getChatHistory,
   markChatRead,
+  sendChatAttachment,
   sendChatMessage,
   toChatSendFailure,
+  type ChatAttachment,
+  type ChatHistory,
+  type ChatMessage,
+  type ChatReadResult,
+  type ChatSendFailure,
+  type ChatSendFailureKind,
+  type ChatSenderRole,
 } from './endpoints/chat';
 export type { CourierOffer } from './endpoints/courier-offer';
 export {
@@ -88,8 +88,35 @@ export {
   orderStatusSchema,
   orderSupportTicketSchema,
 } from './endpoints/order';
+export type {
+  CourierRatingDistribution,
+  CourierRatingSummary,
+  CourierReviewsPage,
+  CourierReviewsQuery,
+  CourierReviewsSort,
+  OrderReviewItem,
+  OrderReviewSummary,
+  RatingLevelKey,
+  SubmitOrderReviewPayload,
+} from './endpoints/review';
+export {
+  COURIER_REVIEWS_SORT,
+  deleteOrderReview,
+  getCourierReviews,
+  orderReviewSummarySchema,
+  RATING_DISTRIBUTION_KEYS,
+  REVIEW_COMMENT_MAX_LENGTH,
+  REVIEW_EDIT_WINDOW_HOURS,
+  REVIEW_RATING_BOUNDS,
+  REVIEWS_API_PATHS,
+  REVIEWS_PAGE_SIZE_DEFAULT,
+  submitOrderReview,
+  updateOrderReview,
+} from './endpoints/review';
 export { PAYMENT_STATUS, startPayment } from './endpoints/payment';
 export type { PackageParams, PriceEstimate } from './endpoints/pricing';
+export type { NotificationItem } from './endpoints/notification';
+export { notificationItemSchema, NOTIFICATIONS_API_PATHS } from './endpoints/notification';
 export { priceEstimateSchema } from './endpoints/pricing';
 export type { ClientOrderRoute, RouteLines, RouteSegmentKind } from './endpoints/routing';
 export {

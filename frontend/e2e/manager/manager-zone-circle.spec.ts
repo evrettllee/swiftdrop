@@ -1,21 +1,24 @@
 import { expect, test } from '@playwright/test';
 import {
+  activateDrawTool,
   clickAt,
+  DRAFT_PATH_SELECTOR,
   drawMap,
   NEW_ZONE_PATH,
   ringOf,
   stubZoneDraw,
+  VERTEX_MARKER_SELECTOR,
 } from '../support/manager/manager-zone-draw';
 
-const VERTEX = '.marker-icon:not(.marker-icon-middle)';
-
 async function drawCircle(page: Parameters<typeof clickAt>[0]) {
-  await page.getByRole('button', { name: 'Круг' }).click();
+  await activateDrawTool(page, 'Круг');
   await expect(
     page.getByText('Кликните в центр, затем тяните край или введите радиус'),
   ).toBeVisible();
   await clickAt(page, 0.25, 0.8);
+  await expect(drawMap(page).locator(VERTEX_MARKER_SELECTOR)).toHaveCount(2);
   await clickAt(page, 0.3, 0.8);
+  await expect(drawMap(page).locator(DRAFT_PATH_SELECTOR)).toHaveCount(1);
 }
 
 test('should draw a circle, set the radius in the field and save it as 64 points', async ({
@@ -53,10 +56,10 @@ test('should turn the circle into points that can be edited one by one', async (
   await page.goto(NEW_ZONE_PATH);
 
   await drawCircle(page);
-  await expect(drawMap(page).locator(VERTEX)).toHaveCount(2);
+  await expect(drawMap(page).locator(VERTEX_MARKER_SELECTOR)).toHaveCount(2);
   await page.getByRole('button', { name: 'Править по точкам' }).click();
   await expect(page.getByRole('textbox', { name: 'Радиус, км' })).toHaveCount(0);
-  await expect(drawMap(page).locator(VERTEX)).toHaveCount(64);
+  await expect(drawMap(page).locator(VERTEX_MARKER_SELECTOR)).toHaveCount(64);
   await expect(page.getByText('Тяните вершины. Точка на ребре добавит новую')).toBeVisible();
 
   await page.getByRole('button', { name: 'Отменить' }).click();
@@ -72,11 +75,11 @@ test('should draw a rectangle by two corners and save its four corners', async (
   const stub = await stubZoneDraw(page);
   await page.goto(NEW_ZONE_PATH);
 
-  await page.getByRole('button', { name: 'Прямоугольник' }).click();
+  await activateDrawTool(page, 'Прямоугольник');
   await expect(page.getByText('Кликните в один угол, затем в противоположный')).toBeVisible();
   await clickAt(page, 0.2, 0.75);
   await clickAt(page, 0.32, 0.9);
-  await expect(drawMap(page).locator('path.map-zone--draft')).toHaveCount(1);
+  await expect(drawMap(page).locator(DRAFT_PATH_SELECTOR)).toHaveCount(1);
   await page.getByRole('textbox', { name: 'Название' }).fill('Прямоугольник');
   await page.getByRole('button', { name: 'Сохранить зону' }).click();
 

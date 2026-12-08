@@ -10,6 +10,8 @@ type TextAreaProps = Omit<
   label: string;
   value: string;
   maxLength: number;
+  characterCount?: number;
+  enforceNativeMaxLength?: boolean;
   hint?: string;
   error?: string;
   counterLabel: (length: number, maxLength: number) => string;
@@ -19,6 +21,8 @@ export function TextArea({
   label,
   value,
   maxLength,
+  characterCount,
+  enforceNativeMaxLength = true,
   hint,
   error,
   counterLabel,
@@ -27,6 +31,8 @@ export function TextArea({
   const id = useId();
   const hintId = `${id}-${ID_PART.HINT}`;
   const errorId = `${id}-${ID_PART.ERROR}`;
+  const count = characterCount ?? value.length;
+  const isOverLimit = count > maxLength;
   const hasError = error !== undefined;
   const describedBy = [hasError ? errorId : null, hint === undefined ? null : hintId]
     .filter((part) => part !== null)
@@ -40,7 +46,7 @@ export function TextArea({
       <textarea
         id={id}
         value={value}
-        maxLength={maxLength}
+        maxLength={enforceNativeMaxLength ? maxLength : undefined}
         aria-invalid={hasError}
         aria-describedby={describedBy === '' ? undefined : describedBy}
         className={joinClassNames(
@@ -53,8 +59,13 @@ export function TextArea({
       {hasError ? <FieldError id={errorId}>{error}</FieldError> : null}
       <div className="flex items-start justify-between gap-4 text-small text-fg-secondary">
         {hint === undefined ? <span /> : <span id={hintId}>{hint}</span>}
-        <span className="shrink-0 text-caption tabular-nums">
-          {counterLabel(value.length, maxLength)}
+        <span
+          className={joinClassNames(
+            'shrink-0 text-caption tabular-nums',
+            isOverLimit ? 'font-semibold text-danger' : '',
+          )}
+        >
+          {counterLabel(count, maxLength)}
         </span>
       </div>
     </div>

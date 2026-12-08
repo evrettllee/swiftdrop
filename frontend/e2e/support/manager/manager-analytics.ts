@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { openAsManager } from './manager';
+import { type AnalyticsZoneFixture, DEFAULT_MANAGER_ZONES } from './manager-analytics-zones';
 
 const SUMMARY_URL = /\/api\/manager\/analytics\/summary(\?.*)?$/;
 const COURIERS_URL = /\/api\/manager\/analytics\/couriers(\?.*)?$/;
@@ -33,6 +34,7 @@ export type AnalyticsStub = {
   summaries: URLSearchParams[];
   couriers: URLSearchParams[];
   failure: number | null;
+  zones?: AnalyticsZoneFixture[] | ((search: URLSearchParams) => AnalyticsZoneFixture[]);
 };
 
 function shift(date: string, days: number): string {
@@ -50,11 +52,15 @@ function daysOf(from: string, to: string) {
   });
 }
 
-function summaryOf(search: URLSearchParams) {
+function summaryOf(search: URLSearchParams, stub: AnalyticsStub) {
   const to = search.get('to') ?? '2026-10-26';
   const from = search.get('from') ?? shift(to, -6);
   const days = daysOf(from, to);
   const length = days.length;
+  const zones =
+    typeof stub.zones === 'function'
+      ? stub.zones(search)
+      : (stub.zones ?? [...DEFAULT_MANAGER_ZONES]);
 
   return {
     period: { from, to, previousFrom: shift(from, -length), previousTo: shift(from, -1) },
@@ -77,6 +83,7 @@ function summaryOf(search: URLSearchParams) {
     },
     days,
     hours: Array.from({ length: 24 }, (_, hour) => ({ hour, avgOrders: HOURS[hour - 8] ?? 0 })),
+    zones,
   };
 }
 
@@ -140,7 +147,7 @@ export async function stubAnalytics(page: Page): Promise<AnalyticsStub> {
     const search = new URL(route.request().url()).searchParams;
     stub.summaries.push(search);
 
-    return answer(stub, route, () => summaryOf(search));
+    return answer(stub, route, () => summaryOf(search, stub));
   });
   await page.route(COURIERS_URL, (route) => {
     const search = new URL(route.request().url()).searchParams;

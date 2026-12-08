@@ -32,7 +32,12 @@ export function HistoryList({ status, items, empty, onRetry, footer }: HistoryLi
   }
 
   if (items.length === 0) {
-    return <EmptyState icon={MagnifyingGlassIcon} title={empty.title} text={empty.text} />;
+    return (
+      <div className="flex flex-col gap-4 lg:gap-6">
+        <EmptyState icon={MagnifyingGlassIcon} title={empty.title} text={empty.text} />
+        {footer}
+      </div>
+    );
   }
 
   return (

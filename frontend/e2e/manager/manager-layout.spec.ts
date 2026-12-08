@@ -32,7 +32,9 @@ for (const role of [ROLE.CLIENT, ROLE.COURIER] satisfies Role[]) {
   });
 }
 
-test('should show the counts of the badges and the role in the sidebar', async ({ page }) => {
+test('should show the counts of the badges and the profile link without role caption in the sidebar', async ({
+  page,
+}) => {
   await openAsManager(page);
 
   await page.goto(APP_ROUTES.MANAGER_MAP);
@@ -43,7 +45,9 @@ test('should show the counts of the badges and the role in the sidebar', async (
   await expect(orders).toContainText('3');
   await expect(support).toHaveAccessibleName('Поддержка, 2 без ответа');
   await expect(support).toContainText('2');
-  await expect(page.getByText('Менеджер', { exact: true })).toBeVisible();
+  const profile = page.getByRole('link', { name: /^Профиль:/ });
+  await expect(profile).toBeVisible();
+  await expect(profile).not.toContainText('Менеджер');
 });
 
 test('should load a count once for a batch of socket events', async ({ page }) => {

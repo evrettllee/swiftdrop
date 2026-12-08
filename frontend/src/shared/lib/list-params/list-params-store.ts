@@ -16,12 +16,13 @@ export const LIST_HISTORY_MODE = {
 
 export type ListHistoryMode = (typeof LIST_HISTORY_MODE)[keyof typeof LIST_HISTORY_MODE];
 
-export type ListNavigation = {
+export type ListNavigation<T extends ListParamValues = ListParamValues> = {
   write: (next: (current: URLSearchParams) => URLSearchParams, mode: ListHistoryMode) => void;
+  defaults?: Partial<T>;
 };
 
 export type ListParamsStore<T extends ListParamValues> = {
-  update: (patch: Partial<T>) => void;
+  update: (patch: Partial<T>, mode?: ListHistoryMode) => void;
   typeSearch: (text: string) => void;
   cancelSearch: () => void;
 };
@@ -42,7 +43,7 @@ function searchPatch<T extends ListParamValues>(
 
 function writePatch<T extends ListParamValues>(
   config: ListParamsConfig<T>,
-  navigation: ListNavigation,
+  navigation: ListNavigation<T>,
   patch: Partial<T>,
   mode: ListHistoryMode,
 ): void {
@@ -50,7 +51,7 @@ function writePatch<T extends ListParamValues>(
     (current) =>
       writeListParams(
         current,
-        applyListPatch(readListParams(current, config), patch, config),
+        applyListPatch(readListParams(current, config, navigation.defaults), patch, config),
         config,
       ),
     mode,
@@ -59,7 +60,7 @@ function writePatch<T extends ListParamValues>(
 
 export function createListParamsStore<T extends ListParamValues>(
   config: ListParamsConfig<T>,
-  navigation: ListNavigation,
+  navigation: ListNavigation<T>,
   clock: Clock = PAGE_CLOCK,
   delayMs: number = LIST_SEARCH_DEBOUNCE_MS,
 ): ListParamsStore<T> {
@@ -75,10 +76,10 @@ export function createListParamsStore<T extends ListParamValues>(
     pendingText = null;
   }
 
-  function update(patch: Partial<T>): void {
+  function update(patch: Partial<T>, mode: ListHistoryMode = LIST_HISTORY_MODE.PUSH): void {
     const pending = pendingText === null ? {} : searchPatch(config, pendingText);
     cancelSearch();
-    writePatch(config, navigation, { ...pending, ...patch }, LIST_HISTORY_MODE.PUSH);
+    writePatch(config, navigation, { ...pending, ...patch }, mode);
   }
 
   function typeSearch(text: string): void {

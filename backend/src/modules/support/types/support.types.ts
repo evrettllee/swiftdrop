@@ -3,7 +3,11 @@ import type { Transaction } from '@/database/database.module';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
 import type { RoleName } from '@/common/enums/role.enum';
 import type { SupportTicketStatus, TicketTopic } from '@/common/enums/support-ticket.enum';
-import type { SupportMessagePayload } from '@/modules/realtime/types/realtime.types';
+import type { StorageMimeType } from '@/integrations/storage/types/storage.types';
+import type {
+  SupportMessageAttachment,
+  SupportMessagePayload,
+} from '@/modules/realtime/types/realtime.types';
 import type { SupportAuthorRole } from '../constants/support.constants';
 
 export type SupportAuthor = { userId: number; role: SupportAuthorRole };
@@ -23,6 +27,7 @@ export type TicketRow = {
   lastMessageText: string | null;
   lastMessageSenderId: number | null;
   lastMessageSentAt: Date | null;
+  lastMessageAttachmentCount: number;
   unreadCount: number;
 };
 
@@ -35,7 +40,12 @@ export type TicketDeliveryAddress = {
 
 export type TicketDetailsRow = TicketRow & { delivery: TicketDeliveryAddress | null };
 
-export type TicketLastMessage = { text: string; fromStaff: boolean; createdAt: string };
+export type TicketLastMessage = {
+  text: string;
+  attachmentCount: number;
+  fromStaff: boolean;
+  createdAt: string;
+};
 
 export type TicketListItem = {
   id: number;
@@ -57,17 +67,40 @@ export type TicketDetails = Omit<TicketListItem, 'order'> & {
 
 export type TicketsPage = ListPage<TicketListItem>;
 
+export type TicketMessageAttachmentRow = {
+  attachmentId: number;
+  messageId: number;
+  position: number;
+  mimeType: string;
+  sizeBytes: number;
+  width: number;
+  height: number;
+};
+
+export type UploadedSupportAttachment = {
+  position: number;
+  objectKey: string;
+  mimeType: StorageMimeType;
+  sizeBytes: number;
+  width: number;
+  height: number;
+};
+
 export type TicketMessageRow = {
   messageId: number;
+  ticketId: number;
   senderId: number;
   content: string | null;
   sentAt: Date;
   isRead: boolean;
   senderFirstName: string;
   senderLastName: string;
+  attachments: TicketMessageAttachmentRow[];
 };
 
 export type TicketMessage = SupportMessagePayload;
+
+export type TicketMessageAttachment = SupportMessageAttachment;
 
 export type TicketMessagesPage = ListPage<TicketMessage>;
 
@@ -76,8 +109,9 @@ export type TicketReadResult = { readCount: number; unreadCount: number };
 export type TicketMessageInput = {
   ticketId: number;
   senderId: number;
-  text: string;
+  text: string | null;
   fromStaff: boolean;
+  attachments?: readonly UploadedSupportAttachment[];
 };
 
 export type SupportTicketState = {
@@ -89,7 +123,8 @@ export type SupportTicketState = {
 
 export type SupportPendingEvent =
   | { kind: 'message'; ticket: SupportTicketState; message: TicketMessageRow; fromStaff: boolean }
-  | { kind: 'created' | 'closed'; ticket: SupportTicketState };
+  | { kind: 'created'; ticket: SupportTicketState }
+  | { kind: 'closed'; ticket: SupportTicketState; fromStaff?: boolean };
 
 export type SupportTransaction = {
   tx: Transaction;
@@ -118,7 +153,7 @@ export type StaffTicketAuthor = { userId: number; name: string; role: RoleName }
 export type StaffTicketListItem = Omit<TicketListItem, 'unreadCount' | 'lastMessage'> & {
   waitingSec: number | null;
   author: StaffTicketAuthor;
-  lastMessage: { text: string; fromStaff: boolean } | null;
+  lastMessage: { text: string; attachmentCount: number; fromStaff: boolean } | null;
 };
 
 export type StaffTicketDetails = Omit<StaffTicketListItem, 'order' | 'author'> & {

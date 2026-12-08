@@ -34,9 +34,9 @@ describe('ManagerOrderAssignmentService', () => {
   it('should assign, then tell the revoked couriers and the assigned one after the commit', async () => {
     const { service, log, fake } = setUp([
       [ORDER],
+      [{ ...COURIER, ...CHECKS }],
       [{ offerId: 5, courierId: 9 }],
       [{ offerId: 6, courierId: 3 }],
-      [{ ...COURIER, ...CHECKS }],
       [PROMISE_FACTS],
       [CHANGED],
       [],
@@ -82,12 +82,7 @@ describe('ManagerOrderAssignmentService', () => {
   ])(
     'should refuse a courier with %j as COURIER_NOT_AVAILABLE %s and roll back',
     async (failed, reason) => {
-      const { service, notifier } = setUp([
-        [ORDER],
-        [{ offerId: 5, courierId: 9 }],
-        [],
-        [{ ...COURIER, ...CHECKS, ...failed }],
-      ]);
+      const { service, notifier } = setUp([[ORDER], [{ ...COURIER, ...CHECKS, ...failed }]]);
 
       const error = await rejection(service.assign(7, 42, 3));
 
@@ -99,18 +94,16 @@ describe('ManagerOrderAssignmentService', () => {
 
   it('should answer 404 for a missing order and for an unknown courier', async () => {
     await expect(setUp([[]]).service.assign(7, 42, 3)).rejects.toThrow(NotFoundException);
-    await expect(setUp([[ORDER], [], [], []]).service.assign(7, 42, 3)).rejects.toThrow(
-      NotFoundException,
-    );
+    await expect(setUp([[ORDER], []]).service.assign(7, 42, 3)).rejects.toThrow(NotFoundException);
   });
 
   it('should send nothing when the transaction rolls back after the change', async () => {
     const { service, notifier, log } = setUp(
       [
         [ORDER],
+        [{ ...COURIER, ...CHECKS }],
         [{ offerId: 5, courierId: 9 }],
         [],
-        [{ ...COURIER, ...CHECKS }],
         [PROMISE_FACTS],
         [CHANGED],
         [],
@@ -131,7 +124,7 @@ describe('ManagerOrderAssignmentService', () => {
       constraint: 'orders_one_active_per_courier_uidx',
     });
     const { service } = setUp(
-      [[ORDER], [], [], [{ ...COURIER, ...CHECKS }], [PROMISE_FACTS], [CHANGED], []],
+      [[ORDER], [{ ...COURIER, ...CHECKS }], [], [], [PROMISE_FACTS], [CHANGED], []],
       violation,
     );
 

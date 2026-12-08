@@ -23,9 +23,10 @@ function fakeDatabase(returned: unknown[]) {
 
 describe('PaymentSettlementService', () => {
   it('should keep the time of the payment by the database clock when it turns paid', async () => {
-    const { db, sets } = fakeDatabase([{ orderId: 42 }]);
+    const { db, sets } = fakeDatabase([{ paymentId: 7, orderId: 42 }]);
 
     await expect(new PaymentSettlementService(db).markPaid('cs_1', 'pi_1')).resolves.toEqual({
+      paymentId: 7,
       orderId: 42,
     });
 

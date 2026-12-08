@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { CHAT_SENDER_ROLE } from '@/shared/api';
-import { decideIncomingToast, INCOMING_TOAST, type IncomingToastSource } from './incoming-toast';
+import {
+  decideIncomingToast,
+  formatIncomingToastText,
+  INCOMING_TOAST,
+  type IncomingToastSource,
+} from './incoming-toast';
 
 const FROM_CLIENT_TO_COURIER: IncomingToastSource = {
   senderRole: CHAT_SENDER_ROLE.CLIENT,
@@ -39,4 +44,37 @@ test('should keep the message for the return while the tab is hidden, the chat o
   expect(
     decideIncomingToast({ ...FROM_CLIENT_TO_COURIER, isPageHidden: true, isChatOpen: true }),
   ).toBe(INCOMING_TOAST.DEFER);
+});
+
+test('should return a clear Russian photo label when an incoming message is photo-only', () => {
+  expect(
+    formatIncomingToastText({
+      content: '',
+      attachmentUrl: '/api/orders/1/messages/2/attachment',
+      attachments: [],
+    }),
+  ).toBe('Фото');
+  expect(
+    formatIncomingToastText({
+      content: '',
+      attachmentUrl: null,
+      attachments: [
+        {
+          attachmentId: 5,
+          url: '/api/orders/1/messages/2/attachments/5',
+          mimeType: 'image/jpeg',
+          sizeBytes: 512,
+          width: 100,
+          height: 100,
+        },
+      ],
+    }),
+  ).toBe('Фото');
+  expect(
+    formatIncomingToastText({
+      content: 'Дверь у второго подъезда',
+      attachmentUrl: '/api/orders/1/messages/3/attachment',
+      attachments: [],
+    }),
+  ).toBe('Дверь у второго подъезда');
 });

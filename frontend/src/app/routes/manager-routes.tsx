@@ -94,6 +94,22 @@ export const managerRoutes: RouteObject = {
             })),
           ),
         },
+        {
+          path: APP_ROUTES.MANAGER_SETTINGS,
+          Component: lazy(() =>
+            import('@/pages/settings').then((module) => ({
+              default: module.SettingsPage,
+            })),
+          ),
+        },
+        {
+          path: APP_ROUTES.MANAGER_NOTIFICATIONS,
+          Component: lazy(() =>
+            import('@/pages/account/notifications').then((module) => ({
+              default: module.NotificationsPage,
+            })),
+          ),
+        },
       ],
     },
   ],

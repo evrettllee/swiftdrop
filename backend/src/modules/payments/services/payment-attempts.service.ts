@@ -13,7 +13,11 @@ import { describeError } from '@/common/utils/describe-error';
 import type { Transaction } from '@/database/database.module';
 import { payments } from '@/database/schema';
 import { PaymentGateway } from '../contracts/payment-gateway.contract';
-import { PAYMENTS_ERROR_MESSAGES, SESSION_EXPIRE_RESULT } from '../constants/payments.constants';
+import {
+  CHECKOUT_SESSION_STATUS,
+  PAYMENTS_ERROR_MESSAGES,
+  SESSION_EXPIRE_RESULT,
+} from '../constants/payments.constants';
 
 // The payment attempts of an order while a payment is being started: the earlier open attempts are
 // closed and the new one is saved, all inside the transaction that holds the order row.
@@ -35,10 +39,14 @@ export class PaymentAttemptsService {
       const result = await this.gateway.expireCheckoutSession(attempt.sessionId);
 
       if (result === SESSION_EXPIRE_RESULT.NOT_OPEN) {
-        this.logger.warn(
-          `Session of payment ${attempt.paymentId} is no longer open, a new payment is refused`,
-        );
-        throw new ServiceUnavailableException(PAYMENTS_ERROR_MESSAGES.GATEWAY_UNAVAILABLE);
+        const session = await this.gateway.getCheckoutSession(attempt.sessionId);
+
+        if (session.status !== CHECKOUT_SESSION_STATUS.EXPIRED) {
+          this.logger.warn(
+            `Session of payment ${attempt.paymentId} is no longer open, a new payment is refused`,
+          );
+          throw new ServiceUnavailableException(PAYMENTS_ERROR_MESSAGES.GATEWAY_UNAVAILABLE);
+        }
       }
 
       await tx

@@ -19,6 +19,7 @@ const ROW: StaffTicketDetailsRow = {
   lastMessageText: 'я'.repeat(150),
   lastMessageSenderId: 7,
   lastMessageSentAt: AT,
+  lastMessageAttachmentCount: 1,
   unreadCount: 0,
   waitingSec: 125,
   authorFirstName: 'Иван',
@@ -44,7 +45,7 @@ describe('toStaffTicketItem', () => {
       waitingSec: 125,
       author: { userId: 7, name: 'Иван Петров', role: 'client' },
       order: null,
-      lastMessage: { text: 'я'.repeat(120), fromStaff: false },
+      lastMessage: { text: 'я'.repeat(120), attachmentCount: 1, fromStaff: false },
     });
   });
 
@@ -81,12 +82,14 @@ describe('toStaffTicketDetails closedBy', () => {
 describe('toTicketMessage by the reader', () => {
   const staffMessage: TicketMessageRow = {
     messageId: 1,
+    ticketId: 3,
     senderId: 50,
     content: 'Ответ',
     sentAt: AT,
     isRead: true,
     senderFirstName: 'Елена',
     senderLastName: 'Жукова',
+    attachments: [],
   };
 
   it('should name a staff member for the author and for the staff differently', () => {

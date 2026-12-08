@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { AUTH_API_PATHS, http, type HttpOptions } from '@/shared/api';
 import {
   authResponseSchema,
@@ -7,6 +8,17 @@ import {
   type RegisterInput,
 } from './auth-user';
 import { type PasswordLink, passwordLinkSchema } from './password-link';
+
+const messageResponseSchema = z.object({
+  message: z.string(),
+});
+
+const emailVerificationConfirmSchema = z.object({
+  message: z.string(),
+  emailVerified: z.literal(true),
+});
+
+export type EmailVerificationConfirmResult = z.infer<typeof emailVerificationConfirmSchema>;
 
 export async function fetchCurrentUser(): Promise<AuthUser> {
   return authUserSchema.parse(await http.get(AUTH_API_PATHS.ME));
@@ -41,4 +53,28 @@ export async function fetchPasswordLink(
 
 export async function setPasswordByLink(token: string, password: string): Promise<AuthUser> {
   return authUserSchema.parse(await http.post(passwordLinkPath(token), { password }));
+}
+
+export async function requestPasswordRecovery(email: string): Promise<string> {
+  const response = messageResponseSchema.parse(
+    await http.post(AUTH_API_PATHS.FORGOT_PASSWORD, { email }),
+  );
+
+  return response.message;
+}
+
+export async function confirmEmailVerification(
+  code: string,
+): Promise<EmailVerificationConfirmResult> {
+  return emailVerificationConfirmSchema.parse(
+    await http.post(AUTH_API_PATHS.EMAIL_VERIFICATION_CONFIRM, { code }),
+  );
+}
+
+export async function resendEmailVerification(): Promise<string> {
+  const response = messageResponseSchema.parse(
+    await http.post(AUTH_API_PATHS.EMAIL_VERIFICATION_RESEND),
+  );
+
+  return response.message;
 }

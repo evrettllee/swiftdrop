@@ -48,6 +48,7 @@ export const adminUserCardSchema = z.object({
   lastName: z.string(),
   email: z.string(),
   phone: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
   createdAt: dateSchema,
   lastLoginAt: dateSchema.nullable(),
   login: z.object({ password: z.boolean(), google: z.boolean(), yandex: z.boolean() }),

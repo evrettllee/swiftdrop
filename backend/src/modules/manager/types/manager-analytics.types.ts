@@ -91,6 +91,8 @@ export type AnalyticsCourier = {
   avgDeliveryMin: number | null;
   declinedOffers: number;
   hoursOnline: number;
+  ratingAverage: number | null;
+  ratingCount: number;
 };
 
 export type AnalyticsCouriersPage = {
@@ -101,7 +103,10 @@ export type AnalyticsCouriersPage = {
   period: { from: string; to: string };
 };
 
-export type AnalyticsCourierExportRow = Omit<AnalyticsCourier, 'name'> & {
+export type AnalyticsCourierExportRow = Omit<
+  AnalyticsCourier,
+  'name' | 'ratingAverage' | 'ratingCount'
+> & {
   firstName: string;
   lastName: string;
 };

@@ -48,8 +48,7 @@ export class YandexStrategy extends PassportStrategy(Strategy, YANDEX_STRATEGY_N
       provider: OAUTH_PROVIDER.YANDEX,
       providerUserId: profile.id,
       email: profile.default_email.toLowerCase(),
-      // Yandex does not report verification status: the address of a Yandex account is Yandex's own.
-      emailVerified: true,
+      emailVerified: false,
       firstName: firstName.slice(0, PERSON_FIELD_LENGTH.NAME),
       lastName: (profile.last_name ?? '').slice(0, PERSON_FIELD_LENGTH.NAME),
     };

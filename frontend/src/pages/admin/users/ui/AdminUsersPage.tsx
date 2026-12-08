@@ -61,7 +61,7 @@ export function AdminUsersPage() {
           count: counts?.[role] ?? null,
         }))}
         value={values.role}
-        onChange={(role) => change(tabPatch(role))}
+        onChange={(role) => change(tabPatch(role, values.sort))}
         label={TEXTS.TABS_LABEL}
         idPrefix="admin-users"
         layout="fit"

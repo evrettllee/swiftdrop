@@ -41,6 +41,7 @@ export function OrderParcel({ order, step, button, help }: OrderParcelProps) {
       <div className="hidden lg:contents">
         <Divider />
         {button}
+        <Divider />
         {help}
       </div>
     </div>

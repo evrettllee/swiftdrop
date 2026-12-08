@@ -44,8 +44,11 @@ export function ManagerZonesPage() {
       <ZonesToolbar
         search={page.search}
         isDisabledShown={page.isDisabledShown}
+        isDesktop={isDesktop}
+        sort={page.sort}
         onSearchChange={page.setSearch}
         onDisabledShownChange={page.setIsDisabledShown}
+        onSortChange={page.setSort}
       />
       <ZonesMap
         zones={page.shown}
@@ -57,7 +60,12 @@ export function ManagerZonesPage() {
       <ZonesContent
         all={zones}
         newZone={newZone.empty}
-        zones={page.shown}
+        zones={page.paged}
+        total={page.shown.length}
+        page={page.page}
+        totalPages={page.totalPages}
+        pageSize={page.pageSize}
+        sort={page.sort}
         search={page.search}
         isDesktop={isDesktop}
         isFailed={page.list.isFailed}
@@ -65,6 +73,9 @@ export function ManagerZonesPage() {
         isPending={toggle.isPending}
         onSelect={page.select}
         onToggle={toggle.request}
+        onPage={page.setPage}
+        onPageSize={page.setPageSize}
+        onSort={page.setSort}
         onRetry={page.list.reload}
       />
       <DisableZoneDialog

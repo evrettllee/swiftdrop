@@ -14,7 +14,7 @@ function SetPasswordContent({ token }: { token: string }) {
     case LINK_STATE.READY:
       return <SetPasswordForm token={token} link={state.link} onInvalid={markInvalid} />;
     case LINK_STATE.INVALID:
-      return <InvalidLink />;
+      return <InvalidLink isRecovery={state.isRecovery} />;
     case LINK_STATE.FAILED:
       return <LoadFailure onRetry={retry} />;
     default:

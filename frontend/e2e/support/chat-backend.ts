@@ -8,10 +8,21 @@ import { API_BASE_PATH } from '../../src/shared/api/request-config';
 
 const MINUTE_MS = 60_000;
 
+export type ChatAttachmentBody = {
+  attachmentId: number;
+  url: string;
+  mimeType: string;
+  sizeBytes: number | null;
+  width: number | null;
+  height: number | null;
+};
+
 export type ChatMessageBody = {
   messageId: number;
   senderRole: ChatSenderRole;
   content: string;
+  attachmentUrl: string | null;
+  attachments?: ChatAttachmentBody[];
   sentAt: string;
   isRead: boolean;
 };
@@ -34,11 +45,15 @@ export function chatMessage(
   senderRole: ChatSenderRole,
   content: string,
   isRead = false,
+  attachmentUrl: string | null = null,
+  attachments: ChatAttachmentBody[] = [],
 ): ChatMessageBody {
   return {
     messageId,
     senderRole,
     content,
+    attachmentUrl,
+    attachments,
     sentAt: new Date(Date.now() - MINUTE_MS).toISOString(),
     isRead,
   };

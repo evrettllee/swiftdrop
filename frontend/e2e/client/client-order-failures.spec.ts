@@ -9,7 +9,8 @@ import { ROLE } from '../../src/shared/session/auth-user';
 import { stubMapbox } from '../support/mapbox';
 import { buildTestOrderDetails, stubOrderCourier } from '../support/order-details';
 import { PARCEL_SEGMENT, stubClientOrderRoute } from '../support/routing';
-import { stubOrderLive } from '../support/app-socket';
+import { type AppSocketStub, stubOrderLive } from '../support/app-socket';
+import { runClockFromFixedNow } from '../support/clock';
 
 // How the order page of a client behaves when a request fails or is refused. The session, the
 // order, the courier and the route come from the stubbed API, the clock of the page is the test's.
@@ -21,17 +22,20 @@ const TEST_CLIENT = {
   email: 'order-failures@example.com',
   phone: null,
   role: ROLE.CLIENT,
+  emailVerified: true,
+  avatarUrl: null,
 };
 
 let status: OrderStatus;
 let orderFailure: number | null;
+let socket: AppSocketStub;
 
 test.beforeEach(async ({ page }) => {
   status = ORDER_STATUS.CONFIRMED;
   orderFailure = null;
-  await page.clock.install();
+  await runClockFromFixedNow(page);
   await stubMapbox(page);
-  await stubOrderLive(page);
+  socket = await stubOrderLive(page);
   await stubClientOrderRoute(page, ORDER_ID, () => [PARCEL_SEGMENT]);
   await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.ME}`, (route) =>
     route.fulfill({ json: TEST_CLIENT }),
@@ -51,6 +55,18 @@ function heading(page: Page, name: string) {
 async function openOrder(page: Page): Promise<void> {
   await page.goto(getOrderPath(ORDER_ID));
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect.poll(() => socket.joins).toContain(ORDER_ID);
+}
+
+async function settleAfterCourierResponse(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => resolve();
+        channel.port2.postMessage(null);
+      }),
+  );
 }
 
 // A forbidden order looks like a missing one: the page does not tell that the order exists.
@@ -91,6 +107,8 @@ test('should ask for the courier again when the first request failed on a delive
   status = ORDER_STATUS.DELIVERED;
   const requests = await answerCourierWith(page, [500]);
   await openOrder(page);
+  await expect.poll(() => requests.count).toBe(1);
+  await settleAfterCourierResponse(page);
   await expect(heading(page, ORDER_COURIER_TEXTS.SECTION)).toHaveCount(0);
 
   await page.clock.runFor(COURIER_RETRY_WAIT_MS);
@@ -103,15 +121,11 @@ test('should ask for the courier of a delivered order once more at most', async 
   status = ORDER_STATUS.DELIVERED;
   const requests = await answerCourierWith(page, [500, 500, 500]);
   await openOrder(page);
+  await expect.poll(() => requests.count).toBe(1);
+  await settleAfterCourierResponse(page);
 
-  // The repeat is set when the first answer has come: the clock moves until it has been made.
-  await expect
-    .poll(async () => {
-      await page.clock.runFor(COURIER_RETRY_WAIT_MS);
-
-      return requests.count;
-    })
-    .toBe(2);
+  await page.clock.runFor(COURIER_RETRY_WAIT_MS);
+  await expect.poll(() => requests.count).toBe(2);
   await page.clock.runFor(3 * COURIER_RETRY_WAIT_MS);
 
   expect(requests.count).toBe(2);
@@ -124,6 +138,7 @@ test('should not ask for the courier again when the backend refuses the request'
   const requests = await answerCourierWith(page, [404, 404]);
   await openOrder(page);
   await expect.poll(() => requests.count).toBe(1);
+  await settleAfterCourierResponse(page);
 
   await page.clock.runFor(3 * COURIER_RETRY_WAIT_MS);
 

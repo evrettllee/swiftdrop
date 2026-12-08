@@ -22,7 +22,7 @@ import {
   TEXT_SEARCH_MIN_LENGTH,
 } from '../constants/manager-orders.constants';
 import type { ManagerOrderFilters, OrderSearch } from '../types/manager-orders.types';
-import { MANAGER_ORDERS_SORT } from '../utils/manager-orders-sort';
+import { isKeysetManagerOrderSort, MANAGER_ORDERS_SORT } from '../utils/manager-orders-sort';
 import { parseOrderSearch } from '../utils/order-search';
 
 function toSearch(query: string, ctx: z.RefinementCtx): OrderSearch {
@@ -92,9 +92,21 @@ export const managerOrdersSchema = z
   .transform((query, ctx) => {
     const list = resolveListQuery(query, MANAGER_ORDERS_SORT, ctx);
 
-    return list
-      ? { ...list, filters: toManagerOrderFilters(query), status: query.status ?? null }
-      : z.NEVER;
+    if (!list) {
+      return z.NEVER;
+    }
+
+    if (list.pagination.mode === 'cursor' && !isKeysetManagerOrderSort(list.sort.key)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sort'],
+        message: LIST_VALIDATION_MESSAGES.SORT_INVALID,
+      });
+
+      return z.NEVER;
+    }
+
+    return { ...list, filters: toManagerOrderFilters(query), status: query.status ?? null };
   });
 
 export type ManagerOrdersDto = z.infer<typeof managerOrdersSchema>;

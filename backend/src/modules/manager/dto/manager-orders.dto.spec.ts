@@ -53,6 +53,15 @@ describe('managerOrdersSchema', () => {
     });
   });
 
+  it('should accept client, route, courier, and status sort keys in page mode and reject them in cursor mode', () => {
+    for (const sort of ['client:asc', 'route:desc', 'courier:asc', 'status:desc']) {
+      const parsed = managerOrdersSchema.safeParse({ sort });
+
+      expect(parsed.success).toBe(true);
+      expect(managerOrdersSchema.safeParse({ sort, cursor: '' }).success).toBe(false);
+    }
+  });
+
   it.each([
     ['an unknown group', { status: 'delivered' }, LIST_VALIDATION_MESSAGES.FILTER_VALUE_INVALID],
     [
@@ -97,6 +106,15 @@ describe('managerOrdersSchema', () => {
     ],
   ])('should refuse %s', (_, query, message) => {
     expect(messagesOf(managerOrdersSchema.safeParse(query))).toEqual([message]);
+  });
+
+  it('should accept client, route, courier, and status sort keys in page mode and reject them in cursor mode', () => {
+    for (const sort of ['client:asc', 'route:desc', 'courier:asc', 'status:desc']) {
+      const parsed = managerOrdersSchema.safeParse({ sort });
+
+      expect(parsed.success).toBe(true);
+      expect(managerOrdersSchema.safeParse({ sort, cursor: '' }).success).toBe(false);
+    }
   });
 
   it.each([
@@ -145,6 +163,15 @@ describe('managerOrderCountsSchema', () => {
         search: { kind: 'text', pattern: '%Анна%' },
       },
     });
+  });
+
+  it('should accept client, route, courier, and status sort keys in page mode and reject them in cursor mode', () => {
+    for (const sort of ['client:asc', 'route:desc', 'courier:asc', 'status:desc']) {
+      const parsed = managerOrdersSchema.safeParse({ sort });
+
+      expect(parsed.success).toBe(true);
+      expect(managerOrdersSchema.safeParse({ sort, cursor: '' }).success).toBe(false);
+    }
   });
 
   it.each([['status'], ['page'], ['limit'], ['sort'], ['cursor']])(

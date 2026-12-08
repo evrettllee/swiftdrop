@@ -5,7 +5,15 @@ import { getReadTargetId } from './read-target';
 const { CLIENT, COURIER } = CHAT_SENDER_ROLE;
 
 function message(messageId: number, senderRole: ChatSenderRole, isRead: boolean): ChatMessage {
-  return { messageId, senderRole, content: 'Текст', sentAt: new Date(), isRead };
+  return {
+    messageId,
+    senderRole,
+    content: 'Текст',
+    attachmentUrl: null,
+    attachments: [],
+    sentAt: new Date(),
+    isRead,
+  };
 }
 
 test('should mark up to the last incoming message, not an own one after it', () => {

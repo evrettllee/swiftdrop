@@ -1,5 +1,11 @@
 import { type ReactNode, Suspense } from 'react';
 import { Outlet, useSearchParams } from 'react-router';
+import {
+  DesktopNotificationBar,
+  MobileNotificationBell,
+  useNotificationSync,
+} from '@/features/notification-center';
+import { LogoutConfirmDialog } from '@/features/session-logout';
 import { MAIN_CONTENT_ID } from '@/shared/config';
 import { isChatOpenIn } from '@/shared/routes';
 import { ContentLoader } from '@/shared/ui/page-loader';
@@ -10,31 +16,48 @@ import { AccountSidebar } from './AccountSidebar';
 import type { NavItem } from './nav-item';
 
 type AccountShellProps = {
-  // Where the logo leads.
   homeTo: string;
   navLabel: string;
   navItems: readonly NavItem[];
   bottomNavItems?: readonly NavItem[];
   bottomNavEnd?: ReactNode;
-  userCaption?: string;
+  notificationsTo?: string;
+  settingsTo?: string;
   profileTo?: string;
-  // Shown at the end of the top bar of the phone.
+  profileAlsoActiveOn?: readonly string[];
+  profileMeta?: ReactNode;
   headerEnd?: ReactNode;
+  contentStart?: ReactNode;
 };
 
-// The frame of every page of an account area: the sidebar on the desktop, the top bar and the
-// bottom navigation on a phone. A page loads inside the frame, so the menu never disappears.
-// The page fills the width next to the menu, with the same 48px margin on the desktop.
+function renderMobileEnd(headerEnd: ReactNode, notificationsTo?: string): ReactNode {
+  if (headerEnd === undefined && notificationsTo === undefined) {
+    return undefined;
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {headerEnd}
+      {notificationsTo === undefined ? null : <MobileNotificationBell to={notificationsTo} />}
+    </div>
+  );
+}
+
 export function AccountShell({
   homeTo,
   navLabel,
   navItems,
   bottomNavItems = navItems,
   bottomNavEnd,
-  userCaption,
+  notificationsTo,
+  settingsTo,
   profileTo,
+  profileAlsoActiveOn,
+  profileMeta,
   headerEnd,
+  contentStart,
 }: AccountShellProps) {
+  useNotificationSync();
   const [searchParams] = useSearchParams();
   const isChatOpen = isChatOpenIn(searchParams);
 
@@ -45,14 +68,24 @@ export function AccountShell({
         homeTo={homeTo}
         navLabel={navLabel}
         items={navItems}
-        userCaption={userCaption}
+        notificationsTo={notificationsTo}
+        settingsTo={settingsTo}
         profileTo={profileTo}
+        profileAlsoActiveOn={profileAlsoActiveOn}
+        profileMeta={profileMeta}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AccountMobileHeader homeTo={homeTo} end={isChatOpen ? undefined : headerEnd} />
+        <AccountMobileHeader
+          homeTo={homeTo}
+          end={isChatOpen ? undefined : renderMobileEnd(headerEnd, notificationsTo)}
+        />
+        {notificationsTo === undefined ? null : (
+          <DesktopNotificationBar notificationsTo={notificationsTo} />
+        )}
         {/* A column, so that a loader of a page can fill the space between the header and the
             bottom navigation (flex-1) and stand in its center. */}
         <main id={MAIN_CONTENT_ID} className="flex flex-1 flex-col px-4 pt-4 pb-24 lg:p-12">
+          {contentStart}
           <Suspense fallback={<ContentLoader />}>
             <Outlet />
           </Suspense>
@@ -61,6 +94,7 @@ export function AccountShell({
       {isChatOpen ? null : (
         <AccountBottomNav label={navLabel} items={bottomNavItems} end={bottomNavEnd} />
       )}
+      <LogoutConfirmDialog />
     </div>
   );
 }

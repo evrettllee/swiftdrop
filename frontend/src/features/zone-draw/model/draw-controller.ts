@@ -11,6 +11,7 @@ import {
 import { ShapeHolder } from './shape-holder';
 
 export type DrawState = {
+  isReady: boolean;
   tool: DrawTool | null;
   isDrawing: boolean;
   vertexCount: number;
@@ -28,7 +29,13 @@ const IDLE = { isDrawing: false, vertexCount: 0, tool: null } as const;
 
 export class DrawController {
   private readonly holder = new ShapeHolder((shape) => this.update({ shape }));
-  private state: DrawState = { ...IDLE, shape: null, isSnapping: true, canUndo: false };
+  private state: DrawState = {
+    isReady: false,
+    ...IDLE,
+    shape: null,
+    isSnapping: true,
+    canUndo: false,
+  };
   private readonly listeners = new Set<() => void>();
 
   getState = (): DrawState => this.state;
@@ -52,6 +59,7 @@ export class DrawController {
       map.pm.disableDraw();
       this.holder.place(null);
       this.holder.map = null;
+      this.update({ isReady: false });
     };
   }
 
@@ -155,6 +163,7 @@ export class DrawController {
     const next = { ...this.state, ...patch };
     this.state = {
       ...next,
+      isReady: patch.isReady ?? this.holder.map !== null,
       canUndo: this.holder.hasHistory || (next.isDrawing && next.vertexCount > 0),
     };
     this.listeners.forEach((listener) => listener());

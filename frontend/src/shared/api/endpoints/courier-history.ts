@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { http } from '../http';
 import { COURIER_ORDERS_API_PATHS } from './courier-order';
-import { dateSchema, orderStatusSchema } from './order';
+import { dateSchema, orderStatusSchema, orderSupportTicketSchema } from './order';
 
 // A finished order of the courier (the CourierHistoryItem of the backend). `finishedAt` is null
 // for an order whose final status was written without its history.
@@ -70,6 +70,7 @@ export const courierHistoryOrderSchema = z.object({
   }),
   distanceKm: z.number(),
   history: z.array(z.object({ status: orderStatusSchema, changedAt: dateSchema })),
+  supportTicket: orderSupportTicketSchema.nullable().default(null),
 });
 
 export type CourierHistoryOrder = z.infer<typeof courierHistoryOrderSchema>;

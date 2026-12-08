@@ -8,6 +8,7 @@ import {
   COOKIE_HEADER,
   endRefreshGraceWindow,
   extractRefreshToken,
+  getAuth,
   postAuth,
   refreshCookie,
   registerUser,
@@ -15,16 +16,19 @@ import {
 } from '@test/support/auth';
 import { resetTestData } from '@test/support/database';
 import { sortedStatuses } from '@test/support/http';
+import { connectAppSocket, listenTestApp, waitForDisconnect } from '@test/support/sockets';
 
 const PARALLEL_TABS = 2;
 
 describe('Refresh token reuse (e2e)', () => {
   let app: NestExpressApplication;
   let db: Database;
+  let baseUrl: string;
 
   beforeAll(async () => {
     app = await createTestApp();
     db = app.get<Database>(DRIZZLE);
+    baseUrl = await listenTestApp(app);
   });
 
   beforeEach(async () => {
@@ -84,5 +88,20 @@ describe('Refresh token reuse (e2e)', () => {
       .expect(HttpStatus.NO_CONTENT);
 
     await refresh(refreshToken).expect(HttpStatus.UNAUTHORIZED);
+  });
+
+  it('should allow one concurrent grace replay but treat a third replay inside 30s as theft and revoke access/sockets', async () => {
+    const { refreshToken, cookies } = await registerUser(app);
+    const socket = await connectAppSocket(baseUrl, cookies);
+    const disconnected = waitForDisconnect(socket);
+
+    const first = await refresh(refreshToken).expect(HttpStatus.OK);
+    const second = await refresh(refreshToken).expect(HttpStatus.OK);
+    await refresh(refreshToken).expect(HttpStatus.UNAUTHORIZED);
+
+    await disconnected;
+    await getAuth(app, AUTH_ROUTES.ME).set(COOKIE_HEADER, cookies).expect(HttpStatus.UNAUTHORIZED);
+    await refresh(extractRefreshToken(first)).expect(HttpStatus.UNAUTHORIZED);
+    await refresh(extractRefreshToken(second)).expect(HttpStatus.UNAUTHORIZED);
   });
 });

@@ -5,8 +5,14 @@ import { joinClassNames } from '@/shared/lib/class-names';
 import { Spinner } from '@/shared/ui/spinner';
 
 type ButtonVariant = 'primary' | 'secondary' | 'text' | 'inverse' | 'danger';
+type ButtonSize = 'default' | 'compact';
 
-const BASE_CLASS = `relative inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-md px-4 py-2 text-body font-semibold ${COLOR_TRANSITION_CLASS}`;
+const BASE_CLASS = `relative inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-md ${COLOR_TRANSITION_CLASS}`;
+
+const SIZE_CLASSES: Record<ButtonSize, string> = {
+  default: 'min-h-11 px-4 py-2 text-body font-semibold',
+  compact: 'min-h-10 px-3 py-1.5 text-small font-semibold lg:min-h-9',
+};
 
 // A loading button is disabled too, but keeps the look of its variant (design system §8): the
 // disabled look applies only while the button is not busy.
@@ -35,6 +41,7 @@ type ButtonAlign = 'center' | 'start';
 
 type CommonProps = {
   variant?: ButtonVariant;
+  size?: ButtonSize;
   fullWidth?: boolean;
   icon?: ReactNode;
   children: ReactNode;
@@ -42,12 +49,14 @@ type CommonProps = {
 
 function buildClassName(
   variant: ButtonVariant,
+  size: ButtonSize,
   fullWidth: boolean,
   isLoading: boolean,
   align: ButtonAlign = 'center',
 ): string {
   return joinClassNames(
     BASE_CLASS,
+    SIZE_CLASSES[size],
     VARIANT_CLASSES[variant],
     align === 'start' ? 'justify-start' : '',
     fullWidth ? 'w-full' : '',
@@ -67,6 +76,7 @@ type ButtonProps = CommonProps & {
 // size and a screen reader still reads its name; the spinner stands in the middle of the button.
 export function Button({
   variant = 'primary',
+  size = 'default',
   fullWidth = false,
   loading = false,
   disabled = false,
@@ -81,7 +91,7 @@ export function Button({
       type={type}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
-      className={buildClassName(variant, fullWidth, loading, align)}
+      className={buildClassName(variant, size, fullWidth, loading, align)}
       {...rest}
     >
       <span
@@ -112,15 +122,16 @@ type LinkButtonProps = CommonProps & {
     | {
         href: string;
         to?: never;
-        // Opens in a new tab, so the current page keeps working.
         isExternal?: boolean;
+        state?: never;
       }
-    | { to: string; href?: never; isExternal?: never }
+    | { to: string; href?: never; isExternal?: never; state?: unknown }
   );
 
 // A link that looks like a button: `to` for pages of the app, `href` for full-page navigation.
 export function LinkButton({
   variant = 'primary',
+  size = 'default',
   fullWidth = false,
   icon,
   onClick,
@@ -129,7 +140,7 @@ export function LinkButton({
   children,
   ...target
 }: LinkButtonProps) {
-  const className = buildClassName(variant, fullWidth, false);
+  const className = buildClassName(variant, size, fullWidth, false);
   // The click event is not passed on: the handler takes no arguments.
   const handleClick = onClick === undefined ? undefined : () => onClick();
   const content = (
@@ -151,7 +162,13 @@ export function LinkButton({
       {content}
     </a>
   ) : (
-    <Link to={target.to} aria-label={label} className={className} onClick={handleClick}>
+    <Link
+      to={target.to}
+      state={target.state}
+      aria-label={label}
+      className={className}
+      onClick={handleClick}
+    >
       {content}
     </Link>
   );

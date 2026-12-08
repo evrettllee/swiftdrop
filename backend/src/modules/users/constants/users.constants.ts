@@ -7,6 +7,8 @@ export const USERS_ERROR_MESSAGES = {
   ROLE_NOT_FOUND: 'Роль пользователя не найдена',
   EMAIL_TAKEN: 'Пользователь с таким email уже зарегистрирован',
   PHONE_TAKEN: 'Пользователь с таким телефоном уже зарегистрирован',
+  AVATAR_NOT_FOUND: 'Аватар пользователя не найден',
+  AVATAR_STORAGE_UNAVAILABLE: 'Сервис хранения файлов временно недоступен',
 } as const;
 
 export const USERS_CONFLICT_MESSAGES: Record<string, string> = {

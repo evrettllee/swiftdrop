@@ -1,3 +1,5 @@
+import { type CourierRatingSummary, EMPTY_COURIER_RATING } from '@/common/database/courier-ratings';
+import type { OrderReviewSummary } from '@/common/database/order-review';
 import { fullPersonName } from '@/common/utils/person-name';
 import { staffName } from '@/modules/support/mappers/support.mapper';
 import type { MessageViewer } from '@/modules/support/types/support.types';
@@ -22,6 +24,8 @@ export type ManagerOrderDetailsRows = {
   history: readonly HistoryRow[];
   offers: readonly OfferRow[];
   tickets: readonly TicketRow[];
+  courierRating: CourierRatingSummary;
+  review: OrderReviewSummary | null;
 };
 
 type PersonName = { firstName: string; lastName: string };
@@ -47,12 +51,22 @@ function toTicket({ userId, ...ticket }: TicketRow, clientId: number): ManagerOr
   return { ...ticket, author: userId === clientId ? ORDER_ACTOR.CLIENT : ORDER_ACTOR.COURIER };
 }
 
-function toCourier(order: OrderDetailsRow): ManagerOrderDetails['courier'] {
+function toCourier(
+  order: OrderDetailsRow,
+  courierRating: CourierRatingSummary = EMPTY_COURIER_RATING,
+): ManagerOrderDetails['courier'] {
   const { courierId, courier, vehicle } = order;
 
   return courierId === null || courier === null
     ? null
-    : { id: courierId, name: fullName(courier), phone: courier.phone, vehicle };
+    : {
+        id: courierId,
+        name: fullName(courier),
+        phone: courier.phone,
+        vehicle,
+        ratingAverage: courierRating.ratingAverage,
+        ratingCount: courierRating.ratingCount,
+      };
 }
 
 export function toManagerOrderDetails(rows: ManagerOrderDetailsRows): ManagerOrderDetails {
@@ -67,7 +81,7 @@ export function toManagerOrderDetails(rows: ManagerOrderDetailsRows): ManagerOrd
     finishedAt: order.finishedAt,
     estimatedDeliveryAt: order.estimatedDeliveryAt,
     client: { id: client.id, name: fullName(client), phone: client.phone, email: client.email },
-    courier: toCourier(order),
+    courier: toCourier(order, rows.courierRating),
     recipient: order.recipient,
     route: { from: order.pickup, to: order.delivery },
     parcel: order.parcel,
@@ -89,6 +103,7 @@ export function toManagerOrderDetails(rows: ManagerOrderDetailsRows): ManagerOrd
       respondedAt: offer.respondedAt,
     })),
     tickets: rows.tickets.map((ticket) => toTicket(ticket, client.id)),
+    review: rows.review,
     actions: toActions(order.status),
   };
 }

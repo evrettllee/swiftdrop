@@ -89,10 +89,11 @@ export function useOrderChat(orderId: number | null, ownRole: ChatSenderRole, re
   const markRead = useChatReadMarking(orderId, ownRole, update);
   const { messages, unreadCount, canSend, nextBeforeId, isLoaded } = chat;
   const { isLoadingOlder, loadOlder } = older;
-  const { isSending, sendError, send } = sending;
+  const { isSending, sendError, clearSendError, send } = sending;
 
   return useMemo(
     () => ({
+      orderId,
       ownRole,
       messages,
       unreadCount,
@@ -103,10 +104,12 @@ export function useOrderChat(orderId: number | null, ownRole: ChatSenderRole, re
       loadOlder,
       isSending,
       sendError,
+      clearSendError,
       send,
       markRead,
     }),
     [
+      orderId,
       ownRole,
       messages,
       unreadCount,
@@ -117,6 +120,7 @@ export function useOrderChat(orderId: number | null, ownRole: ChatSenderRole, re
       loadOlder,
       isSending,
       sendError,
+      clearSendError,
       send,
       markRead,
     ],

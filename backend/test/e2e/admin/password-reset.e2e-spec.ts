@@ -122,6 +122,7 @@ describe('Admin staff password reset (e2e)', () => {
     const [orderId] = await placeOrders(app, (await registerUser(app)).cookies, 1);
     await assignOrder(db, orderId, courier.courierProfileId, ORDER_STATUS.IN_TRANSIT);
     const userId = await findUserId(db, COURIER_ACCOUNT.email);
+    mailGatewayOf(app).clearSentMails();
 
     const response = await postPasswordReset(app, admin, userId).expect(HttpStatus.CONFLICT);
 

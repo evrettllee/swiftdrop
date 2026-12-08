@@ -49,10 +49,15 @@ export class OrderDispatchService {
   private async offerOrWait(order: DispatchOrder, now: Date): Promise<void> {
     const candidates = await this.candidates.findNearest(order, now);
 
-    if (candidates.length > 0) {
-      await this.offerToFastest(order, candidates, now);
-    } else if (await this.searchedTooLong(order.orderId, now)) {
-      await this.moveToManual(order.orderId, 'no courier nearby');
+    if (candidates.length > 0 && (await this.offerToFastest(order, candidates, now))) {
+      return;
+    }
+
+    if (await this.searchedTooLong(order.orderId, now)) {
+      await this.moveToManual(
+        order.orderId,
+        candidates.length > 0 ? 'no offer opened in time' : 'no courier nearby',
+      );
     }
   }
 
@@ -61,14 +66,17 @@ export class OrderDispatchService {
     order: DispatchOrder,
     candidates: CourierCandidate[],
     now: Date,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const plan = await this.routes.plan(order, candidates);
     const offerId = plan ? await this.offers.create(order.orderId, plan, now) : null;
+    const offered = plan !== null && offerId !== null;
 
-    if (plan && offerId !== null) {
+    if (offered) {
       await this.notifier.announce(offerId, plan.courierProfileId);
       this.logger.log(`Order ${order.orderId} offered to courier ${plan.courierProfileId}`);
     }
+
+    return offered;
   }
 
   private async countOffers({ orderId, round }: DispatchOrder): Promise<number> {

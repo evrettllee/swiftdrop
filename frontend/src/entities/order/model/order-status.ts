@@ -33,6 +33,11 @@ export const STATUS_AUDIENCE = {
   STAFF: 'staff',
 } as const;
 
+export const ORDER_SEARCHING_STATUSES: readonly OrderStatus[] = [
+  ORDER_STATUS.CONFIRMED,
+  ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+];
+
 export type StatusAudience = (typeof STATUS_AUDIENCE)[keyof typeof STATUS_AUDIENCE];
 
 export function getOrderStatusMeta(status: OrderStatus, audience: StatusAudience): StatusMeta {

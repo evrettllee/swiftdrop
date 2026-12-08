@@ -7,6 +7,7 @@ import {
 } from '@/common/constants/database.constants';
 import type { Database } from '@/database/database.module';
 import type { CourierProfilesService } from '@/modules/couriers/services/courier-profiles.service';
+import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
 import { OrderOffersService } from './order-offers.service';
 
 const PLAN = { courierProfileId: 3, pickupEtaSec: 300, totalEtaSec: 1500 };
@@ -20,7 +21,7 @@ function failedQuery(code: string): Error {
 function serviceFailingWith(error: Error): OrderOffersService {
   const db = { transaction: jest.fn(() => Promise.reject(error)) } as unknown as Database;
 
-  return new OrderOffersService(db, {} as CourierProfilesService);
+  return new OrderOffersService(db, {} as CourierProfilesService, {} as NotificationsService);
 }
 
 describe('OrderOffersService.create', () => {

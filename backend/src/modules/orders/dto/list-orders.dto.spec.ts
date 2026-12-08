@@ -32,6 +32,7 @@ describe('listOrdersSchema defaults', () => {
       sort: { key: 'createdAt', direction: 'desc' },
       period: { start: null, end: null },
       status: null,
+      unrated: false,
       search: null,
     });
   });
@@ -188,6 +189,12 @@ describe('listOrdersSchema filters', () => {
     expect(messagesOf({ search: 'Ленина' })).toEqual([
       `${LIST_VALIDATION_MESSAGES.UNKNOWN_PARAMETER}: search`,
     ]);
+  });
+
+  it('should accept unrated boolean filter and refuse invalid values', () => {
+    expect(parse({ unrated: 'true' })).toMatchObject({ success: true, data: { unrated: true } });
+    expect(parse({ unrated: 'false' })).toMatchObject({ success: true, data: { unrated: false } });
+    expect(messagesOf({ unrated: 'yes' })).toEqual([LIST_VALIDATION_MESSAGES.FILTER_VALUE_INVALID]);
   });
 
   it('should refuse a parameter given twice', () => {

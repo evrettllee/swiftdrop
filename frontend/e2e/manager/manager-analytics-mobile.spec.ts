@@ -65,7 +65,8 @@ test('should put the cards in two columns with the short notes of the phone', as
   await expect(list.getByRole('listitem').first()).toHaveText(
     'Дмитрий СоколовЛегковой46 доставокВовремя 93%В среднем 31 минОтказы 2На линии 38 ч',
   );
-  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'Курьеры за период' })).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'По зонам' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 });
 

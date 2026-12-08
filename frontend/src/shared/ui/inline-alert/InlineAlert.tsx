@@ -74,7 +74,7 @@ export function InlineAlert({ variant, title, icon, children }: InlineAlertProps
         aria-hidden="true"
         className={`mt-0.5 shrink-0 ${config.iconClass}`}
       />
-      <div className="flex flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {title === undefined ? null : (
           <p className={`font-semibold ${config.titleClass}`}>{title}</p>
         )}

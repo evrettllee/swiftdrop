@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '@/shared/config';
 import { CALENDAR_PERIOD, type CalendarPeriod, isCalendarDate } from '@/shared/lib/calendar';
-import type { ListParamsConfig } from '@/shared/lib/list-params';
+import { type ListParamsConfig, listPageSizeSchema } from '@/shared/lib/list-params';
 import type { PeriodDraftOf } from '@/shared/ui/period-picker';
 import {
   HISTORY_FIRST_PAGE,
@@ -22,6 +23,7 @@ export type HistoryParams = {
   sort: HistorySort | null;
   status: HistoryStatus | null;
   page: number;
+  limit: ListPageSize;
 };
 
 export const HISTORY_PARAMS_CONFIG: ListParamsConfig<HistoryParams> = {
@@ -33,6 +35,7 @@ export const HISTORY_PARAMS_CONFIG: ListParamsConfig<HistoryParams> = {
     sort: z.enum(HISTORY_SORT),
     status: z.enum(HISTORY_STATUS),
     page: z.coerce.number().int().min(HISTORY_FIRST_PAGE).max(HISTORY_PAGE_MAX),
+    limit: listPageSizeSchema,
   }),
   defaults: {
     period: CALENDAR_PERIOD.THIS_WEEK,
@@ -42,6 +45,7 @@ export const HISTORY_PARAMS_CONFIG: ListParamsConfig<HistoryParams> = {
     sort: null,
     status: null,
     page: HISTORY_FIRST_PAGE,
+    limit: DEFAULT_LIST_PAGE_SIZE,
   },
   pageKey: 'page',
   searchKey: 'q',

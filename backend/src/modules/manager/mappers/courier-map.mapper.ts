@@ -1,15 +1,21 @@
-import { fullPersonName } from '@/common/utils/person-name';
+import { type CourierRatingSummary, EMPTY_COURIER_RATING } from '@/common/database/courier-ratings';
 import { MS_PER_SECOND } from '@/common/constants/time.constants';
+import { fullPersonName } from '@/common/utils/person-name';
+import { buildManagerCourierAvatarUrl } from '@/modules/users/utils/avatar-url';
 import {
   COURIER_MAP_STATE,
   type CourierMapState,
 } from '../constants/manager-couriers-map.constants';
 import type { CourierMapItem, CourierMapRow } from '../types/manager-couriers-map.types';
 
-export function toCourierMapItem(row: CourierMapRow): CourierMapItem {
+export function toCourierMapItem(
+  row: CourierMapRow,
+  rating: CourierRatingSummary = EMPTY_COURIER_RATING,
+): CourierMapItem {
   return {
     courierId: row.courierId,
     name: fullPersonName(row.firstName, row.lastName),
+    avatarUrl: buildManagerCourierAvatarUrl(row.courierId, row.avatarUpdatedAt ?? null),
     phone: row.phone,
     vehicleType: row.vehicleType,
     lat: row.lat,
@@ -23,6 +29,8 @@ export function toCourierMapItem(row: CourierMapRow): CourierMapItem {
         ? null
         : { orderId: row.activeOrderId, status: row.activeOrderStatus },
     openOfferOrderId: row.openOfferOrderId,
+    ratingAverage: rating.ratingAverage,
+    ratingCount: rating.ratingCount,
   };
 }
 

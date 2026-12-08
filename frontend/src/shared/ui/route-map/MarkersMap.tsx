@@ -4,6 +4,7 @@ import type { GeoPoint } from '@/shared/lib/geo';
 import { MAP_ZOOM } from './map';
 import { MovableMapFrame } from './MovableMapFrame';
 import { type FitPadding, MARKERS_FIT_PADDING, useFitOnce } from './useFitOnce';
+import { type MapCamera, type MapFocusTarget, useMapCamera } from './useMapCamera';
 import { useMovableMap } from './useMovableMap';
 
 const [CENTER_LATITUDE, CENTER_LONGITUDE] = CITY_CENTER;
@@ -13,6 +14,9 @@ type MarkersMapProps = {
   label: string;
   fitPoints: readonly GeoPoint[];
   fitPadding?: FitPadding;
+  initialCamera?: MapCamera | null;
+  focusTarget?: MapFocusTarget | null;
+  onCameraChange?: (camera: MapCamera) => void;
   overlay?: ReactNode;
   className: string;
   children: ReactNode;
@@ -22,19 +26,23 @@ export function MarkersMap({
   label,
   fitPoints,
   fitPadding = MARKERS_FIT_PADDING,
+  initialCamera = null,
+  focusTarget = null,
+  onCameraChange,
   overlay,
   className,
   children,
 }: MarkersMapProps) {
   const frame = useMovableMap();
-  useFitOnce(frame.map, fitPoints, fitPadding);
+  useFitOnce(frame.map, fitPoints, fitPadding, initialCamera !== null);
+  useMapCamera(frame.map, focusTarget, onCameraChange);
 
   return (
     <MovableMapFrame
       frame={frame}
       label={label}
-      center={CITY_POINT}
-      zoom={MAP_ZOOM.DEFAULT}
+      center={initialCamera?.center ?? CITY_POINT}
+      zoom={initialCamera?.zoom ?? MAP_ZOOM.DEFAULT}
       overlay={overlay}
       className={className}
     >

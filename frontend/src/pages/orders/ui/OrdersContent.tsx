@@ -1,7 +1,5 @@
 import { LIST_STATUS } from '@/shared/config';
-import { Button } from '@/shared/ui/button';
-import { Pagination } from '@/shared/ui/pagination';
-import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
+import { CursorFeedFooter, PageSizeSelect, Pagination } from '@/shared/ui/pagination';
 import { ORDERS_TEXTS } from '../config/texts';
 import type { MyOrders } from '../model/useMyOrders';
 import { type OrdersListEmpty, OrdersList } from './OrdersList';
@@ -9,10 +7,12 @@ import { type OrdersListEmpty, OrdersList } from './OrdersList';
 type OrdersContentProps = {
   orders: MyOrders;
   empty: OrdersListEmpty;
+  onRateOrder: (orderId: number) => void;
 };
 
-export function OrdersContent({ orders, empty }: OrdersContentProps) {
+export function OrdersContent({ orders, empty, onRateOrder }: OrdersContentProps) {
   const { pages, feed, params } = orders;
+  const limit = params.values.limit;
 
   if (orders.isDesktop) {
     return (
@@ -22,16 +22,16 @@ export function OrdersContent({ orders, empty }: OrdersContentProps) {
         message={pages.message}
         empty={empty}
         onRetry={pages.retry}
+        onRateOrder={onRateOrder}
         footer={
-          pages.totalPages > 1 ? (
-            <Pagination
-              page={params.values.page}
-              totalPages={pages.totalPages}
-              total={pages.total}
-              pageSize={LIST_PAGE_SIZE}
-              onChange={(page) => params.update({ page })}
-            />
-          ) : null
+          <Pagination
+            page={params.values.page}
+            totalPages={Math.max(1, pages.totalPages)}
+            total={pages.total}
+            pageSize={limit}
+            onChange={(page) => params.update({ page })}
+            start={<PageSizeSelect value={limit} onChange={params.setLimit} />}
+          />
         }
       />
     );
@@ -44,22 +44,19 @@ export function OrdersContent({ orders, empty }: OrdersContentProps) {
       message={feed.message}
       empty={empty}
       onRetry={feed.retry}
+      onRateOrder={onRateOrder}
       footer={
-        feed.hasMore ? (
-          <div className="flex flex-col items-center gap-2">
-            <Button
-              variant="secondary"
-              fullWidth
-              loading={feed.status === LIST_STATUS.LOADING}
-              onClick={feed.showMore}
-            >
-              {ORDERS_TEXTS.SHOW_MORE}
-            </Button>
-            <span className="text-caption text-fg-secondary tabular-nums">
-              {ORDERS_TEXTS.shown(feed.items.length, feed.total)}
-            </span>
-          </div>
-        ) : null
+        <CursorFeedFooter
+          shown={feed.items.length}
+          total={feed.total}
+          pageSize={limit}
+          hasMore={feed.hasMore}
+          isLoading={feed.status === LIST_STATUS.LOADING}
+          showMoreLabel={ORDERS_TEXTS.SHOW_MORE}
+          shownText={ORDERS_TEXTS.shown(feed.items.length, feed.total)}
+          onPageSizeChange={params.setLimit}
+          onShowMore={feed.showMore}
+        />
       }
     />
   );

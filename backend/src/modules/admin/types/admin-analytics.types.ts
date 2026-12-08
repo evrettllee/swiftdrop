@@ -1,7 +1,10 @@
 import type { DeliveryZoneRow } from '@/common/types/delivery-zone.types';
+import type { SortDirection } from '@/common/database/list-sort';
 import type { ExternalService } from '@/common/constants/service-failure-codes.constants';
 import type { ServiceName } from '@/common/enums/service-name.enum';
 import type { TicketTopic } from '@/common/enums/support-ticket.enum';
+import type { AnalyticsPeriod } from '@/modules/manager/types/manager-analytics.types';
+import type { ServiceFailureSortKey } from '../constants/admin-analytics.constants';
 
 export type Compared<T> = { value: T; previous: T };
 
@@ -97,4 +100,21 @@ export type ServiceAnalytics = {
   serverErrorsByDay: { date: string; count: number }[];
   services: ExternalServiceRow[];
   recent: RecentFailure[];
+};
+
+export type ServiceFailureSort = { key: ServiceFailureSortKey; direction: SortDirection };
+
+export type ServiceFailuresQuery = {
+  period: AnalyticsPeriod;
+  sort: ServiceFailureSort;
+  page: number;
+  limit: number;
+};
+
+export type ServiceFailuresPage = {
+  items: RecentFailure[];
+  total: number;
+  page: number;
+  limit: number;
+  period: AnalyticsPeriodDates;
 };

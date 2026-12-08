@@ -6,8 +6,12 @@ import {
   MANAGED_ROLE,
   type ManagedRole,
 } from '@/entities/admin-user';
-import { DEFAULT_USER_STATUSES, USER_STATUS_FILTER_LABELS } from '../config/admin-user';
-import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
+import {
+  ADMIN_USER_SORT,
+  type AdminUserSort,
+  DEFAULT_USER_STATUSES,
+  USER_STATUS_FILTER_LABELS,
+} from '../config/admin-user';
 import type { UsersParams } from '../config/list-params';
 import { ADMIN_USERS_TEXTS as TEXTS } from '../config/texts';
 import { VEHICLE_FILTER_LABELS } from '../config/vehicle-labels';
@@ -59,7 +63,7 @@ export function toUsersQuery(
   values: UsersParams,
   page: number,
   until: number | null,
-  limit: number = LIST_PAGE_SIZE,
+  limit: number = values.limit,
 ): AdminUsersQuery {
   return {
     role: values.role,
@@ -113,6 +117,22 @@ export function filtersCount(values: UsersParams): number {
   return appliedFilters(values).filter(({ id }) => id !== APPLIED_FILTER.SEARCH).length;
 }
 
-export function tabPatch(role: ManagedRole): Partial<UsersParams> {
+function isSortValidForRole(role: ManagedRole, sort: AdminUserSort): boolean {
+  if (sort === ADMIN_USER_SORT.VEHICLE || sort === ADMIN_USER_SORT.VEHICLE_DESC) {
+    return role === MANAGED_ROLE.COURIER;
+  }
+
+  if (sort === ADMIN_USER_SORT.ORDERS || sort === ADMIN_USER_SORT.ORDERS_DESC) {
+    return role !== MANAGED_ROLE.MANAGER;
+  }
+
+  return true;
+}
+
+export function tabPatch(role: ManagedRole, currentSort?: AdminUserSort): Partial<UsersParams> {
+  if (currentSort !== undefined && !isSortValidForRole(role, currentSort)) {
+    return { role, vehicle: [], sort: ADMIN_USER_SORT.NEWEST };
+  }
+
   return { role, vehicle: [] };
 }

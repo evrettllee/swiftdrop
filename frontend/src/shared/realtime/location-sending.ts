@@ -29,7 +29,9 @@ export async function sendCourierLocation(point: GeoPoint): Promise<LocationAck 
     if (ack.reason === LOCATION_UPDATE_REJECTION.SESSION_EXPIRED) {
       // The access token of the socket has expired: the backend closes it at about the same
       // moment, and whichever comes first opens it again with a refreshed session.
-      current.disconnect();
+      if (current.connected) {
+        current.disconnect();
+      }
       void reconnectWithFreshSession(current);
     } else if (ack.reason === LOCATION_UPDATE_REJECTION.UNAUTHORIZED) {
       closeRefusedSocket(current);

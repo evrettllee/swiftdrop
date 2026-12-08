@@ -1,23 +1,33 @@
-import { ChatsCircleIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
+import type { ListPageSize } from '@/shared/config';
 import { useMinuteNow } from '@/shared/lib/clock';
-import { SUPPORT_TICKET_STATUS, type SupportTicketStatus } from '@/shared/staff-api';
+import type { SupportTicketStatus } from '@/shared/staff-api';
 import { Button } from '@/shared/ui/button';
-import { EmptyState } from '@/shared/ui/empty-state';
 import { InlineAlert } from '@/shared/ui/inline-alert';
+import { CursorFeedFooter } from '@/shared/ui/pagination';
 import { Spinner } from '@/shared/ui/spinner';
 import { SUPPORT_TEXTS } from '../config/texts';
 import type { MyTickets } from '../model/useMyTickets';
+import { SupportEmptyState } from './SupportEmptyState';
 import { TicketCard } from './TicketCard';
 
 type TicketListProps = {
   status: SupportTicketStatus;
   tickets: MyTickets;
+  pageSize: ListPageSize;
+  onPageSizeChange: (size: ListPageSize) => void;
   supportPath: string;
   newButton: ReactNode;
 };
 
-export function TicketList({ status, tickets, supportPath, newButton }: TicketListProps) {
+export function TicketList({
+  status,
+  tickets,
+  pageSize,
+  onPageSizeChange,
+  supportPath,
+  newButton,
+}: TicketListProps) {
   const now = new Date(useMinuteNow());
   const { first, items, more } = tickets;
 
@@ -40,17 +50,28 @@ export function TicketList({ status, tickets, supportPath, newButton }: TicketLi
     );
   }
 
-  if (items.length === 0) {
-    const isOpen = status === SUPPORT_TICKET_STATUS.OPEN;
+  const footer = (
+    <CursorFeedFooter
+      shown={items.length}
+      total={tickets.counts[status]}
+      pageSize={pageSize}
+      hasMore={more.hasMore}
+      isLoading={more.isLoading}
+      showMoreLabel={SUPPORT_TEXTS.SHOW_MORE}
+      errorMessage={more.isFailed ? SUPPORT_TEXTS.LOAD_FAILED : null}
+      retryLabel={SUPPORT_TEXTS.RETRY}
+      onPageSizeChange={onPageSizeChange}
+      onShowMore={more.loadMore}
+      onRetry={more.loadMore}
+    />
+  );
 
+  if (items.length === 0) {
     return (
-      <EmptyState
-        icon={ChatsCircleIcon}
-        title={SUPPORT_TEXTS.EMPTY_TITLE}
-        text={isOpen ? SUPPORT_TEXTS.EMPTY_OPEN : SUPPORT_TEXTS.EMPTY_CLOSED}
-      >
-        {isOpen ? newButton : null}
-      </EmptyState>
+      <div className="flex flex-col gap-4">
+        <SupportEmptyState status={status} action={newButton} />
+        {footer}
+      </div>
     );
   }
 
@@ -63,14 +84,7 @@ export function TicketList({ status, tickets, supportPath, newButton }: TicketLi
           </li>
         ))}
       </ul>
-      {more.isFailed ? <InlineAlert variant="error" title={SUPPORT_TEXTS.LOAD_FAILED} /> : null}
-      {more.hasMore ? (
-        <div className="flex justify-center">
-          <Button variant="secondary" loading={more.isLoading} onClick={more.loadMore}>
-            {SUPPORT_TEXTS.SHOW_MORE}
-          </Button>
-        </div>
-      ) : null}
+      {footer}
     </div>
   );
 }

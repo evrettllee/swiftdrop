@@ -5,12 +5,12 @@ import {
   type CourierHistoryPage,
   getApiErrorMessage,
 } from '@/shared/api';
-import { DESKTOP_MEDIA_QUERY, LIST_STATUS } from '@/shared/config';
+import { DESKTOP_MEDIA_QUERY, LIST_COLLECTION, LIST_STATUS } from '@/shared/config';
 import { calendarDateToUtc, calendarToday } from '@/shared/lib/calendar';
 import { useMinuteNow } from '@/shared/lib/clock';
 import { useMediaQuery } from '@/shared/lib/dom';
 import { createFeedCache, useCursorFeed, usePagedList } from '@/shared/lib/list-feed';
-import { LIST_PAGE_SIZE, useListParams } from '@/shared/lib/list-params';
+import { useCollectionListParams, usePageBoundsClamp } from '@/shared/lib/list-params';
 import { getHistoryCursorPage, getHistoryPage, type HistoryQuery } from '../api/get-history';
 import { HISTORY_PARAMS_CONFIG, type HistoryParams } from '../config/list-params';
 import { HISTORY_TEXTS } from '../config/texts';
@@ -36,27 +36,38 @@ function useHistoryQuery({ period, from, to, q, sort, status }: HistoryParams) {
 }
 
 export function useHistory() {
-  const params = useListParams<HistoryParams>(HISTORY_PARAMS_CONFIG);
+  const params = useCollectionListParams<HistoryParams>(
+    HISTORY_PARAMS_CONFIG,
+    LIST_COLLECTION.COURIER_HISTORY,
+  );
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const { now, range, query } = useHistoryQuery(params.values);
-  const key = JSON.stringify(query);
+  const { page, limit } = params.values;
+  const key = JSON.stringify([query, limit]);
   const pages = usePagedList<CourierHistoryItem, CourierHistoryPage>({
     key,
-    page: params.values.page,
-    pageSize: LIST_PAGE_SIZE,
+    page,
+    pageSize: limit,
     until: params.until,
     onUntil: params.setUntil,
     isEnabled: isDesktop,
-    load: (page, until, signal) => getHistoryPage(query, page, until, signal),
+    load: (pageNumber, until, signal) => getHistoryPage(query, pageNumber, until, signal, limit),
     messageOf,
   });
   const feed = useCursorFeed<CourierHistoryItem, CourierHistoryCursorPage>({
     key,
     isEnabled: !isDesktop,
-    load: (cursor, signal) => getHistoryCursorPage(query, cursor, signal),
+    load: (cursor, signal) => getHistoryCursorPage(query, cursor, signal, limit),
     messageOf,
     cache: HISTORY_FEED_CACHE,
   });
+  usePageBoundsClamp(
+    pages.status === LIST_STATUS.READY && isDesktop,
+    page,
+    pages.total,
+    limit,
+    params.replacePage,
+  );
   const wholeCount = useWholeHistoryCount();
   const list = isDesktop ? pages : feed;
   const summary = (isDesktop ? pages.answer?.summary : feed.first?.summary) ?? null;

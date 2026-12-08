@@ -6,6 +6,8 @@ export const UI_TEXTS = {
   SIGN_IN: 'Войти',
   SIGN_UP: 'Регистрация',
   PROFILE: 'Профиль',
+  SETTINGS: 'Настройки',
+  NOTIFICATIONS: 'Уведомления',
   ADDRESSES: 'Адреса',
   EMAIL: 'Email',
   TERMS_TITLE: 'Условия использования',
@@ -26,6 +28,8 @@ export const PAGINATION_TEXTS = {
   LABEL: 'Страницы',
   PREVIOUS: 'Предыдущая страница',
   NEXT: 'Следующая страница',
+  PAGE_SIZE: 'Показывать по',
+  SHOW_MORE: 'Показать ещё',
   range: (first: number, last: number, total: number) => `${first}–${last} из ${total}`,
   page: (page: number, totalPages: number) => `Страница ${page} из ${totalPages}`,
 } as const;

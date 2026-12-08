@@ -1,12 +1,24 @@
 import { z } from 'zod';
 import { ApiError, http, type HttpOptions } from '../http';
-import { HTTP_STATUS } from '../request-config';
+import { API_ERROR_MESSAGES, HTTP_STATUS, NETWORK_ERROR_STATUS } from '../request-config';
 import { dateSchema, ORDERS_API_PATHS } from './order';
 
 // The chat of an order lives under the order; the client of the order and its courier read it.
 export const CHAT_API_PATHS = {
   messages: (orderId: number) => `${ORDERS_API_PATHS.ORDERS}/${orderId}/messages`,
+  attachments: (orderId: number) => `${ORDERS_API_PATHS.ORDERS}/${orderId}/messages/attachments`,
   read: (orderId: number) => `${ORDERS_API_PATHS.ORDERS}/${orderId}/messages/read`,
+} as const;
+
+const CHAT_ATTACHMENT_FIELD = {
+  FILES: 'files',
+  CONTENT: 'content',
+} as const;
+
+const CHAT_BACKEND_ERROR_FALLBACKS = {
+  TOO_LARGE: 'Размер изображения не должен превышать 5 МБ',
+  UNSUPPORTED_FORMAT: 'Поддерживаются только изображения JPEG, PNG и WebP',
+  STORAGE_UNAVAILABLE: 'Сервис хранения файлов временно недоступен',
 } as const;
 
 const CHAT_HISTORY_PARAM = {
@@ -26,12 +38,23 @@ export const CHAT_SENDER_ROLE = {
 
 export type ChatSenderRole = (typeof CHAT_SENDER_ROLE)[keyof typeof CHAT_SENDER_ROLE];
 
-// One message (the ChatMessage of the backend), as GET, POST and message:new give it. isRead: the
-// receiver has read it.
+export const chatAttachmentSchema = z.object({
+  attachmentId: z.number(),
+  url: z.string(),
+  mimeType: z.string(),
+  sizeBytes: z.number().nullable(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+});
+
+export type ChatAttachment = z.infer<typeof chatAttachmentSchema>;
+
 export const chatMessageSchema = z.object({
   messageId: z.number(),
   senderRole: z.enum(CHAT_SENDER_ROLE),
   content: z.string(),
+  attachmentUrl: z.string().nullable().default(null),
+  attachments: z.array(chatAttachmentSchema).default([]),
   sentAt: dateSchema,
   isRead: z.boolean(),
 });
@@ -94,6 +117,31 @@ export async function sendChatMessage(orderId: number, content: string): Promise
   return message;
 }
 
+export async function sendChatAttachment(
+  orderId: number,
+  files: readonly File[],
+  content?: string,
+  options: HttpOptions = {},
+): Promise<ChatMessage> {
+  const formData = new FormData();
+
+  for (const file of files) {
+    formData.append(CHAT_ATTACHMENT_FIELD.FILES, file);
+  }
+
+  const trimmedContent = content?.trim() ?? '';
+
+  if (trimmedContent.length > 0) {
+    formData.append(CHAT_ATTACHMENT_FIELD.CONTENT, trimmedContent);
+  }
+
+  const { message } = sentChatMessageSchema.parse(
+    await http.post(CHAT_API_PATHS.attachments(orderId), formData, options),
+  );
+
+  return message;
+}
+
 // Marks the messages to the user read up to the id, in any status of the order; marking the same
 // messages again changes nothing.
 export async function markChatRead(
@@ -105,38 +153,51 @@ export async function markChatRead(
   );
 }
 
-// Why the backend refused a message, with its own text for the user.
 export const CHAT_SEND_FAILURE = {
-  // 409: the order is over and the chat is closed, or the order is being changed right now; the
-  // history tells which (canSend).
   CONFLICT: 'conflict',
-  // 429: more than 20 messages in a minute.
   TOO_MANY: 'too_many',
+  VALIDATION: 'validation',
+  UNAVAILABLE: 'unavailable',
+  NETWORK: 'network',
 } as const;
 
 export type ChatSendFailureKind = (typeof CHAT_SEND_FAILURE)[keyof typeof CHAT_SEND_FAILURE];
 
 export type ChatSendFailure = { kind: ChatSendFailureKind; message: string };
 
-const chatSendFailureSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal(HTTP_STATUS.CONFLICT), message: z.string() }),
-  z.object({ status: z.literal(HTTP_STATUS.TOO_MANY_REQUESTS), message: z.string() }),
-]);
-
-const FAILURE_KIND = {
+const FAILURE_KINDS: Partial<Record<number, ChatSendFailureKind>> = {
   [HTTP_STATUS.CONFLICT]: CHAT_SEND_FAILURE.CONFLICT,
   [HTTP_STATUS.TOO_MANY_REQUESTS]: CHAT_SEND_FAILURE.TOO_MANY,
-} as const;
+  [HTTP_STATUS.BAD_REQUEST]: CHAT_SEND_FAILURE.VALIDATION,
+  [HTTP_STATUS.UNPROCESSABLE_CONTENT]: CHAT_SEND_FAILURE.VALIDATION,
+  [HTTP_STATUS.CONTENT_TOO_LARGE]: CHAT_SEND_FAILURE.VALIDATION,
+  [HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE]: CHAT_SEND_FAILURE.VALIDATION,
+  [HTTP_STATUS.SERVICE_UNAVAILABLE]: CHAT_SEND_FAILURE.UNAVAILABLE,
+  [NETWORK_ERROR_STATUS]: CHAT_SEND_FAILURE.NETWORK,
+};
 
-// A failed send as a 409 or a 429 with the text of the backend; null for any other failure (the
-// network, the server, a refused body), which the caller tells with its own text.
+const FAILURE_FALLBACKS: Partial<Record<number, string>> = {
+  [HTTP_STATUS.CONTENT_TOO_LARGE]: CHAT_BACKEND_ERROR_FALLBACKS.TOO_LARGE,
+  [HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE]: CHAT_BACKEND_ERROR_FALLBACKS.UNSUPPORTED_FORMAT,
+  [HTTP_STATUS.SERVICE_UNAVAILABLE]: CHAT_BACKEND_ERROR_FALLBACKS.STORAGE_UNAVAILABLE,
+};
+
 export function toChatSendFailure(error: unknown): ChatSendFailure | null {
-  const parsed =
-    error instanceof ApiError
-      ? chatSendFailureSchema.safeParse({ status: error.status, message: error.message })
-      : null;
+  if (!(error instanceof ApiError)) {
+    return null;
+  }
 
-  return parsed?.success === true
-    ? { kind: FAILURE_KIND[parsed.data.status], message: parsed.data.message }
-    : null;
+  const kind = FAILURE_KINDS[error.status];
+
+  if (kind === undefined) {
+    return null;
+  }
+
+  const fallback = FAILURE_FALLBACKS[error.status];
+  const message =
+    fallback !== undefined && error.message === API_ERROR_MESSAGES.GENERIC
+      ? fallback
+      : error.message;
+
+  return { kind, message };
 }

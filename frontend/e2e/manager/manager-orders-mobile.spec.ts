@@ -41,4 +41,9 @@ test('should choose the sort and the filters in the sheet', async ({ page }) => 
   await expect(page).toHaveURL(/payment=unpaid&sort=price%3Adesc$/);
   await expect.poll(() => lastList(stub).get('sort')).toBe('price:desc');
   await expect(page.getByRole('combobox', { name: 'Сортировка' })).toHaveValue('price:desc');
+
+  await page.getByRole('combobox', { name: 'Сортировка' }).selectOption('client:asc');
+  await expect.poll(() => lastList(stub).get('sort')).toBe('client:asc');
+  expect(lastList(stub).get('cursor')).toBeNull();
+  expect(lastList(stub).get('page')).toBe('1');
 });

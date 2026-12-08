@@ -1,5 +1,18 @@
+export type { CreateTicketMultipartInput, SupportAttachment } from './support-attachments';
+export {
+  buildCreateTicketFormData,
+  buildSendSupportMessageFormData,
+  resolveSupportAttachmentErrorMessage,
+  SUPPORT_ATTACHMENT_MAX_BYTES,
+  SUPPORT_ATTACHMENT_MAX_FILES,
+  SUPPORT_ATTACHMENT_MAX_SIZE_MB,
+  SUPPORT_ATTACHMENT_MAX_TOTAL_BYTES,
+  SUPPORT_ATTACHMENT_MAX_TOTAL_SIZE_MB,
+  SUPPORT_ATTACHMENT_POLICY,
+  SUPPORT_MULTIPART_FIELD,
+  supportAttachmentSchema,
+} from './support-attachments';
 export type {
-  CreateTicketFailure,
   MyTicket,
   MyTicketItem,
   MyTicketsPage,
@@ -8,15 +21,20 @@ export type {
   SupportTopic,
 } from './support-author';
 export {
-  CREATE_TICKET_FAILURE,
   createMyTicket,
-  createTicketFailureOf,
   getMyTicket,
   getMyTickets,
   SUPPORT_SUBJECT_MAX_LENGTH,
   SUPPORT_TOPIC,
 } from './support-author';
-export type { SupportMessage, SupportMessagesPage, SupportSendFailure } from './support-messages';
+export type { CreateTicketFailure } from './support-ticket-errors';
+export { CREATE_TICKET_FAILURE, createTicketFailureOf } from './support-ticket-errors';
+export type {
+  SupportMessage,
+  SupportMessagesPage,
+  SupportSendErrorDetails,
+  SupportSendFailure,
+} from './support-messages';
 export {
   getSupportMessages,
   markSupportRead,
@@ -25,6 +43,7 @@ export {
   SUPPORT_SEND_FAILURE,
   sendSupportMessage,
   supportMessageSchema,
+  supportSendErrorDetails,
   supportSendFailureOf,
 } from './support-messages';
 export type {

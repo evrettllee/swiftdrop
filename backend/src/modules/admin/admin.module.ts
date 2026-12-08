@@ -3,6 +3,7 @@ import { MailModule } from '@/integrations/mail/mail.module';
 import { AssignmentModule } from '@/modules/assignment/assignment.module';
 import { AuthModule } from '@/modules/auth/auth.module';
 import { CouriersModule } from '@/modules/couriers/couriers.module';
+import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { RealtimeModule } from '@/modules/realtime/realtime.module';
 import { UsersModule } from '@/modules/users/users.module';
 import { AdminAccessController } from './controllers/admin-access.controller';
@@ -30,7 +31,15 @@ import { AdminUsersAnalyticsService } from './services/admin-users-analytics.ser
 import { AdminUsersService } from './services/admin-users.service';
 
 @Module({
-  imports: [AssignmentModule, AuthModule, CouriersModule, MailModule, RealtimeModule, UsersModule],
+  imports: [
+    AssignmentModule,
+    AuthModule,
+    CouriersModule,
+    MailModule,
+    NotificationsModule,
+    RealtimeModule,
+    UsersModule,
+  ],
   controllers: [
     AdminUsersController,
     AdminStaffController,

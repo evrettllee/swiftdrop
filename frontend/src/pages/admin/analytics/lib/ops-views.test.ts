@@ -49,6 +49,21 @@ test('should map support topics with v0.7.0 labels and format minsk mail failure
   });
   expect(support.topics[0].label).toBe('Проблема с заказом');
 
+  expect(support.kpis[2].change?.text).toBe('дольше всех ждёт 18 мин');
+
+  const invalidSupport = buildSupportTabView({
+    period: { from: '2026-11-06', to: '2026-11-12' },
+    kpis: {
+      ticketsCreated: { value: 2, previous: 1 },
+      firstResponseMedianMinutes: { value: 12, previous: 15 },
+      closed: { value: { closed: 1, total: 2 }, previous: { closed: 1, total: 1 } },
+      unansweredNow: { count: 1, longestWaitMinutes: -5 },
+    },
+    topics: [],
+    firstResponseByDay: [],
+  });
+  expect(invalidSupport.kpis[2].change).toBeNull();
+
   const service = buildServiceTabView({
     period: { from: '2026-11-06', to: '2026-11-12' },
     kpis: {

@@ -1,5 +1,10 @@
 import { APP_CURRENCY } from '@/shared/config';
-import { formatDecimal, formatDurationMinutes, formatWhole, pluralize } from '@/shared/lib/format';
+import {
+  formatDecimal,
+  formatElapsedFromMinutes,
+  formatWhole,
+  pluralize,
+} from '@/shared/lib/format';
 import {
   CLIENT_FORMS,
   DECLINE_GENITIVE_FORMS,
@@ -97,7 +102,11 @@ export const SUPPORT_TEXTS = {
   RESPONSE_TITLE: 'Первый ответ поддержки по дням, мин',
   RESPONSE_SUBTITLE: 'Медиана времени до первого ответа сотрудника',
   NO_DAY_ANSWER: 'нет ответа',
-  longestWait: (minutes: number): string => `дольше всех ждёт ${formatDurationMinutes(minutes)}`,
+  longestWait: (minutes: number): string | null => {
+    const formatted = formatElapsedFromMinutes(minutes)?.compactLowercase;
+
+    return formatted === undefined ? null : `дольше всех ждёт ${formatted}`;
+  },
   topicsSubtitle: (total: number): string =>
     `${formatWhole(total)} ${pluralize(total, TICKET_FORMS)} за период`,
 } as const;

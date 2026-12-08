@@ -43,8 +43,13 @@ export function serializeListParam(value: ListParamValue): string | null {
 export function readListParams<T extends ListParamValues>(
   search: URLSearchParams,
   config: ListParamsConfig<T>,
+  defaultOverrides?: Partial<T>,
 ): T {
   const values = { ...config.defaults };
+
+  if (defaultOverrides !== undefined) {
+    Object.assign(values, defaultOverrides);
+  }
 
   for (const key of keysOf(config)) {
     const raw = search.get(key);

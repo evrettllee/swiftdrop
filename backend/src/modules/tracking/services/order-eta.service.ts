@@ -55,7 +55,7 @@ export class OrderEtaService implements OnModuleInit, OnApplicationShutdown {
 
   onCourierChanges(changes: readonly OrderStatusChange[]): void {
     for (const { orderId } of changes) {
-      this.store.delete(orderId);
+      this.store.invalidate(orderId);
       void this.refresh(orderId, true);
     }
   }
@@ -127,9 +127,14 @@ export class OrderEtaService implements OnModuleInit, OnApplicationShutdown {
   // The breaker is checked before the order is read: while routing is down every position would
   // otherwise cost a read that leads nowhere.
   private async estimate(orderId: number, entry: OrderEtaEntry): Promise<void> {
+    const generation = entry.generation;
     const source = this.trips.isAvailable() ? await this.data.load(orderId) : undefined;
     const plan =
       source?.position && etaPlan(source.status, source.position, source.pickup, source.delivery);
+
+    if (!this.store.isCurrent(orderId, entry, generation)) {
+      return;
+    }
 
     if (source === undefined) {
       this.logger.debug(`Estimate of order ${orderId} skipped: routing is unavailable`);
@@ -144,10 +149,20 @@ export class OrderEtaService implements OnModuleInit, OnApplicationShutdown {
       const trip = await this.trips.getTrip(plan.points, profile);
       // Both times are counted from the same moment, once the routing service has answered.
       const answeredAtMs = Date.now();
+
+      if (!this.store.isCurrent(orderId, entry, generation)) {
+        return;
+      }
+
       const eta = trip && new Date(answeredAtMs + trip.durationS * MS_PER_SECOND + plan.handoverMs);
       const saved = eta && (await this.data.save(orderId, source.status, eta));
 
-      if (!trip || !saved || !source.locationUpdatedAt) {
+      if (
+        !trip ||
+        !saved ||
+        !source.locationUpdatedAt ||
+        !this.store.isCurrent(orderId, entry, generation)
+      ) {
         this.logger.debug(`Estimate of order ${orderId} not saved: no route or the order changed`);
       } else {
         const courierLeg = { geometry: trip.firstLegGeometry, toPoint: plan.toPoint };
