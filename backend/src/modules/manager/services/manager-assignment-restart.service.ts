@@ -11,6 +11,7 @@ import { orderOffers } from '@/database/schema';
 import { OfferNotifierService } from '@/modules/assignment/services/offer-notifier.service';
 import { OrderDispatchService } from '@/modules/assignment/services/order-dispatch.service';
 import { OrderEventsService } from '@/modules/tracking/services/order-events.service';
+import { markOrderSearchRestarted } from '@/modules/tracking/utils/order-transaction-context';
 import type { RestartedOrder, RevokedOffer } from '../types/manager-assignment.types';
 import {
   conflict,
@@ -69,6 +70,7 @@ export class ManagerAssignmentRestartService {
     ensureExpectedCourier(order, expectedCourierId);
 
     const revoked = await this.locks.revokeOpenOffers(tx, eq(orderOffers.orderId, orderId));
+    markOrderSearchRestarted(orderTx, orderId, order.courierId);
     const restarted = await transitionOrderStatus(orderTx, {
       orderId,
       from: STAFF_AUTO_ASSIGN_RESTARTABLE_STATUSES,

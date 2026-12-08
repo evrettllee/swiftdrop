@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onTypedSocketEvent, SOCKET_EVENTS, SUPPORT_READ_BY } from '@/shared/realtime';
 import {
   getSupportMessages,
@@ -6,7 +6,7 @@ import {
   type SupportMessage,
   type SupportSide,
 } from '@/shared/support-api';
-import { markOwnMessagesRead, mergeMessages } from '../lib/messages';
+import { markOwnMessagesRead, mergeFirstSupportPage, mergeMessages } from '../lib/messages';
 
 type Thread = {
   ticketId: number;
@@ -55,8 +55,13 @@ function useFirstPage(side: SupportSide, ticketId: number, rejoins: number, upda
       (page) =>
         update((value) => ({
           ...value,
-          items: mergeMessages(value.items, page.items),
-          nextCursor: value.isLoaded ? value.nextCursor : page.nextCursor,
+          ...mergeFirstSupportPage(
+            value.items,
+            value.nextCursor,
+            value.isLoaded,
+            page.items,
+            page.nextCursor,
+          ),
           isLoaded: true,
         })),
       () => {
@@ -68,6 +73,56 @@ function useFirstPage(side: SupportSide, ticketId: number, rejoins: number, upda
 
     return () => controller.abort();
   }, [side, ticketId, rejoins, update]);
+}
+
+function useLoadOlder(
+  side: SupportSide,
+  ticketId: number,
+  nextCursor: string | null,
+  isLoadingOlder: boolean,
+  update: ThreadUpdate,
+) {
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, [side, ticketId]);
+
+  return useCallback(async () => {
+    if (nextCursor === null || isLoadingOlder) {
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current?.abort();
+    abortRef.current = controller;
+    update((value) => ({ ...value, isLoadingOlder: true }));
+
+    try {
+      const page = await getSupportMessages(side, ticketId, nextCursor, {
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) {
+        update((value) => ({
+          ...value,
+          items: mergeMessages(value.items, page.items),
+          nextCursor: page.nextCursor,
+          isLoadingOlder: false,
+        }));
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        update((value) => ({ ...value, isLoadingOlder: false }));
+      }
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+    }
+  }, [side, ticketId, nextCursor, isLoadingOlder, update]);
 }
 
 export function useSupportThread(side: SupportSide, ticketId: number, joins: number) {
@@ -86,25 +141,13 @@ export function useSupportThread(side: SupportSide, ticketId: number, joins: num
   useFirstPage(side, ticketId, rejoins, update);
   useThreadEvents(side, ticketId, update);
 
-  const loadOlder = useCallback(async () => {
-    if (current.nextCursor === null || current.isLoadingOlder) {
-      return;
-    }
-
-    update((value) => ({ ...value, isLoadingOlder: true }));
-
-    try {
-      const page = await getSupportMessages(side, ticketId, current.nextCursor);
-      update((value) => ({
-        ...value,
-        items: mergeMessages(value.items, page.items),
-        nextCursor: page.nextCursor,
-        isLoadingOlder: false,
-      }));
-    } catch {
-      update((value) => ({ ...value, isLoadingOlder: false }));
-    }
-  }, [side, ticketId, current.nextCursor, current.isLoadingOlder, update]);
+  const loadOlder = useLoadOlder(
+    side,
+    ticketId,
+    current.nextCursor,
+    current.isLoadingOlder,
+    update,
+  );
 
   const add = useCallback(
     (message: SupportMessage) =>

@@ -1,5 +1,7 @@
-import { ArrowsDownUpIcon } from '@phosphor-icons/react';
+import { ArrowsDownUpIcon, StarIcon } from '@phosphor-icons/react';
+import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import type { Period } from '@/shared/lib/calendar';
+import { joinClassNames } from '@/shared/lib/class-names';
 import { SearchField } from '@/shared/ui/search-field';
 import { Select, SELECT_LABEL } from '@/shared/ui/select';
 import type { OrdersQuery } from '../api/list-orders';
@@ -27,6 +29,7 @@ type OrdersToolbarProps = {
   searchText: string;
   onSearchChange: (text: string) => void;
   onPeriodChange: (period: Period) => void;
+  onUnratedToggle: (unrated: boolean) => void;
   onSortChange: (sort: OrdersSort | null) => void;
 };
 
@@ -37,6 +40,7 @@ export function OrdersToolbar({
   searchText,
   onSearchChange,
   onPeriodChange,
+  onUnratedToggle,
   onSortChange,
 }: OrdersToolbarProps) {
   return (
@@ -61,10 +65,30 @@ export function OrdersToolbar({
           options={isDesktop ? SORT_OPTIONS : SHORT_SORT_OPTIONS}
           value={query.sort ?? ORDERS_SORT.NEWEST}
           onChange={(sort) => onSortChange(sort === ORDERS_SORT.NEWEST ? null : sort)}
-          className="min-w-0 lg:ms-auto lg:shrink-0"
+          className="min-w-0 lg:order-last lg:ms-auto lg:shrink-0"
           selectClassName="truncate lg:w-auto lg:field-sizing-content"
         />
       </div>
+      <button
+        type="button"
+        aria-pressed={query.unrated}
+        onClick={() => onUnratedToggle(!query.unrated)}
+        className={joinClassNames(
+          'inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-small whitespace-nowrap lg:min-h-10',
+          COLOR_TRANSITION_CLASS,
+          query.unrated
+            ? 'border-accent bg-selected font-semibold text-accent'
+            : 'border-border bg-surface text-fg hover:bg-surface-muted',
+        )}
+      >
+        <StarIcon
+          size={ICON_SIZE.SMALL}
+          weight={query.unrated ? 'fill' : ICON_WEIGHT}
+          aria-hidden="true"
+          className={query.unrated ? 'text-star' : 'text-fg-secondary'}
+        />
+        <span>{ORDERS_TEXTS.UNRATED_FILTER}</span>
+      </button>
     </div>
   );
 }

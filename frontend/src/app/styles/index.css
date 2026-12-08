@@ -130,7 +130,8 @@
   --shadow-up-value: 0 -4px 16px rgb(17 24 39 / 0.1);
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+[data-theme='dark'] {
   color-scheme: dark;
 
   --page: #0f0f10;

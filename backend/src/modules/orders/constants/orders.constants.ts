@@ -1,7 +1,8 @@
+import { PERSON_FIELD_LENGTH } from '@/common/constants/field-lengths.constants';
 import {
-  ADDRESS_FIELD_LENGTH,
-  PERSON_FIELD_LENGTH,
-} from '@/common/constants/field-lengths.constants';
+  ADDRESS_TEXT_MIN_LENGTH,
+  ADDRESS_VALIDATION_MESSAGES,
+} from '@/common/schemas/address-fields.schema';
 import {
   ORDER_FINISHED_STATUSES,
   ORDER_ID_INVALID_MESSAGE,
@@ -105,17 +106,16 @@ export const ORDER_ADDRESS_ALIAS = {
 } as const;
 
 // Address limits: the upper ones are the column lengths in ADDRESS_FIELD_LENGTH.
-export const REQUIRED_TEXT_MIN_LENGTH = 1;
+export const REQUIRED_TEXT_MIN_LENGTH = ADDRESS_TEXT_MIN_LENGTH;
 
-// Validation
 export const ORDERS_VALIDATION_MESSAGES = {
-  CITY_REQUIRED: 'Укажите город',
-  CITY_TOO_LONG: `Город должен содержать не больше ${ADDRESS_FIELD_LENGTH.CITY} символов`,
-  STREET_REQUIRED: 'Укажите улицу',
-  STREET_TOO_LONG: `Улица должна содержать не больше ${ADDRESS_FIELD_LENGTH.STREET} символов`,
-  HOUSE_REQUIRED: 'Укажите номер дома',
-  HOUSE_TOO_LONG: `Номер дома должен содержать не больше ${ADDRESS_FIELD_LENGTH.HOUSE} символов`,
-  APARTMENT_TOO_LONG: `Квартира должна содержать не больше ${ADDRESS_FIELD_LENGTH.APARTMENT} символов`,
+  CITY_REQUIRED: ADDRESS_VALIDATION_MESSAGES.CITY_REQUIRED,
+  CITY_TOO_LONG: ADDRESS_VALIDATION_MESSAGES.CITY_TOO_LONG,
+  STREET_REQUIRED: ADDRESS_VALIDATION_MESSAGES.STREET_REQUIRED,
+  STREET_TOO_LONG: ADDRESS_VALIDATION_MESSAGES.STREET_TOO_LONG,
+  HOUSE_REQUIRED: ADDRESS_VALIDATION_MESSAGES.HOUSE_REQUIRED,
+  HOUSE_TOO_LONG: ADDRESS_VALIDATION_MESSAGES.HOUSE_TOO_LONG,
+  APARTMENT_TOO_LONG: ADDRESS_VALIDATION_MESSAGES.APARTMENT_TOO_LONG,
   RECIPIENT_NAME_TOO_SHORT: `Имя получателя должно содержать минимум ${NAME_MIN_LENGTH} символа`,
   RECIPIENT_NAME_TOO_LONG: `Имя получателя должно содержать не больше ${PERSON_FIELD_LENGTH.NAME} символов`,
   RECIPIENT_NAME_INVALID: `Имя получателя может содержать ${NAME_ALLOWED_CHARACTERS}`,

@@ -55,6 +55,7 @@ export function useForm<TSchema extends z.ZodType>({
   return {
     formRef,
     values: state.values,
+    setValue: state.setValue,
     field,
     checkbox,
     formError: submission.formError,

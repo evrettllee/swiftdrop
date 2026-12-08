@@ -8,9 +8,11 @@ import type { Database } from '@/database/database.module';
 import { payments } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
+import { ORDERS_ROUTES } from '@/modules/orders/constants/orders.constants';
 import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { createTestApp } from '@test/support/app';
-import { registerUser } from '@test/support/auth';
+import { COOKIE_HEADER, registerUser } from '@test/support/auth';
+import { getApi } from '@test/support/http';
 import { placeOrders, readOrderStatus } from '@test/support/orders';
 import {
   createGatewayMock,
@@ -28,6 +30,7 @@ const LATER_PAYMENT_REF = 'pi_test_later';
 describe('Two paid payments of one order (e2e)', () => {
   let app: NestExpressApplication;
   let db: Database;
+  let clientCookies: string;
   let orderId: number;
   const getRoute = jest.fn();
   const gateway = createGatewayMock();
@@ -45,6 +48,7 @@ describe('Two paid payments of one order (e2e)', () => {
     resetGatewayMock(gateway);
 
     const { cookies } = await registerUser(app);
+    clientCookies = cookies;
     [orderId] = await placeOrders(app, cookies, 1);
   });
 
@@ -91,6 +95,11 @@ describe('Two paid payments of one order (e2e)', () => {
       expect(await readPaymentStatus(db, laterId)).toBe(PAYMENT_STATUS.REFUNDED);
       expect(gateway.refund).toHaveBeenCalledTimes(1);
       expect(gateway.refund).toHaveBeenCalledWith(LATER_PAYMENT_REF);
+
+      const details = await getApi(app, `${ORDERS_ROUTES.BASE}/${orderId}`)
+        .set(COOKIE_HEADER, clientCookies)
+        .expect(HttpStatus.OK);
+      expect(details.body.payment?.status).toBe(PAYMENT_STATUS.PAID);
     },
   );
 

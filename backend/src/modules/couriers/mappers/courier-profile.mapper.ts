@@ -1,3 +1,4 @@
+import type { CourierRatingSummary } from '@/common/database/courier-ratings';
 import type { CourierMe, CourierProfileRow, CourierVehicle } from '../types/couriers.types';
 
 export function toCourierVehicle(vehicle: CourierVehicle): CourierVehicle {
@@ -9,7 +10,11 @@ export function toCourierVehicle(vehicle: CourierVehicle): CourierVehicle {
   };
 }
 
-export function toCourierMe(row: CourierProfileRow, activeOrderId: number | null): CourierMe {
+export function toCourierMe(
+  row: CourierProfileRow,
+  activeOrderId: number | null,
+  rating: CourierRatingSummary,
+): CourierMe {
   const vehicle =
     row.vehicleType === null
       ? null
@@ -20,5 +25,12 @@ export function toCourierMe(row: CourierProfileRow, activeOrderId: number | null
           licensePlate: row.licensePlate,
         });
 
-  return { isAvailable: row.isAvailable, vehicle, activeOrderId };
+  return {
+    isAvailable: row.isAvailable,
+    vehicle,
+    activeOrderId,
+    ratingAverage: rating.ratingAverage,
+    ratingCount: rating.ratingCount,
+    autoOfflineAt: row.autoOfflineAt ? row.autoOfflineAt.toISOString() : null,
+  };
 }

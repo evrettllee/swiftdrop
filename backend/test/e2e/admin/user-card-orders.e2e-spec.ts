@@ -92,6 +92,8 @@ describe('Admin user card with orders (e2e)', () => {
       cancelledCount: 1,
       isAvailable: true,
       activeOrderId: orderIds[2],
+      ratingAverage: null,
+      ratingCount: 0,
     });
     expect(body.orders).toMatchObject({ total: 3, delivered: 1, cancelled: 1 });
     expect(body.orders.recent.map((order: { price: unknown }) => order.price)).toEqual([

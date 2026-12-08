@@ -9,7 +9,6 @@ import {
 
 const AUTHOR_ID = 7;
 const AT = new Date('2026-10-30T10:00:00.000Z');
-
 const ROW: TicketDetailsRow = {
   ticketId: 3,
   userId: AUTHOR_ID,
@@ -25,18 +24,20 @@ const ROW: TicketDetailsRow = {
   lastMessageText: 'Ответ',
   lastMessageSenderId: 99,
   lastMessageSentAt: AT,
+  lastMessageAttachmentCount: 0,
   unreadCount: 2,
   delivery: { city: 'Минск', street: 'ул. Ленина', house: '5', apartment: '12' },
 };
-
 const STAFF_MESSAGE: TicketMessageRow = {
   messageId: 40,
+  ticketId: 3,
   senderId: 99,
   content: 'Мы проверим',
   sentAt: AT,
   isRead: false,
   senderFirstName: 'Анна',
   senderLastName: 'Секретова',
+  attachments: [],
 };
 
 describe('ticket titles and previews', () => {
@@ -45,20 +46,16 @@ describe('ticket titles and previews', () => {
     expect(ticketTitle('client_unreachable', null)).toBe('Клиент не выходит на связь');
   });
 
-  it('should cut the last message to 120 characters', () => {
+  it('should cut the last message to 120 characters and keep multi-code-point emoji whole', () => {
     expect(previewText('я'.repeat(200))).toHaveLength(120);
     expect(previewText('Коротко')).toBe('Коротко');
-  });
-
-  it('should keep an emoji made of several code points whole at the cut', () => {
     const family = '\u{1F468}‍\u{1F469}‍\u{1F467}';
-
     expect(previewText(`${'я'.repeat(119)}${family}хвост`)).toBe(`${'я'.repeat(119)}${family}`);
   });
 });
 
 describe('toTicketListItem and toTicketDetails', () => {
-  it('should give the list row with the unread count and the last message from staff', () => {
+  it('should give the list row with unread count and last message attachmentCount', () => {
     expect(toTicketListItem({ ...ROW, lastMessageText: 'я'.repeat(150) })).toEqual({
       id: 3,
       title: 'Проблема с заказом',
@@ -68,50 +65,57 @@ describe('toTicketListItem and toTicketDetails', () => {
       lastMessageAt: AT.toISOString(),
       createdAt: AT.toISOString(),
       order: { orderId: 12, status: 'in_transit' },
-      lastMessage: { text: 'я'.repeat(120), fromStaff: true, createdAt: AT.toISOString() },
+      lastMessage: {
+        text: 'я'.repeat(120),
+        attachmentCount: 0,
+        fromStaff: true,
+        createdAt: AT.toISOString(),
+      },
       unreadCount: 2,
+    });
+    expect(
+      toTicketListItem({ ...ROW, lastMessageText: null, lastMessageAttachmentCount: 2 })
+        .lastMessage,
+    ).toEqual({
+      text: '',
+      attachmentCount: 2,
+      fromStaff: true,
+      createdAt: AT.toISOString(),
     });
   });
 
-  it('should add the short delivery address and the closing time to the details', () => {
+  it('should add short delivery address and closing time to details when order exists', () => {
     const details = toTicketDetails({ ...ROW, status: 'closed', closedAt: AT });
-
     expect(details.order).toEqual({
       orderId: 12,
       status: 'in_transit',
       deliveryAddress: 'Минск, ул. Ленина, 5, кв. 12',
     });
     expect(details.closedAt).toBe(AT.toISOString());
-  });
-
-  it('should give no order to a ticket without one', () => {
-    const details = toTicketDetails({ ...ROW, orderId: null, orderStatus: null, delivery: null });
-
-    expect(details.order).toBeNull();
+    expect(
+      toTicketDetails({ ...ROW, orderId: null, orderStatus: null, delivery: null }).order,
+    ).toBeNull();
   });
 });
 
 describe('toTicketMessage', () => {
-  it('should name a staff member by the first name and support only', () => {
-    const message = toTicketMessage(STAFF_MESSAGE, AUTHOR_ID);
-
-    expect(message).toEqual({
+  it('should name a staff member by first name and support only and author in full', () => {
+    const staffMsg = toTicketMessage(STAFF_MESSAGE, AUTHOR_ID);
+    expect(staffMsg).toEqual({
       id: 40,
       text: 'Мы проверим',
       createdAt: AT.toISOString(),
       fromStaff: true,
       authorName: 'Анна, поддержка',
       isRead: false,
+      attachments: [],
     });
-    expect(JSON.stringify(message)).not.toContain('Секретова');
-  });
+    expect(JSON.stringify(staffMsg)).not.toContain('Секретова');
 
-  it('should name the author by the full name', () => {
-    const message = toTicketMessage(
+    const authorMsg = toTicketMessage(
       { ...STAFF_MESSAGE, senderId: AUTHOR_ID, senderFirstName: 'Иван', senderLastName: 'Петров' },
       AUTHOR_ID,
     );
-
-    expect(message).toMatchObject({ fromStaff: false, authorName: 'Иван Петров' });
+    expect(authorMsg).toMatchObject({ fromStaff: false, authorName: 'Иван Петров' });
   });
 });

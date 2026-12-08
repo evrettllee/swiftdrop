@@ -1,4 +1,5 @@
-import type { ChatSenderRole } from '@/shared/api';
+import type { ChatMessage, ChatSenderRole } from '@/shared/api';
+import { CHAT_TEXTS } from '../config/texts';
 
 export const INCOMING_TOAST = {
   SHOW: 'show',
@@ -30,4 +31,18 @@ export function decideIncomingToast({
   }
 
   return isChatOpen ? INCOMING_TOAST.SKIP : INCOMING_TOAST.SHOW;
+}
+
+export function formatIncomingToastText(
+  message: Pick<ChatMessage, 'content' | 'attachmentUrl' | 'attachments'>,
+): string {
+  const trimmed = message.content.trim();
+
+  if (trimmed.length > 0) {
+    return message.content;
+  }
+
+  return message.attachments.length === 0 && message.attachmentUrl === null
+    ? ''
+    : CHAT_TEXTS.PHOTO_PLACEHOLDER;
 }

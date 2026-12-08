@@ -72,6 +72,8 @@ describe('Chat history of an order (e2e)', () => {
       messageId: ids[0],
       senderRole: ROLE.CLIENT,
       content: 'Сообщение 1',
+      attachmentUrl: null,
+      attachments: [],
       sentAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T.+Z$/),
       isRead: false,
     });

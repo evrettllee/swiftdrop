@@ -135,6 +135,12 @@ describe('Admin users list (e2e)', () => {
       'invited@x.by',
       'deleted@x.by',
     ]);
+    expect(emailsOf(await list({ role: ROLE.COURIER, status: all, sort: 'name_desc' }))).toEqual([
+      'deleted@x.by',
+      'invited@x.by',
+      'active@x.by',
+      'blocked@x.by',
+    ]);
     await getAdminUsers(app, admin, { role: ROLE.COURIER, sort: 'email' }).expect(
       HttpStatus.BAD_REQUEST,
     );

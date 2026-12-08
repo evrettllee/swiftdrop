@@ -13,6 +13,9 @@ export type SetPasswordMailParts = {
   action: string;
   link: string;
   expiresAt: Date;
+  buttonText?: string;
+  expiryText?: string;
+  outro?: string;
 };
 
 const PARAGRAPH_STYLE = `margin:0 0 16px;font-size:16px;line-height:24px;color:${STYLE.TEXT}`;
@@ -39,10 +42,14 @@ export type SetPasswordHtmlParts = {
   intro: string;
   link: string;
   closing: string;
+  buttonText?: string;
+  outro?: string;
 };
 
 export function renderSetPasswordHtml(parts: SetPasswordHtmlParts): string {
   const link = escapeHtml(parts.link);
+  const buttonLabel = escapeHtml(parts.buttonText ?? TEXTS.BUTTON);
+  const outroBlock = parts.outro ? paragraph(parts.outro) : '';
 
   return [
     '<!doctype html>',
@@ -51,30 +58,38 @@ export function renderSetPasswordHtml(parts: SetPasswordHtmlParts): string {
     `<div style="max-width:480px;margin:0 auto;padding:24px;background:${STYLE.CARD_BACKGROUND};border:1px solid ${STYLE.CARD_BORDER};border-radius:12px">`,
     paragraph(parts.greeting),
     paragraph(parts.intro),
-    `<p style="margin:0 0 16px"><a href="${link}" style="${BUTTON_STYLE}">${escapeHtml(TEXTS.BUTTON)}</a></p>`,
+    `<p style="margin:0 0 16px"><a href="${link}" style="${BUTTON_STYLE}">${buttonLabel}</a></p>`,
     `<p style="${LINK_STYLE}">${link}</p>`,
     paragraph(parts.closing),
+    outroBlock,
     '</div></body></html>',
   ].join('');
 }
 
 export function buildSetPasswordMail(parts: SetPasswordMailParts): MailMessage {
-  const expiry = TEXTS.EXPIRY(formatWallDateTime(wallClock(parts.expiresAt, APP_TIME_ZONE)));
+  const expiry =
+    parts.expiryText ?? TEXTS.EXPIRY(formatWallDateTime(wallClock(parts.expiresAt, APP_TIME_ZONE)));
   const greeting = TEXTS.GREETING(parts.firstName);
   const intro = `${parts.intro} ${parts.action}`;
-  const text = [greeting, parts.intro, `${parts.action} ${parts.link}.`, expiry].join(' ');
+  const textParts = [greeting, parts.intro, `${parts.action} ${parts.link}.`, expiry];
+
+  if (parts.outro) {
+    textParts.push(parts.outro);
+  }
 
   return {
     kind: parts.kind,
     to: parts.to,
     subject: parts.subject,
-    text,
+    text: textParts.join(' '),
     html: renderSetPasswordHtml({
       subject: parts.subject,
       greeting,
       intro,
       link: parts.link,
       closing: expiry,
+      buttonText: parts.buttonText,
+      outro: parts.outro,
     }),
   };
 }

@@ -1,4 +1,5 @@
 export { connectAppSocket, onSocketEvent } from './app-socket';
+export { invalidateSessionRotation, runWithSessionRotation } from './session-rotation';
 export type { ConnectionStatus } from './connection-status';
 export { CONNECTION_STATUS, useConnectionStatus } from './connection-status';
 export { sendCourierLocation } from './location-sending';
@@ -6,6 +7,7 @@ export type { LocationAck } from './location-update';
 export { LOCATION_UPDATE_REJECTION } from './location-update';
 export type { CourierLeg, OrderEvent, OrderEventPayload } from './order-events';
 export { COURIER_LEG_TARGET, onOrderEvent } from './order-events';
+export { NOTIFICATION_EVENT_SCHEMAS } from './notification-events';
 export type { EventSubscription } from './event-batch';
 export { SOCKET_EVENT_BATCH_DELAY_MS, subscribeBatched } from './event-batch';
 export type { SocketEvent } from './socket-events';

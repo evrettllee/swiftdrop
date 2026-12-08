@@ -107,6 +107,7 @@ test('should count the new messages while the chat is closed and none after read
 }) => {
   const { order, chat } = await openClientChatOrder(page);
   const button = clientChat.button(page);
+  await expect(button).toBeVisible();
 
   pushChatMessage(order, chatMessage(1, CHAT_SENDER_ROLE.COURIER, 'Я на месте'));
   pushChatMessage(order, chatMessage(2, CHAT_SENDER_ROLE.COURIER, 'Жду у подъезда'));

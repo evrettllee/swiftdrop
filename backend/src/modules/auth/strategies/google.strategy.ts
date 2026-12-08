@@ -6,6 +6,8 @@ import { PERSON_FIELD_LENGTH } from '@/common/constants/field-lengths.constants'
 import { OAUTH_PROVIDER } from '@/common/enums/oauth-provider.enum';
 import { ENV_KEYS } from '@/config/env.constants';
 import {
+  GOOGLE_GMAIL_DOMAIN_SUFFIX,
+  GOOGLE_HOSTED_DOMAIN_PREFIX,
   GOOGLE_SCOPES,
   GOOGLE_STRATEGY_NAME,
   OAUTH_ERROR_MESSAGES,
@@ -30,13 +32,20 @@ export class GoogleStrategy extends PassportStrategy(Strategy, GOOGLE_STRATEGY_N
       throw new UnauthorizedException(OAUTH_ERROR_MESSAGES.EMAIL_MISSING);
     }
 
-    const rawProfile: { email_verified?: unknown } = profile._json;
+    const normalizedEmail = email.trim().toLowerCase();
+    const rawProfile: { email_verified?: unknown; hd?: unknown } = profile._json;
+    const hostedDomain =
+      typeof rawProfile.hd === 'string' ? rawProfile.hd.trim().toLowerCase() : '';
+    const isAuthoritativeDomain =
+      normalizedEmail.endsWith(GOOGLE_GMAIL_DOMAIN_SUFFIX) ||
+      (hostedDomain.length > 0 &&
+        normalizedEmail.endsWith(`${GOOGLE_HOSTED_DOMAIN_PREFIX}${hostedDomain}`));
 
     return {
       provider: OAUTH_PROVIDER.GOOGLE,
       providerUserId: profile.id,
-      email: email.toLowerCase(),
-      emailVerified: rawProfile.email_verified === true,
+      email: normalizedEmail,
+      emailVerified: rawProfile.email_verified === true && isAuthoritativeDomain,
       firstName: (profile.name?.givenName ?? profile.displayName).slice(
         0,
         PERSON_FIELD_LENGTH.NAME,

@@ -114,6 +114,15 @@ export type EmitToTicketOptions = {
   exceptUserId?: number;
 };
 
+export type SupportMessageAttachment = {
+  id: number;
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+  width: number;
+  height: number;
+};
+
 export type SupportMessagePayload = {
   id: number;
   text: string;
@@ -121,6 +130,7 @@ export type SupportMessagePayload = {
   fromStaff: boolean;
   authorName: string;
   isRead: boolean;
+  attachments: SupportMessageAttachment[];
 };
 
 export type SupportMessageEvent = {

@@ -56,12 +56,14 @@ export const CLIENT_NAV_ITEMS: readonly NavItem[] = [
     icon: LifebuoyIcon,
     isExact: false,
   },
-  PROFILE_ITEM,
 ];
 
 export const CLIENT_BOTTOM_NAV_ITEMS: readonly NavItem[] = [
   ORDERS_ITEM,
   NEW_ORDER_ITEM,
   ADDRESSES_ITEM,
-  { ...PROFILE_ITEM, alsoActiveOn: [APP_ROUTES.SUPPORT, APP_ROUTES.SUPPORT_TICKET] },
+  {
+    ...PROFILE_ITEM,
+    alsoActiveOn: [APP_ROUTES.SETTINGS, APP_ROUTES.SUPPORT, APP_ROUTES.SUPPORT_TICKET],
+  },
 ];

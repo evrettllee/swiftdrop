@@ -12,6 +12,7 @@ export type RawMyOrder = {
   pickup: RawAddress;
   delivery: RawAddress;
   courier: { name: string } | null;
+  hasReview: boolean;
 };
 
 function address(street: string, house: string): RawAddress {
@@ -25,6 +26,7 @@ function order(
   daysAgo: number,
   [from, to]: [[string, string], [string, string]],
   courier: string | null,
+  hasReview = false,
 ): RawMyOrder {
   return {
     orderId,
@@ -36,6 +38,7 @@ function order(
     pickup: address(...from),
     delivery: address(...to),
     courier: courier === null ? null : { name: courier },
+    hasReview,
   };
 }
 

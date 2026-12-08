@@ -1,9 +1,14 @@
 import { useState } from 'react';
+import type { ListPageSize } from '@/shared/config';
 import { useLoad } from '@/shared/lib/async';
 import { SOCKET_EVENTS, type TypedSocketEvent, useSocketEventBatch } from '@/shared/realtime';
 import { SUPPORT_TICKET_STATUS, type SupportTicketStatus } from '@/shared/staff-api';
-import { getMyTickets, type MyTicketItem, type MyTicketsPage } from '@/shared/support-api';
-import { LIST_PAGE_SIZE } from '@/shared/lib/list-params';
+import {
+  getMyTickets,
+  type MyTicketItem,
+  type MyTicketsPage,
+  type SupportSort,
+} from '@/shared/support-api';
 import { SUPPORT_TEXTS } from '../config/texts';
 
 const TICKET_EVENTS: readonly TypedSocketEvent[] = [SOCKET_EVENTS.SUPPORT_TICKET];
@@ -35,7 +40,12 @@ function totalOf(page: MyTicketsPage | null): number | null {
   return page === null ? null : (page.total ?? page.items.length);
 }
 
-function useMorePages(status: SupportTicketStatus, first: MyTicketsPage | null) {
+function useMorePages(
+  status: SupportTicketStatus,
+  sort: SupportSort,
+  limit: ListPageSize,
+  first: MyTicketsPage | null,
+) {
   const [more, setMore] = useState<More>(NO_MORE);
   const current = more.base === first ? more : { ...NO_MORE, base: first };
   const cursor = current.items.length === 0 ? (first?.nextCursor ?? null) : current.nextCursor;
@@ -48,7 +58,7 @@ function useMorePages(status: SupportTicketStatus, first: MyTicketsPage | null) 
     setMore({ ...current, isLoading: true, isFailed: false });
 
     try {
-      const page = await getMyTickets({ status, cursor, limit: LIST_PAGE_SIZE });
+      const page = await getMyTickets({ status, sort, cursor, limit });
       setMore((value) =>
         value.base === first
           ? {
@@ -75,11 +85,11 @@ function useMorePages(status: SupportTicketStatus, first: MyTicketsPage | null) 
   };
 }
 
-export function useMyTickets(status: SupportTicketStatus) {
+export function useMyTickets(status: SupportTicketStatus, sort: SupportSort, limit: ListPageSize) {
   const other = otherStatus(status);
   const first = useLoad(
-    `list:${status}`,
-    (signal) => getMyTickets({ status, cursor: null, limit: LIST_PAGE_SIZE }, { signal }),
+    `list:${status}:${sort}:${limit}`,
+    (signal) => getMyTickets({ status, sort, cursor: null, limit }, { signal }),
     SUPPORT_TEXTS.LOAD_FAILED,
   );
   const otherFirst = useLoad(
@@ -87,7 +97,7 @@ export function useMyTickets(status: SupportTicketStatus) {
     (signal) => getMyTickets({ status: other, cursor: null, limit: COUNT_LIMIT }, { signal }),
     SUPPORT_TEXTS.LOAD_FAILED,
   );
-  const more = useMorePages(status, first.data);
+  const more = useMorePages(status, sort, limit, first.data);
 
   useSocketEventBatch(TICKET_EVENTS, () => {
     first.reload();

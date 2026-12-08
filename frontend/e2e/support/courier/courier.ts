@@ -99,7 +99,13 @@ export async function restoreVehicle(
 
 // Answers the profile of the cabinet as if the courier had no vehicle yet.
 export async function stubCourierWithoutVehicle(page: Page): Promise<void> {
-  const profile: CourierMe = { isAvailable: false, vehicle: null, activeOrderId: null };
+  const profile: CourierMe = {
+    isAvailable: false,
+    vehicle: null,
+    activeOrderId: null,
+    ratingAverage: null,
+    ratingCount: 0,
+  };
 
   await page.route(`**${COURIER_ME_URL}`, (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: profile }) : route.fallback(),

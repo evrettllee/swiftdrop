@@ -20,6 +20,7 @@ import { CourierProfilesService } from '@/modules/couriers/services/courier-prof
 import { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
 import { ASSIGNMENT_ERROR_MESSAGES } from '../constants/assignment.constants';
 import { firstPromiseChanges } from '../utils/delivery-promise';
+import { courierVehicleFitsOrder } from '../utils/offer-vehicle-check';
 import { openOfferOf } from '../utils/open-offer';
 import { OfferNotifierService } from './offer-notifier.service';
 
@@ -103,6 +104,11 @@ export class OfferResponsesService {
       .limit(SINGLE_ROW_LIMIT)
       .for(ROW_LOCK_NO_KEY_UPDATE);
 
+    const isAvailable = await this.profiles.lockIsAvailable(tx, courierProfileId);
+    if (!isAvailable || !(await courierVehicleFitsOrder(tx, offerOrderId, courierProfileId))) {
+      throw new ConflictException(ASSIGNMENT_ERROR_MESSAGES.OFFER_CLOSED);
+    }
+
     const [offer] = await tx
       .update(orderOffers)
       .set({ status: ORDER_OFFER_STATUS.ACCEPTED, respondedAt: now })
@@ -125,12 +131,6 @@ export class OfferResponsesService {
 
     if (!assigned) {
       throw new ConflictException(ASSIGNMENT_ERROR_MESSAGES.ORDER_UNAVAILABLE);
-    }
-
-    // The offer of a courier who went off shift is closed, even before the job gets to it. The
-    // profile is locked after the order, as opening an offer does, so the two never deadlock.
-    if (!(await this.profiles.lockIsAvailable(tx, courierProfileId))) {
-      throw new ConflictException(ASSIGNMENT_ERROR_MESSAGES.OFFER_CLOSED);
     }
 
     return { orderId: offer.orderId };

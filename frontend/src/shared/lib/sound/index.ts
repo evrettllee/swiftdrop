@@ -1,1 +1,1 @@
-export { armSound, playBeep } from './beep';
+export { armSound, isSoundEnabled, playBeep, setSoundEnabled } from './beep';

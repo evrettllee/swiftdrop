@@ -1,11 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gte, inArray, lt, max, type SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNotNull, lt, max, notExists, type SQL } from 'drizzle-orm';
 import { mapPageItems, paginate, type ListFetch } from '@/common/database/paginate';
-import type { OrderStatus } from '@/common/enums/order-status.enum';
+import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
 import type { DateRange } from '@/common/utils/date-range';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { courierProfiles, orders, users } from '@/database/schema';
+import { courierProfiles, orders, reviews, users } from '@/database/schema';
 import type { ListOrdersDto } from '../dto/list-orders.dto';
 import { ORDER_STATUS_GROUP_STATUSES } from '../constants/orders.constants';
 import { toOrderListItem } from '../mappers/order-list-item.mapper';
@@ -33,9 +33,11 @@ export class OrdersQueryService {
 
   async list(clientId: number, query: ListOrdersDto): Promise<OrdersPage> {
     const statuses = statusesOf(query);
+    const unratedCondition = query.unrated ? this.unratedCondition() : undefined;
     const where = and(
       eq(orders.clientId, clientId),
       statuses === null ? undefined : inArray(orders.status, [...statuses]),
+      unratedCondition,
       periodCondition(query.period),
       clientOrderSearchCondition(this.db, query.search),
     );
@@ -66,6 +68,7 @@ export class OrdersQueryService {
         delivery: addressViewColumns(delivery),
         courierFirstName: users.firstName,
         courierLastName: users.lastName,
+        reviewId: reviews.reviewId,
         sortValue,
       })
       .from(orders)
@@ -73,10 +76,24 @@ export class OrdersQueryService {
       .innerJoin(delivery, eq(orders.deliveryAddressId, delivery.addressId))
       .leftJoin(courierProfiles, eq(courierProfiles.courierProfileId, orders.courierId))
       .leftJoin(users, eq(users.userId, courierProfiles.userId))
+      .leftJoin(reviews, eq(reviews.orderId, orders.orderId))
       .where(where)
       .orderBy(...orderBy)
       .limit(limit)
       .offset(offset);
+  }
+
+  private unratedCondition(): SQL | undefined {
+    return and(
+      eq(orders.status, ORDER_STATUS.DELIVERED),
+      isNotNull(orders.courierId),
+      notExists(
+        this.db
+          .select({ reviewId: reviews.reviewId })
+          .from(reviews)
+          .where(eq(reviews.orderId, orders.orderId)),
+      ),
+    );
   }
 
   private async maxId(where: SQL | undefined): Promise<number | null> {

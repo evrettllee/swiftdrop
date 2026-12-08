@@ -1,4 +1,4 @@
-import { Logger, HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
@@ -6,6 +6,7 @@ import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
+import { PaymentReconciliationService } from '@/modules/payments/services/payment-reconciliation.service';
 import {
   CHECKOUT_SESSION_STATUS,
   PAYMENT_EVENT,
@@ -13,7 +14,13 @@ import {
 } from '@/modules/payments/constants/payments.constants';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
-import { cancelOrder, type Cookies, placeOrders, readOrderStatus } from '@test/support/orders';
+import {
+  cancelOrder,
+  type Cookies,
+  placeOrders,
+  readOrderStatus,
+  setOrderStatus,
+} from '@test/support/orders';
 import {
   CHECKOUT_SESSION,
   createGatewayMock,
@@ -114,5 +121,41 @@ describe('Order cancellation with a session that is no longer open (e2e)', () =>
     expect(gateway.refund).toHaveBeenCalledTimes(1);
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.REFUNDED);
     expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CANCELLED);
+  });
+
+  it('should recover a cancelled order payment left paid after a failed refund and stay idempotent', async () => {
+    gateway.getCheckoutSession.mockResolvedValue({
+      status: CHECKOUT_SESSION_STATUS.EXPIRED,
+      isPaid: false,
+      paymentRef: null,
+    });
+    await setOrderStatus(db, orderId, ORDER_STATUS.CANCELLED);
+    const paidId = await insertPayment(db, orderId, {
+      status: PAYMENT_STATUS.PAID,
+      stripePaymentId: PAYMENT_REF,
+    });
+    const reconciliation = app.get(PaymentReconciliationService);
+
+    expect(await reconciliation.reconcileCancelledOrders()).toMatchObject({
+      orderCount: 1,
+      failedOrderCount: 0,
+      outcomes: { failed: 1, refunded: 1, left_pending: 0 },
+    });
+    expect(await reconciliation.reconcileCancelledOrders()).toMatchObject({
+      orderCount: 0,
+      failedOrderCount: 0,
+    });
+    expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.FAILED);
+    expect(await readPaymentStatus(db, paidId)).toBe(PAYMENT_STATUS.REFUNDED);
+  });
+
+  it('should roll back markPaid when cancelling a pending order fails during Stripe refund', async () => {
+    paySession();
+    gateway.refund.mockRejectedValueOnce(new ServiceUnavailableException());
+
+    await cancelOrder(app, cookies, orderId).expect(HttpStatus.SERVICE_UNAVAILABLE);
+
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.PENDING);
+    expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.PENDING);
   });
 });

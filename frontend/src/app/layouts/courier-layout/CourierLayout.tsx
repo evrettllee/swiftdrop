@@ -1,9 +1,16 @@
-import { useCourierProfileLoader } from '@/entities/courier';
-import { OrderOffer } from '@/features/order-offer';
+import { useEffect } from 'react';
+import {
+  CourierSidebarRating,
+  refreshCourierProfile,
+  useCourierProfileLoader,
+} from '@/entities/courier';
+import { useUserSettingsStore } from '@/entities/user-setting';
 import { CourierLocationProvider } from '@/features/courier-location';
 import { ActiveOrderChatProvider, useIncomingMessageToast } from '@/features/order-chat';
+import { OrderOffer } from '@/features/order-offer';
 import { CHAT_SENDER_ROLE } from '@/shared/api';
-import { useAppSocket } from '@/shared/realtime';
+import { NOTIFICATION_EVENT_TYPE } from '@/shared/config';
+import { onTypedSocketEvent, SOCKET_EVENTS, useAppSocket } from '@/shared/realtime';
 import { APP_ROUTES } from '@/shared/routes';
 import { ToastViewport } from '@/shared/ui/toast';
 import { AccountShell } from '../account-shell/AccountShell';
@@ -12,13 +19,22 @@ import { CourierStatusIndicator } from './CourierStatusIndicator';
 import { COURIER_BOTTOM_NAV_ITEMS, COURIER_LAYOUT_TEXTS, COURIER_NAV_ITEMS } from './navigation';
 import { useActiveOrderRoom } from './useActiveOrderRoom';
 import { useActiveOrderSender } from './useActiveOrderSender';
+import { useCourierAutoOfflineSync } from './useCourierAutoOfflineSync';
 
-// The frame of every page of the courier; an offer of an order may come on any of them. The socket
-// lives while the cabinet is open: leaving it or signing out (the role route unmounts the cabinet)
-// closes it.
 export function CourierLayout() {
   useAppSocket();
   useCourierProfileLoader();
+  useCourierAutoOfflineSync();
+  useEffect(() => {
+    void useUserSettingsStore.getState().preloadSilently();
+  }, []);
+  useEffect(() => {
+    return onTypedSocketEvent(SOCKET_EVENTS.NOTIFICATION_NEW, ({ notification }) => {
+      if (notification.eventType === NOTIFICATION_EVENT_TYPE.REVIEW_RECEIVED) {
+        void refreshCourierProfile();
+      }
+    });
+  }, []);
   useSupportReplyToast(APP_ROUTES.COURIER_SUPPORT);
   const { activeOrderId, joins } = useActiveOrderRoom();
   const senderName = useActiveOrderSender(activeOrderId);
@@ -41,6 +57,10 @@ export function CourierLayout() {
           navLabel={COURIER_LAYOUT_TEXTS.NAV_LABEL}
           navItems={COURIER_NAV_ITEMS}
           bottomNavItems={COURIER_BOTTOM_NAV_ITEMS}
+          notificationsTo={APP_ROUTES.COURIER_NOTIFICATIONS}
+          settingsTo={APP_ROUTES.COURIER_SETTINGS}
+          profileTo={APP_ROUTES.COURIER_PROFILE}
+          profileMeta={<CourierSidebarRating />}
           headerEnd={<CourierStatusIndicator />}
         />
         <OrderOffer />

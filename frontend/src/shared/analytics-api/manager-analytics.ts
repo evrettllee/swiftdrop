@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError, HTTP_STATUS, type HttpOptions, http, VEHICLE_TYPE } from '@/shared/api';
+import { deliveryZoneRowSchema } from './admin-analytics-schemas';
 
 export const MANAGER_ANALYTICS_API_PATHS = {
   SUMMARY: '/manager/analytics/summary',
@@ -74,6 +75,7 @@ export const analyticsSummarySchema = z.object({
     }),
   ),
   hours: z.array(z.object({ hour: z.number(), avgOrders: z.number() })),
+  zones: z.array(deliveryZoneRowSchema),
 });
 
 export type AnalyticsSummary = z.infer<typeof analyticsSummarySchema>;

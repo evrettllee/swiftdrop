@@ -19,7 +19,8 @@ export function StaffLayout({ menu }: StaffLayoutProps) {
         navItems={sidebarItems}
         bottomNavItems={bottomItems}
         bottomNavEnd={bottomEnd}
-        userCaption={menu.userCaption}
+        notificationsTo={menu.notificationsTo}
+        settingsTo={menu.settingsTo}
         profileTo={menu.profileTo}
       />
       <ToastViewport />

@@ -1,7 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { withLockConflict } from '@/common/database/lock-conflict';
-import { findAccessibleTicket, type TicketActor } from '@/common/database/ticket-access';
+import {
+  findAccessibleTicket,
+  isTicketStaff,
+  type TicketActor,
+} from '@/common/database/ticket-access';
 import { SUPPORT_TICKET_STATUS } from '@/common/enums/support-ticket.enum';
 import { supportTickets } from '@/database/schema';
 import { SUPPORT_MESSAGES } from '../constants/support.constants';
@@ -42,7 +46,7 @@ export class SupportTicketClosingService {
             )
             .returning(TICKET_STATE_COLUMNS);
 
-          this.writer.closed(supportTx, closed);
+          this.writer.closed(supportTx, closed, isTicketStaff(actor.role));
         }),
       SUPPORT_MESSAGES.BUSY,
     );

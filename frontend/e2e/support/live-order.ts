@@ -23,6 +23,8 @@ const TEST_CLIENT = {
   email: 'order-tracking@example.com',
   phone: null,
   role: ROLE.CLIENT,
+  emailVerified: true,
+  avatarUrl: null,
 };
 
 // An order of the client the page follows with the events of its room. The test changes the

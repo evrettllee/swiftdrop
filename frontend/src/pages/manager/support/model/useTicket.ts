@@ -56,6 +56,12 @@ export function useTicket(ticketId: number, onChanged: () => void) {
   const thread = useSupportThread(SUPPORT_SIDE.STAFF, ticketId, room.joins);
   const { reload, replace } = details;
 
+  useEffect(() => {
+    if (room.joins > 1) {
+      reload();
+    }
+  }, [room.joins, reload]);
+
   useClosedEvent(ticketId, reload);
   useSupportRead({
     side: SUPPORT_SIDE.STAFF,

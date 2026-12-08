@@ -1,4 +1,5 @@
 import { type SQL, sql } from 'drizzle-orm';
+import { LIST_FIRST_PAGE, SORT_DIRECTION } from '@/common/constants/list.constants';
 import { SERVICE_FAILURE_CODE } from '@/common/constants/service-failure-codes.constants';
 import { SERVICE_NAME } from '@/common/enums/service-name.enum';
 import { serviceFailures } from '@/database/schema';
@@ -7,9 +8,18 @@ import type {
   AnalyticsPeriod,
   AnalyticsRange,
 } from '@/modules/manager/types/manager-analytics.types';
+import type { ServiceFailureSortKey } from '@/modules/admin/constants/admin-analytics.constants';
+import type { ServiceFailuresQuery } from '@/modules/admin/types/admin-analytics.types';
 import { isoSql, localDateSql, PERIODS } from './analytics-sql';
 
 export const RECENT_FAILURES_LIMIT = 20;
+
+const FAILURE_SORT_COLUMNS: Record<ServiceFailureSortKey, SQL> = {
+  lastAt: sql`${serviceFailures.lastAt}`,
+  service: sql`${serviceFailures.service}`,
+  code: sql`${serviceFailures.code}`,
+  repeats: sql`${serviceFailures.repeats}`,
+};
 
 const SERVER = sqlLiteral(SERVICE_NAME.SERVER);
 const repeatsWhere = (condition: SQL) =>
@@ -75,4 +85,25 @@ export function recentFailuresSql(
     where ${lastIn(start, end)}
     order by ${serviceFailures.lastAt} desc, ${serviceFailures.failureId} desc
     limit ${limit}`;
+}
+
+export function serviceFailuresPageSql({ period, sort, page, limit }: ServiceFailuresQuery): SQL {
+  const { start, end } = period.current;
+  const direction = sql.raw(sort.direction === SORT_DIRECTION.ASC ? 'asc' : 'desc');
+  const offset = (page - LIST_FIRST_PAGE) * limit;
+
+  return sql`select ${isoSql(sql`${serviceFailures.lastAt}`)} as "lastAt",
+      ${isoSql(sql`${serviceFailures.firstAt}`)} as "firstAt",
+      ${serviceFailures.service} as "service", ${serviceFailures.code} as "code",
+      ${serviceFailures.message} as "message", ${serviceFailures.repeats} as "repeats"
+    from ${serviceFailures}
+    where ${lastIn(start, end)}
+    order by ${FAILURE_SORT_COLUMNS[sort.key]} ${direction}, ${serviceFailures.failureId} ${direction}
+    limit ${limit} offset ${offset}`;
+}
+
+export function serviceFailuresCountSql({ start, end }: AnalyticsRange): SQL {
+  return sql`select count(*)::int as "total"
+    from ${serviceFailures}
+    where ${lastIn(start, end)}`;
 }

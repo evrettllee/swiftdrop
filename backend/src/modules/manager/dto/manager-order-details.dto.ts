@@ -33,6 +33,15 @@ const courierSchema = z.strictObject({
       plate: z.string().nullable(),
     })
     .nullable(),
+  ratingAverage: z.number().nullable(),
+  ratingCount: z.number().int(),
+});
+
+const reviewSchema = z.strictObject({
+  reviewId: z.number().int(),
+  rating: z.number().int(),
+  comment: z.string().nullable(),
+  createdAt: z.date(),
 });
 
 const historyEntrySchema = z.strictObject({
@@ -113,6 +122,7 @@ export const managerOrderDetailsSchema = z.strictObject({
   history: z.array(historyEntrySchema),
   offers: z.array(offerSchema),
   tickets: z.array(ticketSchema),
+  review: reviewSchema.nullable(),
   actions: managerOrderActionsSchema,
 });
 

@@ -6,7 +6,12 @@ import {
   type ManagerOrdersSort,
   type ManagerStatusGroup,
 } from '@/shared/staff-api';
-import { MS_PER_MINUTE } from '@/shared/config';
+import {
+  DEFAULT_LIST_PAGE_SIZE,
+  LIST_PAGE_SIZES,
+  type ListPageSize,
+  MS_PER_MINUTE,
+} from '@/shared/config';
 
 export const ORDERS_TAB = {
   ATTENTION: 'attention',
@@ -63,6 +68,14 @@ export const TAB_STATUSES: Record<OrdersTab, readonly OrderStatus[] | null> = {
 const COMMON_SORTS: readonly ManagerOrdersSort[] = [
   MANAGER_ORDERS_SORT.NEWEST,
   MANAGER_ORDERS_SORT.OLDEST,
+  MANAGER_ORDERS_SORT.CLIENT_ASC,
+  MANAGER_ORDERS_SORT.CLIENT_DESC,
+  MANAGER_ORDERS_SORT.ROUTE_ASC,
+  MANAGER_ORDERS_SORT.ROUTE_DESC,
+  MANAGER_ORDERS_SORT.COURIER_ASC,
+  MANAGER_ORDERS_SORT.COURIER_DESC,
+  MANAGER_ORDERS_SORT.STATUS_ASC,
+  MANAGER_ORDERS_SORT.STATUS_DESC,
   MANAGER_ORDERS_SORT.PRICE_HIGH,
   MANAGER_ORDERS_SORT.PRICE_LOW,
   MANAGER_ORDERS_SORT.LONGEST_WAITING,
@@ -72,6 +85,14 @@ const COMMON_SORTS: readonly ManagerOrdersSort[] = [
 const ATTENTION_SORTS: readonly ManagerOrdersSort[] = [
   MANAGER_ORDERS_SORT.LONGEST_WAITING,
   MANAGER_ORDERS_SORT.RECENTLY_CHANGED,
+  MANAGER_ORDERS_SORT.NEWEST,
+  MANAGER_ORDERS_SORT.OLDEST,
+  MANAGER_ORDERS_SORT.CLIENT_ASC,
+  MANAGER_ORDERS_SORT.CLIENT_DESC,
+  MANAGER_ORDERS_SORT.ROUTE_ASC,
+  MANAGER_ORDERS_SORT.ROUTE_DESC,
+  MANAGER_ORDERS_SORT.PRICE_HIGH,
+  MANAGER_ORDERS_SORT.PRICE_LOW,
 ];
 
 export function tabSorts(tab: OrdersTab): readonly ManagerOrdersSort[] {
@@ -82,11 +103,11 @@ export function defaultTabSort(tab: OrdersTab): ManagerOrdersSort {
   return tabSorts(tab)[0];
 }
 
-export const PAGE_SIZES = [20, 50, 100] as const;
+export const PAGE_SIZES = LIST_PAGE_SIZES;
 
-export type PageSize = (typeof PAGE_SIZES)[number];
+export type PageSize = ListPageSize;
 
-export const DEFAULT_PAGE_SIZE: PageSize = 20;
+export const DEFAULT_PAGE_SIZE: PageSize = DEFAULT_LIST_PAGE_SIZE;
 
 export const LONG_WAIT_MS = 15 * MS_PER_MINUTE;
 

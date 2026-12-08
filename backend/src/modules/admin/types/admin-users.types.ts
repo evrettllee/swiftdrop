@@ -71,6 +71,8 @@ export type AdminUserCourier = {
   cancelledCount: number;
   isAvailable: boolean;
   activeOrderId: number | null;
+  ratingAverage: number | null;
+  ratingCount: number;
 };
 
 export type AdminUserHistoryEntry = {
@@ -88,6 +90,7 @@ export type AdminUserCard = {
   lastName: string;
   email: string;
   phone: string | null;
+  avatarUrl: string | null;
   createdAt: Date;
   lastLoginAt: Date | null;
   login: { password: boolean; google: boolean; yandex: boolean };

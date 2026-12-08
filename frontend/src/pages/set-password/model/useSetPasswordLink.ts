@@ -12,17 +12,24 @@ export const LINK_STATE = {
 export type LinkState =
   | { status: typeof LINK_STATE.LOADING }
   | { status: typeof LINK_STATE.READY; link: PasswordLink }
-  | { status: typeof LINK_STATE.INVALID }
+  | { status: typeof LINK_STATE.INVALID; isRecovery?: boolean }
   | { status: typeof LINK_STATE.FAILED };
 
 export function useSetPasswordLink(token: string) {
-  const [state, setState] = useState<LinkState>({ status: LINK_STATE.LOADING });
+  const trimmedToken = token.trim();
+  const [state, setState] = useState<LinkState>(() =>
+    trimmedToken === '' ? { status: LINK_STATE.INVALID } : { status: LINK_STATE.LOADING },
+  );
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (trimmedToken === '') {
+      return;
+    }
+
     const controller = new AbortController();
 
-    fetchPasswordLink(token, { signal: controller.signal })
+    fetchPasswordLink(trimmedToken, { signal: controller.signal })
       .then((link) => setState({ status: LINK_STATE.READY, link }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) {
@@ -34,13 +41,16 @@ export function useSetPasswordLink(token: string) {
       });
 
     return () => controller.abort();
-  }, [token, attempt]);
+  }, [trimmedToken, attempt]);
 
   const retry = useCallback(() => {
     setState({ status: LINK_STATE.LOADING });
     setAttempt((current) => current + 1);
   }, []);
-  const markInvalid = useCallback(() => setState({ status: LINK_STATE.INVALID }), []);
+  const markInvalid = useCallback(
+    (isRecovery = false) => setState({ status: LINK_STATE.INVALID, isRecovery }),
+    [],
+  );
 
   return { state, retry, markInvalid };
 }

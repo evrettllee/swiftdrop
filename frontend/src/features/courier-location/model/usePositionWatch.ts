@@ -1,16 +1,14 @@
 import { useEffect, useEffectEvent } from 'react';
-import type { GeoPoint } from '@/shared/lib/geo';
+import { getCurrentCapturedPoint } from '../lib/geolocation';
 import { watchDevicePosition } from '../lib/watch-position';
+import type { CapturedPoint } from './location-state';
 
 type PositionWatchHandlers = {
-  onPosition: (point: GeoPoint) => void;
+  onPosition: (captured: CapturedPoint) => void;
   onDenied: () => void;
-  // Called every `intervalMs`, to send the last position.
   onTick: () => void;
 };
 
-// Follows the device while `isActive` (lib/watch-position): the last position keeps going while it
-// is fresh. Every new visit of the line starts a new watch, precise again.
 export function usePositionWatch(
   isActive: boolean,
   intervalMs: number,
@@ -25,13 +23,27 @@ export function usePositionWatch(
       return undefined;
     }
 
+    let isCancelled = false;
+    let hasWatchFix = false;
+
     const stopWatch = watchDevicePosition({
-      onPosition: (point) => handlePosition(point),
+      onPosition: (captured) => {
+        hasWatchFix = true;
+        handlePosition(captured);
+      },
       onDenied: () => handleDenied(),
     });
+
+    void getCurrentCapturedPoint().then((result) => {
+      if (!isCancelled && !hasWatchFix && typeof result !== 'string') {
+        handlePosition(result);
+      }
+    });
+
     const timer = window.setInterval(() => handleTick(), intervalMs);
 
     return () => {
+      isCancelled = true;
       stopWatch();
       window.clearInterval(timer);
     };

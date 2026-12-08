@@ -16,12 +16,18 @@ export class StaffCourierEventsService implements OnModuleInit {
     this.shiftEvents.subscribe((change) => this.publishShift(change));
   }
 
-  publishShift({ courierProfileId, isAvailable }: CourierShiftEvent): void {
+  publishShift({ courierProfileId, isAvailable, autoOfflineAt }: CourierShiftEvent): void {
     const event: StaffCourierEvent = {
       courierId: courierProfileId,
       kind: isAvailable ? STAFF_COURIER_EVENT_KIND.ONLINE : STAFF_COURIER_EVENT_KIND.OFFLINE,
     };
 
     this.events.toStaff(SOCKET_EVENTS.STAFF_COURIER, event);
+
+    if (!isAvailable && autoOfflineAt !== undefined) {
+      this.events.toCourier(courierProfileId, SOCKET_EVENTS.COURIER_AUTO_OFFLINE, {
+        autoOfflineAt,
+      });
+    }
   }
 }

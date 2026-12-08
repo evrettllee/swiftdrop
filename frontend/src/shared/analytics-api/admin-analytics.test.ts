@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   serviceAnalyticsSchema,
+  serviceFailuresPageSchema,
   supportAnalyticsSchema,
   usersAnalyticsSchema,
 } from './admin-analytics-ops-schemas';
@@ -118,6 +119,25 @@ test('should parse business, delivery, users, support and service admin analytic
           repeats: 3,
         },
       ],
+    }),
+  ).not.toThrow();
+
+  expect(() =>
+    serviceFailuresPageSchema.parse({
+      items: [
+        {
+          lastAt: '2026-11-12T11:20:00.000Z',
+          firstAt: '2026-11-12T11:18:00.000Z',
+          service: 'osrm',
+          code: 'timeout',
+          message: 'timeout after 5000ms',
+          repeats: 3,
+        },
+      ],
+      total: 42,
+      page: 2,
+      limit: 20,
+      period: { from: '2026-11-06', to: '2026-11-12' },
     }),
   ).not.toThrow();
 });

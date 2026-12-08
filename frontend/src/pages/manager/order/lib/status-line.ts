@@ -1,6 +1,12 @@
 import { cancelledLine, deliveredLine } from '@/entities/order';
 import { ORDER_STATUS } from '@/shared/api';
-import { formatCount, formatTime, pluralize } from '@/shared/lib/format';
+import {
+  elapsedMsBetween,
+  formatCount,
+  formatElapsedFromMs,
+  formatTime,
+  pluralize,
+} from '@/shared/lib/format';
 import {
   ORDER_ACTOR,
   type ManagerOrderDetails,
@@ -8,7 +14,7 @@ import {
 } from '@/shared/staff-api';
 import { COURIERS_DATIVE, STATUS_LINE_TEXTS as TEXTS } from '../config/texts';
 import { actorName } from './progress';
-import { minutesSince, minutesUntil } from './minutes';
+import { minutesUntil } from './minutes';
 
 export const STATUS_LINE_TONE = {
   NONE: 'none',
@@ -117,15 +123,19 @@ export function getStatusLine(source: StatusLineSource): StatusLine {
         title: TEXTS.SEARCHING_TITLE,
         text: couriersText(order, TEXTS.offeredTo) ?? TEXTS.SEARCHING,
       };
-    case ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT:
+    case ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT: {
+      const waitText =
+        formatElapsedFromMs(elapsedMsBetween(order.statusChangedAt, nowMs))?.compactLowercase ?? '';
+
       return {
         tone: STATUS_LINE_TONE.WARNING,
         title: TEXTS.AWAITING_TITLE,
         text: joinText([
           couriersText(order, TEXTS.offeredNobody) ?? TEXTS.NO_OFFERS,
-          TEXTS.waiting(minutesSince(order.statusChangedAt, nowMs)),
+          waitText === '' ? null : TEXTS.waiting(waitText),
         ]),
       };
+    }
     case ORDER_STATUS.DELIVERED:
       return {
         tone: STATUS_LINE_TONE.SUCCESS,

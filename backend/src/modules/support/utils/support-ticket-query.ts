@@ -1,8 +1,19 @@
-import { and, desc, eq, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, ne, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { courierWasOnOrder } from '@/common/database/courier-order-involvement';
 import { authorUnreadCount } from '@/common/database/order-support-ticket';
+import { ROLE } from '@/common/enums/role.enum';
+import { SUPPORT_TICKET_STATUS } from '@/common/enums/support-ticket.enum';
 import type { Database, Transaction } from '@/database/database.module';
-import { addresses, messages, orders, supportTickets } from '@/database/schema';
+import {
+  addresses,
+  messages,
+  orders,
+  supportMessageAttachments,
+  supportTickets,
+} from '@/database/schema';
+import type { SupportAuthor } from '../types/support.types';
 
 export const TICKET_STATE_COLUMNS = {
   ticketId: supportTickets.ticketId,
@@ -13,7 +24,12 @@ export const TICKET_STATE_COLUMNS = {
 
 export function lastMessageOf(executor: Database | Transaction) {
   return executor
-    .select({ text: messages.content, senderId: messages.senderId, sentAt: messages.sentAt })
+    .select({
+      messageId: messages.messageId,
+      text: messages.content,
+      senderId: messages.senderId,
+      sentAt: messages.sentAt,
+    })
     .from(messages)
     .where(eq(messages.ticketId, supportTickets.ticketId))
     .orderBy(desc(messages.messageId))
@@ -37,6 +53,10 @@ export function ticketFields(last: ReturnType<typeof lastMessageOf>) {
     lastMessageText: last.text,
     lastMessageSenderId: last.senderId,
     lastMessageSentAt: last.sentAt,
+    lastMessageAttachmentCount: sql<number>`(
+      select count(*)::int from ${supportMessageAttachments}
+      where ${supportMessageAttachments.messageId} = ${last.messageId}
+    )`.as('last_message_attachment_count'),
     unreadCount: authorUnreadCount().as('unread_count'),
   };
 }
@@ -73,4 +93,42 @@ export function ticketDetailsRows(executor: Database | Transaction) {
     .leftJoin(orders, eq(orders.orderId, supportTickets.orderId))
     .leftJoin(delivery, eq(delivery.addressId, orders.deliveryAddressId))
     .leftJoinLateral(last, sql`true`);
+}
+
+export async function canUseSupportOrder(
+  executor: Database | Transaction,
+  author: SupportAuthor,
+  orderId: number,
+): Promise<boolean> {
+  const access =
+    author.role === ROLE.CLIENT
+      ? eq(orders.clientId, author.userId)
+      : courierWasOnOrder(executor, author.userId);
+  const [row] = await executor
+    .select({ orderId: orders.orderId })
+    .from(orders)
+    .where(and(eq(orders.orderId, orderId), access))
+    .limit(SINGLE_ROW_LIMIT);
+
+  return row !== undefined;
+}
+
+export async function findOpenOrderTicketId(
+  executor: Database | Transaction,
+  userId: number,
+  orderId: number,
+): Promise<number | null> {
+  const [open] = await executor
+    .select({ ticketId: supportTickets.ticketId })
+    .from(supportTickets)
+    .where(
+      and(
+        eq(supportTickets.orderId, orderId),
+        eq(supportTickets.userId, userId),
+        ne(supportTickets.status, SUPPORT_TICKET_STATUS.CLOSED),
+      ),
+    )
+    .limit(SINGLE_ROW_LIMIT);
+
+  return open?.ticketId ?? null;
 }

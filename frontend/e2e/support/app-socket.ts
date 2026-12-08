@@ -103,6 +103,8 @@ export async function stubAppSocket(
         const { ticketId } = withAck.payload as { ticketId: number };
         socket.ticketJoins.push(ticketId);
         opened.send(`${ACK_PREFIX}${withAck.ackId}${JSON.stringify([socket.ticketAnswer])}`);
+      } else if (withAck?.event === SOCKET_EVENTS.LOCATION_UPDATE) {
+        opened.send(`${ACK_PREFIX}${withAck.ackId}${JSON.stringify([{ ok: true }])}`);
       }
     });
   });

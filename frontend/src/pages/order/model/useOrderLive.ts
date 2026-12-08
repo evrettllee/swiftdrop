@@ -35,6 +35,7 @@ export function useOrderLive(
 ) {
   const joins = useOrderRoom(isValidOrderId(orderId) ? orderId : null);
   const reloadAfterJoin = useEffectEvent(refresh);
+  const reloadCourierAfterJoin = useEffectEvent(refreshCourier);
   const tracking = useOrderTracking(orderId);
   const courierChange = useCourierChange({
     orderId,
@@ -62,6 +63,7 @@ export function useOrderLive(
   useEffect(() => {
     if (joins > 0) {
       reloadAfterJoin();
+      reloadCourierAfterJoin();
     }
   }, [joins]);
 

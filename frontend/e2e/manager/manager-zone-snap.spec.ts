@@ -1,6 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
+  clickClientPoint,
+  drawClosedPolygon,
   drawMap,
+  ensureDrawMapInView,
   NEW_ZONE_PATH,
   ringOf,
   stubZoneDraw,
@@ -8,7 +11,7 @@ import {
 } from '../support/manager/manager-zone-draw';
 
 const NEIGHBOR_VERTEX = [27.72, 53.97];
-const OFFSETS = [
+const OFFSETS: readonly [number, number][] = [
   [5, 4],
   [-70, 4],
   [-70, 60],
@@ -16,17 +19,11 @@ const OFFSETS = [
 ];
 
 async function drawNearNeighbor(page: Page): Promise<void> {
+  await ensureDrawMapInView(page);
   const target = await vertexOnScreen(drawMap(page).locator('path.map-zone--ghost').first(), 0);
-  await page.getByRole('button', { name: 'Многоугольник' }).click();
-
-  for (const [dx, dy] of OFFSETS) {
-    await page.mouse.move(target.x + dx, target.y + dy, { steps: 5 });
-    await page.mouse.click(target.x + dx, target.y + dy);
-  }
-
-  const [firstX, firstY] = OFFSETS[0];
-  await page.mouse.move(target.x + firstX, target.y + firstY, { steps: 5 });
-  await page.mouse.click(target.x + firstX, target.y + firstY);
+  await drawClosedPolygon(page, OFFSETS, (dx, dy) =>
+    clickClientPoint(page, target.x + dx, target.y + dy),
+  );
 }
 
 async function saveRing(page: Page, stub: Awaited<ReturnType<typeof stubZoneDraw>>) {

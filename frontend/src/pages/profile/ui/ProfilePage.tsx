@@ -1,38 +1,90 @@
+import { useRef, useState } from 'react';
 import { SignOutIcon } from '@phosphor-icons/react';
+import { openLogoutConfirm } from '@/features/session-logout';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
-import { useAuthStore } from '@/shared/session';
+import { useAuthStore, useOnSessionChange } from '@/shared/session';
 import { Button } from '@/shared/ui/button';
-import { PageTitle } from '@/shared/ui/page-title';
-import { ThemeToggle } from '@/shared/ui/theme-toggle';
 import { PROFILE_TEXTS } from '../config/texts';
+import { useAvatarManager } from '../model/useAvatarManager';
+import { useEmailChangeFlow } from '../model/useEmailChangeFlow';
+import { useEndSessions } from '../model/useEndSessions';
+import { usePasswordAction } from '../model/usePasswordAction';
+import { useProfileData } from '../model/useProfileData';
+import { ProfileContent } from './ProfileContent';
+import { ProfileIdentitySection } from './ProfileIdentitySection';
+import { ProfileModals } from './ProfileModals';
 import { SupportRow } from './SupportRow';
 
-// A temporary profile: the full page comes with the addresses. The theme is chosen here,
-// as the design system says, and the user signs out here.
 export function ProfilePage() {
   const user = useAuthStore((state) => state.user);
-  const signOut = useAuthStore((state) => state.signOut);
+  const { status, profile, errorMessage, reload, applyProfile } = useProfileData();
+  const avatarManager = useAvatarManager({ onProfileUpdated: applyProfile });
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isAvatarViewerOpen, setIsAvatarViewerOpen] = useState(false);
+  useOnSessionChange(() => setIsAvatarViewerOpen(false));
+  const emailChange = useEmailChangeFlow({
+    profile,
+    onProfileUpdated: applyProfile,
+    onPendingUpdated: (pending) =>
+      profile !== null && applyProfile({ ...profile, pendingEmailChange: pending }),
+  });
+  const passwordAction = usePasswordAction({
+    hasPassword: profile?.hasPassword ?? true,
+    onProfileUpdated: applyProfile,
+  });
+  const endSessions = useEndSessions();
+  const headerData = profile ?? user;
+  const openAvatarPicker = () => {
+    if (!avatarManager.isUploading && !avatarManager.isDeleting && !avatarManager.isPreparing) {
+      avatarManager.clearValidationError();
+      fileInputRef.current?.click();
+    }
+  };
 
   return (
-    <div className="flex max-w-md flex-col gap-6 lg:gap-8">
-      <PageTitle>{PROFILE_TEXTS.PROFILE}</PageTitle>
-      <p className="text-small text-fg-secondary">
-        {PROFILE_TEXTS.PROFILE_EMAIL}: {user?.email}
-      </p>
+    <div className="flex flex-col gap-6 lg:gap-8">
+      <ProfileIdentitySection
+        user={user}
+        headerData={headerData}
+        fileInputRef={fileInputRef}
+        avatarManager={avatarManager}
+        onPickAvatar={openAvatarPicker}
+        onViewAvatar={() => setIsAvatarViewerOpen(true)}
+      />
+      <ProfileContent
+        status={status}
+        profile={profile}
+        errorMessage={errorMessage}
+        isCancellingPendingEmail={emailChange.isCancelling}
+        onRetry={reload}
+        onProfileUpdated={applyProfile}
+        onOpenEmailChange={emailChange.openDialog}
+        onCancelPendingEmail={() => void emailChange.cancelPending()}
+        onOpenPasswordDialog={passwordAction.openDialog}
+        onOpenEndSessionsDialog={endSessions.openDialog}
+      />
       <SupportRow role={user?.role} />
-      <div className="flex items-center justify-between gap-4">
-        <span>{PROFILE_TEXTS.PROFILE_THEME}</span>
-        <ThemeToggle />
-      </div>
-      <div>
+      <div className="lg:hidden">
         <Button
           variant="secondary"
+          fullWidth
           icon={<SignOutIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
-          onClick={() => void signOut()}
+          onClick={(event) => openLogoutConfirm(event.currentTarget)}
         >
           {PROFILE_TEXTS.SIGN_OUT}
         </Button>
       </div>
+      <ProfileModals
+        headerData={headerData}
+        profile={profile}
+        avatarManager={avatarManager}
+        onPickAnotherAvatar={openAvatarPicker}
+        isAvatarViewerOpen={isAvatarViewerOpen && Boolean(headerData?.avatarUrl)}
+        onCloseAvatarViewer={() => setIsAvatarViewerOpen(false)}
+        emailChange={emailChange}
+        passwordAction={passwordAction}
+        endSessions={endSessions}
+      />
     </div>
   );
 }

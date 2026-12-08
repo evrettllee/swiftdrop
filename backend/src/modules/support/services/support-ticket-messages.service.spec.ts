@@ -13,12 +13,27 @@ import {
   state,
 } from '@test/support/support-fakes';
 
+const ACTIVE_AUTHOR = [{ isBlocked: false, deletedAt: null, roleName: 'client' }];
+const ACTIVE_STAFF = [{ isBlocked: false, deletedAt: null, roleName: 'manager' }];
+const UPLOADED = [
+  {
+    position: 0,
+    objectKey: 'support/tickets/2026/12/a.jpg',
+    mimeType: 'image/jpeg' as const,
+    sizeBytes: 100,
+    width: 10,
+    height: 10,
+  },
+];
+
 const failureOf = async (promise: Promise<unknown>) =>
   ((await promise.catch((caught: unknown) => caught)) as HttpException).getResponse();
 
 describe('SupportTicketMessagesService.send', () => {
   it('should save an author message, then tell the room and the staff after the commit', async () => {
     const { service, fake, log, sent } = setUp([
+      OPEN,
+      ACTIVE_AUTHOR,
       OPEN,
       inserted(7),
       state(true),
@@ -31,7 +46,12 @@ describe('SupportTicketMessagesService.send', () => {
       lastMessageAt: SENT_AT,
       awaitingStaff: true,
     });
-    expect(message).toMatchObject({ id: 40, fromStaff: false, authorName: 'Иван Петров' });
+    expect(message).toMatchObject({
+      id: 40,
+      fromStaff: false,
+      authorName: 'Иван Петров',
+      attachments: [],
+    });
     expect(log).toEqual(['commit', 'ticket support:message', 'staff support:ticket']);
     expect(supportMessageEventSchema.safeParse(sent[0].payload).success).toBe(true);
     expect(sent[1].payload).toEqual({
@@ -44,6 +64,8 @@ describe('SupportTicketMessagesService.send', () => {
 
   it('should give a staff reply to the author and to the staff in their own form', async () => {
     const { service, sent } = setUp([
+      OPEN,
+      ACTIVE_STAFF,
       OPEN,
       inserted(50),
       state(false),
@@ -65,23 +87,34 @@ describe('SupportTicketMessagesService.send', () => {
   });
 
   it('should refuse a message to a closed ticket with TICKET_CLOSED and tell nobody', async () => {
-    const { service, log } = setUp([[{ ticketId: 3, userId: 7, status: 'closed' }]]);
+    const { service, log, uploadMessageImages } = setUp([
+      [{ ticketId: 3, userId: 7, status: 'closed' }],
+    ]);
 
     expect(await failureOf(service.send(STAFF, 3, 'Текст'))).toMatchObject({
       statusCode: 409,
       code: 'TICKET_CLOSED',
     });
     expect(log).toEqual([]);
+    expect(uploadMessageImages).not.toHaveBeenCalled();
   });
 
-  it('should tell nobody when the transaction rolls back', async () => {
-    const { service, log } = setUp(
-      [OPEN, inserted(7), state(true), [{ senderFirstName: 'Иван', senderLastName: 'Петров' }]],
+  it('should tell nobody and clean up uploaded objects when the transaction rolls back', async () => {
+    const { service, log, uploadMessageImages, cleanupUploaded } = setUp(
+      [
+        OPEN,
+        ACTIVE_AUTHOR,
+        OPEN,
+        inserted(7),
+        state(true),
+        [{ senderFirstName: 'Иван', senderLastName: 'Петров' }],
+      ],
       new Error('rolled back'),
     );
-
+    uploadMessageImages.mockResolvedValueOnce(UPLOADED);
     await expect(service.send(AUTHOR, 3, 'Текст')).rejects.toThrow('rolled back');
     expect(log).toEqual([]);
+    expect(cleanupUploaded).toHaveBeenCalledWith(UPLOADED, 'support_message_persist_failed');
   });
 
   it('should answer 404 for a foreign ticket', async () => {

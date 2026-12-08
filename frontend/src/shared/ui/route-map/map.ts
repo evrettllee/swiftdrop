@@ -64,7 +64,7 @@ export const MAP_MARKER_TAG_OFFSET = 14;
 
 // The frame of the map in its place in the page; the placeholder of a missing map uses it too.
 export const MAP_PLACED_CLASS =
-  'absolute inset-0 overflow-hidden rounded-lg border border-border bg-field';
+  'isolate absolute inset-0 overflow-hidden rounded-lg border border-border bg-field';
 // The map in the full screen of the browser (Fullscreen API) loses the frame of its place.
 export const MAP_FULLSCREEN_CLASS = '[&:fullscreen]:rounded-none [&:fullscreen]:border-0';
 

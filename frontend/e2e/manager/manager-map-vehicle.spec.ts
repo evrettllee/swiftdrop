@@ -111,6 +111,10 @@ test('should show empty state for vehicle filter and open transport sheet on mob
   await stubCouriersMap(page);
   await page.goto(`${MAP_PATH}?vehicleType=truck`);
 
+  await page
+    .getByRole('radiogroup', { name: 'Режим отображения' })
+    .getByRole('radio', { name: 'Список' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Ничего не найдено' })).toBeVisible();
   await expect(page.getByText('Курьеров по выбранным фильтрам сейчас нет.')).toBeVisible();
 

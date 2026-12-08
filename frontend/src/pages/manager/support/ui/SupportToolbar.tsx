@@ -70,18 +70,16 @@ export function SupportToolbar({
         </div>
         <div className="ms-auto lg:ms-2 lg:-mt-1">{filters}</div>
       </div>
-      {isDesktop ? (
-        <Select<SupportSort>
-          label={TEXTS.SORT}
-          labelMode={SELECT_LABEL.HIDDEN}
-          icon={ArrowsDownUpIcon}
-          options={SORT_OPTIONS}
-          value={sort}
-          onChange={onSortChange}
-          className="lg:ms-auto"
-          selectClassName="lg:w-auto lg:field-sizing-content"
-        />
-      ) : null}
+      <Select<SupportSort>
+        label={TEXTS.SORT}
+        labelMode={SELECT_LABEL.HIDDEN}
+        icon={isDesktop ? ArrowsDownUpIcon : undefined}
+        options={SORT_OPTIONS}
+        value={sort}
+        onChange={onSortChange}
+        className="min-w-0 lg:ms-auto lg:shrink-0"
+        selectClassName="lg:w-auto lg:field-sizing-content"
+      />
     </div>
   );
 }

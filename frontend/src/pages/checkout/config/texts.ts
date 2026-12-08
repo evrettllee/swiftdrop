@@ -1,4 +1,4 @@
-import { APARTMENT_MAX_LENGTH, UI_TEXTS } from '@/shared/config';
+import { APARTMENT_MAX_LENGTH, ROUTE_POINT, type RoutePointKind, UI_TEXTS } from '@/shared/config';
 import { NAME_MAX_LENGTH, NAME_MIN_LENGTH, PHONE_EXAMPLE } from '@/shared/lib/person-validation';
 
 export const CHECKOUT_TEXTS = {
@@ -19,6 +19,27 @@ export const CHECKOUT_TEXTS = {
   ADDRESS_REQUIRED: 'Выберите адрес из подсказок или отметьте точку на карте',
   HOUSE_REQUIRED: 'Выберите адрес с номером дома',
   PACKAGE_INVALID: 'Проверьте вес и размеры посылки',
+} as const;
+
+export const CHECKOUT_SAVED_ADDRESS_TEXTS = {
+  TRIGGER: 'Сохранённые адреса',
+  POPOVER_LABEL: 'Выбор сохранённого адреса',
+  DEFAULT_BADGE: 'По умолчанию',
+  MANAGE_ADDRESSES: 'Управление адресами',
+  MANAGE_LINK_DESKTOP: 'Управление адресами →',
+  EMPTY: 'Сохранённых адресов пока нет',
+  RETRY: 'Повторить',
+  sheetTitle: (kind: RoutePointKind): string =>
+    kind === ROUTE_POINT.PICKUP ? 'Выберите адрес «Откуда»' : 'Выберите адрес «Куда»',
+} as const;
+
+export const CHECKOUT_SAVE_ADDRESS_TEXTS = {
+  LABEL: 'Сохранить в адресах',
+  TOAST_KEY: 'checkout-save-address',
+  LIMIT_TITLE: 'Адрес не сохранён в список',
+  LIMIT_TEXT: 'Достигнут лимит в 20 сохранённых адресов. Заказ оформляется дальше.',
+  ERROR_TITLE: 'Не удалось сохранить адрес',
+  ERROR_CONTINUE_SUFFIX: 'Заказ оформляется дальше.',
 } as const;
 
 export const CHECKOUT_VALIDATION_MESSAGES = {

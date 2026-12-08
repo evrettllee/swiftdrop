@@ -14,10 +14,12 @@ export const URL_SAFE_ENCODING = 'base64url';
 export const ACCESS_TOKEN_TTL_MINUTES = 15;
 export const ACCESS_TOKEN_TTL_SECONDS = ACCESS_TOKEN_TTL_MINUTES * SECONDS_PER_MINUTE;
 export const ACCESS_TOKEN_TTL_MS = ACCESS_TOKEN_TTL_SECONDS * MS_PER_SECOND;
+export const MIN_ACCESS_TOKEN_TTL_SECONDS = 1;
 
 export const REFRESH_TOKEN_TTL_DAYS = 30;
 export const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_DAYS * SECONDS_PER_DAY * MS_PER_SECOND;
 export const REFRESH_TOKEN_BYTES = 32;
+export const SESSION_ID_BYTES = 16;
 
 // A token replaced by a rotation this short while ago is accepted once more: two tabs refreshed
 // at the same moment. Later, its reuse is taken for a theft.

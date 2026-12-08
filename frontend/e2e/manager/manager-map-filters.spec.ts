@@ -45,11 +45,11 @@ test('should show loading, empty states, and recover from network errors', async
     await heldLoad;
     await route.fallback();
   };
-  await page.route(/\/api\/manager\/couriers\/map(\?.*)?$/, holdHandler);
+  await page.route(/\/api\/manager\/couriers(\/map)?(\?.*)?$/, holdHandler);
   await page.goto(MAP_PATH);
   await expect(panel(page).getByRole('status')).toBeVisible();
   releaseLoad();
-  await page.unroute(/\/api\/manager\/couriers\/map(\?.*)?$/, holdHandler);
+  await page.unroute(/\/api\/manager\/couriers(\/map)?(\?.*)?$/, holdHandler);
   await expect(panel(page).getByRole('listitem')).toHaveCount(5);
 
   stub.items = [];
@@ -62,10 +62,10 @@ test('should show loading, empty states, and recover from network errors', async
 
   stub.status = 503;
   await page.goto(MAP_PATH);
-  await expect(page.getByRole('alert')).toContainText('Не удалось загрузить курьеров');
+  await expect(panel(page).getByRole('alert')).toContainText('Не удалось загрузить список курьеров');
   await expect(panel(page).getByRole('status')).toHaveCount(0);
   stub.status = 200;
   stub.items = mapCouriers();
-  await page.getByRole('button', { name: 'Повторить' }).click();
+  await panel(page).getByRole('button', { name: 'Повторить' }).click();
   await expect(panel(page).getByRole('listitem')).toHaveCount(5);
 });

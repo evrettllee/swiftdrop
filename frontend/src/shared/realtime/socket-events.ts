@@ -24,12 +24,17 @@ export const SOCKET_EVENTS = {
   STAFF_ORDER: 'staff:order',
   STAFF_COURIER: 'staff:courier',
   STAFF_COURIER_LOCATION: 'staff:courier-location',
+  COURIER_AUTO_OFFLINE: 'courier:auto-offline',
   STAFF_ZONE: 'staff:zone',
   TICKET_JOIN: 'ticket:join',
   TICKET_LEAVE: 'ticket:leave',
   SUPPORT_MESSAGE: 'support:message',
   SUPPORT_READ: 'support:read',
   SUPPORT_TICKET: 'support:ticket',
+  NOTIFICATION_NEW: 'notification:new',
+  NOTIFICATION_READ: 'notification:read',
+  NOTIFICATION_READ_BATCH: 'notification:read-batch',
+  NOTIFICATION_READ_ALL: 'notification:read-all',
 } as const;
 
 export type SocketEvent = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];

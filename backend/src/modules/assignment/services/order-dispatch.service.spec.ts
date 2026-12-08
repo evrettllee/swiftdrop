@@ -68,4 +68,30 @@ describe('OrderDispatchService', () => {
     expect(findNearest).not.toHaveBeenCalled();
     expect(run).toHaveBeenCalledTimes(1);
   });
+
+  it('should hand the order to a manager after timeout even when candidates exist nearby but no offer opens', async () => {
+    const timedOut = new Date(Date.now() - 10 * 60_000);
+    const fake = queueDatabase([[{ total: 0 }], [{ confirmedAt: timedOut }]]);
+    const findNearest = jest.fn().mockResolvedValue([
+      {
+        courierProfileId: 11,
+        location: { latitude: 53.9, longitude: 27.55 },
+        vehicleType: 'car',
+      },
+    ]);
+    const run = jest.fn().mockResolvedValue(undefined);
+    const service = new OrderDispatchService(
+      fake.db,
+      { load: jest.fn().mockResolvedValue(ORDER) } as unknown as DispatchOrdersService,
+      { findNearest } as unknown as CourierCandidatesService,
+      { plan: jest.fn().mockResolvedValue(null) } as unknown as OfferRoutesService,
+      {} as OrderOffersService,
+      {} as OfferNotifierService,
+      { run } as unknown as OrderTransactionsService,
+    );
+
+    await service.dispatch(42, new Date());
+
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });

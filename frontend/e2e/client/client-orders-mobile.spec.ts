@@ -61,5 +61,5 @@ test('should choose an own period in the sheet', async ({ page }) => {
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(`${APP_ROUTES.ORDERS}?from=${minskDay(30)}&to=${minskDay(0)}`);
   await expect(cards(page)).toHaveCount(5);
-  await expect(page.getByText(/Показано/)).toHaveCount(0);
+  await expect(page.getByText('Показано 5 из 5')).toBeVisible();
 });

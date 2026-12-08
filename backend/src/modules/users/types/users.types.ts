@@ -3,7 +3,11 @@ import type { users } from '@/database/schema';
 
 export type User = typeof users.$inferSelect;
 
-export type UserWithRole = User & { roleName: RoleName };
+export type UserWithAvatar = User & {
+  avatarUpdatedAt?: Date | null;
+};
+
+export type UserWithRole = UserWithAvatar & { roleName: RoleName };
 
 export type CreateUserInput = Pick<
   User,

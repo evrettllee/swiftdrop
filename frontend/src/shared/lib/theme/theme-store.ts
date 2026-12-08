@@ -35,18 +35,22 @@ function writeStoredTheme(theme: Theme): void {
 }
 
 function applyTheme(theme: Theme): void {
-  document.documentElement.dataset.theme = theme;
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = theme;
+  }
 }
 
 // The inline script in index.html has already set the attribute before the app starts.
 function readAppliedTheme(): Theme {
-  const applied = document.documentElement.dataset.theme;
+  const applied =
+    typeof document !== 'undefined' ? document.documentElement.dataset.theme : undefined;
   let theme: Theme;
 
   if (isTheme(applied)) {
     theme = applied;
   } else {
-    theme = readStoredTheme() ?? themeFromScheme(matchesMediaQuery(DARK_SCHEME_QUERY));
+    const isDark = typeof window !== 'undefined' && matchesMediaQuery(DARK_SCHEME_QUERY);
+    theme = readStoredTheme() ?? themeFromScheme(isDark);
   }
 
   return theme;
@@ -54,6 +58,12 @@ function readAppliedTheme(): Theme {
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
   theme: readAppliedTheme(),
+
+  setTheme: (theme) => {
+    applyTheme(theme);
+    writeStoredTheme(theme);
+    set({ theme });
+  },
 
   toggleTheme: () => {
     const next = get().theme === THEME.DARK ? THEME.LIGHT : THEME.DARK;

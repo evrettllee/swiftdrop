@@ -1,19 +1,9 @@
 import { z } from 'zod';
-import { geoPointSchema } from '@/common/schemas/geo-point.schema';
+import { coreAddressShape } from '@/common/schemas/address-fields.schema';
 import { packageSpecSchema } from '@/common/schemas/package-spec.schema';
 import { buildNameSchema, phoneSchema } from '@/common/schemas/person-fields.schema';
 import { ADDRESS_FIELD_LENGTH } from '@/common/constants/field-lengths.constants';
-import {
-  ORDERS_VALIDATION_MESSAGES,
-  REQUIRED_TEXT_MIN_LENGTH,
-} from '../constants/orders.constants';
-
-const buildRequiredTextSchema = (
-  maxLength: number,
-  requiredMessage: string,
-  tooLongMessage: string,
-) =>
-  z.string().trim().min(REQUIRED_TEXT_MIN_LENGTH, requiredMessage).max(maxLength, tooLongMessage);
+import { ORDERS_VALIDATION_MESSAGES } from '../constants/orders.constants';
 
 // The apartment is optional: an empty text is the same as no apartment.
 const apartmentSchema = z
@@ -23,22 +13,8 @@ const apartmentSchema = z
   .transform((value) => value || undefined)
   .optional();
 
-const orderAddressSchema = geoPointSchema.extend({
-  city: buildRequiredTextSchema(
-    ADDRESS_FIELD_LENGTH.CITY,
-    ORDERS_VALIDATION_MESSAGES.CITY_REQUIRED,
-    ORDERS_VALIDATION_MESSAGES.CITY_TOO_LONG,
-  ),
-  street: buildRequiredTextSchema(
-    ADDRESS_FIELD_LENGTH.STREET,
-    ORDERS_VALIDATION_MESSAGES.STREET_REQUIRED,
-    ORDERS_VALIDATION_MESSAGES.STREET_TOO_LONG,
-  ),
-  house: buildRequiredTextSchema(
-    ADDRESS_FIELD_LENGTH.HOUSE,
-    ORDERS_VALIDATION_MESSAGES.HOUSE_REQUIRED,
-    ORDERS_VALIDATION_MESSAGES.HOUSE_TOO_LONG,
-  ),
+const orderAddressSchema = z.object({
+  ...coreAddressShape,
   apartment: apartmentSchema,
 });
 

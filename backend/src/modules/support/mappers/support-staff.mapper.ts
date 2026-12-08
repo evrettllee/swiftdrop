@@ -22,7 +22,11 @@ export function toStaffTicketItem(row: StaffTicketRow): StaffTicketListItem {
     lastMessage:
       lastMessage === null
         ? null
-        : { text: previewText(row.lastMessageText ?? ''), fromStaff: lastMessage.fromStaff },
+        : {
+            text: previewText(row.lastMessageText ?? ''),
+            attachmentCount: lastMessage.attachmentCount,
+            fromStaff: lastMessage.fromStaff,
+          },
   };
 }
 

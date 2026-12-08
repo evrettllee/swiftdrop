@@ -31,6 +31,8 @@ const TEST_CLIENT = {
   email: 'route-requests@example.com',
   phone: null,
   role: ROLE.CLIENT,
+  emailVerified: true,
+  avatarUrl: null,
 };
 
 let socket: AppSocketStub;

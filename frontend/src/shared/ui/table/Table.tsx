@@ -1,5 +1,5 @@
 import type { ReactNode, ThHTMLAttributes, TdHTMLAttributes } from 'react';
-import { ArrowDownIcon, ArrowUpIcon } from '@phosphor-icons/react';
+import { ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon } from '@phosphor-icons/react';
 import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
 import { TABLE_ALIGN, TABLE_SORT, type TableAlign, type TableSort } from './table-options';
@@ -48,16 +48,25 @@ export function TableHeaderCell({
   children,
   ...rest
 }: TableHeaderCellProps) {
-  const SortIcon = sort === TABLE_SORT.ASCENDING ? ArrowUpIcon : ArrowDownIcon;
+  const SortIcon =
+    sort === TABLE_SORT.ASCENDING
+      ? ArrowUpIcon
+      : sort === TABLE_SORT.DESCENDING
+        ? ArrowDownIcon
+        : ArrowsDownUpIcon;
   const content = (
     <>
       {children}
-      {sort === undefined ? null : (
+      {sort === undefined && onSort === undefined ? null : (
         <SortIcon
           size={ICON_SIZE.SMALL}
           weight={ICON_WEIGHT}
           aria-hidden="true"
-          className="text-accent"
+          className={
+            sort === undefined
+              ? 'shrink-0 text-fg-muted group-hover:text-accent'
+              : 'shrink-0 text-accent'
+          }
         />
       )}
     </>
@@ -81,7 +90,7 @@ export function TableHeaderCell({
         <button
           type="button"
           onClick={onSort}
-          className={`-mx-1 min-h-11 rounded-sm px-1 uppercase hover:text-accent ${HEADER_CONTENT_CLASS} ${COLOR_TRANSITION_CLASS}`}
+          className={`group -mx-1 min-h-11 rounded-sm px-1 uppercase hover:text-accent focus-visible:outline-2 focus-visible:outline-accent ${HEADER_CONTENT_CLASS} ${COLOR_TRANSITION_CLASS}`}
         >
           {content}
         </button>

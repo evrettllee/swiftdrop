@@ -1,10 +1,9 @@
 import { LockIcon, PlusIcon, ProhibitIcon } from '@phosphor-icons/react';
-import { supportSendError } from '@/features/support-thread';
+import { SupportComposer } from '@/features/support-thread';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { getNewTicketPath } from '@/shared/routes';
 import { SUPPORT_SEND_FAILURE } from '@/shared/support-api';
 import { LinkButton } from '@/shared/ui/button';
-import { ChatComposerField } from '@/shared/ui/chat';
 import { THREAD_TEXTS } from '../config/thread-texts';
 import type { MyTicketModel } from '../model/useMyTicket';
 
@@ -59,14 +58,12 @@ export function TicketComposer({ model, supportPath }: TicketComposerProps) {
   }
 
   return (
-    <ChatComposerField
+    <SupportComposer
+      send={send}
       label={THREAD_TEXTS.PLACEHOLDER}
       placeholder={THREAD_TEXTS.PLACEHOLDER}
-      value={send.text}
-      isSending={send.isSending}
-      error={supportSendError(send, THREAD_TEXTS.TICKET_CLOSED)}
-      onChange={send.setText}
-      onSubmit={send.send}
+      closedText={THREAD_TEXTS.TICKET_CLOSED}
+      canWrite={model.isOpen}
     />
   );
 }

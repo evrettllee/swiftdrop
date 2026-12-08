@@ -1,4 +1,4 @@
-import { integer, pgEnum, pgTable, timestamp, unique, varchar } from 'drizzle-orm/pg-core';
+import { index, integer, pgEnum, pgTable, timestamp, unique, varchar } from 'drizzle-orm/pg-core';
 import { OAUTH_PROVIDER_VALUES } from '@/common/enums/oauth-provider.enum';
 import { users } from './users';
 import { OAUTH_ACCOUNT_FIELD_LENGTH } from '@/common/constants/field-lengths.constants';
@@ -18,5 +18,6 @@ export const userOauthAccounts = pgTable(
   },
   (table) => [
     unique('user_oauth_accounts_provider_user_uq').on(table.provider, table.providerUserId),
+    index('user_oauth_accounts_user_id_idx').on(table.userId),
   ],
 );

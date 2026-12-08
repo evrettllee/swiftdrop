@@ -7,7 +7,7 @@ import { ROLE } from '@/common/enums/role.enum';
 import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { courierProfiles, orderOffers, vehicles } from '@/database/schema';
+import { courierProfiles, orderOffers, userAvatars, vehicles } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { SOCKET_ERRORS } from '@/modules/realtime/constants/realtime.constants';
 import { createTestApp } from '@test/support/app';
@@ -75,14 +75,16 @@ describe('Admin delete of staff (e2e)', () => {
 
   it('should drop the avatar and the licence plate and keep the vehicle model', async () => {
     const courier = await addCourierSession(app, db, COURIER_ACCOUNT, CAR, MINSK_PICKUP);
+    const courierUserId = await findUserId(db, COURIER_ACCOUNT.email);
     await db
       .update(courierProfiles)
       .set({ avatarUrl: 'https://cdn.example/avatar.png' })
       .where(eq(courierProfiles.courierProfileId, courier.courierProfileId));
+    await db
+      .insert(userAvatars)
+      .values({ userId: courierUserId, objectKey: 'avatars/2026/11/courier.webp', sizeBytes: 512 });
 
-    await deleteAdminUser(app, admin, await findUserId(db, COURIER_ACCOUNT.email)).expect(
-      HttpStatus.OK,
-    );
+    await deleteAdminUser(app, admin, courierUserId).expect(HttpStatus.OK);
 
     const [profile] = await db
       .select({ avatarUrl: courierProfiles.avatarUrl })
@@ -93,6 +95,9 @@ describe('Admin delete of staff (e2e)', () => {
       .from(vehicles)
       .where(eq(vehicles.courierProfileId, courier.courierProfileId));
     expect(profile.avatarUrl).toBeNull();
+    expect(
+      await db.select().from(userAvatars).where(eq(userAvatars.userId, courierUserId)),
+    ).toEqual([]);
     expect(vehicle).toMatchObject({ licensePlate: null, brand: CAR.brand, model: CAR.model });
   });
 

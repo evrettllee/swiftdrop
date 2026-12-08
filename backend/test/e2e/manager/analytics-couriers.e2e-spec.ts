@@ -51,6 +51,8 @@ describe('Manager analytics of couriers (e2e)', () => {
           avgDeliveryMin: 39,
           declinedOffers: 1,
           hoursOnline: 3.5,
+          ratingAverage: null,
+          ratingCount: 0,
         },
         {
           courierId: couriers.second,
@@ -61,6 +63,8 @@ describe('Manager analytics of couriers (e2e)', () => {
           avgDeliveryMin: null,
           declinedOffers: 0,
           hoursOnline: 0.5,
+          ratingAverage: null,
+          ratingCount: 0,
         },
       ],
       total: 2,

@@ -7,7 +7,11 @@ import { onOrderEvent, SOCKET_EVENTS } from '@/shared/realtime';
 import { CHAT_SEARCH_PARAM, CHAT_SEARCH_PARAM_OPEN } from '@/shared/routes';
 import { hideToast, showToast } from '@/shared/ui/toast';
 import { CHAT_TEXTS } from '../config/texts';
-import { decideIncomingToast, INCOMING_TOAST } from '../lib/incoming-toast';
+import {
+  decideIncomingToast,
+  formatIncomingToastText,
+  INCOMING_TOAST,
+} from '../lib/incoming-toast';
 import { useChatParam } from './useChatParam';
 
 type IncomingMessageToastOptions = {
@@ -103,7 +107,7 @@ export function useIncomingMessageToast({
         key,
         variant: 'chat',
         title: senderName,
-        text: message.content,
+        text: formatIncomingToastText(message),
         action: { label: CHAT_TEXTS.REPLY, onAction },
       });
       void playBeep();

@@ -25,6 +25,8 @@ export const courierProfiles = pgTable(
     currentLat: doublePrecision(),
     currentLng: doublePrecision(),
     locationUpdatedAt: timestamp({ withTimezone: true }),
+    availableSince: timestamp({ withTimezone: true }),
+    autoOfflineAt: timestamp({ withTimezone: true }),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()
@@ -34,6 +36,9 @@ export const courierProfiles = pgTable(
     // Assignment looks only at couriers on shift, ordered by how fresh their position is.
     index('courier_profiles_available_location_idx')
       .on(table.locationUpdatedAt)
+      .where(sql`${table.isAvailable}`),
+    index('courier_profiles_available_activity_idx')
+      .on(table.locationUpdatedAt, table.availableSince)
       .where(sql`${table.isAvailable}`),
     check(
       'courier_profiles_location_pair_check',

@@ -78,6 +78,10 @@ export const MANAGER_SORT_KEY = {
   CREATED_AT: 'createdAt',
   PRICE: 'price',
   STATUS_CHANGED_AT: 'statusChangedAt',
+  CLIENT: 'client',
+  ROUTE: 'route',
+  COURIER: 'courier',
+  STATUS: 'status',
 } as const;
 
 export const FRAGILE_ONLY = 'true';

@@ -18,3 +18,10 @@ export const ORDERS_ONE_ACTIVE_PER_COURIER_INDEX = 'orders_one_active_per_courie
 export const SERVICE_ZONES_NAME_INDEX = 'service_zones_name_lower_uidx';
 export const USER_OAUTH_ACCOUNTS_PROVIDER_USER_UNIQUE = 'user_oauth_accounts_provider_user_uq';
 export const SUPPORT_TICKETS_ONE_OPEN_PER_ORDER_INDEX = 'support_tickets_one_open_per_order_uidx';
+export const ADDRESSES_ONE_DEFAULT_PER_USER_INDEX = 'addresses_one_default_per_user_uidx';
+export const REVIEWS_ORDER_UNIQUE = 'reviews_orderId_unique';
+export const NOTIFICATIONS_USER_EVENT_KEY_INDEX = 'notifications_user_event_key_uidx';
+export const SUPPORT_MESSAGE_ATTACHMENTS_MESSAGE_POSITION_INDEX =
+  'support_message_attachments_message_id_position_uidx';
+export const ORDER_MESSAGE_ATTACHMENTS_MESSAGE_POSITION_INDEX =
+  'order_message_attachments_message_id_position_uidx';

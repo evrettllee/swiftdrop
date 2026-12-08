@@ -21,7 +21,7 @@ export function deliveryZonesSql({ start, end }: { start: Date; end: Date }): SQ
       ${moneySql(sql`sum(${orders.price}) filter (where ${isDelivered})`)} as "revenue"
     from ${orders}
     left join ${serviceZones} on ${serviceZones.zoneId} = ${orders.zoneId}
-    where ${orders.createdAt} >= ${start} and ${orders.createdAt} < ${end}
+    where ${orders.createdAt} >= ${start} and ${orders.createdAt} < ${end} and ${orders.paidAt} is not null
     group by ${orders.zoneId}, ${serviceZones.name}
     order by ${orders.zoneId} is null, count(*) desc, ${serviceZones.name}`;
 }

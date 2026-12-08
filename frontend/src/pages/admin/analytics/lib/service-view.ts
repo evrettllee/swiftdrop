@@ -1,4 +1,4 @@
-import type { ServiceAnalytics } from '@/shared/analytics-api';
+import type { RecentFailureItem, ServiceAnalytics } from '@/shared/analytics-api';
 import { formatDayMonth, formatDayShort, formatMinskShortDateTime } from '@/shared/lib/calendar';
 import { formatWhole, pluralize } from '@/shared/lib/format';
 import type { VerticalBarDatum } from '@/shared/ui/analytics';
@@ -82,6 +82,20 @@ function buildServiceKpis(data: ServiceAnalytics): readonly KpiCardView[] {
   ];
 }
 
+export function buildRecentFailureRows(
+  rows: readonly RecentFailureItem[],
+): readonly RecentFailureRowView[] {
+  return rows.map((row, index) => ({
+    key: `${row.lastAt}-${row.service}-${row.code}-${index}`,
+    time: formatMinskShortDateTime(row.lastAt),
+    serviceLabel: ADMIN_SERVICE_LABELS[row.service],
+    isServer: row.service === 'server',
+    whatHappened: adminFailureText(row.service, row.code),
+    tooltip: row.message,
+    repeats: formatWhole(row.repeats),
+  }));
+}
+
 export function buildServiceTabView(data: ServiceAnalytics): ServiceTabView {
   const errorsBars: VerticalBarDatum[] = data.serverErrorsByDay.map((day) => ({
     key: day.date,
@@ -108,15 +122,7 @@ export function buildServiceTabView(data: ServiceAnalytics): ServiceTabView {
     };
   });
 
-  const recent: RecentFailureRowView[] = data.recent.map((row, index) => ({
-    key: `${row.lastAt}-${row.service}-${row.code}-${index}`,
-    time: formatMinskShortDateTime(row.lastAt),
-    serviceLabel: ADMIN_SERVICE_LABELS[row.service],
-    isServer: row.service === 'server',
-    whatHappened: adminFailureText(row.service, row.code),
-    tooltip: row.message,
-    repeats: formatWhole(row.repeats),
-  }));
+  const recent = buildRecentFailureRows(data.recent);
 
   return {
     kpis: buildServiceKpis(data),

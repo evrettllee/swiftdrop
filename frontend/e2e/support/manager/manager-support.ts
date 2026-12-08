@@ -11,6 +11,13 @@ import {
   type RawTicket,
   rawTickets,
 } from './manager-support-fixtures';
+import {
+  createSupportAttachmentBackend,
+  makeSupportAttachments,
+  parseSupportRequest,
+  type SupportAttachmentBackend,
+  stubSupportAttachmentDownloads,
+} from '../support-attachments';
 import { fromFixedNow } from '../clock';
 
 export const SUPPORT_PATH = '/manager/support';
@@ -31,11 +38,13 @@ export type SupportStub = {
   closes: number[];
   sendFailure: { status: number; body: object } | 'network' | null;
   counts: CountsStub;
+  attachments: SupportAttachmentBackend;
   socket: AppSocketStub;
 };
 
 function sendMessage(stub: SupportStub, route: Route, ticketId: number) {
-  const { text } = route.request().postDataJSON() as { text: string };
+  const { body, fileCount } = parseSupportRequest(route.request());
+  const text = typeof body.text === 'string' ? body.text : '';
   stub.sent.push(text);
 
   if (stub.sendFailure === 'network') {
@@ -47,13 +56,21 @@ function sendMessage(stub: SupportStub, route: Route, ticketId: number) {
   }
 
   const list = stub.messages.get(ticketId) ?? [];
-  const message = {
+  const items = fileCount > 0
+    ? makeSupportAttachments(
+        stub.attachments,
+        `/api/manager/support/tickets/${ticketId}/attachments`,
+        fileCount,
+      )
+    : [];
+  const message: RawMessage = {
     id: 1000 + stub.sent.length,
     text,
     createdAt: fromFixedNow(0).toISOString(),
     fromStaff: true,
     authorName: 'Ольга М.',
     isRead: false,
+    attachments: items,
   };
   stub.messages.set(ticketId, [...list, message]);
 
@@ -129,8 +146,11 @@ export async function stubSupport(page: Page): Promise<SupportStub> {
     closes: [],
     sendFailure: null,
     counts,
+    attachments: createSupportAttachmentBackend(),
     socket,
   };
+
+  await stubSupportAttachmentDownloads(page, stub.attachments);
 
   await page.route(TICKETS_URL, (route) => {
     const search = new URL(route.request().url()).searchParams;

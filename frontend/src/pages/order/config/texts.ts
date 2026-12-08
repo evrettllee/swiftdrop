@@ -59,8 +59,8 @@ export const STATUS_LINE_TEXTS = {
   HEADING_TO_PICKUP: 'Курьер едет за посылкой',
   CARRYING: 'Курьер везёт посылку',
   OFFLINE_TITLE: 'Нет связи с курьером',
-  offline: (minutes: number) =>
-    `Обновлено ${minutes} мин назад. Время уточнится, когда связь вернётся.`,
+  offline: (duration: string) =>
+    `Обновлено ${duration} назад. Время уточнится, когда связь вернётся.`,
   deliveredAt: (time: string) => `Доставлен в ${time}`,
   DELIVERED: 'Доставлен',
   recipient: (name: string) => `Получатель: ${name}`,

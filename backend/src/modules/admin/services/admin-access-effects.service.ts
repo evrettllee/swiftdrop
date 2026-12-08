@@ -87,8 +87,8 @@ export class AdminAccessEffectsService {
     return { courierProfileId: profile.courierProfileId, wasAvailable: profile.isAvailable };
   }
 
-  endSessions(tx: Transaction, userId: number): Promise<void> {
-    return this.tokens.endAllSessions(userId, tx);
+  async endSessions(tx: Transaction, userId: number): Promise<void> {
+    await this.tokens.endAllSessions(userId, tx);
   }
 
   async afterCommit(userId: number, stop: ShiftStop | null): Promise<void> {

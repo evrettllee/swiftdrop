@@ -20,3 +20,11 @@ test('should not name a role in a reset', () => {
     );
   }
 });
+
+test('should explain 30-minute validity in a self-service recovery link', () => {
+  for (const role of ['client', 'courier', 'manager'] as const) {
+    expect(getExplanation({ kind: 'recovery', firstName: 'Мария', role })).toBe(
+      'Мария, придумайте новый пароль для входа в SwiftDrop. Ссылка действует 30 минут.',
+    );
+  }
+});

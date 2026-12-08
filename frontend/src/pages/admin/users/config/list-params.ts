@@ -6,6 +6,7 @@ import {
   MANAGED_ROLES,
   type ManagedRole,
 } from '@/entities/admin-user';
+import { DEFAULT_LIST_PAGE_SIZE, type ListPageSize } from '@/shared/config';
 import {
   ADMIN_SEARCH_MAX_LENGTH,
   ADMIN_USER_SORT,
@@ -15,7 +16,11 @@ import {
   type AdminVehicleFilter,
   DEFAULT_USER_STATUSES,
 } from './admin-user';
-import { LIST_PARAM_SEPARATOR, type ListParamsConfig } from '@/shared/lib/list-params';
+import {
+  LIST_PARAM_SEPARATOR,
+  type ListParamsConfig,
+  listPageSizeSchema,
+} from '@/shared/lib/list-params';
 
 const PAGE_MAX = 10_000;
 
@@ -26,6 +31,7 @@ export type UsersParams = {
   vehicle: readonly AdminVehicleFilter[];
   sort: AdminUserSort;
   page: number;
+  limit: ListPageSize;
 };
 
 function inOrder<T extends string>(order: readonly T[]) {
@@ -51,6 +57,7 @@ export const USERS_PARAMS_CONFIG: ListParamsConfig<UsersParams> = {
     vehicle: csvOf(ADMIN_VEHICLE_FILTERS, orderVehicles),
     sort: z.enum(ADMIN_USER_SORTS),
     page: z.coerce.number().int().min(1).max(PAGE_MAX),
+    limit: listPageSizeSchema,
   }),
   defaults: {
     role: MANAGED_ROLE.CLIENT,
@@ -59,6 +66,7 @@ export const USERS_PARAMS_CONFIG: ListParamsConfig<UsersParams> = {
     vehicle: [],
     sort: ADMIN_USER_SORT.NEWEST,
     page: 1,
+    limit: DEFAULT_LIST_PAGE_SIZE,
   },
   pageKey: 'page',
   searchKey: 'q',

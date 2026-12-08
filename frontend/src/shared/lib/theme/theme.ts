@@ -10,5 +10,6 @@ export type Theme = (typeof THEME)[keyof typeof THEME];
 
 export type ThemeState = {
   theme: Theme;
+  setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
 };

@@ -41,9 +41,30 @@ export const MANAGER_ORDERS_SORT = {
   PRICE_LOW: 'price:asc',
   LONGEST_WAITING: 'statusChangedAt:asc',
   RECENTLY_CHANGED: 'statusChangedAt:desc',
+  CLIENT_ASC: 'client:asc',
+  CLIENT_DESC: 'client:desc',
+  ROUTE_ASC: 'route:asc',
+  ROUTE_DESC: 'route:desc',
+  COURIER_ASC: 'courier:asc',
+  COURIER_DESC: 'courier:desc',
+  STATUS_ASC: 'status:asc',
+  STATUS_DESC: 'status:desc',
 } as const;
 
 export type ManagerOrdersSort = (typeof MANAGER_ORDERS_SORT)[keyof typeof MANAGER_ORDERS_SORT];
+
+const KEYSET_MANAGER_ORDER_SORTS = new Set<ManagerOrdersSort>([
+  MANAGER_ORDERS_SORT.NEWEST,
+  MANAGER_ORDERS_SORT.OLDEST,
+  MANAGER_ORDERS_SORT.PRICE_HIGH,
+  MANAGER_ORDERS_SORT.PRICE_LOW,
+  MANAGER_ORDERS_SORT.LONGEST_WAITING,
+  MANAGER_ORDERS_SORT.RECENTLY_CHANGED,
+]);
+
+export function isKeysetManagerOrdersSort(sort: ManagerOrdersSort): boolean {
+  return KEYSET_MANAGER_ORDER_SORTS.has(sort);
+}
 
 export const EXPORT_FORMAT = {
   XLSX: 'xlsx',

@@ -1,11 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { type APIRequestContext, expect } from '@playwright/test';
+import { type APIRequestContext, expect, test } from '@playwright/test';
 import { AUTH_API_PATHS } from '../../../src/shared/api/endpoints/auth';
 import {
   API_BASE_PATH,
   CSRF_HEADER_NAME,
   CSRF_HEADER_VALUE,
 } from '../../../src/shared/api/request-config';
+import { paceClientRegister } from '../admin/admin-pace';
 
 export type TestClient = {
   firstName: string;
@@ -28,6 +29,15 @@ function uniquePhone(): string {
   return `${PHONE_PREFIX}${String(randomInt(PHONE_LOCAL_LIMIT)).padStart(PHONE_LOCAL_DIGITS, '0')}`;
 }
 
+function extendTestTimeout(waitMs: number): void {
+  try {
+    const testInfo = test.info();
+    testInfo.setTimeout(testInfo.timeout + waitMs);
+  } catch {
+    return;
+  }
+}
+
 // Registers a new client through the API, with an email and a phone of its own.
 // With `page.request` the browser of the test is signed in as this client (they share the
 // cookies); with the `request` fixture the browser stays a guest.
@@ -40,6 +50,7 @@ export async function registerClient(request: APIRequestContext): Promise<TestCl
     password: PASSWORD,
   };
 
+  await paceClientRegister(extendTestTimeout);
   const response = await request.post(`${API_BASE_PATH}${AUTH_API_PATHS.REGISTER}`, {
     headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
     data: client,

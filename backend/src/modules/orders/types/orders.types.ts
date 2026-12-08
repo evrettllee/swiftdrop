@@ -1,3 +1,4 @@
+import type { OrderReviewSummary } from '@/common/database/order-review';
 import type { OrderSupportTicket } from '@/common/database/order-support-ticket';
 import type { ListPage } from '@/common/types/page.types';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
@@ -29,12 +30,14 @@ export type OrderListItem = {
   pickup: OrderAddressView;
   delivery: OrderAddressView;
   courier: { name: string } | null;
+  hasReview: boolean;
 };
 
-export type OrderListRow = Omit<OrderListItem, 'price' | 'currency' | 'courier'> & {
+export type OrderListRow = Omit<OrderListItem, 'price' | 'currency' | 'courier' | 'hasReview'> & {
   price: string;
   courierFirstName: string | null;
   courierLastName: string | null;
+  reviewId: number | null;
 };
 
 export type OrdersPage = ListPage<OrderListItem>;
@@ -96,6 +99,7 @@ export type OrderDetails = {
   cancelReason: string | null;
   payment: OrderPaymentView | null;
   supportTicket: OrderSupportTicket | null;
+  review: OrderReviewSummary | null;
 };
 
 export type CancelledOrder = {

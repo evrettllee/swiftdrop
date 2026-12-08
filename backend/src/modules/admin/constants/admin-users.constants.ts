@@ -8,6 +8,7 @@ export const ADMIN_ROUTES = {
   USERS: USERS_SEGMENT,
   USERS_COUNTS: `${USERS_SEGMENT}/counts`,
   USER: `${USERS_SEGMENT}/:userId`,
+  USER_AVATAR: `${USERS_SEGMENT}/:userId/avatar`,
 } as const;
 
 export const USER_ID_PARAM = 'userId';
@@ -38,17 +39,39 @@ export const ADMIN_USER_SORT = {
   NEWEST: 'newest',
   OLDEST: 'oldest',
   NAME: 'name',
+  NAME_DESC: 'name_desc',
+  PHONE: 'phone',
+  PHONE_DESC: 'phone_desc',
+  VEHICLE: 'vehicle',
+  VEHICLE_DESC: 'vehicle_desc',
+  ORDERS: 'orders',
+  ORDERS_DESC: 'orders_desc',
+  STATUS: 'status',
+  STATUS_DESC: 'status_desc',
 } as const;
 
 export const ADMIN_USER_SORT_VALUES = [
   ADMIN_USER_SORT.NEWEST,
   ADMIN_USER_SORT.OLDEST,
   ADMIN_USER_SORT.NAME,
+  ADMIN_USER_SORT.NAME_DESC,
+  ADMIN_USER_SORT.PHONE,
+  ADMIN_USER_SORT.PHONE_DESC,
+  ADMIN_USER_SORT.VEHICLE,
+  ADMIN_USER_SORT.VEHICLE_DESC,
+  ADMIN_USER_SORT.ORDERS,
+  ADMIN_USER_SORT.ORDERS_DESC,
+  ADMIN_USER_SORT.STATUS,
+  ADMIN_USER_SORT.STATUS_DESC,
 ] as const;
 
 export const ADMIN_USER_SORT_KEY = {
   CREATED_AT: 'createdAt',
   NAME: 'name',
+  PHONE: 'phone',
+  VEHICLE: 'vehicle',
+  ORDERS: 'orders',
+  STATUS: 'status',
 } as const;
 
 export const VEHICLE_FILTER_NONE = 'none';

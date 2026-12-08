@@ -26,7 +26,8 @@ test('should sort the attention tab by the waiting time and keep to the sorts of
   expect(toOrdersView(params({ status: 'attention', sort: 'statusChangedAt:desc' })).sort).toBe(
     'statusChangedAt:desc',
   );
-  expect(toOrdersView(params({ status: 'attention', sort: 'price:asc' })).sort).toBe(
+  expect(toOrdersView(params({ status: 'attention', sort: 'price:asc' })).sort).toBe('price:asc');
+  expect(toOrdersView(params({ status: 'attention', sort: 'courier:asc' })).sort).toBe(
     'statusChangedAt:asc',
   );
 });

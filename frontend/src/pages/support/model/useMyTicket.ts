@@ -40,6 +40,12 @@ export function useMyTicket(ticketId: number) {
   const { reload } = details;
   const { add } = thread;
 
+  useEffect(() => {
+    if (room.joins > 1) {
+      reload();
+    }
+  }, [room.joins, reload]);
+
   useTicketEvents(ticketId, reload);
   useSupportRead({
     side: SUPPORT_SIDE.AUTHOR,

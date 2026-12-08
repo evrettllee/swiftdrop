@@ -48,9 +48,10 @@ export async function getHistoryCursorPage(
   query: HistoryQuery,
   cursor: string,
   signal: AbortSignal,
+  limit: number = LIST_PAGE_SIZE,
 ): Promise<CourierHistoryCursorPage> {
   return courierHistoryCursorPageSchema.parse(
-    await http.get(pathOf(query, { cursor, limit: LIST_PAGE_SIZE }), { signal }),
+    await http.get(pathOf(query, { cursor, limit }), { signal }),
   );
 }
 

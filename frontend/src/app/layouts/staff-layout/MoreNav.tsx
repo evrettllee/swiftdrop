@@ -11,7 +11,9 @@ export function MoreNav() {
   const [isOpen, setIsOpen] = useState(false);
   const { pathname } = useLocation();
   const isCurrent = MORE_NAV_ITEMS.some(
-    ({ to, isExact }) => matchPath({ path: to, end: isExact }, pathname) !== null,
+    ({ to, isExact, alsoActiveOn = [] }) =>
+      matchPath({ path: to, end: isExact }, pathname) !== null ||
+      alsoActiveOn.some((path) => matchPath({ path, end: true }, pathname) !== null),
   );
   const close = () => setIsOpen(false);
 

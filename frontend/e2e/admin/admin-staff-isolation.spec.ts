@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { FORBIDDEN_TEXTS } from '../../src/pages/forbidden/config/texts';
 import { SOCKET_EVENTS } from '../../src/shared/realtime/socket-events';
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
-import { openAsAdmin } from '../support/admin/admin';
+import { adminMenu, openAsAdmin } from '../support/admin/admin';
 import { managerMenu, openAsManager } from '../support/manager/manager';
 
 const MANAGER_URLS = [
@@ -12,7 +12,24 @@ const MANAGER_URLS = [
   APP_ROUTES.MANAGER_SUPPORT,
   APP_ROUTES.MANAGER_ZONES,
   APP_ROUTES.MANAGER_ANALYTICS,
+  APP_ROUTES.MANAGER_NOTIFICATIONS,
   APP_ROUTES.MANAGER_PROFILE,
+];
+
+const MANAGER_NAV_DESTINATIONS = [
+  { name: /^Заказы/, path: APP_ROUTES.MANAGER_ORDERS },
+  { name: 'Карта курьеров', path: APP_ROUTES.MANAGER_MAP },
+  { name: /^Поддержка/, path: APP_ROUTES.MANAGER_SUPPORT },
+  { name: 'Зоны', path: APP_ROUTES.MANAGER_ZONES },
+  { name: 'Аналитика', path: APP_ROUTES.MANAGER_ANALYTICS },
+  { name: 'Уведомления', path: APP_ROUTES.MANAGER_NOTIFICATIONS },
+];
+
+const ADMIN_NAV_DESTINATIONS = [
+  { name: 'Пользователи', path: APP_ROUTES.ADMIN_USERS },
+  { name: 'Тарифы', path: APP_ROUTES.ADMIN_TARIFFS },
+  { name: 'Аналитика', path: APP_ROUTES.ADMIN_ANALYTICS },
+  { name: 'Уведомления', path: APP_ROUTES.ADMIN_NOTIFICATIONS },
 ];
 
 const EVENT_WAIT_MS = 1_000;
@@ -36,6 +53,17 @@ test('should not load the counts of the staff nor react to its events for an adm
   await page.goto(APP_ROUTES.ADMIN_USERS);
   await expect(page.getByRole('heading', { level: 1, name: 'Пользователи' })).toBeVisible();
 
+  const menu = adminMenu(page);
+  for (const destination of ADMIN_NAV_DESTINATIONS) {
+    await expect(menu.getByRole('link', { name: destination.name })).toHaveAttribute(
+      'href',
+      destination.path,
+    );
+  }
+  await expect(menu.getByRole('link')).toHaveCount(ADMIN_NAV_DESTINATIONS.length);
+  await expect(menu.getByRole('link', { name: 'Карта курьеров' })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'Зоны' })).toHaveCount(0);
+
   socket.push(SOCKET_EVENTS.STAFF_ORDER, {
     orderId: 48231,
     kind: 'status',
@@ -56,18 +84,26 @@ test('should not load the counts of the staff nor react to its events for an adm
   expect(socket.ticketJoins).toEqual([]);
 });
 
-test('should keep the menu of the manager as it was', async ({ page }) => {
+test('should expose manager destinations only and keep admin routes excluded from manager navigation', async ({
+  page,
+}) => {
   const { counts } = await openAsManager(page);
   await page.goto(APP_ROUTES.MANAGER_ORDERS);
 
-  await expect(managerMenu(page).getByRole('link')).toHaveText([
-    /^Заказы/,
-    'Карта курьеров',
-    /^Поддержка/,
-    'Зоны',
-    'Аналитика',
-  ]);
-  await expect(page.getByText('Менеджер', { exact: true })).toBeVisible();
+  const menu = managerMenu(page);
+  for (const destination of MANAGER_NAV_DESTINATIONS) {
+    await expect(menu.getByRole('link', { name: destination.name })).toHaveAttribute(
+      'href',
+      destination.path,
+    );
+  }
+  await expect(menu.getByRole('link')).toHaveCount(MANAGER_NAV_DESTINATIONS.length);
+  await expect(menu.getByRole('link', { name: 'Пользователи' })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'Тарифы' })).toHaveCount(0);
+
+  const profile = page.getByRole('link', { name: /^Профиль:/ });
+  await expect(profile).toBeVisible();
+  await expect(profile).not.toContainText('Менеджер');
   await expect(page.getByRole('link', { name: /Администратор/ })).toHaveCount(0);
   await expect.poll(() => counts.orderRequests).toBeGreaterThan(0);
 });

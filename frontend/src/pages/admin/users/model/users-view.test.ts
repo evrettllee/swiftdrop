@@ -24,6 +24,7 @@ test('should open the clients with the default statuses and the newest first', (
     vehicle: [],
     sort: 'newest',
     page: 1,
+    limit: 20,
   });
 });
 
@@ -37,6 +38,7 @@ test('should read the tab, the search, the filters, the sort and the page from t
     vehicle: ['car', 'none'],
     sort: 'name',
     page: 3,
+    limit: 20,
   });
 });
 

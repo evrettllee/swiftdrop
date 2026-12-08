@@ -1,17 +1,41 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { and, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm';
-import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { MS_PER_SECOND } from '@/common/constants/time.constants';
+import type { RoleName } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { refreshTokens, users } from '@/database/schema';
+import { refreshTokens } from '@/database/schema';
+import type { UserWithAvatar } from '@/modules/users/types/users.types';
 import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  MIN_ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_BYTES,
-  REFRESH_REUSE_GRACE_MS,
   REFRESH_TOKEN_TTL_MS,
+  SESSION_ID_BYTES,
 } from '../constants/tokens.constants';
-import type { AccessTokenPayload } from '../types/auth.types';
+import { toAuthUser } from '../mappers/auth-user.mapper';
+import type { AccessTokenPayload, AuthResult, IssuedAccessTokenPayload } from '../types/auth.types';
 import { generateOpaqueToken, hashOpaqueToken } from '../utils/opaque-token';
+import {
+  consumeActiveRefreshToken,
+  consumeRecentlyRotatedRefreshOwner,
+  deleteUserRefreshTokens,
+  findRefreshTokenOwner,
+  findReusedRevokedRefreshOwner,
+  revokeRefreshTokenByHash,
+  revokeUserRefreshTokens,
+  type RefreshSessionOwner,
+} from '../utils/refresh-token-queries';
+import {
+  advanceSessionsValidAfter,
+  invalidateReauthTokensForSession,
+  invalidateSessionAuthorizations,
+} from '../utils/session-authorization-queries';
+
+export type ConsumeRefreshTokenResult = {
+  owner: RefreshSessionOwner | null;
+  revokedAllForUserId: number | null;
+};
 
 @Injectable()
 export class TokensService {
@@ -20,125 +44,125 @@ export class TokensService {
     @Inject(DRIZZLE) private readonly db: Database,
   ) {}
 
-  async signAccessToken(payload: AccessTokenPayload): Promise<string> {
-    return this.jwtService.signAsync(payload);
+  async verifyAccessToken(token: string): Promise<IssuedAccessTokenPayload | null> {
+    try {
+      return await this.jwtService.verifyAsync<IssuedAccessTokenPayload>(token);
+    } catch {
+      return null;
+    }
   }
 
-  async createRefreshToken(userId: number): Promise<string> {
+  async signAccessToken(
+    payload: AccessTokenPayload,
+    sessionsValidAfter: Date | null = null,
+  ): Promise<string> {
+    if (sessionsValidAfter === null) {
+      return this.jwtService.signAsync(payload);
+    }
+
+    const cutoffSeconds = Math.floor(sessionsValidAfter.getTime() / MS_PER_SECOND);
+    const nowSeconds = Math.floor(Date.now() / MS_PER_SECOND);
+
+    if (cutoffSeconds <= nowSeconds) {
+      return this.jwtService.signAsync(payload);
+    }
+
+    const remainingSeconds = nowSeconds + ACCESS_TOKEN_TTL_SECONDS - cutoffSeconds;
+    const expiresIn = Math.max(MIN_ACCESS_TOKEN_TTL_SECONDS, remainingSeconds);
+
+    return this.jwtService.signAsync({ ...payload, iat: cutoffSeconds }, { expiresIn });
+  }
+
+  async createRefreshToken(
+    userId: number,
+    executor: Database | Transaction = this.db,
+    sessionId?: string,
+  ): Promise<string> {
     const token = generateOpaqueToken(REFRESH_TOKEN_BYTES);
 
-    await this.db.insert(refreshTokens).values({
+    await executor.insert(refreshTokens).values({
       userId,
       tokenHash: hashOpaqueToken(token),
+      sessionId: sessionId ?? null,
       expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
     });
 
     return token;
   }
 
-  // Rotates the token in a single atomic UPDATE; returns the owner, or null if the token is not
-  // usable. A token rotated a moment ago is accepted once more: two tabs refreshed at the same time.
-  async consumeRefreshToken(token: string): Promise<number | null> {
+  async issueSessionTokens(
+    user: UserWithAvatar,
+    role: RoleName,
+    executor: Database | Transaction = this.db,
+    existingSessionId?: string,
+  ): Promise<AuthResult> {
+    const sid = existingSessionId ?? generateOpaqueToken(SESSION_ID_BYTES);
+    const accessToken = await this.signAccessToken(
+      { sub: String(user.userId), role, sid },
+      user.sessionsValidAfter,
+    );
+    const refreshToken = await this.createRefreshToken(user.userId, executor, sid);
+
+    return { user: toAuthUser(user, role), accessToken, refreshToken };
+  }
+
+  async findRefreshTokenUserId(
+    token: string,
+    executor: Database | Transaction = this.db,
+  ): Promise<number | null> {
+    const owner = await findRefreshTokenOwner(executor, hashOpaqueToken(token));
+
+    return owner?.userId ?? null;
+  }
+
+  async consumeRefreshToken(
+    token: string,
+    executor: Database | Transaction = this.db,
+  ): Promise<ConsumeRefreshTokenResult> {
     const tokenHash = hashOpaqueToken(token);
     const now = new Date();
+    let owner = await consumeActiveRefreshToken(executor, tokenHash, now);
 
-    const [consumed] = await this.db
-      .update(refreshTokens)
-      .set({ revokedAt: now, rotatedAt: now })
-      .where(
-        and(
-          eq(refreshTokens.tokenHash, tokenHash),
-          isNull(refreshTokens.revokedAt),
-          gt(refreshTokens.expiresAt, now),
-        ),
-      )
-      .returning({ userId: refreshTokens.userId });
-    let userId: number | null = consumed?.userId ?? null;
-
-    if (userId === null) {
-      userId = await this.findRecentlyRotatedOwner(tokenHash, now);
+    if (owner === null) {
+      owner = await consumeRecentlyRotatedRefreshOwner(executor, tokenHash, now);
     }
 
-    if (userId === null) {
-      await this.revokeAllIfReused(tokenHash);
+    if (owner !== null) {
+      return { owner, revokedAllForUserId: null };
     }
 
-    return userId;
+    const reusedOwner = await findReusedRevokedRefreshOwner(executor, tokenHash);
+    if (reusedOwner !== null) {
+      await this.endAllSessions(reusedOwner, executor);
+      return { owner: null, revokedAllForUserId: reusedOwner };
+    }
+
+    return { owner: null, revokedAllForUserId: null };
   }
 
-  // A logout: the token is revoked without a rotation time, so it gets no grace window, and the
-  // tokens it replaced a moment ago lose theirs, so none of them opens a session after the logout.
   async revokeRefreshToken(token: string): Promise<void> {
-    const [revoked] = await this.db
-      .update(refreshTokens)
-      .set({ revokedAt: new Date() })
-      .where(
-        and(eq(refreshTokens.tokenHash, hashOpaqueToken(token)), isNull(refreshTokens.revokedAt)),
-      )
-      .returning({ userId: refreshTokens.userId });
+    const now = new Date();
+    const revoked = await revokeRefreshTokenByHash(this.db, hashOpaqueToken(token), now);
 
-    if (revoked) {
-      await this.db
-        .update(refreshTokens)
-        .set({ rotatedAt: null })
-        .where(and(eq(refreshTokens.userId, revoked.userId), isNotNull(refreshTokens.rotatedAt)));
-    }
-  }
-
-  // Also takes the grace window away from tokens rotated a moment ago: after a theft is noticed,
-  // none of the old tokens may open a session again.
-  async endAllSessions(userId: number, executor: Database | Transaction = this.db): Promise<void> {
-    await this.revokeAllForUser(userId, executor);
-    await executor
-      .update(users)
-      .set({ sessionsValidAfter: sql`now()` })
-      .where(eq(users.userId, userId));
-  }
-
-  async revokeAllForUser(
-    userId: number,
-    executor: Database | Transaction = this.db,
-  ): Promise<void> {
-    await executor
-      .update(refreshTokens)
-      .set({ revokedAt: sql`coalesce(${refreshTokens.revokedAt}, ${new Date()})`, rotatedAt: null })
-      .where(
-        and(
-          eq(refreshTokens.userId, userId),
-          or(isNull(refreshTokens.revokedAt), isNotNull(refreshTokens.rotatedAt)),
-        ),
+    if (revoked?.sessionId) {
+      await invalidateReauthTokensForSession(
+        this.db,
+        revoked.userId,
+        hashOpaqueToken(revoked.sessionId),
+        now,
       );
-  }
-
-  // The owner of a token replaced by a rotation within the grace window, still unexpired. A token
-  // revoked by a logout has no rotation time, so it never gets here.
-  private async findRecentlyRotatedOwner(tokenHash: string, now: Date): Promise<number | null> {
-    const graceStart = new Date(now.getTime() - REFRESH_REUSE_GRACE_MS);
-    const [rotated] = await this.db
-      .select({ userId: refreshTokens.userId })
-      .from(refreshTokens)
-      .where(
-        and(
-          eq(refreshTokens.tokenHash, tokenHash),
-          gt(refreshTokens.rotatedAt, graceStart),
-          gt(refreshTokens.expiresAt, now),
-        ),
-      )
-      .limit(SINGLE_ROW_LIMIT);
-
-    return rotated?.userId ?? null;
-  }
-
-  // A revoked token showing up again means it was used twice: treat the whole account as compromised.
-  private async revokeAllIfReused(tokenHash: string): Promise<void> {
-    const [reused] = await this.db
-      .select({ userId: refreshTokens.userId })
-      .from(refreshTokens)
-      .where(and(eq(refreshTokens.tokenHash, tokenHash), isNotNull(refreshTokens.revokedAt)))
-      .limit(SINGLE_ROW_LIMIT);
-
-    if (reused) {
-      await this.revokeAllForUser(reused.userId);
     }
+  }
+
+  async endAllSessions(userId: number, executor: Database | Transaction = this.db): Promise<Date> {
+    const now = new Date();
+    await deleteUserRefreshTokens(executor, userId);
+    await invalidateSessionAuthorizations(executor, userId, now);
+
+    return (await advanceSessionsValidAfter(executor, userId)) ?? now;
+  }
+
+  revokeAllForUser(userId: number, executor: Database | Transaction = this.db): Promise<void> {
+    return revokeUserRefreshTokens(executor, userId, new Date());
   }
 }

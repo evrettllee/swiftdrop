@@ -5,12 +5,12 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
-import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { SINGLE_ROW_LIMIT, ROW_LOCK_NO_KEY_UPDATE } from '@/common/constants/database.constants';
 import { getUniqueViolationConstraint } from '@/common/database/pg-errors';
 import type { RoleName } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { roles, users } from '@/database/schema';
+import { roles, userAvatars, users } from '@/database/schema';
 import { USERS_CONFLICT_MESSAGES, USERS_ERROR_MESSAGES } from '../constants/users.constants';
 import type { CreateUserInput, User, UserWithRole } from '../types/users.types';
 
@@ -26,24 +26,34 @@ export class UsersService {
     return this.findActiveWithRole(eq(users.userId, userId));
   }
 
+  async findAnyById(userId: number): Promise<UserWithRole | null> {
+    const [row] = await this.db
+      .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.roleId))
+      .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
+      .where(eq(users.userId, userId))
+      .limit(SINGLE_ROW_LIMIT);
+
+    return row
+      ? { ...row.user, roleName: row.roleName, avatarUpdatedAt: row.avatarUpdatedAt ?? null }
+      : null;
+  }
+
+  async lockActiveById(userId: number, tx: Transaction): Promise<UserWithRole | null> {
+    return this.lockActiveWithRole(eq(users.userId, userId), tx);
+  }
+
+  async lockActiveByEmail(email: string, tx: Transaction): Promise<UserWithRole | null> {
+    return this.lockActiveWithRole(eq(users.email, email), tx);
+  }
+
   async create(input: CreateUserInput, executor: Database | Transaction = this.db): Promise<User> {
     const { roleName, ...fields } = input;
     const roleId = await this.findRoleId(roleName);
     const createdUser = await this.insertUser({ ...fields, roleId }, executor);
 
     return createdUser;
-  }
-
-  // Used when an unverified account is claimed through a verified provider email:
-  // the password may belong to someone who only knew the address, so it is dropped.
-  async verifyEmailAndClearPassword(
-    userId: number,
-    executor: Database | Transaction = this.db,
-  ): Promise<void> {
-    await executor
-      .update(users)
-      .set({ emailVerifiedAt: new Date(), passwordHash: null })
-      .where(eq(users.userId, userId));
   }
 
   async updateFields(
@@ -77,13 +87,31 @@ export class UsersService {
 
   private async findActiveWithRole(condition: SQL): Promise<UserWithRole | null> {
     const [row] = await this.db
-      .select({ user: users, roleName: roles.name })
+      .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
       .from(users)
       .innerJoin(roles, eq(users.roleId, roles.roleId))
+      .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
       .where(and(condition, isNull(users.deletedAt)))
       .limit(SINGLE_ROW_LIMIT);
 
-    return row ? { ...row.user, roleName: row.roleName } : null;
+    return row
+      ? { ...row.user, roleName: row.roleName, avatarUpdatedAt: row.avatarUpdatedAt ?? null }
+      : null;
+  }
+
+  private async lockActiveWithRole(condition: SQL, tx: Transaction): Promise<UserWithRole | null> {
+    const [row] = await tx
+      .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.roleId))
+      .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
+      .where(and(condition, isNull(users.deletedAt)))
+      .limit(SINGLE_ROW_LIMIT)
+      .for(ROW_LOCK_NO_KEY_UPDATE, { of: users });
+
+    return row
+      ? { ...row.user, roleName: row.roleName, avatarUpdatedAt: row.avatarUpdatedAt ?? null }
+      : null;
   }
 
   private async insertUser(

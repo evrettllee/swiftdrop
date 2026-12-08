@@ -22,6 +22,8 @@ import { postApi } from '@test/support/http';
 import { holdOffer, holdOrder, whileRowsAreHeld } from '@test/support/locks';
 import { type Cookies, placeOrders, readOrderStatus, setOrderStatus } from '@test/support/orders';
 import { resetServiceArea } from '@test/support/pricing';
+import { packages } from '@/database/schema';
+import { putVehicle } from '@test/support/couriers';
 
 type OfferAction = typeof COURIER_OFFERS_ROUTES.ACCEPT | typeof COURIER_OFFERS_ROUTES.DECLINE;
 
@@ -117,5 +119,20 @@ describe('Offer responses under concurrent changes (e2e)', () => {
     await respond(COURIER_OFFERS_ROUTES.ACCEPT, clientCookies).expect(HttpStatus.FORBIDDEN);
 
     expect(await readOfferStatus()).toBe(ORDER_OFFER_STATUS.PENDING);
+  });
+
+  it('should refuse the accept when the courier changed to an incompatible vehicle off shift', async () => {
+    await db
+      .update(packages)
+      .set({ weight: 15, isFragile: true })
+      .where(eq(packages.orderId, orderId));
+    await putAvailability(app, cookies, { isAvailable: false }).expect(HttpStatus.OK);
+    await putVehicle(app, cookies, { type: 'foot' }).expect(HttpStatus.OK);
+    await putAvailability(app, cookies, { isAvailable: true }).expect(HttpStatus.OK);
+
+    const response = await respond(COURIER_OFFERS_ROUTES.ACCEPT).expect(HttpStatus.CONFLICT);
+
+    expect(response.body.message).toBe(ASSIGNMENT_ERROR_MESSAGES.OFFER_CLOSED);
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
   });
 });

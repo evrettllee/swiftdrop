@@ -14,6 +14,10 @@ export function useCourierPosition(): GeoPoint | null {
   return useCourierPositionStore((state) => state.position);
 }
 
+export function getCourierPosition(): GeoPoint | null {
+  return useCourierPositionStore.getState().position;
+}
+
 export function setCourierPosition(position: GeoPoint | null): void {
   useCourierPositionStore.setState({ position });
 }

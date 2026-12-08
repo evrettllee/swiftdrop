@@ -100,7 +100,7 @@ export class CancelOrderService {
       return { cancelled: false, status: order.status };
     }
 
-    const refund = await this.paymentCancellation.releaseOrderPayments(orderId);
+    const refund = await this.paymentCancellation.releaseOrderPayments(orderId, orderTx);
 
     return { cancelled: true, refund, revoked, courierId: order.courierId };
   }

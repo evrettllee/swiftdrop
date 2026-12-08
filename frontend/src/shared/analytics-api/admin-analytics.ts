@@ -2,6 +2,9 @@ import { http, type HttpOptions } from '@/shared/api';
 import {
   type ServiceAnalytics,
   serviceAnalyticsSchema,
+  type ServiceFailureSort,
+  type ServiceFailuresPage,
+  serviceFailuresPageSchema,
   type SupportAnalytics,
   supportAnalyticsSchema,
   type UsersAnalytics,
@@ -21,7 +24,14 @@ export const ADMIN_ANALYTICS_API_PATHS = {
   USERS: '/admin/analytics/users',
   SUPPORT: '/admin/analytics/support',
   SERVICE: '/admin/analytics/service',
+  SERVICE_FAILURES: '/admin/analytics/service/failures',
 } as const;
+
+export type ServiceFailuresQuery = AnalyticsPeriodQuery & {
+  sort: ServiceFailureSort;
+  page: number;
+  limit: number;
+};
 
 export async function getAdminBusinessAnalytics(
   period: AnalyticsPeriodQuery,
@@ -81,4 +91,21 @@ export async function getAdminServiceAnalytics(
   );
 
   return serviceAnalyticsSchema.parse(raw);
+}
+
+export async function getAdminServiceFailures(
+  query: ServiceFailuresQuery,
+  options: HttpOptions = {},
+): Promise<ServiceFailuresPage> {
+  const search = buildPeriodSearchParams(query);
+  search.set('sort', query.sort);
+  search.set('page', String(query.page));
+  search.set('limit', String(query.limit));
+
+  const raw = await http.get(
+    `${ADMIN_ANALYTICS_API_PATHS.SERVICE_FAILURES}?${search.toString()}`,
+    options,
+  );
+
+  return serviceFailuresPageSchema.parse(raw);
 }

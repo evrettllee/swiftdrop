@@ -4,6 +4,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from '@/modules/admin/admin.module';
+import { NotificationsModule } from '@/modules/notifications/notifications.module';
 import { ServiceFailuresModule } from '@/modules/service-failures/service-failures.module';
 import { AuthModule } from '@/modules/auth/auth.module';
 import { JwtAuthGuard } from '@/modules/auth/guards/jwt-auth.guard';
@@ -18,6 +19,8 @@ import { CsrfGuard } from '@/common/guards/csrf.guard';
 import { ENV_FILE_PATH } from '@/config/env.constants';
 import { validateEnv } from '@/config/env.validation';
 import { DatabaseModule } from '@/database/database.module';
+import { MediaModule } from '@/integrations/media/media.module';
+import { StorageModule } from '@/integrations/storage/storage.module';
 import { AssignmentModule } from '@/modules/assignment/assignment.module';
 import { ChatModule } from '@/modules/chat/chat.module';
 import { CouriersModule } from '@/modules/couriers/couriers.module';
@@ -27,6 +30,9 @@ import { SupportModule } from '@/modules/support/support.module';
 import { OrdersModule } from '@/modules/orders/orders.module';
 import { PaymentsModule } from '@/modules/payments/payments.module';
 import { PricingModule } from '@/modules/pricing/pricing.module';
+import { AddressesModule } from '@/modules/addresses/addresses.module';
+import { ProfileModule } from '@/modules/profile/profile.module';
+import { ReviewsModule } from '@/modules/reviews/reviews.module';
 import { RoutingModule } from '@/modules/routing/routing.module';
 import { ZonesModule } from '@/modules/zones/zones.module';
 
@@ -43,7 +49,12 @@ import { ZonesModule } from '@/modules/zones/zones.module';
       errorMessage: THROTTLE_ERROR_MESSAGE,
     }),
     DatabaseModule,
+    StorageModule,
+    MediaModule,
     AuthModule,
+    NotificationsModule,
+    ProfileModule,
+    AddressesModule,
     ZonesModule,
     PricingModule,
     OrdersModule,
@@ -51,6 +62,7 @@ import { ZonesModule } from '@/modules/zones/zones.module';
     CouriersModule,
     AssignmentModule,
     DeliveriesModule,
+    ReviewsModule,
     RoutingModule,
     ChatModule,
     ManagerModule,

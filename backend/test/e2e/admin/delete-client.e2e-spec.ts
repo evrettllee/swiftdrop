@@ -46,7 +46,12 @@ describe('Admin delete of a client (e2e)', () => {
     admin = await createAdmin(app, db);
     session = (await registerUser(app)).cookies;
     userId = await findUserId(db, validRegistration.email);
-    await app.get(AuthService).loginWithOAuth(buildOAuthProfile());
+    const profile = buildOAuthProfile();
+    await db.insert(userOauthAccounts).values({
+      userId,
+      provider: profile.provider,
+      providerUserId: profile.providerUserId,
+    });
   });
 
   afterAll(async () => {

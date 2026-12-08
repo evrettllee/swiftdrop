@@ -6,11 +6,11 @@ import {
   type OrderStatus,
 } from '@/shared/api';
 import { MS_PER_MINUTE } from '@/shared/config';
-import { formatTime } from '@/shared/lib/format';
+import { formatElapsedFromMs, formatTime } from '@/shared/lib/format';
 import { UNPAID_ORDER_TTL_MINUTES } from '../config/payment-return';
 import { STATUS_LINE_TEXTS } from '../config/texts';
 import { ORDER_COURIER_TEXTS } from '../config/tracking';
-import { minutesSince, minutesUntil } from './minutes';
+import { minutesUntil } from './minutes';
 import { getPaymentView } from './payment';
 
 export const STATUS_LINE_ICON = {
@@ -55,10 +55,21 @@ function paymentLine({ order, payment }: StatusLineSource): StatusLine {
 }
 
 function courierLine({ order, tracking, nowMs }: StatusLineSource): StatusLine {
-  if (tracking.isPositionStale && tracking.positionReceivedAt !== null) {
-    const minutes = minutesSince(tracking.positionReceivedAt, nowMs);
+  if (
+    tracking.isPositionStale &&
+    tracking.positionReceivedAt !== null &&
+    Number.isFinite(tracking.positionReceivedAt) &&
+    Number.isFinite(nowMs)
+  ) {
+    const elapsed = formatElapsedFromMs(Math.max(0, nowMs - tracking.positionReceivedAt));
 
-    return { icon: STATUS_LINE_ICON.OFFLINE, title: T.OFFLINE_TITLE, text: T.offline(minutes) };
+    if (elapsed !== null) {
+      return {
+        icon: STATUS_LINE_ICON.OFFLINE,
+        title: STATUS_LINE_TEXTS.OFFLINE_TITLE,
+        text: STATUS_LINE_TEXTS.offline(elapsed.compactLowercase),
+      };
+    }
   }
 
   const deliveryAt = tracking.estimatedDeliveryAt ?? order.estimatedDeliveryAt;

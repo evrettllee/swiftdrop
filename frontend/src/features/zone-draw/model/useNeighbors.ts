@@ -3,7 +3,7 @@ import { type Neighbor, ringOf, useZonePolygons, useZones } from '@/entities/zon
 import type { GeoPoint } from '@/shared/lib/geo';
 
 export function useNeighbors(exceptId: number | null) {
-  const { zones } = useZones();
+  const { zones, isFailed } = useZones();
   const { cache, isSettled } = useZonePolygons(zones);
   const neighbors = useMemo(
     () =>
@@ -19,5 +19,5 @@ export function useNeighbors(exceptId: number | null) {
     [neighbors, isSettled],
   );
 
-  return { neighbors, points, isSettled: zones !== null && isSettled };
+  return { neighbors, points, isSettled: isFailed || (zones !== null && isSettled) };
 }

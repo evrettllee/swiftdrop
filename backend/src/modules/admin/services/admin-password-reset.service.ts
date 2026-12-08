@@ -1,11 +1,14 @@
 import { ConflictException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { ADMIN_ACTION } from '@/common/enums/admin-action.enum';
+import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
 import { users } from '@/database/schema';
 import { buildPasswordResetByAdminMail } from '@/modules/auth/mail/password-reset-by-admin.mail';
 import { PasswordLinksService } from '@/modules/auth/services/password-links.service';
+import { NotificationsService } from '@/modules/notifications/services/notifications.service';
+import { buildSecurityNotificationInput } from '@/modules/notifications/utils/security-notification';
 import {
   ADMIN_ACCESS_LOG_MESSAGES as LOG,
   ADMIN_ACCESS_MESSAGES,
@@ -46,38 +49,50 @@ export class AdminPasswordResetService {
     private readonly effects: AdminAccessEffectsService,
     private readonly links: PasswordLinksService,
     private readonly linkMail: AdminLinkMailService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async reset(adminId: number, userId: number): Promise<StaffInviteResult> {
-    const { user, link, stop } = await this.effects.inLockedTransaction(userId, async (tx) => {
-      const target = await lockTargetUser(tx, userId);
+    const { user, link, stop, pendingNotifications } = await this.effects.inLockedTransaction(
+      userId,
+      async (tx) => {
+        const target = await lockTargetUser(tx, userId);
 
-      ensureResettable(target);
+        ensureResettable(target);
 
-      const shiftStop = await this.effects.stopCourier(
-        tx,
-        target,
-        ADMIN_ACCESS_MESSAGES.RESET_ACTIVE_ORDER,
-      );
+        const shiftStop = await this.effects.stopCourier(
+          tx,
+          target,
+          ADMIN_ACCESS_MESSAGES.RESET_ACTIVE_ORDER,
+        );
 
-      await tx.update(users).set({ passwordHash: null }).where(eq(users.userId, userId));
-      await this.effects.endSessions(tx, userId);
+        await tx.update(users).set({ passwordHash: null }).where(eq(users.userId, userId));
+        await this.effects.endSessions(tx, userId);
 
-      const issued = await this.links.issue(tx, {
-        userId,
-        kind: TOKEN_KIND.RESET,
-        createdBy: adminId,
-      });
+        const issued = await this.links.issue(tx, {
+          userId,
+          kind: TOKEN_KIND.RESET,
+          createdBy: adminId,
+        });
 
-      await recordUserAction(tx, {
-        actorId: adminId,
-        targetUserId: userId,
-        action: ADMIN_ACTION.PASSWORD_RESET,
-        details: {},
-      });
+        await recordUserAction(tx, {
+          actorId: adminId,
+          targetUserId: userId,
+          action: ADMIN_ACTION.PASSWORD_RESET,
+          details: {},
+        });
 
-      return { user: target, link: issued, stop: shiftStop };
-    });
+        const pending = await this.notifications.createInTx(
+          tx,
+          buildSecurityNotificationInput(
+            userId,
+            NOTIFICATION_EVENT_TYPE.SECURITY_ADMIN_PASSWORD_RESET,
+          ),
+        );
+
+        return { user: target, link: issued, stop: shiftStop, pendingNotifications: pending };
+      },
+    );
 
     const result = await this.linkMail.deliver(user, link, (setPasswordUrl) =>
       buildPasswordResetByAdminMail({
@@ -89,6 +104,7 @@ export class AdminPasswordResetService {
     );
 
     await this.effects.afterCommit(userId, stop);
+    this.notifications.publish(pendingNotifications);
     this.logger.log(`${LOG.PASSWORD_RESET}: user ${userId}`);
 
     return result;

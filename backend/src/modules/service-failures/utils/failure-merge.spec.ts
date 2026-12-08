@@ -15,6 +15,10 @@ describe('canMergeFailure', () => {
   it('should start a new row when there is no earlier one', () => {
     expect(canMergeFailure(null, NOW)).toBe(false);
   });
+
+  it('should start a new row when clock moves backward relative to last failure', () => {
+    expect(canMergeFailure(new Date(NOW.getTime() + 1_000), NOW)).toBe(false);
+  });
 });
 
 describe('clipText', () => {

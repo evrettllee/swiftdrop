@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useLoad } from '@/shared/lib/async';
-import { LIST_PAGE_SIZE, type ListParams } from '@/shared/lib/list-params';
+import { type CollectionListParams, usePageBoundsClamp } from '@/shared/lib/list-params';
 import { SOCKET_EVENTS, type TypedSocketEvent, useSocketEventBatch } from '@/shared/realtime';
 import { isSearchUsable } from '@/shared/staff-api';
 import { getSupportTickets } from '@/shared/support-api';
@@ -15,8 +15,31 @@ export function searchOf(q: string | null): string | null {
   return q !== null && isSearchUsable(q) ? q : null;
 }
 
-export function useSupportQueue(params: ListParams<SupportParams>) {
-  const { values, until, setUntil, resetUntil } = params;
+function loadSupportPage(
+  filters: QueueFilters,
+  values: SupportParams,
+  until: number | null,
+  setUntil: (until: number | null) => void,
+  signal: AbortSignal,
+) {
+  return getSupportTickets(
+    {
+      ...filters,
+      view: values.view,
+      sort: values.sort,
+      page: values.page,
+      limit: values.limit,
+      until,
+    },
+    { signal },
+  ).then((page) => {
+    if (until === null) setUntil(page.until);
+    return page;
+  });
+}
+
+export function useSupportQueue(params: CollectionListParams<SupportParams>) {
+  const { values, until, setUntil, resetUntil, replacePage } = params;
   const search = searchOf(values.q);
   const { from, to } = filtersPeriod(values);
   const filters = useMemo<QueueFilters>(
@@ -24,31 +47,18 @@ export function useSupportQueue(params: ListParams<SupportParams>) {
     [values.role, values.topic, from, to, search],
   );
   const filtersKey = JSON.stringify(filters);
-  const listKey = JSON.stringify([filtersKey, values.view, values.sort, values.page]);
-
-  const query = useMemo(
-    () => ({
-      ...filters,
-      view: values.view,
-      sort: values.sort,
-      page: values.page,
-      limit: LIST_PAGE_SIZE,
-    }),
-    [filters, values.view, values.sort, values.page],
-  );
-
+  const listKey = JSON.stringify([filtersKey, values.view, values.sort, values.page, values.limit]);
   const list = useLoad(
     listKey,
-    async (signal) => {
-      const page = await getSupportTickets({ ...query, until }, { signal });
-
-      if (until === null) {
-        setUntil(page.until);
-      }
-
-      return page;
-    },
+    (signal) => loadSupportPage(filters, values, until, setUntil, signal),
     TEXTS.LOAD_FAILED,
+  );
+  usePageBoundsClamp(
+    list.data !== null && list.message === null,
+    values.page,
+    list.data?.total ?? 0,
+    values.limit,
+    replacePage,
   );
   const counts = useLoad(
     filtersKey,
@@ -57,7 +67,6 @@ export function useSupportQueue(params: ListParams<SupportParams>) {
   );
   const reloadList = list.reload;
   const reloadCounts = counts.reload;
-
   const reload = useCallback(() => {
     resetUntil();
     reloadList();

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
+import type { OrderTransaction } from '@/common/database/order-status-transition';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
@@ -36,9 +37,13 @@ export class PaymentCancellationService {
   ) {}
 
   // Called when an order is cancelled: the unpaid sessions are closed and the paid money goes back.
-  async releaseOrderPayments(orderId: number): Promise<OrderRefund> {
-    const outcomes = await this.releasePendingPayments(orderId);
-    const refundedCount = await this.refunds.refundOrderPayments(orderId);
+  async releaseOrderPayments(orderId: number, orderTx?: OrderTransaction): Promise<OrderRefund> {
+    const outcomes = orderTx
+      ? await this.releasePendingPayments(orderId, orderTx)
+      : await this.releasePendingPayments(orderId);
+    const refundedCount = orderTx
+      ? await this.refunds.refundOrderPayments(orderId, orderTx)
+      : await this.refunds.refundOrderPayments(orderId);
     let refund: OrderRefund = ORDER_REFUND.NONE;
 
     if (outcomes.includes(PENDING_PAYMENT_OUTCOME.LEFT_PENDING)) {
@@ -52,8 +57,12 @@ export class PaymentCancellationService {
 
   // Closes the sessions of the pending payments of a cancelled order and settles each payment by
   // the state of its session, returns what happened to each payment.
-  async releasePendingPayments(orderId: number): Promise<PendingPaymentOutcome[]> {
-    const pending = await this.db
+  async releasePendingPayments(
+    orderId: number,
+    orderTx?: OrderTransaction,
+  ): Promise<PendingPaymentOutcome[]> {
+    const reader = orderTx?.tx ?? this.db;
+    const pending = await reader
       .select({
         paymentId: payments.paymentId,
         checkoutSessionId: payments.checkoutSessionId,
@@ -63,19 +72,22 @@ export class PaymentCancellationService {
     const outcomes: PendingPaymentOutcome[] = [];
 
     for (const payment of pending) {
-      outcomes.push(await this.releasePayment(payment));
+      outcomes.push(await this.releasePayment(payment, orderTx));
     }
 
     return outcomes;
   }
 
-  private async releasePayment(payment: PendingPayment): Promise<PendingPaymentOutcome> {
+  private async releasePayment(
+    payment: PendingPayment,
+    orderTx?: OrderTransaction,
+  ): Promise<PendingPaymentOutcome> {
     let outcome: PendingPaymentOutcome = PENDING_PAYMENT_OUTCOME.FAILED;
 
     if (await this.expireSession(payment)) {
-      await this.settlement.markFailed(payment.checkoutSessionId);
+      await this.settlement.markFailed(payment.checkoutSessionId, orderTx?.tx);
     } else {
-      outcome = await this.reconcile(payment);
+      outcome = await this.reconcile(payment, orderTx);
     }
 
     return outcome;
@@ -104,13 +116,16 @@ export class PaymentCancellationService {
   // Brings the payment to the state of its session the way the webhook does, so a webhook that
   // comes later changes nothing. A session still open (or unknown) stays with the webhook: if it
   // gets paid, the webhook refunds the money, because the order is already cancelled.
-  private async reconcile(payment: PendingPayment): Promise<PendingPaymentOutcome> {
+  private async reconcile(
+    payment: PendingPayment,
+    orderTx?: OrderTransaction,
+  ): Promise<PendingPaymentOutcome> {
     const { paymentId, checkoutSessionId } = payment;
     const session = await this.readSession(checkoutSessionId);
     let outcome: PendingPaymentOutcome = PENDING_PAYMENT_OUTCOME.LEFT_PENDING;
 
     if (session?.status === CHECKOUT_SESSION_STATUS.EXPIRED) {
-      await this.settlement.markFailed(checkoutSessionId);
+      await this.settlement.markFailed(checkoutSessionId, orderTx?.tx);
       this.logger.log(`Session of payment ${paymentId} has expired, the payment is failed`);
       outcome = PENDING_PAYMENT_OUTCOME.FAILED;
     } else if (
@@ -119,9 +134,9 @@ export class PaymentCancellationService {
       session.paymentRef
     ) {
       this.logger.warn(`Payment ${paymentId} was paid for a cancelled order, refunding`);
-      await this.settlement.markPaid(checkoutSessionId, session.paymentRef);
+      await this.settlement.markPaid(checkoutSessionId, session.paymentRef, orderTx?.tx);
       // The refund has an idempotency key in the payment system, so it never happens twice.
-      await this.refunds.refundPayment(paymentId);
+      await this.refunds.refundPayment(paymentId, orderTx);
       outcome = PENDING_PAYMENT_OUTCOME.REFUNDED;
     } else {
       this.logger.warn(

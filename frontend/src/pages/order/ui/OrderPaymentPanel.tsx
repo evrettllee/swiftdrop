@@ -65,7 +65,7 @@ export const OrderPaymentPanel = memo(function OrderPaymentPanel({
         orderId={order.orderId}
         ticket={order.supportTicket}
         supportPath={APP_ROUTES.SUPPORT}
-        placement="start"
+        placement="center"
       />
     </aside>
   );

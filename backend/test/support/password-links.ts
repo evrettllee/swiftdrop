@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { eq } from 'drizzle-orm';
 import { ROLE } from '@/common/enums/role.enum';
-import type { TokenKind } from '@/common/enums/token-kind.enum';
+import { TOKEN_KIND, type TokenKind } from '@/common/enums/token-kind.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { passwordResetTokens, roles, users } from '@/database/schema';
@@ -47,11 +47,14 @@ export async function issueLink(
   app: NestExpressApplication,
   userId: number,
   kind: TokenKind,
+  targetEmail?: string,
 ): Promise<string> {
   const db = app.get<Database>(DRIZZLE);
   const service = app.get(PasswordLinksService);
   const { token } = await db.transaction((tx) =>
-    service.issue(tx, { userId, kind, createdBy: null }),
+    kind === TOKEN_KIND.RECOVERY
+      ? service.issue(tx, { userId, kind, createdBy: null, targetEmail: targetEmail ?? '' })
+      : service.issue(tx, { userId, kind, createdBy: null }),
   );
 
   return token;

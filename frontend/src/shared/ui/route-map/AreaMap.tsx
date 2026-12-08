@@ -1,4 +1,4 @@
-import type { Map as LeafletMap } from 'leaflet';
+import type { LatLngTuple, Map as LeafletMap } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useState } from 'react';
 import { Circle, MapContainer, Marker } from 'react-leaflet';
@@ -24,6 +24,7 @@ import { RouteLines } from './RouteLines';
 import { RouteUnavailableBadge } from './RouteUnavailableBadge';
 import { useFitArea } from './useFitArea';
 import { useFullscreenMap } from './useFullscreenMap';
+import { useStableLatLng } from './useStableLatLng';
 import './route-map.css';
 
 type AreaMapProps = {
@@ -41,6 +42,50 @@ type AreaMapProps = {
   className: string;
 };
 
+type AreaMapLayersProps = {
+  pickup: GeoPoint;
+  areaCenter: GeoPoint;
+  areaRadiusM: number;
+  route: MapRoute;
+  courierLatLng: LatLngTuple | null;
+  isCourierPulsing: boolean;
+};
+
+function AreaMapLayers({
+  pickup,
+  areaCenter,
+  areaRadiusM,
+  route,
+  courierLatLng,
+  isCourierPulsing,
+}: AreaMapLayersProps) {
+  return (
+    <>
+      <MapTiles attributionPosition={MAP_ATTRIBUTION_POSITION.VIEW} />
+      <Circle
+        center={toLatLng(areaCenter)}
+        radius={areaRadiusM}
+        pathOptions={{ className: MAP_CLASS.AREA, interactive: false }}
+      />
+      <RouteLines lines={route.lines} />
+      <Marker
+        position={toLatLng(pickup)}
+        icon={MARKER_ICONS[ROUTE_POINT.PICKUP]}
+        interactive={false}
+        keyboard={false}
+      />
+      {courierLatLng === null ? null : (
+        <Marker
+          position={courierLatLng}
+          icon={isCourierPulsing ? POSITION_ICON : POSITION_ICON_STILL}
+          interactive={false}
+          keyboard={false}
+        />
+      )}
+    </>
+  );
+}
+
 // The pickup point and the area of the delivery of an order that is not taken yet, with the courier,
 // fitted to all of them. It moves and zooms by hand, but not with the wheel: the wheel scrolls the window the map
 // is in. The map is too low for the whole column of the controls, so the zoom buttons, and the
@@ -57,6 +102,7 @@ export function AreaMap({
   const [map, setMap] = useState<LeafletMap | null>(null);
   const { containerRef, isFullscreen, isSupported, toggle } = useFullscreenMap(map);
   const prefersReducedMotion = usePrefersReducedMotion();
+  const courierLatLng = useStableLatLng(courierPoint);
   useFitArea(map, pickup, areaCenter, areaRadiusM, courierPoint, route.lines);
 
   useEffect(() => {
@@ -96,27 +142,14 @@ export function AreaMap({
           keyboard={false}
           className="isolate size-full"
         >
-          <MapTiles attributionPosition={MAP_ATTRIBUTION_POSITION.VIEW} />
-          <Circle
-            center={toLatLng(areaCenter)}
-            radius={areaRadiusM}
-            pathOptions={{ className: MAP_CLASS.AREA, interactive: false }}
+          <AreaMapLayers
+            pickup={pickup}
+            areaCenter={areaCenter}
+            areaRadiusM={areaRadiusM}
+            route={route}
+            courierLatLng={courierLatLng}
+            isCourierPulsing={isCourierPulsing}
           />
-          <RouteLines lines={route.lines} />
-          <Marker
-            position={toLatLng(pickup)}
-            icon={MARKER_ICONS[ROUTE_POINT.PICKUP]}
-            interactive={false}
-            keyboard={false}
-          />
-          {courierPoint === null ? null : (
-            <Marker
-              position={toLatLng(courierPoint)}
-              icon={isCourierPulsing ? POSITION_ICON : POSITION_ICON_STILL}
-              interactive={false}
-              keyboard={false}
-            />
-          )}
         </MapContainer>
         <MapControls
           map={map}

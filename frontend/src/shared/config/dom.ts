@@ -20,6 +20,7 @@ export const DOM_EVENT = {
   CHANGE: 'change',
   KEY_DOWN: 'keydown',
   PAGE_HIDE: 'pagehide',
+  STORAGE: 'storage',
   VISIBILITY_CHANGE: 'visibilitychange',
 } as const;
 

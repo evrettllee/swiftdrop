@@ -1,18 +1,22 @@
 import {
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ROLE, type RoleName } from '@/common/enums/role.enum';
+import { DRIZZLE } from '@/database/database.constants';
+import type { Database, Transaction } from '@/database/database.module';
+import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { UsersService } from '@/modules/users/services/users.service';
-import type { User, UserWithRole } from '@/modules/users/types/users.types';
+import type { UserWithAvatar, UserWithRole } from '@/modules/users/types/users.types';
 import { AUTH_ERROR_MESSAGES } from '../constants/access.constants';
 import { PASSWORD_LINK_INVALID_MESSAGE } from '../constants/password-links.constants';
-import { toAuthUser } from '../mappers/auth-user.mapper';
 import type { AuthResult, OAuthProfile } from '../types/auth.types';
 import type { LoginDto } from '../dto/login.dto';
 import type { RegisterDto } from '../dto/register.dto';
+import { EmailVerificationService } from './email-verification.service';
 import { OAuthService } from './oauth.service';
 import { isWellFormedLinkToken, PasswordLinksService } from './password-links.service';
 import { PasswordService } from './password.service';
@@ -21,25 +25,45 @@ import { TokensService } from './tokens.service';
 @Injectable()
 export class AuthService {
   constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
     private readonly usersService: UsersService,
     private readonly passwordService: PasswordService,
     private readonly tokensService: TokensService,
     private readonly oauthService: OAuthService,
     private readonly passwordLinks: PasswordLinksService,
+    private readonly emailVerification: EmailVerificationService,
+    private readonly realtimeEvents: RealtimeEventsService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResult> {
     const passwordHash = await this.passwordService.hash(dto.password);
-    const user = await this.usersService.create({
-      firstName: dto.firstName,
-      lastName: dto.lastName,
-      email: dto.email,
-      phone: dto.phone,
-      passwordHash,
-      roleName: ROLE.CLIENT,
+    const { user, verification } = await this.db.transaction(async (tx) => {
+      const createdUser = await this.usersService.create(
+        {
+          firstName: dto.firstName,
+          lastName: dto.lastName,
+          email: dto.email,
+          phone: dto.phone,
+          passwordHash,
+          roleName: ROLE.CLIENT,
+        },
+        tx,
+      );
+      const issuedVerification = await this.emailVerification.issue(
+        tx,
+        createdUser.userId,
+        createdUser.email,
+      );
+
+      return { user: createdUser, verification: issuedVerification };
     });
 
-    return this.buildAuthResult(user, ROLE.CLIENT);
+    await this.emailVerification.deliverBestEffort(
+      { userId: user.userId, email: user.email, firstName: user.firstName },
+      verification,
+    );
+
+    return this.tokensService.issueSessionTokens(user, ROLE.CLIENT);
   }
 
   async login(dto: LoginDto): Promise<AuthResult> {
@@ -56,7 +80,7 @@ export class AuthService {
     this.ensureNotBlocked(user);
     await this.usersService.markSignedIn(user.userId);
 
-    return this.buildAuthResult(user, user.roleName);
+    return this.tokensService.issueSessionTokens(user, user.roleName);
   }
 
   async loginWithOAuth(profile: OAuthProfile): Promise<AuthResult> {
@@ -65,7 +89,7 @@ export class AuthService {
     this.ensureNotBlocked(user);
     await this.usersService.markSignedIn(user.userId);
 
-    return this.buildAuthResult(user, user.roleName);
+    return this.tokensService.issueSessionTokens(user, user.roleName);
   }
 
   async setPasswordByLink(token: string, password: string): Promise<AuthResult> {
@@ -82,18 +106,45 @@ export class AuthService {
 
     await this.usersService.markSignedIn(user.userId);
 
-    return this.buildAuthResult(user, user.roleName);
+    return this.tokensService.issueSessionTokens(user, user.roleName);
   }
 
   async refresh(refreshToken: string | undefined): Promise<AuthResult> {
-    const userId = refreshToken ? await this.tokensService.consumeRefreshToken(refreshToken) : null;
-    const user = userId === null ? null : await this.usersService.findById(userId);
-
-    if (!user || user.isBlocked) {
+    if (!refreshToken) {
       throw new UnauthorizedException(AUTH_ERROR_MESSAGES.INVALID_SESSION);
     }
 
-    return this.buildAuthResult(user, user.roleName);
+    const outcome = await this.db.transaction(async (tx) => {
+      const ownerId = await this.tokensService.findRefreshTokenUserId(refreshToken, tx);
+      const user = ownerId === null ? null : await this.usersService.lockActiveById(ownerId, tx);
+      const { owner, revokedAllForUserId } = await this.tokensService.consumeRefreshToken(
+        refreshToken,
+        tx,
+      );
+
+      if (owner === null || !user || user.isBlocked) {
+        return { authResult: null, revokedAllForUserId };
+      }
+
+      const authResult = await this.tokensService.issueSessionTokens(
+        user,
+        user.roleName,
+        tx,
+        owner.sessionId ?? undefined,
+      );
+
+      return { authResult, revokedAllForUserId: null };
+    });
+
+    if (outcome.revokedAllForUserId !== null) {
+      this.realtimeEvents.disconnectUser(outcome.revokedAllForUserId);
+    }
+
+    if (!outcome.authResult) {
+      throw new UnauthorizedException(AUTH_ERROR_MESSAGES.INVALID_SESSION);
+    }
+
+    return outcome.authResult;
   }
 
   async logout(refreshToken: string | undefined): Promise<void> {
@@ -102,19 +153,17 @@ export class AuthService {
     }
   }
 
+  issueFreshSession(
+    user: UserWithAvatar,
+    role: RoleName,
+    executor: Database | Transaction = this.db,
+  ): Promise<AuthResult> {
+    return this.tokensService.issueSessionTokens(user, role, executor);
+  }
+
   private ensureNotBlocked(user: UserWithRole): void {
     if (user.isBlocked) {
       throw new ForbiddenException(AUTH_ERROR_MESSAGES.ACCOUNT_BLOCKED);
     }
-  }
-
-  private async buildAuthResult(user: User, role: RoleName): Promise<AuthResult> {
-    const accessToken = await this.tokensService.signAccessToken({
-      sub: String(user.userId),
-      role,
-    });
-    const refreshToken = await this.tokensService.createRefreshToken(user.userId);
-
-    return { user: toAuthUser(user, role), accessToken, refreshToken };
   }
 }

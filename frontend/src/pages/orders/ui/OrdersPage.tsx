@@ -1,54 +1,42 @@
 import { PackageIcon, PlusIcon } from '@phosphor-icons/react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { OrderReviewDialog } from '@/features/order-review';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { useMinuteNow } from '@/shared/lib/clock';
 import { APP_ROUTES } from '@/shared/routes';
 import { LinkButton } from '@/shared/ui/button';
 import { EmptyState, placePrimaryAction, usePrimaryActionPlace } from '@/shared/ui/empty-state';
 import { PageTitle } from '@/shared/ui/page-title';
-import { TabPanel, Tabs } from '@/shared/ui/tabs';
-import { ORDERS_TAB, ORDERS_TABS, ORDERS_TABS_ID_PREFIX } from '../config/list';
-import {
-  EMPTY_TAB_TEXTS,
-  NO_ORDERS_TEXTS,
-  NOT_FOUND_TEXTS,
-  ORDER_TAB_LABELS,
-  ORDERS_TEXTS,
-} from '../config/texts';
-import { appliedFilters } from '../lib/applied-filters';
+import { EMPTY_TAB_TEXTS, NO_ORDERS_TEXTS, NOT_FOUND_TEXTS, ORDERS_TEXTS } from '../config/texts';
 import { useMyOrders } from '../model/useMyOrders';
-import { AppliedFilters } from './AppliedFilters';
-import { OrdersContent } from './OrdersContent';
-import { OrdersToolbar } from './OrdersToolbar';
+import { OrdersBody } from './OrdersBody';
 
-function NewOrderButton() {
-  return (
+export function OrdersPage() {
+  const orders = useMyOrders();
+  const { query, tab, counts } = orders;
+  const nowMs = useMinuteNow();
+  const now = useMemo(() => new Date(nowMs), [nowMs]);
+  const [reviewOrderId, setReviewOrderId] = useState<number | null>(null);
+  const [isReminderDismissed, setIsReminderDismissed] = useState(false);
+
+  const hasFilters = query.unrated || query.q !== null || query.from !== null || query.to !== null;
+  const hasNoOrders = !hasFilters && counts.all === 0;
+  const empty = hasFilters
+    ? { ...NOT_FOUND_TEXTS, isSearch: true }
+    : { ...EMPTY_TAB_TEXTS[tab], isSearch: false };
+  const newOrderPlace = usePrimaryActionPlace({
+    isLoading: !hasFilters && counts.all === null,
+    isEmpty: hasNoOrders,
+  });
+  const newOrder = placePrimaryAction(
     <LinkButton
       to={APP_ROUTES.ORDER_NEW}
       icon={<PlusIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
     >
       {ORDERS_TEXTS.NEW_ORDER}
-    </LinkButton>
+    </LinkButton>,
+    newOrderPlace,
   );
-}
-
-export function OrdersPage() {
-  const orders = useMyOrders();
-  const { params, query, tab, counts } = orders;
-  const nowMs = useMinuteNow();
-  const now = useMemo(() => new Date(nowMs), [nowMs]);
-  const filters = appliedFilters(params.values, now);
-  const hasFilters = query.q !== null || query.from !== null || query.to !== null;
-  const hasNoOrders = !hasFilters && counts.all === 0;
-  const empty = hasFilters
-    ? { ...NOT_FOUND_TEXTS, isSearch: true }
-    : { ...EMPTY_TAB_TEXTS[tab], isSearch: false };
-  const tabs = ORDERS_TABS.map((id) => ({ id, label: ORDER_TAB_LABELS[id], count: counts[id] }));
-  const newOrderPlace = usePrimaryActionPlace({
-    isLoading: !hasFilters && counts.all === null,
-    isEmpty: hasNoOrders,
-  });
-  const newOrder = placePrimaryAction(<NewOrderButton />, newOrderPlace);
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
@@ -61,36 +49,21 @@ export function OrdersPage() {
           {newOrder.empty}
         </EmptyState>
       ) : (
-        <>
-          <Tabs
-            layout="fit"
-            tabs={tabs}
-            value={tab}
-            onChange={(next) => params.update({ status: next === ORDERS_TAB.ALL ? null : next })}
-            label={ORDERS_TEXTS.TABS_LABEL}
-            idPrefix={ORDERS_TABS_ID_PREFIX}
-          />
-          <OrdersToolbar
-            query={query}
-            now={now}
-            isDesktop={orders.isDesktop}
-            searchText={params.searchText}
-            onSearchChange={params.setSearchText}
-            onPeriodChange={({ from, to }) => params.update({ from, to })}
-            onSortChange={(sort) => params.update({ sort })}
-          />
-          <AppliedFilters
-            filters={filters}
-            isShown={orders.isDesktop || orders.isEmpty}
-            onChange={params.update}
-          />
-          {ORDERS_TABS.map((id) => (
-            <TabPanel key={id} idPrefix={ORDERS_TABS_ID_PREFIX} id={id} activeId={tab}>
-              <OrdersContent orders={orders} empty={empty} />
-            </TabPanel>
-          ))}
-        </>
+        <OrdersBody
+          orders={orders}
+          now={now}
+          empty={empty}
+          isReminderDismissed={isReminderDismissed}
+          onDismissReminder={() => setIsReminderDismissed(true)}
+          onRateOrder={setReviewOrderId}
+        />
       )}
+      <OrderReviewDialog
+        orderId={reviewOrderId}
+        onClose={() => setReviewOrderId(null)}
+        onSubmitted={orders.refresh}
+        onConflict={orders.refresh}
+      />
     </div>
   );
 }

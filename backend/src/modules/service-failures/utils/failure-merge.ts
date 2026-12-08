@@ -4,7 +4,13 @@ import { FAILURE_MERGE_WINDOW_MIN } from '../constants/service-failures.constant
 const MERGE_WINDOW_MS = FAILURE_MERGE_WINDOW_MIN * MS_PER_MINUTE;
 
 export function canMergeFailure(lastAt: Date | null, now: Date): boolean {
-  return lastAt !== null && now.getTime() - lastAt.getTime() <= MERGE_WINDOW_MS;
+  if (lastAt === null) {
+    return false;
+  }
+
+  const elapsedMs = now.getTime() - lastAt.getTime();
+
+  return elapsedMs >= 0 && elapsedMs <= MERGE_WINDOW_MS;
 }
 
 export function clipText(text: string, maxLength: number): string {

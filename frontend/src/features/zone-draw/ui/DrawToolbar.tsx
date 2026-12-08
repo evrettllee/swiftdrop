@@ -82,6 +82,7 @@ export function DrawToolbar({
               label={TOOL_LABELS[tool]}
               Icon={TOOL_ICONS[tool]}
               isPressed={state.tool === tool}
+              disabled={!state.isReady}
               onClick={() => controller.selectTool(tool)}
             />
           ))}
@@ -92,6 +93,7 @@ export function DrawToolbar({
           label={DRAW_TEXTS.SNAP}
           Icon={MagnetIcon}
           isPressed={state.isSnapping}
+          disabled={!state.isReady}
           onClick={() => controller.setSnapping(!state.isSnapping)}
         />
         <ToolButton

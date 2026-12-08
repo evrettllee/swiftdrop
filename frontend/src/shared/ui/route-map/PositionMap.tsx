@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Marker } from 'react-leaflet';
 import { usePrefersReducedMotion } from '@/shared/lib/dom';
 import type { GeoPoint } from '@/shared/lib/geo';
@@ -24,6 +24,7 @@ export function PositionMap({ point, isPulsing, className }: PositionMapProps) {
   const [isFollowing, setIsFollowing] = useState(true);
   const prefersReducedMotion = usePrefersReducedMotion();
   const { latitude, longitude } = point;
+  const markerPosition = useMemo(() => toLatLng({ latitude, longitude }), [latitude, longitude]);
 
   useEffect(() => {
     if (isFollowing) {
@@ -57,7 +58,7 @@ export function PositionMap({ point, isPulsing, className }: PositionMapProps) {
       className={className}
     >
       <Marker
-        position={toLatLng(point)}
+        position={markerPosition}
         icon={isPulsing ? POSITION_ICON : POSITION_ICON_STILL}
         interactive={false}
         keyboard={false}

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PAYMENT_STATUS } from './payment';
+import { orderReviewSummarySchema } from './review';
 import { supportTicketStatusSchema } from './support-ticket';
 
 export const ORDERS_API_PATHS = {
@@ -57,6 +58,7 @@ export const orderListItemSchema = z.object({
   pickup: addressSchema,
   delivery: addressSchema,
   courier: z.object({ name: z.string() }).nullable(),
+  hasReview: z.boolean().default(false),
 });
 
 export type OrderListItem = z.infer<typeof orderListItemSchema>;
@@ -98,6 +100,7 @@ export const orderDetailsSchema = z.object({
   cancelledBy: z.enum(ORDER_CANCELLED_BY).nullable(),
   payment: z.object({ status: paymentStatusSchema, amountUsd: z.number() }).nullable(),
   supportTicket: orderSupportTicketSchema.nullable(),
+  review: orderReviewSummarySchema.nullable().default(null),
 });
 
 export type OrderDetails = z.infer<typeof orderDetailsSchema>;

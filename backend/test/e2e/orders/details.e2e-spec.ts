@@ -91,6 +91,7 @@ describe('Order details (e2e)', () => {
       cancelReason: null,
       payment: null,
       supportTicket: null,
+      review: null,
     });
   });
 

@@ -36,14 +36,14 @@ describe('YandexStrategy', () => {
     jest.restoreAllMocks();
   });
 
-  it('should map the profile and lowercase the email when Yandex returns full data', async () => {
+  it('should map the profile, lowercase email, and keep emailVerified false when Yandex returns full data', async () => {
     mockProfileResponse(fullProfile);
 
     await expect(strategy.validate(ACCESS_TOKEN)).resolves.toEqual({
       provider: OAUTH_PROVIDER.YANDEX,
       providerUserId: YANDEX_USER_ID,
       email: 'ivan@yandex.ru',
-      emailVerified: true,
+      emailVerified: false,
       firstName: 'Иван',
       lastName: 'Петров',
     });

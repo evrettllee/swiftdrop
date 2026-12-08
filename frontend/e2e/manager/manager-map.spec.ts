@@ -147,9 +147,9 @@ test('should show the empty result and a failed load', async ({ page }) => {
 
   stub.status = 503;
   await page.goto(MAP_PATH);
-  await expect(page.getByRole('alert')).toContainText('Не удалось загрузить курьеров');
+  await expect(panel(page).getByRole('alert')).toContainText('Не удалось загрузить список курьеров');
   stub.status = 200;
   stub.items = mapCouriers();
-  await page.getByRole('button', { name: 'Повторить' }).click();
+  await panel(page).getByRole('button', { name: 'Повторить' }).click();
   await expect(panel(page).getByRole('listitem')).toHaveCount(5);
 });

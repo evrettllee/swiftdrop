@@ -100,7 +100,9 @@ function leaveRoom(orderId: number, room: Room): void {
 
   window.clearTimeout(room.retryTimer);
   rooms.delete(orderId);
-  getConnectedSocket()?.emit(SOCKET_EVENTS.ORDER_LEAVE, { orderId });
+  if (room.attempt > 0) {
+    getConnectedSocket()?.emit(SOCKET_EVENTS.ORDER_LEAVE, { orderId });
+  }
   notify();
 }
 
@@ -113,6 +115,7 @@ export function enterOrderRoom(orderId: number): () => void {
   });
 
   let room = rooms.get(orderId);
+  let shouldScheduleJoin = false;
 
   if (room === undefined) {
     room = {
@@ -125,11 +128,18 @@ export function enterOrderRoom(orderId: number): () => void {
       attempt: 0,
     };
     rooms.set(orderId, room);
-    void requestJoin(orderId);
+    shouldScheduleJoin = true;
   }
 
   room.owners += 1;
   const entered = room;
+  if (shouldScheduleJoin) {
+    queueMicrotask(() => {
+      if (rooms.get(orderId) === entered && entered.attempt === 0) {
+        void requestJoin(orderId);
+      }
+    });
+  }
   let isLeft = false;
 
   return () => {

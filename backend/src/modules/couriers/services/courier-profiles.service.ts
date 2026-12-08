@@ -2,6 +2,7 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { ROW_LOCK_NO_KEY_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { courierActiveOrder } from '@/common/database/courier-active-order';
+import { findCourierRatingSummary } from '@/common/database/courier-ratings';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { courierProfiles, orders, vehicles } from '@/database/schema';
@@ -75,7 +76,12 @@ export class CourierProfilesService {
       throw new NotFoundException(COURIERS_ERROR_MESSAGES.PROFILE_NOT_FOUND);
     }
 
-    return toCourierMe(row, await this.findActiveOrderId(row.courierProfileId));
+    const [activeOrderId, rating] = await Promise.all([
+      this.findActiveOrderId(row.courierProfileId),
+      findCourierRatingSummary(this.db, row.courierProfileId),
+    ]);
+
+    return toCourierMe(row, activeOrderId, rating);
   }
 
   // The order the courier carries now, at most one by the unique index of the orders table.
@@ -120,6 +126,7 @@ export class CourierProfilesService {
       .select({
         courierProfileId: courierProfiles.courierProfileId,
         isAvailable: courierProfiles.isAvailable,
+        autoOfflineAt: courierProfiles.autoOfflineAt,
         vehicleType: vehicles.type,
         brand: vehicles.brand,
         model: vehicles.model,

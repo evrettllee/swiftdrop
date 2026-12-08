@@ -2,76 +2,10 @@ import { memo, useMemo } from 'react';
 import type { DeliveryAnalytics } from '@/shared/analytics-api';
 import { HorizontalBars, LineChart } from '@/shared/ui/analytics';
 import { Panel } from '@/shared/ui/panel';
-import {
-  TABLE_ALIGN,
-  TABLE_SORT,
-  Table,
-  TableCell,
-  TableHeaderCell,
-  TableRow,
-} from '@/shared/ui/table';
 import { DELIVERY_TEXTS } from '../config/tab-texts';
-import { buildDeliveryTabView, type ZoneRowView } from '../lib/delivery-view';
+import { buildDeliveryTabView } from '../lib/delivery-view';
+import { DeliveryZonesSection } from './DeliveryZonesSection';
 import { KpiGrid } from './KpiGrid';
-
-function ZonesSection({ zones }: { zones: readonly ZoneRowView[] }) {
-  return (
-    <section aria-labelledby="admin-analytics-zones" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 id="admin-analytics-zones" className="text-heading-sm font-semibold">
-          {DELIVERY_TEXTS.ZONES_TITLE}
-        </h2>
-        <span className="text-caption text-fg-secondary">{DELIVERY_TEXTS.ZONES_SUBTITLE}</span>
-      </div>
-      {zones.length === 0 ? (
-        <p className="text-small text-fg-secondary">{DELIVERY_TEXTS.ZONES_EMPTY}</p>
-      ) : (
-        <Table label={DELIVERY_TEXTS.ZONES_TITLE}>
-          <thead>
-            <TableRow>
-              <TableHeaderCell>{DELIVERY_TEXTS.COL_ZONE}</TableHeaderCell>
-              <TableHeaderCell align={TABLE_ALIGN.END} sort={TABLE_SORT.DESCENDING}>
-                {DELIVERY_TEXTS.COL_ORDERS}
-              </TableHeaderCell>
-              <TableHeaderCell align={TABLE_ALIGN.END}>
-                {DELIVERY_TEXTS.COL_ON_TIME}
-              </TableHeaderCell>
-              <TableHeaderCell align={TABLE_ALIGN.END}>
-                {DELIVERY_TEXTS.COL_AVG_TIME}
-              </TableHeaderCell>
-              <TableHeaderCell align={TABLE_ALIGN.END}>{DELIVERY_TEXTS.COL_MANUAL}</TableHeaderCell>
-              <TableHeaderCell align={TABLE_ALIGN.END}>
-                {DELIVERY_TEXTS.COL_REVENUE}
-              </TableHeaderCell>
-            </TableRow>
-          </thead>
-          <tbody>
-            {zones.map((zone) => (
-              <TableRow key={zone.key}>
-                <TableCell className="font-semibold">{zone.name}</TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="font-semibold tabular-nums">
-                  {zone.orders}
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {zone.onTime}
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {zone.avgTime}
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {zone.manual}
-                </TableCell>
-                <TableCell align={TABLE_ALIGN.END} className="tabular-nums">
-                  {zone.revenue}
-                </TableCell>
-              </TableRow>
-            ))}
-          </tbody>
-        </Table>
-      )}
-    </section>
-  );
-}
 
 type DeliveryTabProps = {
   data: DeliveryAnalytics;
@@ -105,7 +39,7 @@ export const DeliveryTab = memo(function DeliveryTab({ data, isDesktop }: Delive
           </div>
         </Panel>
       </div>
-      <ZonesSection zones={view.zones} />
+      <DeliveryZonesSection zones={data.zones} />
     </div>
   );
 });

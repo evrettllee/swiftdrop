@@ -61,7 +61,7 @@ test('should render only the moved courier on a stream of positions', async ({ p
     lat: 53.85 + index * 0.002,
     lng: 27.5 + index * 0.002,
   }));
-  await page.goto(MAP_PATH);
+  await page.goto(`${MAP_PATH}?limit=${COURIERS}`);
   await expect(
     page.getByRole('region', { name: 'Курьеры на линии' }).getByRole('listitem'),
   ).toHaveCount(COURIERS);

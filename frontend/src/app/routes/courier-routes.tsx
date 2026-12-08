@@ -74,6 +74,30 @@ export const courierRoutes: RouteObject = {
             })),
           ),
         },
+        {
+          path: APP_ROUTES.COURIER_SETTINGS,
+          Component: lazy(() =>
+            import('@/pages/settings').then((module) => ({
+              default: module.SettingsPage,
+            })),
+          ),
+        },
+        {
+          path: APP_ROUTES.COURIER_NOTIFICATIONS,
+          Component: lazy(() =>
+            import('@/pages/account/notifications').then((module) => ({
+              default: module.NotificationsPage,
+            })),
+          ),
+        },
+        {
+          path: APP_ROUTES.COURIER_REVIEWS,
+          Component: lazy(() =>
+            import('@/pages/courier-reviews').then((module) => ({
+              default: module.CourierReviewsPage,
+            })),
+          ),
+        },
       ],
     },
   ],

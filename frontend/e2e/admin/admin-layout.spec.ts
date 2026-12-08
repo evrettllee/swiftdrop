@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN_LAYOUT_TEXTS } from '../../src/app/layouts/staff-layout/admin-navigation';
 import { AUTH_TEXTS } from '../../src/pages/auth/config/texts';
 import { AUTH_API_PATHS } from '../../src/shared/api/endpoints/auth';
 import { API_BASE_PATH } from '../../src/shared/api/request-config';
@@ -41,6 +40,8 @@ test('should send an admin to the users after signing in with a password', async
           email: 'admin@example.com',
           phone: null,
           role: ROLE.ADMIN,
+          emailVerified: true,
+          avatarUrl: null,
         },
       },
     }),
@@ -63,24 +64,30 @@ test('should redirect /admin to the users', async ({ page }) => {
   await expect(page).toHaveURL(APP_ROUTES.ADMIN_USERS);
 });
 
-test('should show the three items and the profile block in the admin sidebar', async ({ page }) => {
+test('should show the four items and the profile block in the admin sidebar', async ({ page }) => {
   await openAsAdmin(page);
   await page.goto(APP_ROUTES.ADMIN_USERS);
 
   const menu = adminMenu(page);
-  await expect(menu.getByRole('link')).toHaveText(['Пользователи', 'Тарифы', 'Аналитика']);
+  await expect(menu.getByRole('link')).toHaveText([
+    'Пользователи',
+    'Тарифы',
+    'Аналитика',
+    'Уведомления',
+  ]);
   await expect(menu.getByRole('link', { name: 'Пользователи' })).toHaveAttribute(
     'aria-current',
     'page',
   );
-  const profile = page.getByRole('link', { name: `Анна Тестова ${ADMIN_LAYOUT_TEXTS.ROLE}` });
+  const profile = page.getByRole('link', { name: 'Профиль: Анна Тестова' });
   await expect(profile).toBeVisible();
+  await expect(profile).not.toContainText('Администратор');
 
   await profile.click();
 
   await expect(page).toHaveURL(APP_ROUTES.ADMIN_PROFILE);
   await expect(page.getByRole('heading', { level: 1, name: 'Профиль' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Выйти из аккаунта' })).toBeHidden();
 });
 
 test('should sign an admin out from the profile page', async ({ page }) => {
@@ -90,7 +97,8 @@ test('should sign an admin out from the profile page', async ({ page }) => {
   );
   await page.goto(APP_ROUTES.ADMIN_PROFILE);
 
-  await page.getByRole('button', { name: 'Выйти' }).click();
+  await page.locator('aside').getByRole('button', { name: 'Выйти', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Выйти из аккаунта?' }).getByRole('button', { name: 'Выйти' }).click();
 
   await expect(page).toHaveURL(new RegExp(APP_ROUTES.AUTH));
   await expect(page.getByLabel(AUTH_TEXTS.LABEL_EMAIL, { exact: true })).toBeVisible();

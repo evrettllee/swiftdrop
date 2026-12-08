@@ -61,7 +61,13 @@ export function deleteAdminUser(
 }
 
 export async function insertPersonalLeftovers(db: Database, userId: number): Promise<void> {
-  await db.insert(notifications).values({ userId, type: 'order', message: 'Заказ доставлен' });
+  await db.insert(notifications).values({
+    userId,
+    category: 'orders',
+    eventType: 'legacy_order',
+    title: 'Уведомление по заказу',
+    body: 'Заказ доставлен',
+  });
   await db.insert(emailVerificationTokens).values({
     userId,
     tokenHash: 'a'.repeat(64),

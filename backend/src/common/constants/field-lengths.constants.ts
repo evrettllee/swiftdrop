@@ -31,6 +31,11 @@ export const ROLE_FIELD_LENGTH = {
 // Refresh, password reset and email verification tokens are kept as hashes of the same length.
 export const TOKEN_FIELD_LENGTH = {
   HASH: 64,
+  OTP_SALT: 32,
+} as const;
+
+export const USER_AVATAR_FIELD_LENGTH = {
+  OBJECT_KEY: 255,
 } as const;
 
 export const COURIER_PROFILE_FIELD_LENGTH = {
@@ -79,9 +84,45 @@ export const MESSAGE_FIELD_LENGTH = {
   CONTENT: 1000,
 } as const;
 
+export const SUPPORT_ATTACHMENT_FIELD_LENGTH = {
+  OBJECT_KEY: 255,
+  MIME_TYPE: 32,
+} as const;
+
+export const SUPPORT_ATTACHMENT_POSITION_BOUNDS = {
+  MIN: 0,
+  MAX: 2,
+} as const;
+
+export const ORDER_ATTACHMENT_FIELD_LENGTH = {
+  OBJECT_KEY: 255,
+  MIME_TYPE: 32,
+} as const;
+
+export const ORDER_ATTACHMENT_POSITION_BOUNDS = {
+  MIN: 0,
+  MAX: 4,
+} as const;
+
 export const CURRENCY_CODE_LENGTH = 3;
 
 export const SERVICE_FAILURE_FIELD_LENGTH = {
   CODE: 64,
   MESSAGE: 300,
+} as const;
+
+export const REVIEW_FIELD_LENGTH = {
+  COMMENT: 500,
+} as const;
+
+export const REVIEW_RATING_BOUNDS = {
+  MIN: 1,
+  MAX: 5,
+} as const;
+
+export const NOTIFICATION_FIELD_LENGTH = {
+  EVENT_TYPE: 64,
+  EVENT_KEY: 128,
+  TITLE: 120,
+  BODY: 300,
 } as const;

@@ -1,5 +1,4 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { AUTH_API_PATHS } from '../../src/shared/api/endpoints/auth';
 import { ORDERS_API_PATHS } from '../../src/shared/api/endpoints/order';
 import { ROUTING_API_PATHS } from '../../src/shared/api/endpoints/routing';
 import { API_BASE_PATH, HTTP_METHOD } from '../../src/shared/api/request-config';
@@ -8,7 +7,9 @@ import { CHECKOUT_TEXTS } from '../../src/pages/checkout/config/texts';
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
 import { ROLE } from '../../src/shared/session/auth-user';
 import { fillCheckout, TEST_ORDER } from '../support/client/checkout';
+import { stubAppSocket } from '../support/app-socket';
 import { stubMapbox } from '../support/mapbox';
+import { stubSession } from '../support/stub-session';
 
 // The pay button of the order form while the order is being placed. The session, the price and
 // the order all come from the stubbed API, so no client is registered.
@@ -18,14 +19,6 @@ const ESTIMATE = {
   distanceKm: 7.98,
   estimatedMinutes: 22,
   coefficient: 1,
-};
-const TEST_CLIENT = {
-  userId: 990005,
-  firstName: 'Анна',
-  lastName: 'Тестова',
-  email: 'loading-button@example.com',
-  phone: null,
-  role: ROLE.CLIENT,
 };
 const CENTER_TOLERANCE_PX = 1;
 const SPINNER_SELECTOR = '.animate-spin';
@@ -44,10 +37,10 @@ async function centerOf(element: Locator): Promise<Center> {
 }
 
 async function stubCheckout(page: Page): Promise<void> {
+  await stubSession(page, ROLE.CLIENT);
+  await stubAppSocket(page);
   await stubMapbox(page);
-  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.ME}`, (route) =>
-    route.fulfill({ json: TEST_CLIENT }),
-  );
+  await page.route(`**${API_BASE_PATH}/addresses`, (route) => route.fulfill({ json: [] }));
   await page.route(`**${API_BASE_PATH}${PRICING_API_PATHS.ESTIMATES}`, (route) =>
     route.fulfill({ json: ESTIMATE }),
   );

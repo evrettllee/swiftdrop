@@ -1,13 +1,13 @@
-import type { GeoPoint } from '@/shared/lib/geo';
 import {
   GEO_PROBLEM,
   WATCH_FALLBACK_POSITION_OPTIONS,
   WATCH_POSITION_OPTIONS,
 } from '../config/geolocation';
-import { toGeoPoint, toGeoProblem, waitAfterDenial } from './geolocation';
+import type { CapturedPoint } from '../model/location-state';
+import { toCapturedPoint, toGeoProblem, waitAfterDenial } from './geolocation';
 
 type WatchHandlers = {
-  onPosition: (point: GeoPoint) => void;
+  onPosition: (captured: CapturedPoint) => void;
   onDenied: () => void;
 };
 
@@ -42,7 +42,7 @@ export function watchDevicePosition({ onPosition, onDenied }: WatchHandlers): ()
       (position) => {
         stopWaitingAfterDenial();
         hasPrecisePoint ||= isPrecise;
-        onPosition(toGeoPoint(position));
+        onPosition(toCapturedPoint(position));
       },
       (error) => {
         const isFirstPreciseTry = isPrecise && !hasPrecisePoint;

@@ -118,6 +118,7 @@ export class CourierOrdersController {
     return this.historyOrders.findOne(
       await this.profiles.getProfileId(user.userId),
       params.orderId,
+      user.userId,
     );
   }
 

@@ -47,6 +47,8 @@ export function buildOrderStubState(order: CourierOrder, isAvailable = false): O
       isAvailable,
       vehicle: { type: VEHICLE_TYPE.BICYCLE, brand: null, model: null, licensePlate: null },
       activeOrderId: order.orderId,
+      ratingAverage: null,
+      ratingCount: 0,
     },
   };
 }

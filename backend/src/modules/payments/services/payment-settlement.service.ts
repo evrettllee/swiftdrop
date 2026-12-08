@@ -18,7 +18,7 @@ export class PaymentSettlementService {
     sessionId: string,
     paymentRef: string,
     executor: Database | Transaction = this.db,
-  ): Promise<{ orderId: number } | undefined> {
+  ): Promise<{ paymentId: number; orderId: number } | undefined> {
     const [payment] = await executor
       .update(payments)
       .set({ status: PAYMENT_STATUS.PAID, stripePaymentId: paymentRef, paidAt: sql`now()` })
@@ -28,13 +28,13 @@ export class PaymentSettlementService {
           inArray(payments.status, [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED]),
         ),
       )
-      .returning({ orderId: payments.orderId });
+      .returning({ paymentId: payments.paymentId, orderId: payments.orderId });
 
     return payment;
   }
 
-  async markFailed(sessionId: string): Promise<void> {
-    await this.db
+  async markFailed(sessionId: string, executor: Database | Transaction = this.db): Promise<void> {
+    await executor
       .update(payments)
       .set({ status: PAYMENT_STATUS.FAILED })
       .where(
