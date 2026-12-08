@@ -22,6 +22,7 @@ type ZoneDrawMapProps = {
   initial: DrawShape | null;
   neighbors: readonly Neighbor[];
   fitPoints: readonly GeoPoint[];
+  isReady?: boolean;
   isDesktop: boolean;
   hasToolbar: boolean;
   className: string;
@@ -32,6 +33,7 @@ export function ZoneDrawMap({
   initial,
   neighbors,
   fitPoints,
+  isReady = true,
   isDesktop,
   hasToolbar,
   className,
@@ -41,7 +43,7 @@ export function ZoneDrawMap({
   const rings = useMemo(() => neighbors.map(({ ring }) => ring), [neighbors]);
   const snapped = shape?.kind === SHAPE_KIND.RING ? snappedPoints(shape.points, rings) : [];
 
-  if (status !== GEOMAN_STATUS.READY) {
+  if (status !== GEOMAN_STATUS.READY || !isReady) {
     return (
       <div
         className={joinClassNames(

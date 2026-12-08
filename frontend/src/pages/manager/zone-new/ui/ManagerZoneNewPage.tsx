@@ -47,6 +47,7 @@ export function ManagerZoneNewPage() {
             initial={null}
             neighbors={page.neighbors.neighbors}
             fitPoints={page.neighbors.points}
+            isReady={page.neighbors.isSettled}
             isDesktop={isDesktop}
             hasToolbar
             className="h-100 lg:h-160"

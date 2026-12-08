@@ -31,6 +31,26 @@ export function useFitOnce(
   const isFitted = useRef(skipInitial);
 
   useEffect(() => {
+    if (map === null || isFitted.current) {
+      return undefined;
+    }
+
+    const cancel = () => {
+      isFitted.current = true;
+    };
+
+    map.on('mousedown', cancel);
+    map.on('dragstart', cancel);
+    map.on('pm:drawstart', cancel);
+
+    return () => {
+      map.off('mousedown', cancel);
+      map.off('dragstart', cancel);
+      map.off('pm:drawstart', cancel);
+    };
+  }, [map]);
+
+  useEffect(() => {
     if (map === null || isFitted.current || points.length === 0) {
       return;
     }

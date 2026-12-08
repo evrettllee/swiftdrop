@@ -14,13 +14,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 const WINDOW_MS = 61_000;
 const WRITES_ALLOWED = 18;
 const LOGINS_ALLOWED = 9;
+const REGISTERS_ALLOWED = 9;
 const LOCK_RETRY_MS = 25;
 const LOCK_STALE_MS = 10_000;
-const MIN_WAIT_MS = 50;
 const STATE_FILE = join(tmpdir(), 'swiftdrop-e2e-rate-window.json');
 const LOCK_FILE = join(tmpdir(), 'swiftdrop-e2e-rate-window.lock');
 
-type Bucket = 'writes' | 'logins';
+type Bucket = 'writes' | 'logins' | 'registers';
 type PaceState = Record<Bucket, number[]>;
 
 function isAlreadyExists(error: unknown): boolean {
@@ -67,22 +67,23 @@ function parseTimestamps(raw: unknown, now: number): number[] {
 
 function readState(now: number): PaceState {
   if (!existsSync(STATE_FILE)) {
-    return { writes: [], logins: [] };
+    return { writes: [], logins: [], registers: [] };
   }
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
 
     if (typeof parsed !== 'object' || parsed === null) {
-      return { writes: [], logins: [] };
+      return { writes: [], logins: [], registers: [] };
     }
 
     return {
       writes: parseTimestamps('writes' in parsed ? parsed.writes : undefined, now),
       logins: parseTimestamps('logins' in parsed ? parsed.logins : undefined, now),
+      registers: parseTimestamps('registers' in parsed ? parsed.registers : undefined, now),
     };
   } catch {
-    return { writes: [], logins: [] };
+    return { writes: [], logins: [], registers: [] };
   }
 }
 
@@ -102,28 +103,47 @@ async function withLock<T>(fn: () => T): Promise<T> {
   }
 }
 
-async function paceBucket(bucket: Bucket, allowed: number): Promise<void> {
+async function paceBucket(
+  bucket: Bucket,
+  allowed: number,
+  onWait?: (waitMs: number) => void,
+): Promise<void> {
+  const slotTime = await withLock(() => {
+    const now = Date.now();
+    const state = readState(now);
+    const bucketTimes = state[bucket].sort((a, b) => a - b);
+
+    if (bucketTimes.length < allowed) {
+      bucketTimes.push(now);
+      state[bucket] = bucketTimes;
+      writeFileSync(STATE_FILE, JSON.stringify(state), 'utf8');
+
+      return now;
+    }
+
+    const oldest = bucketTimes.shift();
+    const nextSlot = oldest === undefined ? now : Math.max(now, oldest + WINDOW_MS);
+    bucketTimes.push(nextSlot);
+    state[bucket] = bucketTimes;
+    writeFileSync(STATE_FILE, JSON.stringify(state), 'utf8');
+
+    return nextSlot;
+  });
+
+  const initialWait = slotTime - Date.now();
+
+  if (initialWait > 0) {
+    onWait?.(initialWait);
+  }
+
   while (true) {
-    const waitMs = await withLock(() => {
-      const now = Date.now();
-      const state = readState(now);
-      const bucketTimes = state[bucket];
+    const remainingMs = slotTime - Date.now();
 
-      if (bucketTimes.length < allowed) {
-        bucketTimes.push(now);
-        writeFileSync(STATE_FILE, JSON.stringify(state), 'utf8');
-
-        return 0;
-      }
-
-      return Math.max(MIN_WAIT_MS, bucketTimes[0] + WINDOW_MS - now);
-    });
-
-    if (waitMs === 0) {
+    if (remainingMs <= 0) {
       return;
     }
 
-    await delay(waitMs);
+    await delay(remainingMs);
   }
 }
 
@@ -133,4 +153,14 @@ export async function paceAdminWrite(): Promise<void> {
 
 export async function paceStandLogin(): Promise<void> {
   await paceBucket('logins', LOGINS_ALLOWED);
+}
+
+export async function paceClientRegister(onWait?: (waitMs: number) => void): Promise<void> {
+  await paceBucket('registers', REGISTERS_ALLOWED, onWait);
+}
+
+export async function resetPaceState(): Promise<void> {
+  await withLock(() => {
+    writeFileSync(STATE_FILE, JSON.stringify({ writes: [], logins: [], registers: [] }), 'utf8');
+  });
 }

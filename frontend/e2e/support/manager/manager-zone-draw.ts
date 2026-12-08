@@ -54,9 +54,18 @@ export async function clickAt(page: Page, x: number, y: number): Promise<void> {
   let box = await map.boundingBox();
   const viewportHeight = page.viewportSize()?.height ?? 0;
 
-  if (box !== null && viewportHeight > 0 && box.y + box.height * y >= viewportHeight) {
-    await map.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    box = await map.boundingBox();
+  if (box !== null && viewportHeight > 0) {
+    const targetY = box.y + box.height * y;
+    const mapOverflows = box.y < 0 || box.y + box.height > viewportHeight;
+    const targetOffscreen = targetY < 0 || targetY >= viewportHeight;
+
+    if (box.height <= viewportHeight && mapOverflows) {
+      await map.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+      box = await map.boundingBox();
+    } else if (targetOffscreen) {
+      await map.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      box = await map.boundingBox();
+    }
   }
 
   const left = box?.x ?? 0;

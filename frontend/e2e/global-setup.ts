@@ -7,7 +7,7 @@ import {
   CSRF_HEADER_VALUE,
 } from '../src/shared/api/request-config';
 import { STAND, STAND_ENV } from './support/stand';
-import { paceStandLogin } from './support/admin/admin-pace';
+import { paceStandLogin, resetPaceState } from './support/admin/admin-pace';
 import { seedStandAdmin } from './support/stand-admin';
 import { warmUpPages } from './support/stand-warmup';
 
@@ -60,6 +60,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
 
   seedStand();
   seedStandAdmin();
+  await resetPaceState();
   await signInCourier(baseURL);
   await warmUpPages(baseURL);
 }

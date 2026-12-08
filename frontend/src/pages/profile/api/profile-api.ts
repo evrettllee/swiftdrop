@@ -1,4 +1,5 @@
 import { http, type HttpOptions } from '@/shared/api';
+import { runWithSessionRotation } from '@/shared/realtime';
 import {
   type ChangePasswordInput,
   type EmailChangeRequestInput,
@@ -76,7 +77,9 @@ export async function resendEmailChange(): Promise<EmailChangeStatusResponse> {
 }
 
 export async function confirmEmailChange(code: string): Promise<ProfileResponse> {
-  return profileSchema.parse(await http.post(PROFILE_API_PATHS.EMAIL_CHANGE_CONFIRM, { code }));
+  return runWithSessionRotation(async () =>
+    profileSchema.parse(await http.post(PROFILE_API_PATHS.EMAIL_CHANGE_CONFIRM, { code })),
+  );
 }
 
 export async function cancelEmailChange(): Promise<EmailChangeStatusResponse> {
@@ -84,24 +87,30 @@ export async function cancelEmailChange(): Promise<EmailChangeStatusResponse> {
 }
 
 export async function changePassword(input: ChangePasswordInput): Promise<string> {
-  const response = messageResponseSchema.parse(
-    await http.post(PROFILE_API_PATHS.PASSWORD_CHANGE, input),
-  );
+  return runWithSessionRotation(async () => {
+    const response = messageResponseSchema.parse(
+      await http.post(PROFILE_API_PATHS.PASSWORD_CHANGE, input),
+    );
 
-  return response.message;
+    return response.message;
+  });
 }
 
 export async function setInitialPassword(password: string): Promise<ProfileResponse> {
-  return profileSchema.parse(await http.post(PROFILE_API_PATHS.PASSWORD_INITIAL, { password }));
+  return runWithSessionRotation(async () =>
+    profileSchema.parse(await http.post(PROFILE_API_PATHS.PASSWORD_INITIAL, { password })),
+  );
 }
 
 export async function endOtherSessions(currentPassword?: string): Promise<string> {
-  const body = currentPassword === undefined ? {} : { currentPassword };
-  const response = messageResponseSchema.parse(
-    await http.post(PROFILE_API_PATHS.END_OTHER_SESSIONS, body),
-  );
+  return runWithSessionRotation(async () => {
+    const body = currentPassword === undefined ? {} : { currentPassword };
+    const response = messageResponseSchema.parse(
+      await http.post(PROFILE_API_PATHS.END_OTHER_SESSIONS, body),
+    );
 
-  return response.message;
+    return response.message;
+  });
 }
 
 export async function uploadAvatar(
