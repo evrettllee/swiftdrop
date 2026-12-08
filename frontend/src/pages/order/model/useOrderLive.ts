@@ -8,6 +8,7 @@ import {
   useSocketEventBatch,
 } from '@/shared/realtime';
 import { isValidOrderId } from '../lib/order-answer';
+import { syncOrderAfterJoin } from './order-live-sync';
 import { COURIER_VISIBLE_STATUSES } from './order-status-groups';
 import { useCourierChange } from './useCourierChange';
 import { useOrderTracking } from './useOrderTracking';
@@ -61,10 +62,10 @@ export function useOrderLive(
   }, [order, tracking]);
 
   useEffect(() => {
-    if (joins > 0) {
-      reloadAfterJoin();
-      reloadCourierAfterJoin();
-    }
+    syncOrderAfterJoin(joins, {
+      reloadOrder: reloadAfterJoin,
+      reloadCourier: reloadCourierAfterJoin,
+    });
   }, [joins]);
 
   useSocketEventBatch(TICKET_EVENTS, refresh);

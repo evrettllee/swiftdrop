@@ -1,7 +1,9 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type Request, test } from '@playwright/test';
 import { ORDER_COURIER_TEXTS } from '../../src/pages/order/config/tracking';
 import { ORDER_STATUS } from '../../src/shared/api/endpoints/order';
+import { API_BASE_PATH } from '../../src/shared/api/request-config';
 import { MAP_TEXTS } from '../../src/shared/ui/route-map/map';
+import { runClockFromFixedNow } from '../support/clock';
 import {
   LIVE_ORDER_ID,
   type LiveOrder,
@@ -100,13 +102,60 @@ test('should keep the page and stay quiet when the order fails to load after an 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+function trackPendingApiRequests(page: Page) {
+  const pending = new Set<Request>();
+  const onRequest = (request: Request) => {
+    if (request.url().includes(API_BASE_PATH)) {
+      pending.add(request);
+    }
+  };
+  const onFinish = (request: Request) => {
+    pending.delete(request);
+  };
+
+  page.on('request', onRequest);
+  page.on('requestfinished', onFinish);
+  page.on('requestfailed', onFinish);
+
+  return {
+    count: () => pending.size,
+    dispose: () => {
+      page.off('request', onRequest);
+      page.off('requestfinished', onFinish);
+      page.off('requestfailed', onFinish);
+    },
+  };
+}
+
+async function settlePageAndRequests(page: Page, pendingCount: () => number): Promise<void> {
+  await expect.poll(pendingCount).toBe(0);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => resolve();
+        channel.port2.postMessage(null);
+      }),
+  );
+  await expect.poll(pendingCount).toBe(0);
+}
+
 test('should ask for nothing by itself while no event comes', async ({ page }) => {
-  order.status = ORDER_STATUS.COURIER_ASSIGNED;
-  await openLiveOrder(page, order);
-  await expect(heading(page, ORDER_COURIER_TEXTS.SECTION)).toBeVisible();
-  const asked = order.requests;
+  await runClockFromFixedNow(page);
+  const apiRequests = trackPendingApiRequests(page);
 
-  await page.waitForTimeout(QUIET_WAIT_MS);
+  try {
+    order.status = ORDER_STATUS.COURIER_ASSIGNED;
+    await openLiveOrder(page, order);
+    await expect(heading(page, ORDER_COURIER_TEXTS.SECTION)).toBeVisible();
+    await settlePageAndRequests(page, apiRequests.count);
+    const asked = order.requests;
 
-  expect(order.requests).toBe(asked);
+    await page.clock.runFor(QUIET_WAIT_MS);
+    await settlePageAndRequests(page, apiRequests.count);
+
+    expect(order.requests).toBe(asked);
+  } finally {
+    apiRequests.dispose();
+  }
 });
