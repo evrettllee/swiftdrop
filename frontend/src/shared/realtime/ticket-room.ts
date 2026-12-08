@@ -17,6 +17,7 @@ import {
 import { SOCKET_EVENTS } from './socket-events';
 
 type Room = {
+  owners: number;
   joins: number;
   isRefused: boolean;
   hasRefreshed: boolean;
@@ -87,33 +88,63 @@ async function requestJoin(ticketId: number): Promise<void> {
   }
 }
 
+function leaveRoom(ticketId: number, room: Room): void {
+  room.owners -= 1;
+
+  if (room.owners > 0) {
+    return;
+  }
+
+  window.clearTimeout(room.retryTimer);
+  rooms.delete(ticketId);
+  snapshots.delete(ticketId);
+  if (room.attempt > 0) {
+    getConnectedSocket()?.emit(SOCKET_EVENTS.TICKET_LEAVE, { ticketId });
+  }
+  listeners.forEach((listener) => listener());
+}
+
 export function enterTicketRoom(ticketId: number): () => void {
   stopRejoining ??= onSocketConnect(() => {
     rooms.forEach((_, roomTicketId) => void requestJoin(roomTicketId));
   });
 
-  const room: Room = {
-    joins: 0,
-    isRefused: false,
-    hasRefreshed: false,
-    retryTimer: undefined,
-    retryDelayMs: 0,
-    attempt: 0,
-  };
-  rooms.set(ticketId, room);
-  publish(ticketId, room);
-  void requestJoin(ticketId);
+  let room = rooms.get(ticketId);
+  let shouldScheduleJoin = false;
+
+  if (room === undefined) {
+    room = {
+      owners: 0,
+      joins: 0,
+      isRefused: false,
+      hasRefreshed: false,
+      retryTimer: undefined,
+      retryDelayMs: 0,
+      attempt: 0,
+    };
+    rooms.set(ticketId, room);
+    publish(ticketId, room);
+    shouldScheduleJoin = true;
+  }
+
+  room.owners += 1;
+  const entered = room;
+
+  if (shouldScheduleJoin) {
+    queueMicrotask(() => {
+      if (rooms.get(ticketId) === entered && entered.attempt === 0) {
+        void requestJoin(ticketId);
+      }
+    });
+  }
+
+  let isLeft = false;
 
   return () => {
-    if (rooms.get(ticketId) !== room) {
-      return;
+    if (!isLeft) {
+      isLeft = true;
+      leaveRoom(ticketId, entered);
     }
-
-    window.clearTimeout(room.retryTimer);
-    rooms.delete(ticketId);
-    snapshots.delete(ticketId);
-    getConnectedSocket()?.emit(SOCKET_EVENTS.TICKET_LEAVE, { ticketId });
-    listeners.forEach((listener) => listener());
   };
 }
 

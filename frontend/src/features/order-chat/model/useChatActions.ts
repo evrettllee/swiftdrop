@@ -18,25 +18,42 @@ export function useOlderPages(
   nextBeforeId: number | null,
   update: ChatUpdate,
 ) {
-  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
-  const isBusy = useRef(false);
+  const [loadingOrderId, setLoadingOrderId] = useState<number | null>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
+  const isLoadingOlder = orderId !== null && loadingOrderId === orderId;
+
+  useEffect(() => {
+    return () => {
+      activeAbortRef.current?.abort();
+      activeAbortRef.current = null;
+    };
+  }, [orderId]);
 
   const loadOlder = useCallback(async (): Promise<void> => {
-    if (orderId === null || nextBeforeId === null || isBusy.current) {
+    if (orderId === null || nextBeforeId === null || activeAbortRef.current !== null) {
       return;
     }
 
-    isBusy.current = true;
-    setIsLoadingOlder(true);
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+    setLoadingOrderId(orderId);
 
     try {
-      const page = await getChatHistory(orderId, { beforeId: nextBeforeId });
-      update((state) => withOlderPage(state, page));
+      const page = await getChatHistory(
+        orderId,
+        { beforeId: nextBeforeId },
+        { signal: controller.signal },
+      );
+      if (!controller.signal.aborted) {
+        update((state) => withOlderPage(state, page));
+      }
     } catch {
       return;
     } finally {
-      isBusy.current = false;
-      setIsLoadingOlder(false);
+      if (activeAbortRef.current === controller) {
+        activeAbortRef.current = null;
+        setLoadingOrderId((previous) => (previous === orderId ? null : previous));
+      }
     }
   }, [orderId, nextBeforeId, update]);
 

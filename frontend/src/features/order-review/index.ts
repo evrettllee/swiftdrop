@@ -9,6 +9,7 @@ export {
   dismissPostDeliveryPrompt,
   enqueuePostDeliveryPrompt,
   isPromptDismissed,
+  resetPostDeliveryPromptState,
 } from './model/post-delivery-prompt';
 export { useReviewForm } from './model/useReviewForm';
 export { DeleteReviewDialog } from './ui/DeleteReviewDialog';

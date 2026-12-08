@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Database, Transaction } from '@/database/database.module';
 import { courierProfiles, orders, users } from '@/database/schema';
 import { ROW_LOCK_SHARE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
@@ -104,7 +104,7 @@ export async function orderAccess(
     .from(users)
     .leftJoin(orders, and(eq(orders.orderId, orderId), takesPart))
     .leftJoin(courierProfiles, eq(courierProfiles.courierProfileId, orders.courierId))
-    .where(eq(users.userId, actor.userId))
+    .where(and(eq(users.userId, actor.userId), isNull(users.deletedAt)))
     .limit(SINGLE_ROW_LIMIT);
   const participant =
     row?.status && row.clientUserId !== null

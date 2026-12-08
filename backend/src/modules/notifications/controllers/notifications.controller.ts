@@ -37,12 +37,12 @@ export class NotificationsController {
 
   @Get(NOTIFICATIONS_ROUTES.UNREAD_COUNT)
   async unreadCount(@CurrentUser() user: AuthUser): Promise<UnreadNotificationsCountResponse> {
-    return { unreadCount: await this.notificationsService.unreadCount(user.userId) };
+    return { unreadCount: await this.notificationsService.unreadCount(user.userId, user.role) };
   }
 
   @Patch(NOTIFICATIONS_ROUTES.MARK_ALL_READ)
   markAllRead(@CurrentUser() user: AuthUser): Promise<MarkAllNotificationsReadResponse> {
-    return this.notificationsService.markAllRead(user.userId);
+    return this.notificationsService.markAllRead(user.userId, user.role);
   }
 
   @Patch(NOTIFICATIONS_ROUTES.MARK_SELECTED_READ)

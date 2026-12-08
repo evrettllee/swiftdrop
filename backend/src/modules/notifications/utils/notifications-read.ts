@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import type { RoleName } from '@/common/enums/role.enum';
 import type { Database } from '@/database/database.module';
 import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.constants';
 import { NOTIFICATIONS_MESSAGES } from '../constants/notifications.constants';
@@ -81,8 +82,9 @@ export async function markAllNotificationsReadWithSync(
   db: Database,
   emitUserEvent: EmitUserNotificationEvent,
   userId: number,
+  role?: RoleName,
 ): Promise<MarkAllNotificationsReadResponse> {
-  const marked = await markAllUnreadNotificationsAsRead(db, userId);
+  const marked = await markAllUnreadNotificationsAsRead(db, userId, role);
   const readAt = (marked[0]?.readAt ?? new Date()).toISOString();
   const result: MarkAllNotificationsReadResponse = {
     updatedCount: marked.length,

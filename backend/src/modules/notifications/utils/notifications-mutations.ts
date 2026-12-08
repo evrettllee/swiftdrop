@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import type { RoleName } from '@/common/enums/role.enum';
 import type { Database } from '@/database/database.module';
 import { notifications } from '@/database/schema';
 import type { NotificationRow } from '../mappers/notifications.mapper';
+import { allowedCategoriesForRole } from './notifications-filters';
 import { NOTIFICATION_SELECT_COLUMNS } from './notifications-queries';
 
 export async function markUnreadNotificationAsRead(
@@ -49,11 +51,18 @@ export function markSelectedUnreadNotificationsAsRead(
 export function markAllUnreadNotificationsAsRead(
   db: Database,
   userId: number,
+  role?: RoleName,
 ): Promise<{ notificationId: number; readAt: Date | null }[]> {
   return db
     .update(notifications)
     .set({ readAt: sql`now()` })
-    .where(and(eq(notifications.userId, userId), isNull(notifications.readAt)))
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        isNull(notifications.readAt),
+        role ? inArray(notifications.category, allowedCategoriesForRole(role)) : undefined,
+      ),
+    )
     .returning({ notificationId: notifications.notificationId, readAt: notifications.readAt });
 }
 

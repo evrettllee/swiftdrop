@@ -20,6 +20,7 @@ let isRefused = false;
 // The session is refreshed once per lost connection: a second refusal right after a refresh means
 // the refresh does not help, so the socket gives up instead of refreshing in a loop.
 let hasRefreshed = false;
+let refreshInFlight: Promise<boolean> | null = null;
 
 // An owner is there and the account was not refused: a refresh that ends after the last owner left
 // must not connect again.
@@ -30,6 +31,11 @@ function isWanted(): boolean {
 // The access token in the cookie has expired: the socket is opened again with a fresh one. The
 // order rooms of the socket are joined again on its next connect.
 export async function reconnectWithFreshSession(current: Socket): Promise<void> {
+  if (refreshInFlight !== null) {
+    await refreshInFlight;
+    return;
+  }
+
   if (hasRefreshed) {
     setConnectionStatus(CONNECTION_STATUS.OFFLINE);
 
@@ -38,9 +44,13 @@ export async function reconnectWithFreshSession(current: Socket): Promise<void> 
 
   hasRefreshed = true;
   setConnectionStatus(CONNECTION_STATUS.RECONNECTING);
+  const attempt = refreshSessionOrExpire().finally(() => {
+    refreshInFlight = null;
+  });
+  refreshInFlight = attempt;
 
   // A failed refresh signs the user out, which closes the cabinet or the page and the socket.
-  if ((await refreshSessionOrExpire()) && isWanted()) {
+  if ((await attempt) && isWanted()) {
     current.connect();
   }
 }
@@ -71,10 +81,10 @@ function createSocket(): Socket {
   created.on(SOCKET_EVENT.DISCONNECT, (reason) => {
     if (reason === DISCONNECT_REASON.SERVER) {
       void reconnectWithFreshSession(created);
+    } else if (refreshInFlight !== null || created.active) {
+      setConnectionStatus(CONNECTION_STATUS.RECONNECTING);
     } else {
-      setConnectionStatus(
-        created.active ? CONNECTION_STATUS.RECONNECTING : CONNECTION_STATUS.OFFLINE,
-      );
+      setConnectionStatus(CONNECTION_STATUS.OFFLINE);
     }
   });
 

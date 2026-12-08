@@ -26,7 +26,7 @@ const CALENDAR_FORMAT = new Intl.DateTimeFormat('en-CA', {
 });
 const REFERENCE_TOKEN_PATTERN = /(?:^|[\s#№])(\d{1,10})(?=$|[\s,.!?])/;
 
-function allowedCategoriesForRole(role: RoleName): readonly NotificationCategory[] {
+export function allowedCategoriesForRole(role: RoleName): readonly NotificationCategory[] {
   return [...ROLE_CONFIGURABLE_CATEGORIES[role], NOTIFICATION_CATEGORY.SECURITY];
 }
 

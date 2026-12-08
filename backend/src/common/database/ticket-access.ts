@@ -1,5 +1,5 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
   ROW_LOCK_NO_KEY_UPDATE,
   ROW_LOCK_SHARE,
@@ -78,7 +78,7 @@ export async function ticketRoomAccess(
         isStaff ? undefined : eq(supportTickets.userId, users.userId),
       ),
     )
-    .where(eq(users.userId, actor.userId))
+    .where(and(eq(users.userId, actor.userId), isNull(users.deletedAt)))
     .limit(SINGLE_ROW_LIMIT);
   const ticket =
     row?.ticketId && row.userId !== null && row.status !== null

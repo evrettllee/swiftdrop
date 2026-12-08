@@ -129,8 +129,8 @@ export class NotificationsService {
     );
   }
 
-  unreadCount(userId: number): Promise<number> {
-    return readUnreadNotificationCount(this.db, userId);
+  unreadCount(userId: number, role?: RoleName): Promise<number> {
+    return readUnreadNotificationCount(this.db, userId, role);
   }
 
   markRead(userId: number, notificationId: number): Promise<NotificationItem> {
@@ -154,11 +154,12 @@ export class NotificationsService {
     );
   }
 
-  markAllRead(userId: number): Promise<MarkAllNotificationsReadResponse> {
+  markAllRead(userId: number, role?: RoleName): Promise<MarkAllNotificationsReadResponse> {
     return markAllNotificationsReadWithSync(
       this.db,
       (targetUserId, event, payload) => this.emitUserEvent(targetUserId, event, payload),
       userId,
+      role,
     );
   }
 }

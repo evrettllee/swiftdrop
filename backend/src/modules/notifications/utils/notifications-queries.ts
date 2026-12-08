@@ -1,4 +1,4 @@
-import { and, eq, isNull, max, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, max, type SQL } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import type { ListFetch } from '@/common/database/paginate';
 import { ROLE, type RoleName } from '@/common/enums/role.enum';
@@ -6,6 +6,7 @@ import type { Database, Transaction } from '@/database/database.module';
 import { notifications, roles, users } from '@/database/schema';
 import type { NotificationRow } from '../mappers/notifications.mapper';
 import type { CreateNotificationInput } from '../types/notifications.types';
+import { allowedCategoriesForRole } from './notifications-filters';
 
 export const NOTIFICATION_SELECT_COLUMNS = {
   notificationId: notifications.notificationId,
@@ -82,10 +83,18 @@ export async function findMaxNotificationId(
   return row?.maxId ?? null;
 }
 
-export function readUnreadNotificationCount(db: Database, userId: number): Promise<number> {
+export function readUnreadNotificationCount(
+  db: Database,
+  userId: number,
+  role?: RoleName,
+): Promise<number> {
   return db.$count(
     notifications,
-    and(eq(notifications.userId, userId), isNull(notifications.readAt)),
+    and(
+      eq(notifications.userId, userId),
+      isNull(notifications.readAt),
+      role ? inArray(notifications.category, allowedCategoriesForRole(role)) : undefined,
+    ),
   );
 }
 

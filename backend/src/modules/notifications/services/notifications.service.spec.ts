@@ -149,4 +149,17 @@ describe('NotificationsService', () => {
     expect(second.updatedCount).toBe(0);
     expect(toUser).not.toHaveBeenCalled();
   });
+
+  it('should emit notification:read-all only when unread rows matching role were marked', async () => {
+    const { service, toUser } = setup([[{ notificationId: 21, readAt: NOW }], []], new Map());
+
+    const marked = await service.markAllRead(7, ROLE.ADMIN);
+    expect(marked).toEqual({ updatedCount: 1, readAt: NOW.toISOString() });
+    expect(toUser).toHaveBeenCalledWith(7, SOCKET_EVENTS.NOTIFICATION_READ_ALL, marked);
+
+    toUser.mockClear();
+    const empty = await service.markAllRead(7, ROLE.ADMIN);
+    expect(empty.updatedCount).toBe(0);
+    expect(toUser).not.toHaveBeenCalled();
+  });
 });
