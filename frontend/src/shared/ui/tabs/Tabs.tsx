@@ -12,6 +12,7 @@ type TabItem<TId extends string> = {
 // `fill`: the tabs share the whole width (sign in and sign up).
 // `fit`: each tab is as wide as its text, the row scrolls when it does not fit (lists).
 type TabsLayout = 'fill' | 'fit';
+type TabsDensity = 'default' | 'compact';
 
 const TAB_KEYS = {
   NEXT: 'ArrowRight',
@@ -25,7 +26,17 @@ const TAB_KEYS = {
 // The scrollbar is hidden: the row is scrolled with a finger or a touchpad.
 const LIST_LAYOUT_CLASSES: Record<TabsLayout, string> = {
   fill: 'border-b border-border',
-  fit: 'gap-6 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]',
+  fit: 'relative min-w-0 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]',
+};
+
+const FIT_GAP_CLASSES: Record<TabsDensity, string> = {
+  default: 'gap-6',
+  compact: 'gap-2.5',
+};
+
+const TAB_DENSITY_CLASSES: Record<TabsDensity, string> = {
+  default: 'gap-2 text-body',
+  compact: 'gap-1 text-small',
 };
 
 const TAB_LAYOUT_CLASSES: Record<TabsLayout, string> = {
@@ -59,6 +70,7 @@ type TabsProps<TId extends string> = {
   label: string;
   idPrefix: string;
   layout?: TabsLayout;
+  density?: TabsDensity;
 };
 
 export function Tabs<TId extends string>({
@@ -68,6 +80,7 @@ export function Tabs<TId extends string>({
   label,
   idPrefix,
   layout = 'fill',
+  density = 'default',
 }: TabsProps<TId>) {
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const current = tabs.findIndex((tab) => tab.id === value);
@@ -81,12 +94,14 @@ export function Tabs<TId extends string>({
     }
   }
 
+  const listGap = layout === 'fit' ? FIT_GAP_CLASSES[density] : '';
+
   return (
     <div
       role="tablist"
       aria-label={label}
       onKeyDown={handleKeyDown}
-      className={`flex ${LIST_LAYOUT_CLASSES[layout]}`}
+      className={`flex ${LIST_LAYOUT_CLASSES[layout]} ${listGap}`}
     >
       {tabs.map((tab) => {
         const isActive = tab.id === value;
@@ -101,7 +116,7 @@ export function Tabs<TId extends string>({
             aria-controls={panelDomId(idPrefix, tab.id)}
             tabIndex={isActive ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            className={`inline-flex h-11 items-center gap-2 whitespace-nowrap border-b-2 text-body ${COLOR_TRANSITION_CLASS} ${TAB_LAYOUT_CLASSES[layout]} ${
+            className={`inline-flex h-11 items-center whitespace-nowrap border-b-2 ${TAB_DENSITY_CLASSES[density]} ${COLOR_TRANSITION_CLASS} ${TAB_LAYOUT_CLASSES[layout]} ${
               isActive
                 ? 'border-accent font-semibold text-accent'
                 : 'border-transparent text-fg-secondary hover:text-fg'
@@ -126,6 +141,7 @@ type TabPanelProps<TId extends string> = {
   idPrefix: string;
   id: TId;
   activeId: TId;
+  className?: string;
   children: ReactNode;
 };
 
@@ -133,6 +149,7 @@ export function TabPanel<TId extends string>({
   idPrefix,
   id,
   activeId,
+  className,
   children,
 }: TabPanelProps<TId>) {
   const isActive = id === activeId;
@@ -143,7 +160,9 @@ export function TabPanel<TId extends string>({
       id={panelDomId(idPrefix, id)}
       aria-labelledby={tabDomId(idPrefix, id)}
       hidden={!isActive}
-      className="flex flex-col gap-6"
+      className={
+        className === undefined ? 'flex flex-col gap-6' : `flex flex-col gap-6 ${className}`
+      }
     >
       {isActive ? children : null}
     </div>

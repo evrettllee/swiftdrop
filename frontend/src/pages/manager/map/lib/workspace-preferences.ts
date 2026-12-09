@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { clampSplitPanelWidth as clampWithBounds } from '@/shared/lib/dom';
 import type { MapCamera } from '@/shared/ui/route-map';
 import {
   DESKTOP_WORKSPACE_MODE,
   type DesktopWorkspaceMode,
+  MAP_SPLIT_BOUNDS,
   MOBILE_WORKSPACE_MODE,
   type MobileWorkspaceMode,
   SPLIT_PANEL_WIDTH,
@@ -50,17 +52,7 @@ export function workspacePreferencesKey(userId: number): string {
 }
 
 export function clampSplitPanelWidth(width: number, containerWidth: number | null = null): number {
-  const safeWidth = Number.isFinite(width) ? Math.round(width) : SPLIT_PANEL_WIDTH.DEFAULT;
-  const maxByContainer =
-    containerWidth === null || containerWidth <= 0
-      ? SPLIT_PANEL_WIDTH.MAX
-      : Math.max(
-          SPLIT_PANEL_WIDTH.MIN,
-          containerWidth - SPLIT_PANEL_WIDTH.MIN_MAP - SPLIT_PANEL_WIDTH.HANDLE_RESERVE,
-        );
-  const maxAllowed = Math.min(SPLIT_PANEL_WIDTH.MAX, maxByContainer);
-
-  return Math.min(Math.max(safeWidth, SPLIT_PANEL_WIDTH.MIN), maxAllowed);
+  return clampWithBounds(width, containerWidth, MAP_SPLIT_BOUNDS);
 }
 
 export function parseWorkspacePreferences(raw: string | null): WorkspacePreferences {

@@ -7,9 +7,13 @@ import {
   type PeriodPreset,
   presetPeriod,
 } from '@/shared/lib/calendar';
-import type { TicketTopic } from '@/shared/staff-api';
+import { isSearchUsable, type TicketTopic } from '@/shared/staff-api';
 import type { PeriodDraftOf } from '@/shared/ui/period-picker';
 import type { SupportParams } from '../config/params';
+
+export function searchOf(q: string | null): string | null {
+  return q !== null && isSearchUsable(q) ? q : null;
+}
 
 export type SupportFilters = Pick<SupportParams, 'topic' | 'from' | 'to'>;
 

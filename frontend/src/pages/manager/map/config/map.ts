@@ -18,6 +18,8 @@ export const NO_SIGNAL_TICK_MS = 10 * MS_PER_SECOND;
 
 export const COURIER_PARAM = 'courier';
 
+import type { SplitPanelBounds } from '@/shared/lib/dom';
+
 export const DESKTOP_WORKSPACE_MODE = {
   SPLIT: 'split',
   MAP: 'map',
@@ -44,3 +46,13 @@ export const SPLIT_PANEL_WIDTH = {
   MIN_MAP: 420,
   HANDLE_RESERVE: 16,
 } as const;
+
+export const MAP_SPLIT_BOUNDS: SplitPanelBounds = {
+  defaultWidth: SPLIT_PANEL_WIDTH.DEFAULT,
+  minWidth: SPLIT_PANEL_WIDTH.MIN,
+  maxWidth: SPLIT_PANEL_WIDTH.MAX,
+  minSecondaryWidth: SPLIT_PANEL_WIDTH.MIN_MAP,
+  handleReserve: SPLIT_PANEL_WIDTH.HANDLE_RESERVE,
+  step: SPLIT_PANEL_WIDTH.STEP,
+  fastStep: SPLIT_PANEL_WIDTH.FAST_STEP,
+};

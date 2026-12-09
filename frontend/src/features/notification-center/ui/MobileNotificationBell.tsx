@@ -20,7 +20,7 @@ export function MobileNotificationBell({ to }: MobileNotificationBellProps): Rea
       aria-current={isCurrent ? 'page' : undefined}
       aria-label={NOTIFICATION_TEXTS.formatBellLabel(unreadCount)}
       className={joinClassNames(
-        'flex size-11 items-center justify-center rounded-md hover:bg-selected',
+        'me-0.5 flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-selected',
         COLOR_TRANSITION_CLASS,
         isCurrent ? 'bg-selected text-accent' : 'text-fg',
       )}

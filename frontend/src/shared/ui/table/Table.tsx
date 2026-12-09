@@ -18,7 +18,7 @@ type TableProps = {
 export function Table({ label, footer, children }: TableProps) {
   return (
     <div className="rounded-lg bg-surface p-2 shadow-md dark:border dark:border-border">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table aria-label={label} className="w-full border-collapse text-small">
           {children}
         </table>

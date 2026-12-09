@@ -1,5 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
-import { makeCourierFixture, MAP_PATH, mapCouriers, stubCouriersMap } from '../support/manager/manager-map';
+import {
+  makeCourierFixture,
+  MAP_PATH,
+  mapCouriers,
+  stubCouriersMap,
+} from '../support/manager/manager-map';
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 375, height: 844 };
@@ -70,8 +75,15 @@ test('should execute On map action, disable unavailable coordinates, and preserv
 
   await modeGroup(page).getByRole('radio', { name: 'Таблица' }).click();
   const table = page.getByRole('table', { name: 'Таблица курьеров на линии' });
-  await expect(table.locator('tbody tr', { hasText: 'Без Координат' }).getByRole('button', { name: 'На карте' })).toBeDisabled();
-  await table.locator('tbody tr', { hasText: 'Алина Гордей' }).getByRole('button', { name: 'На карте' }).click();
+  await expect(
+    table
+      .locator('tbody tr', { hasText: 'Без Координат' })
+      .getByRole('button', { name: 'На карте' }),
+  ).toBeDisabled();
+  await table
+    .locator('tbody tr', { hasText: 'Алина Гордей' })
+    .getByRole('button', { name: 'На карте' })
+    .click();
 
   await expect(modeGroup(page).getByRole('radio', { name: 'Карта и список' })).toBeChecked();
   await expect(page).toHaveURL(/courier=1/);
@@ -86,7 +98,10 @@ test('should execute On map action, disable unavailable coordinates, and preserv
   await page.getByRole('combobox', { name: 'Показывать по' }).selectOption('50');
   await expect(page).toHaveURL(/limit=50/);
 
-  await page.locator('li', { hasText: 'Егор Тарасевич' }).getByRole('button', { name: 'На карте' }).click();
+  await page
+    .locator('li', { hasText: 'Егор Тарасевич' })
+    .getByRole('button', { name: 'На карте' })
+    .click();
   await expect(modeGroup(page).getByRole('radio', { name: 'Карта' })).toBeChecked();
   await expect(page).toHaveURL(/courier=3/);
 
@@ -94,4 +109,30 @@ test('should execute On map action, disable unavailable coordinates, and preserv
   await expect(modeGroup(page).getByRole('radio', { name: 'Карта и список' })).toBeChecked();
   await expect(page).toHaveURL(/sort=name%3Adesc/);
   await expect(page).toHaveURL(/limit=50/);
+});
+
+test('should keep transport filter popover inside viewport in map-only mode across desktop resizes', async ({
+  page,
+}) => {
+  await stubCouriersMap(page);
+  await page.setViewportSize(DESKTOP);
+  await page.goto(MAP_PATH);
+
+  await modeGroup(page).getByRole('radio', { name: 'Только карта' }).click();
+  await page.getByRole('button', { name: /^Транспорт/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Фильтр по транспорту' });
+  await expect(dialog).toBeVisible();
+
+  for (const vp of [DESKTOP, { width: 1024, height: 768 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(vp);
+    const box = await dialog.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(380);
+    expect(box?.x ?? 0).toBeGreaterThanOrEqual(8);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(vp.width - 8);
+  }
+
+  await dialog.getByText('Легковой').click();
+  await dialog.getByRole('button', { name: /Показать/ }).click();
+  await expect(page).toHaveURL(/vehicleType=car/);
 });

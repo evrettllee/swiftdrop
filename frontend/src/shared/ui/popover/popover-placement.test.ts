@@ -46,6 +46,33 @@ test('should fit a tall panel into the larger space and let it scroll there', ()
   });
 });
 
+test('should flip or clamp horizontally to keep wide popovers inside the viewport', () => {
+  const rightEdgeTrigger = { top: 100, bottom: 144, left: 1260, right: 1392 };
+
+  expect(popoverPlacement(rightEdgeTrigger, 200, VIEWPORT, POPOVER_ALIGN.START, 384)).toEqual({
+    top: 148,
+    maxHeight: 744,
+    left: 1008,
+    maxWidth: 1424,
+  });
+
+  const overflowTrigger = { top: 100, bottom: 144, left: 1300, right: 1445 };
+  expect(popoverPlacement(overflowTrigger, 200, VIEWPORT, POPOVER_ALIGN.START, 384)).toEqual({
+    top: 148,
+    maxHeight: 744,
+    left: 1048,
+    maxWidth: 1424,
+  });
+
+  const leftEdgeTrigger = { top: 100, bottom: 144, left: 16, right: 120 };
+  expect(popoverPlacement(leftEdgeTrigger, 200, VIEWPORT, POPOVER_ALIGN.END, 300)).toEqual({
+    top: 148,
+    maxHeight: 744,
+    right: 1132,
+    maxWidth: 1424,
+  });
+});
+
 test('should move between the menu items in a circle', () => {
   expect(nextMenuIndex(MENU_KEY.NEXT, -1, 3)).toBe(0);
   expect(nextMenuIndex(MENU_KEY.NEXT, 2, 3)).toBe(0);
