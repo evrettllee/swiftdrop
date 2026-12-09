@@ -84,6 +84,19 @@ test('should show what a courier does and who invited them', async () => {
     'Заблокировать',
     'Удалить',
   ]);
+  const panelColors = await managePanel(page).evaluate((panel) => {
+    const buttons = Array.from(panel.querySelectorAll('button'));
+    const blockBtn = buttons.find((b) => b.textContent?.trim() === 'Заблокировать');
+    const deleteBtn = buttons.find((b) => b.textContent?.trim() === 'Удалить');
+    return {
+      blockColor: blockBtn ? getComputedStyle(blockBtn).color : null,
+      deleteColor: deleteBtn ? getComputedStyle(deleteBtn).color : null,
+      deleteBorder: deleteBtn ? getComputedStyle(deleteBtn).borderColor : null,
+      blockBorder: blockBtn ? getComputedStyle(blockBtn).borderColor : null,
+    };
+  });
+  expect(panelColors.deleteColor).not.toBe(panelColors.blockColor);
+  expect(panelColors.deleteBorder).not.toBe(panelColors.blockBorder);
   await expect(
     page.getByRole('navigation', { name: TEXTS.BREADCRUMBS_LABEL }).getByRole('link', {
       name: 'Курьеры',

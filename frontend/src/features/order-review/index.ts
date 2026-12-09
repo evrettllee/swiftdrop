@@ -10,7 +10,9 @@ export {
   enqueuePostDeliveryPrompt,
   isPromptDismissed,
   resetPostDeliveryPromptState,
+  setOrderPagePromptContext,
 } from './model/post-delivery-prompt';
+export type { OrderPagePromptContext } from './model/prompt-visibility';
 export { useReviewForm } from './model/useReviewForm';
 export { DeleteReviewDialog } from './ui/DeleteReviewDialog';
 export { OrderReviewDialog } from './ui/OrderReviewDialog';

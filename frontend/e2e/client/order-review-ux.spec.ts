@@ -41,18 +41,28 @@ test('should filter unrated orders, submit review from order card dialog, and di
     });
   });
 
-  await page.goto(APP_ROUTES.PROFILE);
   const prompt = page.getByRole('complementary', {
     name: ORDER_REVIEW_TEXTS.promptTitle('№48201'),
   });
+  await page.goto(APP_ROUTES.PROFILE);
+  await expect(prompt).toHaveCount(0);
+  await page.goto(APP_ROUTES.ORDERS);
   await expect(prompt).toBeVisible();
+  expect(
+    await prompt.evaluate((el) => {
+      const btns = Array.from(el.querySelectorAll('div > button'));
+      const d = btns.find((b) => b.textContent?.includes('Позже'))?.getBoundingClientRect();
+      const r = btns
+        .find((b) => b.textContent?.includes('Оценить доставку'))
+        ?.getBoundingClientRect();
+      return Boolean(d && r && Math.abs(d.top - r.top) <= 2 && d.right <= r.left);
+    }),
+  ).toBe(true);
   await prompt.getByRole('button', { name: ORDER_REVIEW_TEXTS.PROMPT_DISMISS }).click();
   await expect(prompt).toHaveCount(0);
-
   await page.reload();
   await expect(prompt).toHaveCount(0);
 
-  await page.goto(APP_ROUTES.ORDERS);
   await expect(page.getByText(ORDERS_TEXTS.unratedReminder(6))).toBeVisible();
   await page.getByRole('button', { name: ORDERS_TEXTS.UNRATED_FILTER }).click();
   await expect(page).toHaveURL(`${APP_ROUTES.ORDERS}?unrated=true`);
@@ -109,9 +119,33 @@ test('should hide edit and delete after 24h and handle backend 409 window expira
     });
   });
 
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(getOrderPath(7201));
   await page.getByRole('button', { name: ORDER_REVIEW_TEXTS.EDIT_ACTION }).click();
-  await page.getByRole('button', { name: ORDER_REVIEW_TEXTS.SAVE_CHANGES }).click();
+  const saveReviewButton = page.getByRole('button', { name: ORDER_REVIEW_TEXTS.SAVE_CHANGES });
+  const checkReviewButtons = () =>
+    saveReviewButton.evaluate((saveEl) => {
+      const formEl = saveEl.closest('form');
+      const cancelEl = Array.from(formEl?.querySelectorAll('button') ?? []).find((b) =>
+        b.textContent?.includes('Отмена'),
+      );
+      const s = saveEl.getBoundingClientRect();
+      const c = cancelEl?.getBoundingClientRect();
+      const f = formEl?.getBoundingClientRect();
+      return Boolean(
+        f && c && Math.abs(f.right - s.right) <= 2 && c.right <= s.left && s.bottom <= f.bottom + 2,
+      );
+    });
+  expect(await checkReviewButtons()).toBe(true);
+  await page.setViewportSize({ width: 375, height: 844 });
+  expect(
+    await saveReviewButton.evaluate((el) => {
+      const f = el.closest('form')?.getBoundingClientRect();
+      return Boolean(f && Math.abs(f.width - el.getBoundingClientRect().width) <= 2);
+    }),
+  ).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await saveReviewButton.click();
 
   await expect(page.getByRole('button', { name: ORDER_REVIEW_TEXTS.EDIT_ACTION })).toHaveCount(0);
   await expect(page.getByRole('button', { name: ORDER_REVIEW_TEXTS.DELETE_ACTION })).toHaveCount(0);

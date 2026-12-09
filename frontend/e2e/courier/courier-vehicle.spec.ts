@@ -88,23 +88,66 @@ test('should enforce real backend courier vehicle availability restriction on sh
 
     await page.getByRole('link', { name: PROFILE_TEXTS.COURIER_VEHICLE_CHANGE }).click();
     await fillCar(page, '7777 KA-7');
-    await saveVehicleButton(page).click();
+
+    const saveBtn = saveVehicleButton(page);
+    const cancelBtn = page.getByRole('button', { name: COURIER_VEHICLE_TEXTS.CANCEL });
+    const vehicleForm = saveBtn.locator('xpath=ancestor::form[1]');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const [desktopSaveBox, desktopCancelBox, desktopFormBox] = await Promise.all([
+      saveBtn.boundingBox(),
+      cancelBtn.boundingBox(),
+      vehicleForm.boundingBox(),
+    ]);
+    expect(
+      Math.abs(
+        (desktopFormBox?.x ?? 0) +
+          (desktopFormBox?.width ?? 0) -
+          ((desktopSaveBox?.x ?? 0) + (desktopSaveBox?.width ?? 0)),
+      ),
+    ).toBeLessThanOrEqual(2);
+    expect((desktopCancelBox?.x ?? 0) + (desktopCancelBox?.width ?? 0)).toBeLessThanOrEqual(
+      desktopSaveBox?.x ?? 0,
+    );
+
+    await page.setViewportSize({ width: 375, height: 844 });
+    const [mobileSaveBox, mobileCancelBox, mobileFormBox] = await Promise.all([
+      saveBtn.boundingBox(),
+      cancelBtn.boundingBox(),
+      vehicleForm.boundingBox(),
+    ]);
+    expect(Math.abs((mobileFormBox?.width ?? 0) - (mobileSaveBox?.width ?? 0))).toBeLessThanOrEqual(
+      2,
+    );
+    expect(
+      Math.abs((mobileFormBox?.width ?? 0) - (mobileCancelBox?.width ?? 0)),
+    ).toBeLessThanOrEqual(2);
+    expect((mobileSaveBox?.y ?? 0) + (mobileSaveBox?.height ?? 0)).toBeLessThanOrEqual(
+      mobileCancelBox?.y ?? 0,
+    );
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await saveBtn.click();
     await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.COURIER_PROFILE}$`));
     await expect(page.getByText(/7777 KA-7/)).toBeVisible();
 
     await setCourierAvailability(page.request, true);
     await page.reload();
-    await expect(page.getByRole('button', { name: PROFILE_TEXTS.COURIER_VEHICLE_CHANGE })).toBeDisabled();
+    await expect(
+      page.getByRole('button', { name: PROFILE_TEXTS.COURIER_VEHICLE_CHANGE }),
+    ).toBeDisabled();
     await expect(page.getByText('Чтобы изменить транспорт, завершите смену.')).toBeVisible();
 
     await page.goto(APP_ROUTES.COURIER_VEHICLE);
     await expect(page.getByText(COURIER_VEHICLE_TEXTS.EDIT_LOCKED_TITLE)).toBeVisible();
     await expect(page.getByText('Чтобы изменить транспорт, завершите смену.')).toBeVisible();
 
-    const conflictResponse = await page.request.put(`${API_BASE_PATH}${COURIERS_API_PATHS.VEHICLE}`, {
-      headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
-      data: { type: 'bicycle' },
-    });
+    const conflictResponse = await page.request.put(
+      `${API_BASE_PATH}${COURIERS_API_PATHS.VEHICLE}`,
+      {
+        headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
+        data: { type: 'bicycle' },
+      },
+    );
     expect(conflictResponse.status()).toBe(HTTP_STATUS.CONFLICT);
   } finally {
     await setCourierAvailability(page.request, false);
