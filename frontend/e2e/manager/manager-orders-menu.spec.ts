@@ -44,12 +44,18 @@ test('should keep the menu above the next rows so a click there reaches the menu
   await expect(menuButton(page, SECOND_ORDER_ID)).not.toHaveAttribute('aria-expanded', 'true');
 });
 
-test('should move through the items with the arrows and give the focus back on Escape', async ({
+test('should move through items with keyboard, open with Enter, and restore focus on Escape', async ({
   page,
 }) => {
   await openFirstMenu(page);
-  const items = menu(page, FIRST_ORDER_ID).getByRole('menuitem');
+  const firstMenu = menu(page, FIRST_ORDER_ID);
+  const items = firstMenu.getByRole('menuitem');
 
+  await expect(items.first()).toBeFocused();
+  await expect(firstMenu.getByRole('separator')).toHaveCount(1);
+  await page.keyboard.press('End');
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press('Home');
   await expect(items.first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(items.nth(1)).toBeFocused();
@@ -58,8 +64,59 @@ test('should move through the items with the arrows and give the focus back on E
   await expect(items.last()).toBeFocused();
 
   await page.keyboard.press('Escape');
-  await expect(menu(page, FIRST_ORDER_ID)).toBeHidden();
+  await expect(firstMenu).toBeHidden();
   await expect(menuButton(page, FIRST_ORDER_ID)).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(firstMenu).toBeVisible();
+  await expect(items.first()).toBeFocused();
+});
+
+test('should keep menu inside viewport on narrow scrollable table and mobile cards without triggering row navigation', async ({
+  page,
+}) => {
+  const orders = await stubManagerOrders(page);
+  orders.status = ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT;
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/manager/orders');
+
+  await page.locator('table').evaluate((el) => {
+    const scroller = el.parentElement;
+    if (scroller !== null) {
+      scroller.scrollLeft = scroller.scrollWidth;
+    }
+  });
+  await menuButton(page, FIRST_ORDER_ID).click();
+  const desktopMenu = menu(page, FIRST_ORDER_ID);
+  await expect(desktopMenu).toBeVisible();
+  const desktopBoundsOk = await desktopMenu.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return (
+      r.left >= 0 &&
+      r.right <= document.documentElement.clientWidth &&
+      r.top >= 0 &&
+      r.bottom <= window.innerHeight
+    );
+  });
+  expect(desktopBoundsOk).toBe(true);
+  await expect(page).toHaveURL(/\/manager\/orders$/);
+
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 375, height: 844 });
+  await menuButton(page, FIRST_ORDER_ID).click();
+  const mobileMenu = menu(page, FIRST_ORDER_ID);
+  await expect(mobileMenu).toBeVisible();
+  const mobileBoundsOk = await mobileMenu.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return (
+      r.left >= 0 &&
+      r.right <= document.documentElement.clientWidth &&
+      r.top >= 0 &&
+      r.bottom <= window.innerHeight
+    );
+  });
+  expect(mobileBoundsOk).toBe(true);
+  await expect(page).toHaveURL(/\/manager\/orders$/);
 });
 
 test('should close the menu by a click outside it', async ({ page }) => {

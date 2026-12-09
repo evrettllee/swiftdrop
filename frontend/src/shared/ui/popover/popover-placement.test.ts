@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { POPOVER_ALIGN } from './popover-align';
-import { MENU_KEY, nextMenuIndex } from './popover-menu';
+import { isMenuKey, MENU_ITEM_SELECTOR, MENU_KEY, nextMenuIndex } from './popover-menu';
 import { popoverPlacement } from './usePopoverPosition';
 
 const VIEWPORT = { width: 1440, height: 900 };
@@ -73,10 +73,14 @@ test('should flip or clamp horizontally to keep wide popovers inside the viewpor
   });
 });
 
-test('should move between the menu items in a circle', () => {
+test('should move between the menu items in a circle and exclude disabled items from selector', () => {
   expect(nextMenuIndex(MENU_KEY.NEXT, -1, 3)).toBe(0);
   expect(nextMenuIndex(MENU_KEY.NEXT, 2, 3)).toBe(0);
   expect(nextMenuIndex(MENU_KEY.PREVIOUS, 0, 3)).toBe(2);
   expect(nextMenuIndex(MENU_KEY.LAST, 0, 3)).toBe(2);
   expect(nextMenuIndex('first', 1, 3)).toBe(0);
+  expect(isMenuKey(MENU_KEY.FIRST)).toBe(true);
+  expect(isMenuKey('Enter')).toBe(false);
+  expect(MENU_ITEM_SELECTOR).toContain(':not(:disabled)');
+  expect(MENU_ITEM_SELECTOR).toContain(':not([aria-disabled="true"])');
 });
