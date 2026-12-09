@@ -9,7 +9,11 @@ import {
 } from '../support/notifications';
 
 const DESKTOP = { width: 1440, height: 900 };
+const TABLET = { width: 768, height: 1024 };
 const MOBILE = { width: 375, height: 844 };
+const MOBILE_NARROW = { width: 320, height: 720 };
+const INLINE_TOLERANCE_PX = 12;
+const SEARCH_PLACEHOLDER = 'Поиск уведомлений…';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 test('should filter via backend params, search unloaded pages, group by date, sort both ways, and keep bell heading on one line', async ({
@@ -26,7 +30,9 @@ test('should filter via backend params, search unloaded pages, group by date, so
       payload: isTarget ? { orderId: 48213 } : { ticketId: id },
       isRead: id % 3 === 0,
       readAt: id % 3 === 0 ? new Date(now - idx * 60_000).toISOString() : null,
-      createdAt: new Date(now - (idx >= 22 ? 2 * DAY_MS : idx < 2 ? 1000 : DAY_MS + idx * 1000)).toISOString(),
+      createdAt: new Date(
+        now - (idx >= 22 ? 2 * DAY_MS : idx < 2 ? 1000 : DAY_MS + idx * 1000),
+      ).toISOString(),
     });
   });
 
@@ -44,14 +50,19 @@ test('should filter via backend params, search unloaded pages, group by date, so
   const bell = page.getByRole('button', { name: /Уведомления:/ });
   await bell.click();
   const popover = page.getByRole('dialog', { name: 'Последние уведомления' });
-  const headingBox = await popover.getByRole('heading', { name: 'Последние уведомления' }).boundingBox();
+  const headingBox = await popover
+    .getByRole('heading', { name: 'Последние уведомления' })
+    .boundingBox();
   const popoverBox = await popover.boundingBox();
   expect(headingBox?.height ?? 99).toBeLessThan(32);
   expect(popoverBox?.width ?? 0).toBeGreaterThanOrEqual(420);
-  expect((popoverBox?.x ?? -1)).toBeGreaterThanOrEqual(8);
+  expect(popoverBox?.x ?? -1).toBeGreaterThanOrEqual(8);
   await page.keyboard.press('Escape');
 
-  await page.getByLabel('Поиск уведомлений').fill('#48213');
+  const searchInput = page.getByLabel('Поиск уведомлений');
+  await expect(searchInput).toHaveAttribute('placeholder', SEARCH_PLACEHOLDER);
+  expect(await searchInput.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await searchInput.fill('#48213');
   await expect(page.getByText('Специальный заказ клиента')).toBeVisible();
   await expect(page.locator('main button[data-unread]')).toHaveCount(1);
 
@@ -86,7 +97,7 @@ test('should filter via backend params, search unloaded pages, group by date, so
   await expect(page.locator('main button[data-unread]')).toHaveCount(20);
 });
 
-test('should manage filters via mobile bottom sheet at 375px without horizontal overflow', async ({
+test('should keep search full-width on mobile row, inline on tablet, and combine search with filters', async ({
   page,
 }) => {
   const items = [
@@ -94,11 +105,32 @@ test('should manage filters via mobile bottom sheet at 375px without horizontal 
     makeRawNotification(2, { category: 'support', isRead: true, readAt: new Date().toISOString() }),
   ];
   await setupNotificationsStub(page, ROLE.CLIENT, items);
-  await page.setViewportSize(MOBILE);
+  await page.setViewportSize(TABLET);
   await page.goto(ROLE_NOTIFICATIONS_ROUTES[ROLE.CLIENT]);
+  const searchInput = page.getByLabel('Поиск уведомлений');
+  const filterButton = page.getByRole('button', { name: /Фильтры/ });
+  await expect(searchInput).toHaveAttribute('placeholder', SEARCH_PLACEHOLDER);
+  expect(await searchInput.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const tabletSearchBox = await searchInput.boundingBox();
+  const tabletFilterBox = await filterButton.boundingBox();
+  expect(Math.abs((tabletFilterBox?.y ?? 0) - (tabletSearchBox?.y ?? 99))).toBeLessThan(
+    INLINE_TOLERANCE_PX,
+  );
 
-  await expectNoOverflow(page, MOBILE.width);
-  await page.getByRole('button', { name: /Фильтры/ }).click();
+  for (const viewport of [MOBILE, MOBILE_NARROW]) {
+    await page.setViewportSize(viewport);
+    await expectNoOverflow(page, viewport.width);
+    await expect(searchInput).toHaveAttribute('placeholder', SEARCH_PLACEHOLDER);
+    expect(await searchInput.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const mobileSearchBox = await searchInput.boundingBox();
+    const mobileFilterBox = await filterButton.boundingBox();
+    expect(mobileFilterBox?.y ?? 0).toBeGreaterThanOrEqual(
+      (mobileSearchBox?.y ?? 0) + (mobileSearchBox?.height ?? 0),
+    );
+  }
+
+  await searchInput.fill('Событие №2');
+  await filterButton.click();
   const sheet = page.getByRole('dialog', { name: 'Фильтры и сортировка' });
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: 'Прочитанные', exact: true }).click();
@@ -106,5 +138,5 @@ test('should manage filters via mobile bottom sheet at 375px without horizontal 
 
   await expect(sheet).toBeHidden();
   await expect(page.locator('main button[data-unread]')).toHaveCount(1);
-  await expectNoOverflow(page, MOBILE.width);
+  await expectNoOverflow(page, MOBILE_NARROW.width);
 });

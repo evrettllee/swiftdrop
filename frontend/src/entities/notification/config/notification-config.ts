@@ -106,7 +106,7 @@ export const NOTIFICATION_TEXTS = {
   PERIOD_FILTER_LABEL: 'Период',
   SORT_LABEL: 'Сортировка',
   SEARCH_LABEL: 'Поиск уведомлений',
-  SEARCH_PLACEHOLDER: 'Поиск по заголовку, тексту или № заказа',
+  SEARCH_PLACEHOLDER: 'Поиск уведомлений…',
   SEARCH_CLEAR: 'Очистить поиск',
   FILTERS_BUTTON: 'Фильтры',
   FILTERS_SHEET_TITLE: 'Фильтры и сортировка',
