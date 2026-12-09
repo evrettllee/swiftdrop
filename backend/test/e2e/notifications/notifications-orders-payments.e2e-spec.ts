@@ -140,10 +140,8 @@ describe('Order, assignment, delivery, and cancellation notifications (e2e)', ()
     expect(
       (await listDbUserNotifications(db, courier2UserId)).map((row) => row.eventType),
     ).toContain(NOTIFICATION_EVENT_TYPE.ORDER_UNASSIGNED);
-    const clientTypes = (await listDbUserNotifications(db, client.body.user.userId)).map(
-      (row) => row.eventType,
-    );
-    expect(clientTypes).toEqual(
+    const clientNotes = await listDbUserNotifications(db, client.body.user.userId);
+    expect(clientNotes.map((row) => row.eventType)).toEqual(
       expect.arrayContaining([
         NOTIFICATION_EVENT_TYPE.ORDER_COURIER_ASSIGNED,
         NOTIFICATION_EVENT_TYPE.ORDER_PICKED_UP,
@@ -152,6 +150,7 @@ describe('Order, assignment, delivery, and cancellation notifications (e2e)', ()
         NOTIFICATION_EVENT_TYPE.ORDER_CANCELLED,
       ]),
     );
+    expect(clientNotes.every((row) => row.body.includes('№') && !/#\d+/.test(row.body))).toBe(true);
     expect(
       (await listDbUserNotifications(db, courier1UserId)).map((row) => row.eventType),
     ).toContain(NOTIFICATION_EVENT_TYPE.ORDER_CANCELLED);

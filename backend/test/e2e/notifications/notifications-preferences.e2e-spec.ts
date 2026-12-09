@@ -47,7 +47,7 @@ describe('Notification preferences, offline accumulation, and mandatory security
     const manager = await createRoleSession(app, db, ROLE.MANAGER, '1');
 
     await patchMySettings(app, client.cookies)
-      .send({ notifications: { chat: false, orders: false }, soundEnabled: false })
+      .send({ notifications: { orders: false }, soundEnabled: false })
       .expect(HttpStatus.OK);
     await patchMySettings(app, manager.cookies)
       .send({ notifications: { support: false }, soundEnabled: false })
@@ -60,7 +60,7 @@ describe('Notification preferences, offline accumulation, and mandatory security
     const courier = await assignCourier(app, db, createdOrder.orderId);
 
     await sendChatMessage(app, courier.cookies, createdOrder.orderId, {
-      content: 'Disabled chat test',
+      content: 'No persistent chat notification',
     }).expect(HttpStatus.CREATED);
     expect(await listDbUserNotifications(db, client.userId)).toHaveLength(0);
 
@@ -72,16 +72,8 @@ describe('Notification preferences, offline accumulation, and mandatory security
     expect(await listDbUserNotifications(db, manager.userId)).toHaveLength(0);
 
     await patchMySettings(app, client.cookies)
-      .send({ notifications: { chat: true } })
+      .send({ notifications: { orders: true } })
       .expect(HttpStatus.OK);
-    await sendChatMessage(app, courier.cookies, createdOrder.orderId, {
-      content: 'Enabled chat test',
-    }).expect(HttpStatus.CREATED);
-
-    const afterReenable = await listDbUserNotifications(db, client.userId);
-    expect(afterReenable).toHaveLength(1);
-    expect(afterReenable[0].eventType).toBe(NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE);
-
     await deliverOrderAsCourier(
       app,
       db,
@@ -89,11 +81,20 @@ describe('Notification preferences, offline accumulation, and mandatory security
       courier.cookies,
       createdOrder.orderId,
     );
+
+    const afterReenable = await listDbUserNotifications(db, client.userId);
+    expect(afterReenable.some((n) => n.eventType === NOTIFICATION_EVENT_TYPE.ORDER_DELIVERED)).toBe(
+      true,
+    );
     await submitReview(app, client.cookies, createdOrder.orderId, {
       rating: 5,
       comment: 'Отлично',
     }).expect(HttpStatus.CREATED);
-    expect(await listDbUserNotifications(db, client.userId)).toHaveLength(1);
+    expect(
+      (await listDbUserNotifications(db, client.userId)).every(
+        (n) => n.category === NOTIFICATION_CATEGORY.ORDERS,
+      ),
+    ).toBe(true);
   });
 
   it('should exclude blocked, deleted, and missing recipients while enforcing mandatory security notifications', async () => {
@@ -104,7 +105,7 @@ describe('Notification preferences, offline accumulation, and mandatory security
 
     await patchMySettings(app, activeClient.cookies)
       .send({
-        notifications: { orders: false, payments: false, chat: false, support: false },
+        notifications: { orders: false, payments: false, support: false },
         soundEnabled: false,
       })
       .expect(HttpStatus.OK);

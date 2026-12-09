@@ -20,20 +20,20 @@ function makeNotification(overrides: Partial<NotificationItem>): NotificationIte
   };
 }
 
-test('should resolve client order, chat, payment, support and security destinations', () => {
+test('should resolve client order, payment, support and security destinations', () => {
   expect(
     resolveNotificationDestination(makeNotification({ payload: { orderId: 15 } }), ROLE.CLIENT),
   ).toBe('/orders/15');
   expect(
     resolveNotificationDestination(
       makeNotification({
-        category: NOTIFICATION_CATEGORY.CHAT,
-        eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
-        payload: { orderId: 15, messageId: 9 },
+        category: NOTIFICATION_CATEGORY.PAYMENTS,
+        eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED,
+        payload: { orderId: 15, paymentId: 4 },
       }),
       ROLE.CLIENT,
     ),
-  ).toBe('/orders/15?chat=1');
+  ).toBe('/orders/15');
   expect(
     resolveNotificationDestination(
       makeNotification({
@@ -56,20 +56,10 @@ test('should resolve client order, chat, payment, support and security destinati
   ).toBe(APP_ROUTES.PROFILE);
 });
 
-test('should keep courier inside courier routes and resolve review, support and chat destinations', () => {
+test('should keep courier inside courier routes and resolve review and support destinations', () => {
   expect(
     resolveNotificationDestination(makeNotification({ payload: { orderId: 15 } }), ROLE.COURIER),
   ).toBe(APP_ROUTES.COURIER_WORK);
-  expect(
-    resolveNotificationDestination(
-      makeNotification({
-        category: NOTIFICATION_CATEGORY.CHAT,
-        eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
-        payload: { orderId: 15 },
-      }),
-      ROLE.COURIER,
-    ),
-  ).toBe('/courier?chat=1');
   expect(
     resolveNotificationDestination(
       makeNotification({

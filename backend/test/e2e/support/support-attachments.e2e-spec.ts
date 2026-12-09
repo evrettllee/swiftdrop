@@ -152,7 +152,7 @@ describe('Support ticket photo attachments lifecycle and realtime (e2e)', () => 
     expect(managerNotes.filter((n) => n.category === NOTIFICATION_CATEGORY.SUPPORT)).toHaveLength(
       4,
     );
-    expect(managerNotes.some((n) => n.category === NOTIFICATION_CATEGORY.CHAT)).toBe(false);
+    expect(managerNotes.some((n) => n.category !== NOTIFICATION_CATEGORY.SUPPORT)).toBe(false);
     expect(memoryStorage.objects.size).toBe(5);
     await roundTrip(clientSock);
   });

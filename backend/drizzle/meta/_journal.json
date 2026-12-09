@@ -309,6 +309,13 @@
       "when": 1796580886558,
       "tag": "0043_courier_auto_offline",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796845836182,
+      "tag": "0044_remove_chat_notification_category",
+      "breakpoints": true
     }
   ]
 }

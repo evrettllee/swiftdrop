@@ -1,4 +1,7 @@
-import { NOTIFICATION_CATEGORY, NOTIFICATION_EVENT_TYPE } from '../../src/shared/config/notifications';
+import {
+  NOTIFICATION_CATEGORY,
+  NOTIFICATION_EVENT_TYPE,
+} from '../../src/shared/config/notifications';
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
 import { ROLE, type Role } from '../../src/shared/session/auth-user';
 
@@ -84,11 +87,11 @@ export function buildSampleItemsForRole(role: Role): RawNotification[] {
         payload: { orderId: 48213, reviewId: 12 },
       }),
       makeRawNotification(202, {
-        category: NOTIFICATION_CATEGORY.CHAT,
-        eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
-        title: 'Сообщение в чате заказа',
-        body: 'Клиент: Подъезд со стороны двора',
-        payload: { orderId: 48213, messageId: 33 },
+        category: NOTIFICATION_CATEGORY.ORDERS,
+        eventType: NOTIFICATION_EVENT_TYPE.ORDER_ASSIGNED,
+        title: 'Назначен заказ',
+        body: 'Вам назначен заказ №48213',
+        payload: { orderId: 48213 },
       }),
     ];
   }

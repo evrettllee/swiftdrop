@@ -25,13 +25,9 @@ describe('Notifications backend filtering, sorting, search and pagination (e2e)'
     db = app.get<Database>(DRIZZLE);
   });
 
-  beforeEach(async () => {
-    await resetTestData(db);
-  });
+  beforeEach(async () => resetTestData(db));
 
-  afterAll(async () => {
-    await app.close();
-  });
+  afterAll(async () => app.close());
 
   it('should filter by status, category, period, search, sort bidirectionally, and enforce role visibility', async () => {
     const client = await createRoleSession(app, db, ROLE.CLIENT, '4');
@@ -129,6 +125,10 @@ describe('Notifications backend filtering, sorting, search and pagination (e2e)'
       unreadOrdersToday.body.items.map((item: { notificationId: number }) => item.notificationId),
     ).toEqual([nRecent, nSame1]);
 
+    const searchByNumero = await getNotifications(app, client.cookies, { q: '№48213' }).expect(
+      HttpStatus.OK,
+    );
+    expect(searchByNumero.body.total).toBe(2);
     const searchPage1 = await getNotifications(app, client.cookies, {
       q: '#48213',
       limit: 1,
@@ -156,7 +156,6 @@ describe('Notifications backend filtering, sorting, search and pagination (e2e)'
       category: NOTIFICATION_CATEGORY.REVIEWS,
     }).expect(HttpStatus.OK);
     expect(foreignCat.body).toEqual({ items: [], nextCursor: null, total: 0 });
-
     await getUnreadNotificationsCount(app, client.cookies).expect(HttpStatus.OK, {
       unreadCount: 2,
     });

@@ -1,31 +1,31 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { sql } from 'drizzle-orm';
 import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
-import { NotificationsService } from '@/modules/notifications/services/notifications.service';
+import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.constants';
 import { createTestApp } from '@test/support/app';
 import {
   assignCourier,
+  getChatHistory,
   markChatRead,
+  OpenSockets,
   placeConfirmedOrder,
   sendChatMessage,
 } from '@test/support/chat';
 import { COURIER_ACCOUNT, SECOND_COURIER_ACCOUNT } from '@test/support/couriers';
-import {
-  findUserIdByEmail,
-  listDbUserNotifications,
-  patchNotificationRead,
-} from '@test/support/notifications';
+import { findUserIdByEmail, listDbUserNotifications } from '@test/support/notifications';
 import { resetServiceArea } from '@test/support/pricing';
 import { createRoleSession } from '@test/support/profile';
 import { deliverOrderAsCourier, submitReview } from '@test/support/reviews';
+import { joinOrderRoom, listenTestApp, waitForEvent } from '@test/support/sockets';
 import { patchMySettings } from '@test/support/user-settings';
 
-describe('Persistent chat and review notifications (e2e)', () => {
+describe('Order chat realtime delivery without persistent notifications and review notifications (e2e)', () => {
   let app: NestExpressApplication;
   let db: Database;
   const getRoute = jest.fn();
@@ -43,53 +43,68 @@ describe('Persistent chat and review notifications (e2e)', () => {
     await app.close();
   });
 
-  it('should persist order chat notifications without body leak, deduplicate by key, and keep chat read state separate', async () => {
+  it('should persist chat messages, emit realtime chat events, keep read state operational, and never create persistent chat notifications', async () => {
+    const baseUrl = await listenTestApp(app);
+    const sockets = new OpenSockets();
     const client = await createRoleSession(app, db, ROLE.CLIENT, '1');
     const orderId = await placeConfirmedOrder(app, db, client.cookies);
     const courier = await assignCourier(app, db, orderId, COURIER_ACCOUNT);
     const courierUserId = await findUserIdByEmail(db, COURIER_ACCOUNT.email);
-
-    const secretText = 'Код домофона 7788';
-    const firstMsg = await sendChatMessage(app, client.cookies, orderId, {
-      content: secretText,
-    }).expect(HttpStatus.CREATED);
-    const messageId = firstMsg.body.message.messageId;
-    await db.transaction((tx) =>
-      app.get(NotificationsService).createInTx(tx, {
-        userId: courierUserId,
-        category: NOTIFICATION_CATEGORY.CHAT,
-        eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
-        title: 'Dup',
-        body: 'Dup',
-        payload: { orderId, messageId },
-        eventKey: `chat_message:${messageId}`,
-      }),
-    );
-
-    expect(await listDbUserNotifications(db, client.userId)).toHaveLength(0);
-    const courierNotes = await listDbUserNotifications(db, courierUserId);
-    expect(courierNotes).toHaveLength(1);
-    expect(courierNotes[0].category).toBe(NOTIFICATION_CATEGORY.CHAT);
-    expect(courierNotes[0].eventType).toBe(NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE);
-    expect(courierNotes[0].body).not.toContain(secretText);
-    expect(courierNotes[0].payload).toEqual({ orderId, messageId });
+    const clientNotificationsBefore = (await listDbUserNotifications(db, client.userId)).length;
+    const courierNotificationsBefore = (await listDbUserNotifications(db, courierUserId)).length;
 
     await patchMySettings(app, client.cookies)
       .send({ notifications: { chat: false } })
-      .expect(HttpStatus.OK);
-    const courierMsg = await sendChatMessage(app, courier.cookies, orderId, {
-      content: 'Стою у двери',
-    }).expect(HttpStatus.CREATED);
-    expect(await listDbUserNotifications(db, client.userId)).toHaveLength(0);
+      .expect(HttpStatus.BAD_REQUEST);
 
-    await markChatRead(app, courier.cookies, orderId, { upToMessageId: messageId }).expect(
-      HttpStatus.OK,
+    const courierSocket = await sockets.connect(baseUrl, courier.cookies);
+    await joinOrderRoom(courierSocket, { orderId });
+    const messagePromise = waitForEvent<{ orderId: number; message: { messageId: number } }>(
+      courierSocket,
+      SOCKET_EVENTS.MESSAGE_NEW,
     );
-    expect((await listDbUserNotifications(db, courierUserId))[0].readAt).toBeNull();
-    await patchNotificationRead(app, courier.cookies, courierNotes[0].notificationId).expect(
-      HttpStatus.OK,
-    );
-    expect(courierMsg.body.message.messageId).toBeGreaterThan(0);
+
+    try {
+      const firstMsg = await sendChatMessage(app, client.cookies, orderId, {
+        content: 'Код домофона 7788',
+      }).expect(HttpStatus.CREATED);
+      const messageId = firstMsg.body.message.messageId;
+      const incoming = await messagePromise;
+      expect(incoming.orderId).toBe(orderId);
+      expect(incoming.message.messageId).toBe(messageId);
+
+      const courierMsg = await sendChatMessage(app, courier.cookies, orderId, {
+        content: 'Стою у двери',
+      }).expect(HttpStatus.CREATED);
+      expect(courierMsg.body.message.messageId).toBeGreaterThan(0);
+
+      expect(await listDbUserNotifications(db, client.userId)).toHaveLength(
+        clientNotificationsBefore,
+      );
+      expect(await listDbUserNotifications(db, courierUserId)).toHaveLength(
+        courierNotificationsBefore,
+      );
+
+      await markChatRead(app, courier.cookies, orderId, { upToMessageId: messageId }).expect(
+        HttpStatus.OK,
+      );
+      const history = await getChatHistory(app, courier.cookies, orderId).expect(HttpStatus.OK);
+      expect(history.body.items.length).toBeGreaterThanOrEqual(2);
+
+      const enumRows = await db.execute<{ enumlabel: string }>(
+        sql`SELECT enumlabel FROM pg_enum e JOIN pg_type t ON e.enumtypid = t.oid WHERE t.typname = 'notification_category' ORDER BY enumsortorder`,
+      );
+      expect(enumRows.rows.map((row) => row.enumlabel)).toEqual([
+        NOTIFICATION_CATEGORY.ORDERS,
+        NOTIFICATION_CATEGORY.PAYMENTS,
+        NOTIFICATION_CATEGORY.SUPPORT,
+        NOTIFICATION_CATEGORY.REVIEWS,
+        NOTIFICATION_CATEGORY.OPERATIONS,
+        NOTIFICATION_CATEGORY.SECURITY,
+      ]);
+    } finally {
+      sockets.closeAll();
+    }
   });
 
   it('should notify courier on review without exposing client identity', async () => {

@@ -25,8 +25,8 @@ test('should filter via backend params, search unloaded pages, group by date, so
     const isTarget = id === 77;
     return makeRawNotification(id, {
       category: id % 2 === 0 ? 'orders' : 'support',
-      title: isTarget ? 'Специальный заказ клиента' : `Событие списка #${id}`,
-      body: isTarget ? 'Передан курьеру на доставку' : `Описание #${id}`,
+      title: isTarget ? 'Специальный заказ клиента' : `Событие списка №${id}`,
+      body: isTarget ? 'Передан курьеру на доставку' : `Описание №${id}`,
       payload: isTarget ? { orderId: 48213 } : { ticketId: id },
       isRead: id % 3 === 0,
       readAt: id % 3 === 0 ? new Date(now - idx * 60_000).toISOString() : null,
@@ -62,7 +62,7 @@ test('should filter via backend params, search unloaded pages, group by date, so
   const searchInput = page.getByLabel('Поиск уведомлений');
   await expect(searchInput).toHaveAttribute('placeholder', SEARCH_PLACEHOLDER);
   expect(await searchInput.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await searchInput.fill('#48213');
+  await searchInput.fill('№48213');
   await expect(page.getByText('Специальный заказ клиента')).toBeVisible();
   await expect(page.locator('main button[data-unread]')).toHaveCount(1);
 

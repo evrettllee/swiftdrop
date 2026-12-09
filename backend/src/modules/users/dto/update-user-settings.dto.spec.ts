@@ -25,9 +25,9 @@ describe('updateUserSettingsSchema', () => {
     ).toEqual({ notifications: { reviews: false } });
     expect(
       updateUserSettingsSchema.parse({
-        notifications: { [CONFIGURABLE_NOTIFICATION_CATEGORY.CHAT]: false },
+        notifications: { [CONFIGURABLE_NOTIFICATION_CATEGORY.PAYMENTS]: false },
       }),
-    ).toEqual({ notifications: { chat: false } });
+    ).toEqual({ notifications: { payments: false } });
   });
 
   it('should reject empty payloads when no setting field is provided', () => {
@@ -44,6 +44,11 @@ describe('updateUserSettingsSchema', () => {
     expect(
       updateUserSettingsSchema.safeParse({
         notifications: { security: true },
+      }).success,
+    ).toBe(false);
+    expect(
+      updateUserSettingsSchema.safeParse({
+        notifications: { chat: false },
       }).success,
     ).toBe(false);
     expect(
