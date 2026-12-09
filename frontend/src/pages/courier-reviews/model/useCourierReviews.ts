@@ -28,6 +28,7 @@ export function useCourierReviews() {
 
   return {
     status: initial.status,
+    isReloading: initial.isReloading,
     items:
       more.extra === null ? initial.items : mergeUniqueReviews(initial.items, more.extra.items),
     total: initial.total,

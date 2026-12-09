@@ -73,6 +73,14 @@ test('should filter unrated orders, submit review from order card dialog, and di
 
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  await expect
+    .poll(async () => {
+      const boxes = await dialog
+        .getByRole('radio')
+        .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+      return boxes.every((box) => box.width >= 44 && box.height >= 44);
+    })
+    .toBe(true);
   await dialog.getByRole('radio', { name: ORDER_REVIEW_TEXTS.ratingOption(5) }).click();
   await dialog.getByLabel(ORDER_REVIEW_TEXTS.COMMENT_LABEL).fill('Отличный курьер');
   await dialog.getByRole('button', { name: ORDER_REVIEW_TEXTS.SUBMIT }).click();

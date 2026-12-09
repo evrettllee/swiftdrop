@@ -1,4 +1,3 @@
-import { StarIcon } from '@phosphor-icons/react';
 import {
   formatBasedOnReviewCount,
   formatCourierRatingLabel,
@@ -9,14 +8,35 @@ import {
   type CourierRatingSummary,
   RATING_DISTRIBUTION_KEYS,
 } from '@/shared/api';
-import { COLOR_TRANSITION_CLASS } from '@/shared/config';
+import { COLOR_TRANSITION_CLASS, ICON_SIZE } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
-import { formatRating } from '@/shared/lib/format';
-import { RATING_STAR_SIZE, StarRatingDisplay } from '@/shared/ui/rating';
+import { formatCount, formatRating } from '@/shared/lib/format';
+import { RATING_STAR_SIZE, StarGlyph, StarRatingDisplay } from '@/shared/ui/rating';
 import { COURIER_REVIEWS_TEXTS } from '../config/texts';
 
 const PERCENT_MAX = 100;
-const DISTRIBUTION_STAR_SIZE = 14;
+const MIN_COUNT_COLUMN_CHARS = 3;
+
+function buildDistribution(distribution: CourierRatingDistribution, ratingCount: number) {
+  const rows = RATING_DISTRIBUTION_KEYS.map((key) => {
+    const stars = Number(key);
+    const count = distribution[key];
+
+    return {
+      key,
+      stars,
+      count,
+      formattedCount: formatCount(count),
+      percent: Math.round((count / ratingCount) * PERCENT_MAX),
+    };
+  });
+  const countColumnChars = Math.max(
+    MIN_COUNT_COLUMN_CHARS,
+    ...rows.map((row) => row.formattedCount.length),
+  );
+
+  return { rows, countColumnChars };
+}
 
 type CourierReviewsSummaryProps = {
   summary: CourierRatingSummary;
@@ -35,13 +55,15 @@ export function CourierReviewsSummary({
     return null;
   }
 
+  const { rows, countColumnChars } = buildDistribution(distribution, summary.ratingCount);
+
   return (
     <section
       aria-label={COURIER_REVIEWS_TEXTS.PAGE_TITLE}
       className="flex flex-col gap-5 rounded-xl bg-surface p-4 shadow-md lg:p-6 dark:border dark:border-border"
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <span className="text-display-sm leading-none font-bold tabular-nums">
             {formatRating(summary.ratingAverage)}
           </span>
@@ -60,43 +82,40 @@ export function CourierReviewsSummary({
       </div>
       <div
         aria-label={COURIER_REVIEWS_TEXTS.DISTRIBUTION_LABEL}
-        className="flex flex-col gap-1.5 border-t border-border pt-4"
+        className="flex flex-col gap-1 border-t border-border pt-4"
       >
-        {RATING_DISTRIBUTION_KEYS.map((key) => {
-          const stars = Number(key);
-          const count = distribution[key];
-          const percent = Math.round((count / summary.ratingCount) * PERCENT_MAX);
-          const isSelected = selectedRating === stars;
+        {rows.map((row) => {
+          const isSelected = selectedRating === row.stars;
 
           return (
             <button
-              key={key}
+              key={row.key}
               type="button"
               aria-pressed={isSelected}
-              aria-label={COURIER_REVIEWS_TEXTS.distributionFilterLabel(stars, count)}
-              onClick={() => onSelectRating(isSelected ? null : stars)}
+              aria-label={COURIER_REVIEWS_TEXTS.distributionFilterLabel(row.stars, row.count)}
+              onClick={() => onSelectRating(isSelected ? null : row.stars)}
               className={joinClassNames(
-                'flex items-center gap-3 rounded-md px-2 py-1 text-left text-small',
+                'flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 text-left text-small',
                 COLOR_TRANSITION_CLASS,
                 isSelected ? 'bg-selected' : 'hover:bg-surface-muted',
               )}
             >
               <span className="inline-flex w-8 shrink-0 items-center justify-end gap-1 font-medium tabular-nums">
-                <span>{stars}</span>
-                <StarIcon
-                  size={DISTRIBUTION_STAR_SIZE}
-                  weight="fill"
-                  aria-hidden="true"
-                  className="text-star"
-                />
+                <span>{row.stars}</span>
+                <StarGlyph size={ICON_SIZE.SMALL} fillRatio={1} />
               </span>
-              <span className="h-2 flex-1 overflow-hidden rounded-full bg-field">
+              <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-field">
                 <span
                   className="block h-full rounded-full bg-star"
-                  style={{ width: `${percent}%` }}
+                  style={{ width: `${row.percent}%` }}
                 />
               </span>
-              <span className="w-8 shrink-0 text-end text-fg-secondary tabular-nums">{count}</span>
+              <span
+                className="min-w-8 shrink-0 text-end whitespace-nowrap text-fg-secondary tabular-nums"
+                style={{ minWidth: `${countColumnChars}ch` }}
+              >
+                {row.formattedCount}
+              </span>
             </button>
           );
         })}

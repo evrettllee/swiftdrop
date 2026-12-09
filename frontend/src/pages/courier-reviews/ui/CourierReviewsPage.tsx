@@ -55,7 +55,7 @@ function CourierReviewsReadyContent({ model }: { model: ReturnType<typeof useCou
         onSortChange={model.setSort}
       />
       {model.items.length === 0 ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4" aria-busy={model.isReloading}>
           <EmptyState
             icon={StarIcon}
             title={COURIER_REVIEWS_TEXTS.FILTERED_EMPTY_TITLE}
@@ -64,7 +64,7 @@ function CourierReviewsReadyContent({ model }: { model: ReturnType<typeof useCou
           <ReviewsFooter model={model} total={model.total} />
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4" aria-busy={model.isReloading}>
           <ul aria-label={COURIER_REVIEWS_TEXTS.PAGE_TITLE} className="flex flex-col gap-3">
             {model.items.map((item) => (
               <li key={item.reviewId}>
@@ -96,7 +96,7 @@ export function CourierReviewsPage() {
         />
         <PageTitle>{COURIER_REVIEWS_TEXTS.PAGE_TITLE}</PageTitle>
       </div>
-      {model.status === LIST_STATUS.LOADING ? (
+      {model.status === LIST_STATUS.LOADING && !model.isReloading ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-32 w-full rounded-xl" />
           <Skeleton className="h-28 w-full rounded-lg" />
@@ -129,7 +129,7 @@ export function CourierReviewsPage() {
           <ReviewsFooter model={model} total={0} />
         </div>
       ) : null}
-      {model.status === LIST_STATUS.READY && hasAnyReviews ? (
+      {(model.status === LIST_STATUS.READY || model.isReloading) && hasAnyReviews ? (
         <CourierReviewsReadyContent model={model} />
       ) : null}
     </div>
