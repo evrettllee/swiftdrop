@@ -43,10 +43,6 @@ export function useCourierReviews() {
     sort,
     setRatingFilter,
     setSort,
-    resetFilters: useCallback(() => {
-      setRatingFilter(null);
-      setSort(COURIER_REVIEWS_SORT.NEWEST);
-    }, []),
     reload: useCallback(() => {
       clearLoadMoreError();
       setReloadTick((current) => current + 1);

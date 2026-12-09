@@ -58,14 +58,16 @@ export function ManagerCollectionView({
       scrollRef={isDesktop ? splitScroll.scrollRef : undefined}
       onScroll={isDesktop ? splitScroll.onScroll : undefined}
       footer={
-        <Pagination
-          page={params.values.page}
-          totalPages={totalPages}
-          total={page.listTotal}
-          pageSize={params.values.limit}
-          onChange={(nextPage) => params.update({ page: nextPage })}
-          start={<PageSizeSelect value={params.values.limit} onChange={params.setLimit} />}
-        />
+        page.listTotal > 0 ? (
+          <Pagination
+            page={params.values.page}
+            totalPages={totalPages}
+            total={page.listTotal}
+            pageSize={params.values.limit}
+            onChange={(nextPage) => params.update({ page: nextPage })}
+            start={<PageSizeSelect value={params.values.limit} onChange={params.setLimit} />}
+          />
+        ) : undefined
       }
     />
   );

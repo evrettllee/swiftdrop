@@ -43,6 +43,10 @@ test('should show the couriers as cards with the pages under them', async () => 
   await expect(list).toContainText('Приглашён');
   await expect(list).toContainText('доставлено 0');
   await expect(page.getByText('Страница 1 из 1')).toBeVisible();
+  const navDirection = await page
+    .getByRole('navigation', { name: 'Страницы' })
+    .evaluate((el) => getComputedStyle(el).flexDirection);
+  expect(navDirection).toBe('row');
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByLabel(TEXTS.SORT)).toHaveText(/Новые/);
   await expectNoOverflow();

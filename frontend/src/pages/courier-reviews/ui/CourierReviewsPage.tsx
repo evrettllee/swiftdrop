@@ -60,11 +60,7 @@ function CourierReviewsReadyContent({ model }: { model: ReturnType<typeof useCou
             icon={StarIcon}
             title={COURIER_REVIEWS_TEXTS.FILTERED_EMPTY_TITLE}
             text={COURIER_REVIEWS_TEXTS.FILTERED_EMPTY_TEXT}
-          >
-            <Button variant="secondary" onClick={model.resetFilters}>
-              {COURIER_REVIEWS_TEXTS.RESET_FILTER}
-            </Button>
-          </EmptyState>
+          />
           <ReviewsFooter model={model} total={model.total} />
         </div>
       ) : (
