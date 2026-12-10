@@ -8,7 +8,7 @@ import type { Database } from '@/database/database.module';
 import { orders, orderStatusHistory } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
 import { placeOrders, readOrderStatus } from '@test/support/orders';
@@ -19,6 +19,7 @@ import {
   postWebhook,
   readPaymentStatus,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
   PAYMENT_REF,
 } from '@test/support/payments';
@@ -38,6 +39,8 @@ describe('Payment webhook (e2e)', () => {
     orderId,
     sessionId: CHECKOUT_SESSION.sessionId,
     paymentRef: PAYMENT_REF,
+    amountMinor: VALID_ORDER_AMOUNT_MINOR,
+    currency: PAYMENT_CURRENCY,
   });
 
   beforeAll(async () => {

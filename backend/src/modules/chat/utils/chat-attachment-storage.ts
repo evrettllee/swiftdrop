@@ -105,15 +105,17 @@ export async function streamChatAttachmentObject(
   storage: StorageService,
   objectKey: string,
   baseFilename: string,
+  expectedMimeType: string | null = null,
 ): Promise<PrivateImageStream> {
   try {
     const object = await storage.getObjectStream(objectKey);
+    const contentType = expectedMimeType ?? object.contentType;
 
     return {
       stream: object.stream,
-      contentType: object.contentType,
+      contentType,
       sizeBytes: object.sizeBytes,
-      filename: `${baseFilename}.${resolveExtension(object.contentType)}`,
+      filename: `${baseFilename}.${resolveExtension(contentType)}`,
       etag: object.etag,
     };
   } catch (error) {

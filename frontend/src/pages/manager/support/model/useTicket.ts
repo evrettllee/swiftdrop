@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import {
+  clearSupportDraft,
   lastIncomingMessageId,
   useSupportRead,
   useSupportSend,
@@ -44,7 +45,7 @@ function useClosedEvent(ticketId: number, reload: () => void): void {
   );
 }
 
-export function useTicket(ticketId: number, onChanged: () => void) {
+export function useTicket(ticketId: number, onClosed: (ticketId: number) => void) {
   const details = useLoad<SupportTicket>(
     String(ticketId),
     (signal) => getSupportTicket(ticketId, { signal }),
@@ -62,7 +63,13 @@ export function useTicket(ticketId: number, onChanged: () => void) {
     }
   }, [room.joins, reload]);
 
-  useClosedEvent(ticketId, reload);
+  const handleClosedEvent = useCallback(() => {
+    clearSupportDraft(SUPPORT_SIDE.STAFF, ticketId);
+    reload();
+    onClosed(ticketId);
+  }, [ticketId, reload, onClosed]);
+
+  useClosedEvent(ticketId, handleClosedEvent);
   useSupportRead({
     side: SUPPORT_SIDE.STAFF,
     ticketId,
@@ -77,8 +84,9 @@ export function useTicket(ticketId: number, onChanged: () => void) {
     onClosed: reload,
   });
   const close = useTicketClose(ticketId, (closed) => {
+    clearSupportDraft(SUPPORT_SIDE.STAFF, ticketId);
     replace(closed);
-    onChanged();
+    onClosed(ticketId);
   });
 
   return {

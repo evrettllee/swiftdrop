@@ -36,7 +36,9 @@ export class SocketAuthService {
     if (token) {
       try {
         const payload = await this.jwt.verifyAsync<VerifiedPayload>(token, { secret: this.secret });
-        const user = await this.users.findById(Number(payload.sub));
+        const userId = Number(payload.sub);
+        const user =
+          Number.isInteger(userId) && userId > 0 ? await this.users.findById(userId) : null;
 
         if (
           user &&

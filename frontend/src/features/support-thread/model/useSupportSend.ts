@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  SUPPORT_ATTACHMENT_POLICY,
   SUPPORT_SEND_FAILURE,
   type SupportMessage,
   type SupportSendErrorDetails,
@@ -8,7 +9,9 @@ import {
   supportSendErrorDetails,
 } from '@/shared/support-api';
 import { isValidAttachmentSubmission } from '@/shared/ui/chat';
-import { useSupportAttachmentDraft } from './support-attachment';
+import { SUPPORT_VALIDATION_TEXTS } from './support-attachment';
+import { clearSupportDraft, supportDraftScopeKey } from './support-draft-store';
+import { usePersistentSupportDraft } from './usePersistentSupportDraft';
 
 type SendOptions = {
   side: SupportSide;
@@ -21,7 +24,7 @@ type FailureRecord = { scopeKey: string; details: SupportSendErrorDetails } | nu
 
 async function submitSupportReply(
   options: SendOptions,
-  draft: ReturnType<typeof useSupportAttachmentDraft>,
+  draft: ReturnType<typeof usePersistentSupportDraft>,
   scopeKey: string,
   setIsSending: (sending: boolean) => void,
   setFailureDetails: (failure: FailureRecord) => void,
@@ -44,6 +47,7 @@ async function submitSupportReply(
     const details = supportSendErrorDetails(error);
     setFailureDetails({ scopeKey, details });
     if (details.kind === SUPPORT_SEND_FAILURE.CLOSED) {
+      clearSupportDraft(options.side, options.ticketId);
       options.onClosed();
     }
     return false;
@@ -53,8 +57,12 @@ async function submitSupportReply(
 }
 
 export function useSupportSend(options: SendOptions) {
-  const scopeKey = `${options.side}:${options.ticketId}`;
-  const draft = useSupportAttachmentDraft(scopeKey);
+  const scopeKey = supportDraftScopeKey(options.side, options.ticketId);
+  const draft = usePersistentSupportDraft(
+    scopeKey,
+    SUPPORT_ATTACHMENT_POLICY,
+    SUPPORT_VALIDATION_TEXTS,
+  );
   const [isSending, setIsSending] = useState(false);
   const [failureDetails, setFailureDetails] = useState<FailureRecord>(null);
   const activeFailure = failureDetails?.scopeKey === scopeKey ? failureDetails.details : null;

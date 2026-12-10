@@ -57,49 +57,49 @@ SwiftDrop: веб-приложение и информационная сист�
 
 Шаблон: `.env.example` в корне. Значения ниже подходят для локальной разработки; секреты в репозиторий не коммитятся.
 
-| Переменная              | Назначение                                                               | Пример                                                           |
-| ----------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `NODE_ENV`              | Окружение: `development`, `test` или `production`                        | `development`                                                    |
-| `PORT`                  | Порт backend                                                             | `8080`                                                           |
-| `APP_URL`               | Публичный адрес frontend, на него Stripe возвращает клиента после оплаты | `http://localhost:5173`                                          |
-| `POSTGRES_USER`         | Пользователь PostgreSQL в docker compose                                 | `swiftdrop`                                                      |
-| `POSTGRES_PASSWORD`     | Пароль PostgreSQL в docker compose                                       | `swiftdrop`                                                      |
-| `POSTGRES_DB`           | Имя основной базы                                                        | `swiftdrop`                                                      |
-| `POSTGRES_PORT`         | Порт PostgreSQL на хосте                                                 | `5432`                                                           |
-| `DATABASE_URL`          | Подключение backend и drizzle-kit к базе                                 | `postgresql://swiftdrop:swiftdrop@localhost:5432/swiftdrop`      |
-| `TEST_DATABASE_URL`     | База для тестов, имя должно оканчиваться на `_test`                      | `postgresql://swiftdrop:swiftdrop@localhost:5432/swiftdrop_test` |
-| `S3_ENDPOINT`           | Адрес S3-хранилища                                                       | `http://localhost:9000`                                          |
-| `S3_REGION`             | Регион S3 для подписи SigV4                                              | `us-east-1`                                                      |
-| `S3_ACCESS_KEY`         | Ключ доступа хранилища (контейнер `storage`)                             | `swiftdrop`                                                      |
-| `S3_SECRET_KEY`         | Секретный ключ хранилища (контейнер `storage`)                           | `swiftdrop123`                                                   |
-| `S3_BUCKET`             | Имя бакета                                                               | `swiftdrop`                                                      |
-| `S3_FORCE_PATH_STYLE`   | Path-style адресация S3 (`true` для RustFS)                              | `true`                                                           |
-| `S3_TIMEOUT_MS`         | Таймаут операций S3 в миллисекундах (1000–60000)                         | `10000`                                                          |
-| `S3_SIGNED_URL_TTL_SECONDS` | Время жизни временной ссылки GET в секундах (1–300)                  | `60`                                                             |
-| `OSRM_URL`              | Адрес сервиса маршрутизации OSRM                                         | `https://routing.openstreetmap.de`                               |
-| `SEED_ADMIN_EMAIL`      | Email администратора, которого создаёт `db:seed`                         | `admin@swiftdrop.local`                                          |
-| `SEED_ADMIN_PASSWORD`   | Пароль этого администратора                                              | `Admin12345`                                                     |
-| `SEED_MANAGER_EMAIL`    | Необязательный email менеджера для `db:seed`                             | пусто                                                            |
-| `SEED_MANAGER_PASSWORD` | Пароль этого менеджера (если указан `SEED_MANAGER_EMAIL`)                | пусто                                                            |
-| `SEED_COURIER_EMAIL`    | Необязательный email курьера для `db:seed`                               | пусто                                                            |
-| `SEED_COURIER_PASSWORD` | Пароль этого курьера (если указан `SEED_COURIER_EMAIL`)                  | пусто                                                            |
-| `JWT_ACCESS_SECRET`     | Секрет подписи access-токенов, не короче 32 символов                     | случайная строка                                                 |
-| `OTP_HMAC_SECRET`       | Секрет HMAC одноразовых OTP-кодов подтверждения/смены email (от 32 симв.) | случайная строка                                                 |
-| `GOOGLE_CLIENT_ID`      | OAuth-клиент Google                                                      | из Google Cloud Console                                          |
-| `GOOGLE_CLIENT_SECRET`  | Секрет OAuth-клиента Google                                              | из Google Cloud Console                                          |
-| `GOOGLE_CALLBACK_URL`   | Адрес возврата после входа через Google                                  | `http://localhost:5173/api/auth/google/callback`                 |
-| `YANDEX_CLIENT_ID`      | OAuth-клиент Яндекса                                                     | из Яндекс OAuth                                                  |
-| `YANDEX_CLIENT_SECRET`  | Секрет OAuth-клиента Яндекса                                             | из Яндекс OAuth                                                  |
-| `YANDEX_CALLBACK_URL`   | Адрес возврата после входа через Яндекс                                  | `http://localhost:5173/api/auth/yandex/callback`                 |
-| `STRIPE_SECRET_KEY`     | Секретный ключ Stripe тестового режима, начинается с `sk_test_`          | из Stripe Dashboard                                              |
-| `STRIPE_WEBHOOK_SECRET` | Секрет подписи вебхука, начинается с `whsec_`                            | вывод `stripe listen --print-secret`                             |
-| `VITE_MAPBOX_TOKEN`     | Публичный токен Mapbox для frontend                                      | `pk....`                                                         |
-| `MAIL_HOST`             | SMTP-сервер; пустой вне production: письма не уходят, только запись в лог | `smtp.gmail.com`                                                 |
-| `MAIL_PORT`             | Порт SMTP                                                                | `465`                                                            |
-| `MAIL_SECURE`           | TLS с начала соединения: `true` или `false`                              | `true`                                                           |
-| `MAIL_USER`             | Логин SMTP                                                               | адрес ящика                                                      |
-| `MAIL_PASSWORD`         | Пароль SMTP (для Gmail пароль приложения)                                | из настроек аккаунта                                             |
-| `MAIL_FROM`             | Отправитель писем                                                        | `SwiftDrop <no-reply@example.com>`                               |
+| Переменная                  | Назначение                                                                | Пример                                                           |
+| --------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `NODE_ENV`                  | Окружение: `development`, `test` или `production`                         | `development`                                                    |
+| `PORT`                      | Порт backend                                                              | `8080`                                                           |
+| `APP_URL`                   | Публичный адрес frontend, на него Stripe возвращает клиента после оплаты  | `http://localhost:5173`                                          |
+| `POSTGRES_USER`             | Пользователь PostgreSQL в docker compose                                  | `swiftdrop`                                                      |
+| `POSTGRES_PASSWORD`         | Пароль PostgreSQL в docker compose                                        | `swiftdrop`                                                      |
+| `POSTGRES_DB`               | Имя основной базы                                                         | `swiftdrop`                                                      |
+| `POSTGRES_PORT`             | Порт PostgreSQL на хосте                                                  | `5432`                                                           |
+| `DATABASE_URL`              | Подключение backend и drizzle-kit к базе                                  | `postgresql://swiftdrop:swiftdrop@localhost:5432/swiftdrop`      |
+| `TEST_DATABASE_URL`         | База для тестов, имя должно оканчиваться на `_test`                       | `postgresql://swiftdrop:swiftdrop@localhost:5432/swiftdrop_test` |
+| `S3_ENDPOINT`               | Адрес S3-хранилища                                                        | `http://localhost:9000`                                          |
+| `S3_REGION`                 | Регион S3 для подписи SigV4                                               | `us-east-1`                                                      |
+| `S3_ACCESS_KEY`             | Ключ доступа хранилища (контейнер `storage`)                              | `swiftdrop`                                                      |
+| `S3_SECRET_KEY`             | Секретный ключ хранилища (контейнер `storage`)                            | `swiftdrop123`                                                   |
+| `S3_BUCKET`                 | Имя бакета                                                                | `swiftdrop`                                                      |
+| `S3_FORCE_PATH_STYLE`       | Path-style адресация S3 (`true` для RustFS)                               | `true`                                                           |
+| `S3_TIMEOUT_MS`             | Таймаут операций S3 в миллисекундах (1000–60000)                          | `10000`                                                          |
+| `S3_SIGNED_URL_TTL_SECONDS` | Время жизни временной ссылки GET в секундах (1–300)                       | `60`                                                             |
+| `OSRM_URL`                  | Адрес сервиса маршрутизации OSRM                                          | `https://routing.openstreetmap.de`                               |
+| `SEED_ADMIN_EMAIL`          | Email администратора, которого создаёт `db:seed`                          | `admin@swiftdrop.local`                                          |
+| `SEED_ADMIN_PASSWORD`       | Пароль этого администратора                                               | `Admin12345`                                                     |
+| `SEED_MANAGER_EMAIL`        | Необязательный email менеджера для `db:seed`                              | пусто                                                            |
+| `SEED_MANAGER_PASSWORD`     | Пароль этого менеджера (если указан `SEED_MANAGER_EMAIL`)                 | пусто                                                            |
+| `SEED_COURIER_EMAIL`        | Необязательный email курьера для `db:seed`                                | пусто                                                            |
+| `SEED_COURIER_PASSWORD`     | Пароль этого курьера (если указан `SEED_COURIER_EMAIL`)                   | пусто                                                            |
+| `JWT_ACCESS_SECRET`         | Секрет подписи access-токенов, не короче 32 символов                      | случайная строка                                                 |
+| `OTP_HMAC_SECRET`           | Секрет HMAC одноразовых OTP-кодов подтверждения/смены email (от 32 симв.) | случайная строка                                                 |
+| `GOOGLE_CLIENT_ID`          | OAuth-клиент Google                                                       | из Google Cloud Console                                          |
+| `GOOGLE_CLIENT_SECRET`      | Секрет OAuth-клиента Google                                               | из Google Cloud Console                                          |
+| `GOOGLE_CALLBACK_URL`       | Адрес возврата после входа через Google                                   | `http://localhost:5173/api/auth/google/callback`                 |
+| `YANDEX_CLIENT_ID`          | OAuth-клиент Яндекса                                                      | из Яндекс OAuth                                                  |
+| `YANDEX_CLIENT_SECRET`      | Секрет OAuth-клиента Яндекса                                              | из Яндекс OAuth                                                  |
+| `YANDEX_CALLBACK_URL`       | Адрес возврата после входа через Яндекс                                   | `http://localhost:5173/api/auth/yandex/callback`                 |
+| `STRIPE_SECRET_KEY`         | Секретный ключ Stripe тестового режима, начинается с `sk_test_`           | из Stripe Dashboard                                              |
+| `STRIPE_WEBHOOK_SECRET`     | Секрет подписи вебхука, начинается с `whsec_`                             | вывод `stripe listen --print-secret`                             |
+| `VITE_MAPBOX_TOKEN`         | Публичный токен Mapbox для frontend                                       | `pk....`                                                         |
+| `MAIL_HOST`                 | SMTP-сервер; пустой вне production: письма не уходят, только запись в лог | `smtp.gmail.com`                                                 |
+| `MAIL_PORT`                 | Порт SMTP                                                                 | `465`                                                            |
+| `MAIL_SECURE`               | TLS с начала соединения: `true` или `false`                               | `true`                                                           |
+| `MAIL_USER`                 | Логин SMTP                                                                | адрес ящика                                                      |
+| `MAIL_PASSWORD`             | Пароль SMTP (для Gmail пароль приложения)                                 | из настроек аккаунта                                             |
+| `MAIL_FROM`                 | Отправитель писем                                                         | `SwiftDrop <no-reply@example.com>`                               |
 
 Отдельно:
 
@@ -213,3 +213,38 @@ docker-compose.dev.yml   PostgreSQL и S3-хранилище для разраб
 ```
 
 Импорты в backend: внутри своего модуля (`src/modules/<feature>`, `src/integrations/<name>`, `src/common/<area>`) пути относительные (`./`, `../`), за его пределами — через алиасы `@/` (`backend/src`) и `@test/` (`backend/test`). Импорты `../../` и глубже запрещены правилом `no-restricted-imports` в `backend/.oxlintrc.json`.
+
+## Эксплуатация и выпуск (Production Readiness)
+
+### Обязательные предпосылки перед публичным выпуском
+
+- При `NODE_ENV=production` валидация старта (`backend/src/config/env.validation.ts`, `storage-env.validation.ts`) требует заполнения всех ключей PostgreSQL, OAuth, Stripe, SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SECURE`) и приватного S3/RustFS (`S3_ENDPOINT` с протоколом `https:`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`). Длина `JWT_ACCESS_SECRET` и `OTP_HMAC_SECRET` должна быть не менее 32 символов, а dev-ключи RustFS (`swiftdrop` / `swiftdrop123`) отклоняются.
+- В каталоге `nginx/` хранится только `.gitkeep`: reverse proxy (TLS, маршрутизация `/api` и `/socket.io` в одном origin с frontend) должен быть развёрнут и настроен перед публичным запуском. На уровне прокси обязательны `Strict-Transport-Security` (HSTS) и `Content-Security-Policy` с учётом inline-инициализатора темы в `frontend/index.html`, Mapbox (`api.mapbox.com`), OAuth Google/Yandex, Stripe Checkout и WebSocket. Backend отключает `X-Powered-By` и задаёт `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
+- Текущая startup-валидация не требует `https:` или `sslmode` в строках `APP_URL`, `GOOGLE_CALLBACK_URL`, `YANDEX_CALLBACK_URL` и `DATABASE_URL`, а в `backend/src/main.ts` не настроен `trust proxy`. Перед публичным выпуском необходимо проверить протоколы в окружении и передачу клиентского IP за reverse proxy, иначе rate limiting будет опираться на адрес прокси.
+- В приложении нет эндпоинта `/health` или `/ready`. Запрос `GET /api/auth/me` (статус `401` без сессии) проверяет только доступность HTTP-процесса и маршрутизации, но не является полноценным readiness-зондом состояния PostgreSQL, S3/RustFS и смежных сервисов.
+
+### Резервное копирование и границы проверки восстановления
+
+- Бэкап PostgreSQL выполняется через `pg_dump -Fc`, восстановление через `pg_restore --no-owner --no-privileges` с последующим применением миграций Drizzle. Восстановление PostgreSQL проверено на изолированной тестовой БД; работа объектного хранилища RustFS проверена отдельными storage E2E-тестами.
+- Согласованное многокомпонентное восстановление связки «PostgreSQL + S3/RustFS» в единой репетиции не проводилось. Поскольку БД хранит ключи файлов (`users.avatar_key`, `messages.attachment_key`, `support_messages.attachment_key`), снимки БД и бакета должны сниматься и восстанавливаться из одного временного окна: старая БД поверх нового бакета оставит осиротевшие объекты, а новая БД поверх старого бакета приведёт к ошибкам чтения отсутствующих файлов.
+
+### Сверка платежей Stripe и внешние интеграции
+
+- При отменённых заказах с незавершёнными записями в `payments` из каталога `backend` запускается однократная команда сверки `npm run payments:reconcile` (`src/modules/payments/scripts/reconcile-payments.ts`).
+- Webhook и reconciliation проверяют соответствие `orderId`, `currency` и целочисленной суммы в центах (`amount_total`). При несовпадении суммы или валюты, открытой сессии или сбое обработки платёж остаётся в статусе `left_pending` (а непересчитанные заказы увеличивают `failedOrderCount` и завершают CLI с кодом выхода `1`), не переводится в `paid` автоматически, не инициирует автоматический возврат и подлежит ручной разборке оператором в Stripe Dashboard.
+- Внешние интеграции защищены таймаутами и резервными режимами: OSRM (кэш маршрутов, таймаут 5 с, circuit breaker), НБРБ API (кэш и fallback к последнему курсу из `exchange_rates`), SMTP (таймаут 10 с и запись инцидентов в `service_failures`), Stripe, Mapbox, Google/Yandex OAuth и S3/RustFS. В автоматических тестах реальные внешние аккаунты и сервисы (Stripe, SMTP, OAuth Google/Yandex, Mapbox, OSRM и НБРБ) не вызывались: проверка выполнялась по контрактам через тестовые адаптеры и заглушки, кроме локального контейнера PostgreSQL и RustFS.
+- Манифесты `backend/package.json` и `frontend/package.json` используют техническую версию `0.0.1`; релизная нумерация ведётся по веткам и тегам репозитория.
+
+## Технический долг и план развития (Diploma Backlog)
+
+### Выполнено перед релизом (Steps 369–372)
+
+- Адаптивная вёрстка без горизонтального переполнения на `1440px`, `1024px`, `768px`, `375px` и `320px`, единая двухпанельная рабочая область «Поддержка» менеджера с изменяемой шириной очереди, исправленное позиционирование Popover-фильтров на карте, согласованная иерархия кнопок, переработанный `PostDeliveryPrompt` (с безопасным нижним отступом списка заказов на мобильных экранах), единый компонент `ActionMenu`, вложенность и доступность `Dialog`/`Sheet`/пагинации/вкладок (включая двустороннее затухание при горизонтальной прокрутке вкладок), 44px области нажатия в отзывах курьера, dot-индикатор уведомлений в сайдбаре и мобильная панель поиска уведомлений.
+- Удалена устаревшая постоянная категория уведомлений `chat` с миграцией `0044` (realtime-чат, тосты и настройка звука сохранены); номера заказов и обращений приведены к формату `№`.
+- Добавлен пер-раундовый частичный индекс принятых откликов (`0045`), строгая сверка суммы/валюты/metadata в Stripe webhook, пер-email throttling входа и восстановления пароля, усилены проверки RBAC, IDOR и границ сессий.
+
+### Перенесено в дипломную разработку
+
+- **Архитектура и безопасность:** вынос HTTP-вызовов Stripe и НБРБ за пределы транзакций БД (`SEC-08`); мгновенная инвалидация access JWT и WebSocket-сессий при отзыве отдельных сеансов (`SEC-09`); пересмотр grace-периода конкурентного refresh (`SEC-11`); строгая production-проверка `https:`/`sslmode` в `validateEnv`, настройка `trust proxy`, шаблон конфигурации `nginx/` с `CSP` и `HSTS`; полноценный readiness-эндпоинт `/health` (`/ready`); дополнительные `CHECK`-ограничения БД; согласованное обновление производственных зависимостей (`react-router`, `exceljs`, `socket.io-client`).
+- **Транзакционные письма:** внедрение утверждённого в Step 368 визуального шаблона и иллюстраций для всех 7 видов писем (`invitation`, `password_reset_by_admin`, `password_recovery`, `email_verification`, `email_change`, `identity_verification`, `security_alert`), добавление уведомления о смене пароля, публикация брендовых ассетов по HTTPS, оптимизация OTP под нативное копирование и ручная проверка доставки в Gmail, Apple Mail и Outlook.
+- **Продукт и UI/UX:** Quick View карточки курьера для менеджера (`QV-1`) и расширенные сценарии Quick View с модерацией аватаров курьеров (`QV-2`, `QV-4`); доработка `Tooltip` (`aria-describedby`), увеличенные области нажатия ссылок в мобильном футере/auth и sticky-колонки таблиц с индикатором прокрутки (`RES-08`, `A11Y-OPT`); выравнивание версионирования пакетов к `v1.0.0`.

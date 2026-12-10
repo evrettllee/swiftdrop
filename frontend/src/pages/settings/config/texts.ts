@@ -43,10 +43,6 @@ export const NOTIFICATION_CATEGORY_META: Record<
     title: 'Оплата и возвраты',
     description: 'Успешная оплата заказа и возврат средств',
   },
-  chat: {
-    title: 'Сообщения в чате',
-    description: 'Новые сообщения в чате активного заказа',
-  },
   support: {
     title: 'Поддержка',
     description: 'Новые обращения, ответы и закрытие обращений',

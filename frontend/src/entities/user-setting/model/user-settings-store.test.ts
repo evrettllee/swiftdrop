@@ -23,7 +23,7 @@ function makeUser(userId: number, role: (typeof ROLE)[keyof typeof ROLE] = ROLE.
 }
 
 const CLIENT_DEFAULTS: UserSettings = {
-  notifications: { orders: true, payments: true, chat: true, support: true, security: true },
+  notifications: { orders: true, payments: true, support: true, security: true },
   soundEnabled: true,
 };
 
@@ -72,7 +72,7 @@ test('should preserve previous saved state on update failure and ignore duplicat
   let releaseSecond: (value: UserSettings) => void = () => {};
   const first = useUserSettingsStore
     .getState()
-    .toggleCategory(CONFIGURABLE_NOTIFICATION_CATEGORY.CHAT, false, () => {
+    .toggleCategory(CONFIGURABLE_NOTIFICATION_CATEGORY.SUPPORT, false, () => {
       calls += 1;
       return Promise.reject(new ApiError(HTTP_STATUS.SERVICE_UNAVAILABLE, 'Ошибка сети'));
     });

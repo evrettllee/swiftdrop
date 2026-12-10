@@ -102,7 +102,7 @@ export function StarRatingInput({
             onClick={() => onChange(star)}
             onKeyDown={(event) => handleKeyDown(star, event)}
             className={joinClassNames(
-              'inline-flex min-h-11 min-w-10 cursor-pointer items-center justify-center rounded-md',
+              'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
               'disabled:cursor-not-allowed disabled:opacity-60',
             )}

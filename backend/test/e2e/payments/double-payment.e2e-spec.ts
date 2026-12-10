@@ -9,7 +9,7 @@ import { payments } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
 import { ORDERS_ROUTES } from '@/modules/orders/constants/orders.constants';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { createTestApp } from '@test/support/app';
 import { COOKIE_HEADER, registerUser } from '@test/support/auth';
 import { getApi } from '@test/support/http';
@@ -20,6 +20,7 @@ import {
   postWebhook,
   readPaymentStatus,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -78,7 +79,13 @@ describe('Two paid payments of one order (e2e)', () => {
     }
 
     for (const event of events) {
-      gateway.parseWebhook.mockReturnValueOnce({ type: PAYMENT_EVENT.PAID, orderId, ...event });
+      gateway.parseWebhook.mockReturnValueOnce({
+        type: PAYMENT_EVENT.PAID,
+        orderId,
+        amountMinor: VALID_ORDER_AMOUNT_MINOR,
+        currency: PAYMENT_CURRENCY,
+        ...event,
+      });
       await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
     }
 
@@ -114,6 +121,8 @@ describe('Two paid payments of one order (e2e)', () => {
       orderId,
       sessionId: later.sessionId,
       paymentRef: LATER_PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);

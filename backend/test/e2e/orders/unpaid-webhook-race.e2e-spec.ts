@@ -13,7 +13,7 @@ import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { UNPAID_ORDER_TTL_MS } from '@/modules/orders/constants/orders.constants';
 import { UnpaidOrdersService } from '@/modules/orders/services/unpaid-orders.service';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
 import { LOCK_TEST_MARGIN_MS } from '@test/support/constants';
@@ -25,6 +25,7 @@ import {
   postWebhook,
   readPaymentStatus,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -70,6 +71,8 @@ describe('Unpaid order cancelled while its payment arrives (e2e)', () => {
       orderId,
       sessionId: CHECKOUT_SESSION.sessionId,
       paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
   });
 

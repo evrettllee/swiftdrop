@@ -46,6 +46,17 @@ test('should evaluate status, category, period, search and role rules cleanly', 
         status: NOTIFICATION_READ_STATUS_FILTER.UNREAD,
         category: NOTIFICATION_CATEGORY.ORDERS,
         period: NOTIFICATION_PERIOD_FILTER.TODAY,
+        search: '№48213',
+      },
+      ROLE.CLIENT,
+      NOW,
+    ),
+  ).toBe(true);
+  expect(
+    doesNotificationMatchFilters(
+      unreadTodayOrder,
+      {
+        ...DEFAULT_NOTIFICATION_FILTERS,
         search: '#48213',
       },
       ROLE.CLIENT,

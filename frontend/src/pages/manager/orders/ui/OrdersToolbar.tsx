@@ -72,7 +72,7 @@ export function OrdersToolbar({
           options={sortOptions}
           value={view.sort}
           onChange={(sort) => onChange({ sort: sortParamOf(view.tab, sort) })}
-          className="min-w-0 grow lg:ms-auto lg:grow-0"
+          className="min-w-0 grow lg:ms-auto lg:shrink-0 lg:grow-0"
           selectClassName="lg:w-auto lg:field-sizing-content"
         />
       </div>

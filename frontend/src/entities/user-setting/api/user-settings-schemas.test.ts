@@ -12,12 +12,10 @@ test('should map approved configurable categories for client, courier, manager a
   expect(ROLE_CONFIGURABLE_CATEGORIES[ROLE.CLIENT]).toEqual([
     CONFIGURABLE_NOTIFICATION_CATEGORY.ORDERS,
     CONFIGURABLE_NOTIFICATION_CATEGORY.PAYMENTS,
-    CONFIGURABLE_NOTIFICATION_CATEGORY.CHAT,
     CONFIGURABLE_NOTIFICATION_CATEGORY.SUPPORT,
   ]);
   expect(ROLE_CONFIGURABLE_CATEGORIES[ROLE.COURIER]).toEqual([
     CONFIGURABLE_NOTIFICATION_CATEGORY.ORDERS,
-    CONFIGURABLE_NOTIFICATION_CATEGORY.CHAT,
     CONFIGURABLE_NOTIFICATION_CATEGORY.SUPPORT,
     CONFIGURABLE_NOTIFICATION_CATEGORY.REVIEWS,
   ]);
@@ -38,11 +36,11 @@ test('should map approved configurable categories for client, courier, manager a
 test('should parse role payloads strictly and reject disabled security or foreign categories', () => {
   expect(
     parseUserSettingsForRole(ROLE.CLIENT, {
-      notifications: { orders: true, payments: false, chat: true, support: true, security: true },
+      notifications: { orders: true, payments: false, support: true, security: true },
       soundEnabled: true,
     }),
   ).toEqual({
-    notifications: { orders: true, payments: false, chat: true, support: true, security: true },
+    notifications: { orders: true, payments: false, support: true, security: true },
     soundEnabled: true,
   });
 
@@ -58,22 +56,28 @@ test('should parse role payloads strictly and reject disabled security or foreig
 
   expect(() =>
     parseUserSettingsForRole(ROLE.COURIER, {
-      notifications: { orders: true, chat: true, support: true, reviews: true, security: false },
+      notifications: { orders: true, support: true, reviews: true, security: false },
       soundEnabled: true,
     }),
   ).toThrow();
 
   expect(() =>
     parseUserSettingsForRole(ROLE.MANAGER, {
-      notifications: { orders: true, support: true, operations: true, chat: true, security: true },
+      notifications: {
+        orders: true,
+        support: true,
+        operations: true,
+        payments: true,
+        security: true,
+      },
       soundEnabled: true,
     }),
   ).toThrow();
 });
 
 test('should serialize allowed role updates and reject global, security, or cross-role mutations', () => {
-  expect(serializeUserSettingsUpdate(ROLE.CLIENT, { notifications: { chat: false } })).toEqual({
-    notifications: { chat: false },
+  expect(serializeUserSettingsUpdate(ROLE.CLIENT, { notifications: { payments: false } })).toEqual({
+    notifications: { payments: false },
   });
   expect(serializeUserSettingsUpdate(ROLE.ADMIN, { soundEnabled: false })).toEqual({
     soundEnabled: false,
@@ -83,7 +87,10 @@ test('should serialize allowed role updates and reject global, security, or cros
     serializeUserSettingsUpdate(ROLE.ADMIN, { notifications: { orders: false } }),
   ).toThrow();
   expect(() =>
-    serializeUserSettingsUpdate(ROLE.MANAGER, { notifications: { chat: false } }),
+    serializeUserSettingsUpdate(
+      ROLE.CLIENT,
+      JSON.parse('{"notifications":{"chat":false}}') as never,
+    ),
   ).toThrow();
   expect(() => serializeUserSettingsUpdate(ROLE.CLIENT, {})).toThrow();
   expect(() =>

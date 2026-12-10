@@ -50,7 +50,7 @@ export function AdminUsersPage() {
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
-      <header className="flex min-h-11 items-center justify-between gap-4">
+      <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <PageTitle>{TEXTS.TITLE}</PageTitle>
         {header}
       </header>

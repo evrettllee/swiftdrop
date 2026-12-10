@@ -91,7 +91,7 @@ describe('User settings persistence, concurrency, and account lifecycle (e2e)', 
     ).rejects.toThrow('rollback check');
 
     expect((await getMySettings(app, client.cookies).expect(HttpStatus.OK)).body).toEqual({
-      notifications: { orders: false, payments: true, chat: true, support: true, security: true },
+      notifications: { orders: false, payments: true, support: true, security: true },
       soundEnabled: false,
     });
 
@@ -103,7 +103,6 @@ describe('User settings persistence, concurrency, and account lifecycle (e2e)', 
     expect(batchBefore.get(client.userId)?.notifications).toEqual({
       orders: false,
       payments: true,
-      chat: true,
       support: true,
       security: true,
     });

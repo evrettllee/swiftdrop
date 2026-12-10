@@ -81,6 +81,11 @@ test('should close the ticket after the confirmation', async ({ page }) => {
 
   await expect(confirm).toBeHidden();
   expect(stub.closes).toEqual([91]);
+  await expect(page.getByRole('region', { name: 'Обращение' })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/ticket=/);
+
+  await page.getByRole('tab', { name: /Закрытые/ }).click();
+  await page.getByRole('button', { name: /Анна Кравец/ }).click();
   const dialog = page.getByRole('region', { name: 'Обращение' });
   await expect(dialog.getByText(/^Обращение закрыто .* · Ольга М\.$/)).toBeVisible();
   await expect(dialog.getByRole('textbox')).toHaveCount(0);

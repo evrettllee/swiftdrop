@@ -8,6 +8,7 @@ export {
   SUPPORT_VALIDATION_TEXTS,
   useSupportAttachmentDraft,
 } from './model/support-attachment';
+export { clearSupportDraft } from './model/support-draft-store';
 export { useSupportRead } from './model/useSupportRead';
 export type { SupportSend } from './model/useSupportSend';
 export { useSupportSend } from './model/useSupportSend';

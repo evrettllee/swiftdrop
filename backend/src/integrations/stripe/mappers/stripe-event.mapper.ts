@@ -17,7 +17,7 @@ import {
 } from '../constants/stripe.constants';
 import type { StripeSessionState } from '../types/stripe.types';
 
-function readOrderId(session: Stripe.Checkout.Session): number | null {
+function readOrderId(session: Pick<StripeSessionState, 'metadata'>): number | null {
   const orderId = Number(session.metadata?.[STRIPE_METADATA_ORDER_ID_KEY]);
 
   return Number.isInteger(orderId) && orderId > 0 ? orderId : null;
@@ -29,14 +29,41 @@ function readPaymentRef(session: Pick<StripeSessionState, 'payment_intent'>): st
   return typeof paymentIntent === 'string' ? paymentIntent : (paymentIntent?.id ?? null);
 }
 
+function readAmountMinor(amountTotal: number | null): number | null {
+  return typeof amountTotal === 'number' && Number.isInteger(amountTotal) && amountTotal >= 0
+    ? amountTotal
+    : null;
+}
+
+function readCurrency(currency: string | null): string | null {
+  const trimmed = typeof currency === 'string' ? currency.trim().toLowerCase() : '';
+
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 function toPaidEvent(session: Stripe.Checkout.Session): PaidEvent | null {
   const orderId = readOrderId(session);
   const paymentRef = readPaymentRef(session);
+  const amountMinor = readAmountMinor(session.amount_total);
+  const currency = readCurrency(session.currency);
   let event: PaidEvent | null = null;
 
   // A session completed with an unpaid status waits for a delayed payment method.
-  if (session.payment_status === STRIPE_PAYMENT_STATUS_PAID && orderId !== null && paymentRef) {
-    event = { type: PAYMENT_EVENT.PAID, orderId, sessionId: session.id, paymentRef };
+  if (
+    session.payment_status === STRIPE_PAYMENT_STATUS_PAID &&
+    orderId !== null &&
+    paymentRef &&
+    amountMinor !== null &&
+    currency !== null
+  ) {
+    event = {
+      type: PAYMENT_EVENT.PAID,
+      orderId,
+      sessionId: session.id,
+      paymentRef,
+      amountMinor,
+      currency,
+    };
   }
 
   return event;
@@ -71,6 +98,9 @@ export function mapStripeSession(session: StripeSessionState): CheckoutSessionSt
     status: toSessionStatus(session.status),
     isPaid: session.payment_status === STRIPE_PAYMENT_STATUS_PAID,
     paymentRef: readPaymentRef(session),
+    orderId: readOrderId(session),
+    amountMinor: readAmountMinor(session.amount_total),
+    currency: readCurrency(session.currency),
   };
 }
 

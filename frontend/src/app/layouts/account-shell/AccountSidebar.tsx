@@ -8,7 +8,7 @@ import { IconButton } from '@/shared/ui/icon-button';
 import { Logo } from '@/shared/ui/logo';
 import { Tooltip } from '@/shared/ui/tooltip';
 import { AccountSidebarFooter } from './AccountSidebarFooter';
-import { NAV_VARIANT, type NavItem } from './nav-item';
+import { NAV_BADGE_VARIANT, NAV_VARIANT, type NavItem } from './nav-item';
 import { NavItemLink } from './NavItemLink';
 import { SIDEBAR_TEXTS, useSidebarStore } from './sidebar-store';
 
@@ -103,6 +103,7 @@ export function AccountSidebar({
                   }
                 : undefined
             }
+            badgeVariant={NAV_BADGE_VARIANT.DOT}
             variant={itemVariant}
           />
         )}

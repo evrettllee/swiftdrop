@@ -9,7 +9,7 @@ import type { Database } from '@/database/database.module';
 import { orders } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { UnpaidOrdersService } from '@/modules/orders/services/unpaid-orders.service';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
 import { PaymentRefundService } from '@/modules/payments/services/payment-refund.service';
 import { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
@@ -25,6 +25,7 @@ import {
   PAYMENT_REF,
   postWebhook,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -67,6 +68,8 @@ describe('Payment settlement, refund, unpaid expiry, and rollback notifications 
       orderId,
       sessionId: CHECKOUT_SESSION.sessionId,
       paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);

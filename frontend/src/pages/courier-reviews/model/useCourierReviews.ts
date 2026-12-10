@@ -28,6 +28,7 @@ export function useCourierReviews() {
 
   return {
     status: initial.status,
+    isReloading: initial.isReloading,
     items:
       more.extra === null ? initial.items : mergeUniqueReviews(initial.items, more.extra.items),
     total: initial.total,
@@ -43,10 +44,6 @@ export function useCourierReviews() {
     sort,
     setRatingFilter,
     setSort,
-    resetFilters: useCallback(() => {
-      setRatingFilter(null);
-      setSort(COURIER_REVIEWS_SORT.NEWEST);
-    }, []),
     reload: useCallback(() => {
       clearLoadMoreError();
       setReloadTick((current) => current + 1);

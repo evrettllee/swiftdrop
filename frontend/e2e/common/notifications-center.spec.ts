@@ -83,18 +83,18 @@ test('should mark single/all read, navigate to entities, and sync realtime event
   await expect(page.getByRole('button', { name: 'Уведомления: 1', exact: true })).toBeVisible();
 
   const live = makeRawNotification(999, {
-    title: 'Новое сообщение в чате',
-    body: 'Курьер: Подъезжаю к входу',
-    category: 'chat',
-    eventType: 'order_chat_message',
-    payload: { orderId: 48213, messageId: 1 },
+    title: 'Заказ доставлен',
+    body: 'Заказ №48213 успешно доставлен',
+    category: 'orders',
+    eventType: 'order_delivered',
+    payload: { orderId: 48213 },
   });
   state.items.unshift(live);
   state.socket.push(SOCKET_EVENTS.NOTIFICATION_NEW, { notification: live });
   await expect(page.getByRole('button', { name: 'Уведомления: 2', exact: true })).toBeVisible();
 
   await page.goto(ROLE_NOTIFICATIONS_ROUTES[ROLE.CLIENT]);
-  await expect(page.getByText('Новое сообщение в чате')).toBeVisible();
+  await expect(page.getByText('Заказ №48213 успешно доставлен')).toBeVisible();
   await page.getByRole('button', { name: 'Прочитать все', exact: true }).click();
   await expect(page.getByText('Все прочитаны')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Уведомления', exact: true })).toBeVisible();

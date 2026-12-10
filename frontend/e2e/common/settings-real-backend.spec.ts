@@ -28,7 +28,9 @@ test('should persist client preferences in backend DB across reload, sign-out/si
   const firstClient = await registerClient(page.request);
 
   await page.goto(APP_ROUTES.SETTINGS);
-  const chatSwitch = page.getByRole('switch', { name: 'Сообщения в чате', exact: true });
+  await expect(page.getByRole('switch', { name: 'Сообщения в чате', exact: true })).toHaveCount(0);
+  const supportSwitch = page.getByRole('switch', { name: 'Поддержка', exact: true });
+  const paymentsSwitch = page.getByRole('switch', { name: 'Оплата и возвраты', exact: true });
   const soundSwitch = page.getByRole('switch', {
     name: SETTINGS_PAGE_TEXTS.SOUND_TITLE,
     exact: true,
@@ -38,32 +40,34 @@ test('should persist client preferences in backend DB across reload, sign-out/si
     exact: true,
   });
 
-  await expect(chatSwitch).toBeChecked();
+  await expect(supportSwitch).toBeChecked();
+  await expect(paymentsSwitch).toBeChecked();
   await expect(soundSwitch).toBeChecked();
   await expect(securitySwitch).toBeChecked();
   await expect(securitySwitch).toBeDisabled();
 
-  await chatSwitch.click();
-  await expect(chatSwitch).not.toBeChecked();
+  await supportSwitch.click();
+  await expect(supportSwitch).not.toBeChecked();
   await soundSwitch.click();
   await expect(soundSwitch).not.toBeChecked();
 
   await page.reload();
-  await expect(chatSwitch).not.toBeChecked();
+  await expect(supportSwitch).not.toBeChecked();
+  await expect(paymentsSwitch).toBeChecked();
   await expect(soundSwitch).not.toBeChecked();
   await expect(securitySwitch).toBeChecked();
 
   await signOutViaSidebar(page);
   const secondClient = await registerClient(page.request);
   await page.goto(APP_ROUTES.SETTINGS);
-  await expect(chatSwitch).toBeChecked();
+  await expect(supportSwitch).toBeChecked();
   await expect(soundSwitch).toBeChecked();
 
   await signOutViaSidebar(page);
   await signInViaForm(page, firstClient);
   await page.goto(APP_ROUTES.SETTINGS);
-  await expect(chatSwitch).not.toBeChecked();
+  await expect(supportSwitch).not.toBeChecked();
   await expect(soundSwitch).not.toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Поддержка', exact: true })).toBeChecked();
+  await expect(paymentsSwitch).toBeChecked();
   expect(secondClient.email).not.toBe(firstClient.email);
 });

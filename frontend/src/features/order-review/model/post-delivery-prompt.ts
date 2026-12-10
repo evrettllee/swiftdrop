@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { create } from 'zustand';
 import { http, orderListItemSchema, ORDERS_API_PATHS } from '@/shared/api';
 import { useAuthStore } from '@/shared/session';
+import type { OrderPagePromptContext } from './prompt-visibility';
 
 const STORAGE_PREFIX = 'swiftdrop:dismissed-review-prompts:v1:';
 const MAX_DISMISSED_IDS = 100;
@@ -14,12 +15,16 @@ type PostDeliveryPromptState = {
   userId: number | null;
   orderId: number | null;
   checkedSessionKey: string | null;
+  visibleReviewSurfaceCount: number;
+  orderPageContext: OrderPagePromptContext | null;
 };
 
 const INITIAL_STATE: PostDeliveryPromptState = {
   userId: null,
   orderId: null,
   checkedSessionKey: null,
+  visibleReviewSurfaceCount: 0,
+  orderPageContext: null,
 };
 
 export const usePostDeliveryPromptStore = create<PostDeliveryPromptState>()(() => INITIAL_STATE);
@@ -89,6 +94,27 @@ export function dismissPostDeliveryPrompt(userId: number, orderId: number): void
   usePostDeliveryPromptStore.setState((prev) =>
     prev.userId === userId && prev.orderId === orderId ? { ...prev, orderId: null } : prev,
   );
+}
+
+export function registerVisibleReviewSurface(): () => void {
+  usePostDeliveryPromptStore.setState((prev) => ({
+    ...prev,
+    visibleReviewSurfaceCount: prev.visibleReviewSurfaceCount + 1,
+  }));
+
+  return () => {
+    usePostDeliveryPromptStore.setState((prev) => ({
+      ...prev,
+      visibleReviewSurfaceCount: Math.max(0, prev.visibleReviewSurfaceCount - 1),
+    }));
+  };
+}
+
+export function setOrderPagePromptContext(orderPageContext: OrderPagePromptContext | null): void {
+  usePostDeliveryPromptStore.setState((prev) => ({
+    ...prev,
+    orderPageContext,
+  }));
 }
 
 export async function probeLatestUnratedOrder(userId: number, sessionEpoch: number): Promise<void> {

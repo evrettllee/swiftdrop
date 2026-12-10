@@ -1,0 +1,21 @@
+import type { SplitPanelBounds } from '@/shared/lib/dom';
+
+export const SUPPORT_SPLIT_PANEL_WIDTH = {
+  DEFAULT: 400,
+  MIN: 320,
+  MAX: 560,
+  STEP: 16,
+  FAST_STEP: 48,
+  MIN_DIALOG: 420,
+  HANDLE_RESERVE: 8,
+} as const;
+
+export const SUPPORT_SPLIT_BOUNDS: SplitPanelBounds = {
+  defaultWidth: SUPPORT_SPLIT_PANEL_WIDTH.DEFAULT,
+  minWidth: SUPPORT_SPLIT_PANEL_WIDTH.MIN,
+  maxWidth: SUPPORT_SPLIT_PANEL_WIDTH.MAX,
+  minSecondaryWidth: SUPPORT_SPLIT_PANEL_WIDTH.MIN_DIALOG,
+  handleReserve: SUPPORT_SPLIT_PANEL_WIDTH.HANDLE_RESERVE,
+  step: SUPPORT_SPLIT_PANEL_WIDTH.STEP,
+  fastStep: SUPPORT_SPLIT_PANEL_WIDTH.FAST_STEP,
+};

@@ -33,8 +33,7 @@ describe('NotificationsService', () => {
           role: ROLE.CLIENT,
           notifications: {
             orders: true,
-            payments: true,
-            chat: false,
+            payments: false,
             support: true,
             security: true,
           },
@@ -67,12 +66,12 @@ describe('NotificationsService', () => {
     const pending = await service.createManyInTx(fake.tx, [
       {
         userId: 1,
-        category: NOTIFICATION_CATEGORY.CHAT,
-        eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
-        title: 'Новое сообщение',
-        body: 'Сообщение в заказе #5',
+        category: NOTIFICATION_CATEGORY.PAYMENTS,
+        eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED,
+        title: 'Оплата прошла успешно',
+        body: 'Платёж по заказу №5 подтверждён',
         payload: { orderId: 5 },
-        eventKey: 'chat_message:10',
+        eventKey: 'payment_succeeded:10',
       },
       {
         userId: 2,

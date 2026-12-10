@@ -25,17 +25,46 @@ function verticalPlacement(
   };
 }
 
+function horizontalPlacement(
+  trigger: Pick<DOMRect, 'left' | 'right'>,
+  viewportWidth: number,
+  align: PopoverAlign,
+  panelWidth?: number,
+): CSSProperties {
+  if (panelWidth === undefined || panelWidth <= 0) {
+    return align === POPOVER_ALIGN.END
+      ? { right: viewportWidth - trigger.right }
+      : { left: trigger.left };
+  }
+
+  const maxWidth = Math.max(0, viewportWidth - VIEWPORT_MARGIN_PX * 2);
+  const clampedWidth = Math.min(panelWidth, maxWidth);
+  const maxOffset = Math.max(VIEWPORT_MARGIN_PX, viewportWidth - VIEWPORT_MARGIN_PX - clampedWidth);
+
+  if (align === POPOVER_ALIGN.END) {
+    const right = Math.min(Math.max(viewportWidth - trigger.right, VIEWPORT_MARGIN_PX), maxOffset);
+    return { right, maxWidth };
+  }
+
+  const preferredLeft =
+    trigger.left + clampedWidth <= viewportWidth - VIEWPORT_MARGIN_PX
+      ? trigger.left
+      : trigger.right - clampedWidth;
+
+  return { left: Math.min(Math.max(preferredLeft, VIEWPORT_MARGIN_PX), maxOffset), maxWidth };
+}
+
 export function popoverPlacement(
   trigger: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>,
   panelHeight: number,
   viewport: { width: number; height: number },
   align: PopoverAlign,
+  panelWidth?: number,
 ): CSSProperties {
   const vertical = verticalPlacement(trigger, panelHeight, viewport.height);
+  const horizontal = horizontalPlacement(trigger, viewport.width, align, panelWidth);
 
-  return align === POPOVER_ALIGN.END
-    ? { ...vertical, right: viewport.width - trigger.right }
-    : { ...vertical, left: trigger.left };
+  return { ...vertical, ...horizontal };
 }
 
 export function usePopoverPosition(
@@ -66,6 +95,7 @@ export function usePopoverPosition(
             panel.offsetHeight - panel.clientHeight + panel.scrollHeight,
             viewport,
             align,
+            panel.offsetWidth,
           ),
         );
       }

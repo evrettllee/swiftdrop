@@ -83,6 +83,7 @@ test('should add live messages once, mark own ones read and reread a closed tick
   await expect(log.getByRole('img', { name: 'Прочитано' })).toHaveCount(1);
 
   stub.tickets[0].status = 'closed';
+  stub.tickets[0].awaitingStaff = false;
   stub.tickets[0].closedAt = fromFixedNow(0).toISOString();
   stub.tickets[0].closedBy = { role: 'author', name: 'Анна Кравец' };
   stub.socket.push(SOCKET_EVENTS.SUPPORT_TICKET, {
@@ -91,6 +92,11 @@ test('should add live messages once, mark own ones read and reread a closed tick
     awaitingStaff: false,
     status: 'closed',
   });
+  await expect(page.getByRole('region', { name: 'Обращение' })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/ticket=/);
+
+  await page.getByRole('tab', { name: /Закрытые/ }).click();
+  await page.getByRole('button', { name: /Анна Кравец/ }).click();
   await expect(page.getByText(/^Обращение закрыто .* · Анна Кравец$/)).toBeVisible();
 });
 

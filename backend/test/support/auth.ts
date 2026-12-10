@@ -94,12 +94,13 @@ export function accessCookie(token: string): string {
   return `${ACCESS_COOKIE_NAME}${COOKIE_NAME_VALUE_SEPARATOR}${token}`;
 }
 
+export function sessionCookiesFromTokens(accessToken: string, refreshToken: string): string {
+  return [accessCookie(accessToken), refreshCookie(refreshToken)].join(COOKIE_PAIR_SEPARATOR);
+}
+
 // What a browser would send back after a login: both session cookies in one header.
 export function sessionCookieHeader(response: ResponseWithHeaders): string {
-  return [
-    accessCookie(extractAccessToken(response)),
-    refreshCookie(extractRefreshToken(response)),
-  ].join(COOKIE_PAIR_SEPARATOR);
+  return sessionCookiesFromTokens(extractAccessToken(response), extractRefreshToken(response));
 }
 
 export async function registerUser(

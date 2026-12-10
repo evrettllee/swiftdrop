@@ -63,6 +63,9 @@ describe('Notifications REST API and DB constraints (e2e)', () => {
     });
     await getNotifications(app, client.cookies, { limit: 100 }).expect(HttpStatus.OK);
     await getNotifications(app, client.cookies, { limit: 101 }).expect(HttpStatus.BAD_REQUEST);
+    await getNotifications(app, client.cookies, { category: 'chat' }).expect(
+      HttpStatus.BAD_REQUEST,
+    );
     await patchNotificationRead(app, client.cookies, 'abc').expect(HttpStatus.BAD_REQUEST);
 
     const t1 = new Date('2026-11-01T10:00:00Z');
@@ -85,8 +88,8 @@ describe('Notifications REST API and DB constraints (e2e)', () => {
     });
     const n3 = await insertNotificationRow(db, {
       userId: client.userId,
-      category: NOTIFICATION_CATEGORY.CHAT,
-      eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
+      category: NOTIFICATION_CATEGORY.SUPPORT,
+      eventType: NOTIFICATION_EVENT_TYPE.SUPPORT_TICKET_REPLY,
       title: 'T3',
       body: 'B3',
       createdAt: t2,

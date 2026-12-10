@@ -24,7 +24,7 @@ describe('UserSettingsService', () => {
     ]);
 
     await expect(service.getSettings(10)).resolves.toEqual({
-      notifications: { orders: true, payments: true, chat: true, support: true, security: true },
+      notifications: { orders: true, payments: true, support: true, security: true },
       soundEnabled: true,
     });
     expect(fake.calls.some((call) => call.method === 'insert')).toBe(false);
@@ -78,7 +78,7 @@ describe('UserSettingsService', () => {
     await expect(
       service.updateSettings(12, { notifications: { reviews: false } }),
     ).resolves.toEqual({
-      notifications: { orders: false, chat: true, support: true, reviews: false, security: true },
+      notifications: { orders: false, support: true, reviews: false, security: true },
       soundEnabled: false,
     });
     expect(fake.calls.some((call) => call.method === 'insert')).toBe(true);

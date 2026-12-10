@@ -67,10 +67,12 @@ test('should offer to assign and cancel in the menu by the status of the row', a
     'Назначить курьера',
     'Отменить заказ',
   ]);
+  await expect(menu.getByRole('separator')).toHaveCount(1);
   await menu.getByRole('menuitem', { name: 'Отменить заказ' }).click();
   await expect(
     page.getByRole('dialog', { name: `Отменить заказ №${FIRST_ORDER_ID}?` }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/\/manager\/orders$/);
 });
 
 test('should leave only the link in the menu of an order on its way', async ({ page }) => {
@@ -81,6 +83,7 @@ test('should leave only the link in the menu of an order on its way', async ({ p
   await page.getByRole('button', { name: `Действия с заказом №${FIRST_ORDER_ID}` }).click();
   const menu = page.getByRole('menu', { name: `Действия с заказом №${FIRST_ORDER_ID}` });
   await expect(menu.getByRole('menuitem')).toHaveText(['Открыть заказ']);
+  await expect(menu.getByRole('separator')).toHaveCount(0);
 });
 
 test('should assign from a card on a phone, with the unsuitable couriers folded', async ({
