@@ -5,14 +5,13 @@ import {
   expect,
   type Page,
 } from '@playwright/test';
-import { AUTH_API_PATHS } from '../../../src/shared/api/endpoints/auth';
 import {
   API_BASE_PATH,
   CSRF_HEADER_NAME,
   CSRF_HEADER_VALUE,
 } from '../../../src/shared/api/request-config';
-import { paceAdminWrite, paceStandLogin } from './admin-pace';
-import { STAND, STAND_FRONTEND_URL } from '../stand';
+import { paceAdminWrite } from './admin-pace';
+import { ADMIN_STORAGE_STATE_PATH, STAND_FRONTEND_URL } from '../stand';
 
 const CSRF_HEADERS = { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE };
 const USERS_PATH = `${API_BASE_PATH}/admin/users`;
@@ -41,15 +40,10 @@ export async function openAdminSession(
 ): Promise<AdminSession> {
   const context = await browser.newContext({
     baseURL: STAND_FRONTEND_URL,
+    storageState: ADMIN_STORAGE_STATE_PATH,
     permissions: ['clipboard-read', 'clipboard-write'],
     ...(viewport === undefined ? {} : { viewport }),
   });
-  await paceStandLogin();
-  const response = await context.request.post(`${API_BASE_PATH}${AUTH_API_PATHS.LOGIN}`, {
-    headers: CSRF_HEADERS,
-    data: { email: STAND.ADMIN_EMAIL, password: STAND.ADMIN_PASSWORD },
-  });
-  expect(response.ok(), await response.text()).toBe(true);
 
   return { context, page: await context.newPage(), api: context.request };
 }

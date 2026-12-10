@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { getFocusableTabId, getTargetTabIndex, type NavigableTab } from './tabs-navigation';
+import { getFitFadeStyle, getFitOverflowState } from './tabs-overflow';
 
 const MIXED_TABS: readonly NavigableTab<'all' | 'active' | 'done' | 'archived'>[] = [
   { id: 'all', disabled: true },
@@ -32,4 +33,30 @@ test('should return null when every tab is disabled', () => {
 test('should pick the first enabled tab as focusable fallback when active tab is disabled', () => {
   expect(getFocusableTabId(MIXED_TABS, 'all')).toBe('active');
   expect(getFocusableTabId(MIXED_TABS, 'archived')).toBe('archived');
+});
+
+test('should compute fit tab overflow edges and directional fade masks cleanly', () => {
+  expect(
+    getFitFadeStyle(getFitOverflowState({ scrollWidth: 300, clientWidth: 300, scrollLeft: 0 })),
+  ).toBeUndefined();
+  expect(
+    getFitFadeStyle(getFitOverflowState({ scrollWidth: 500, clientWidth: 300, scrollLeft: 0 })),
+  )?.toEqual({
+    maskImage: 'linear-gradient(to right, black, black calc(100% - 2rem), transparent)',
+    WebkitMaskImage: 'linear-gradient(to right, black, black calc(100% - 2rem), transparent)',
+  });
+  expect(
+    getFitFadeStyle(getFitOverflowState({ scrollWidth: 500, clientWidth: 300, scrollLeft: 200 })),
+  )?.toEqual({
+    maskImage: 'linear-gradient(to right, transparent, black 2rem, black)',
+    WebkitMaskImage: 'linear-gradient(to right, transparent, black 2rem, black)',
+  });
+  expect(
+    getFitFadeStyle(getFitOverflowState({ scrollWidth: 500, clientWidth: 300, scrollLeft: 80 })),
+  )?.toEqual({
+    maskImage:
+      'linear-gradient(to right, transparent, black 2rem, black calc(100% - 2rem), transparent)',
+    WebkitMaskImage:
+      'linear-gradient(to right, transparent, black 2rem, black calc(100% - 2rem), transparent)',
+  });
 });

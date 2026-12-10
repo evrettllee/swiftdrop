@@ -45,7 +45,7 @@ export function SupportLeftPane({
   return (
     <>
       <div className="shrink-0 border-b border-border bg-surface">
-        <div className="px-2.5 pt-1">
+        <div className="px-2 pt-1">
           <Tabs
             layout="fit"
             density="compact"

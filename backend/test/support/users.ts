@@ -1,12 +1,11 @@
-import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { hash } from '@node-rs/argon2';
 import { eq } from 'drizzle-orm';
 import type { ROLE, RoleName } from '@/common/enums/role.enum';
 import type { Database } from '@/database/database.module';
 import { roles, userOauthAccounts, users } from '@/database/schema';
-import { AUTH_ROUTES } from '@/modules/auth/constants/routes.constants';
-import { postAuth, sessionCookieHeader, validRegistration } from './auth';
+import { TokensService } from '@/modules/auth/services/tokens.service';
+import { sessionCookiesFromTokens, validRegistration } from './auth';
 
 type Account = {
   firstName: string;
@@ -51,7 +50,7 @@ export async function blockUser(db: Database, email: string): Promise<void> {
 }
 
 // Staff accounts are not registered through the API, so the account is written straight to the
-// database with its role, then logged in. Returns the session cookies.
+// database with its role and issued session cookies directly without consuming login throttle slots.
 export async function createUserWithRole(
   app: NestExpressApplication,
   db: Database,
@@ -64,16 +63,20 @@ export async function createUserWithRole(
     .from(roles)
     .where(eq(roles.name, role));
 
-  await db.insert(users).values({
-    ...profile,
-    roleId: userRole.roleId,
-    passwordHash: await hash(password),
-    emailVerifiedAt: new Date(),
-  });
+  const [createdUser] = await db
+    .insert(users)
+    .values({
+      ...profile,
+      roleId: userRole.roleId,
+      passwordHash: await hash(password),
+      emailVerifiedAt: new Date(),
+      lastLoginAt: new Date(),
+    })
+    .returning();
 
-  const response = await postAuth(app, AUTH_ROUTES.LOGIN)
-    .send({ email: account.email, password })
-    .expect(HttpStatus.OK);
+  const { accessToken, refreshToken } = await app
+    .get(TokensService)
+    .issueSessionTokens(createdUser, role);
 
-  return sessionCookieHeader(response);
+  return sessionCookiesFromTokens(accessToken, refreshToken);
 }

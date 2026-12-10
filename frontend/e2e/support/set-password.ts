@@ -6,8 +6,8 @@ import {
   CSRF_HEADER_NAME,
   CSRF_HEADER_VALUE,
 } from '../../src/shared/api/request-config';
-import { paceAdminWrite, paceStandLogin } from './admin/admin-pace';
-import { STAND, STAND_FRONTEND_URL } from './stand';
+import { paceAdminWrite } from './admin/admin-pace';
+import { ADMIN_STORAGE_STATE_PATH, STAND_FRONTEND_URL } from './stand';
 
 const LINK_WINDOW_MS = 61_000;
 const LINK_GETS_ALLOWED = 8;
@@ -51,15 +51,10 @@ async function readLink(
 }
 
 export async function signInStandAdmin(): Promise<APIRequestContext> {
-  const admin = await request.newContext({ baseURL: STAND_FRONTEND_URL });
-  await paceStandLogin();
-  const response = await admin.post(`${API_BASE_PATH}${AUTH_API_PATHS.LOGIN}`, {
-    headers: CSRF_HEADERS,
-    data: { email: STAND.ADMIN_EMAIL, password: STAND.ADMIN_PASSWORD },
+  return request.newContext({
+    baseURL: STAND_FRONTEND_URL,
+    storageState: ADMIN_STORAGE_STATE_PATH,
   });
-  expect(response.ok(), await response.text()).toBe(true);
-
-  return admin;
 }
 
 function uniquePhone(): string {

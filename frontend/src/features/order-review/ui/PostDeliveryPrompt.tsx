@@ -28,6 +28,7 @@ function PostDeliveryPromptCard({
 }) {
   return (
     <aside
+      data-floating-prompt="true"
       aria-label={ORDER_REVIEW_TEXTS.promptTitle(formatOrderNumber(orderId))}
       className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 rounded-xl border border-border bg-surface p-3 shadow-lg lg:inset-x-auto lg:end-6 lg:bottom-6 lg:w-[27.5rem] lg:max-w-[calc(100%-3rem)] lg:p-4"
     >

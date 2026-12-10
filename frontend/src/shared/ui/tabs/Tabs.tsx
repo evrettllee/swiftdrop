@@ -2,17 +2,20 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import { TabButton } from './TabButton';
 import {
   FIT_GAP_CLASSES,
-  FIT_RIGHT_FADE_STYLE,
   getFocusableTabId,
   getTargetTabIndex,
-  hasHorizontalRightOverflow,
   LIST_LAYOUT_CLASSES,
-  scrollTabIntoView,
   type TabItem,
   type TabsDensity,
   type TabsLayout,
   tabDomId,
 } from './tabs-navigation';
+import {
+  type FitOverflowState,
+  getFitFadeStyle,
+  getFitOverflowState,
+  scrollTabIntoView,
+} from './tabs-overflow';
 
 type TabsProps<TId extends string> = {
   tabs: TabItem<TId>[];
@@ -24,22 +27,24 @@ type TabsProps<TId extends string> = {
   density?: TabsDensity;
 };
 
-function useFitRightOverflow(
+const NO_FIT_OVERFLOW: FitOverflowState = { left: false, right: false };
+
+function useFitHorizontalOverflow(
   listRef: RefObject<HTMLDivElement | null>,
   layout: TabsLayout,
   refreshKey: string,
-): boolean {
-  const [hasRightOverflow, setHasRightOverflow] = useState(false);
+): FitOverflowState {
+  const [overflowState, setOverflowState] = useState<FitOverflowState>(NO_FIT_OVERFLOW);
 
   useEffect(() => {
     const tablist = listRef.current;
 
     if (tablist === null || layout !== 'fit') {
-      setHasRightOverflow(false);
+      setOverflowState(NO_FIT_OVERFLOW);
       return undefined;
     }
 
-    const update = () => setHasRightOverflow(hasHorizontalRightOverflow(tablist));
+    const update = () => setOverflowState(getFitOverflowState(tablist));
     update();
 
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
@@ -52,7 +57,7 @@ function useFitRightOverflow(
     };
   }, [listRef, layout, refreshKey]);
 
-  return hasRightOverflow;
+  return overflowState;
 }
 
 export function Tabs<TId extends string>({
@@ -67,7 +72,6 @@ export function Tabs<TId extends string>({
   const listRef = useRef<HTMLDivElement>(null);
   const focusableTabId = getFocusableTabId(tabs, value);
   const refreshKey = `${density}:${value}:${tabs.map((tab) => `${tab.id}:${tab.count ?? ''}`).join(',')}`;
-  const hasRightOverflow = useFitRightOverflow(listRef, layout, refreshKey);
 
   useEffect(() => {
     const tablist = listRef.current;
@@ -77,6 +81,8 @@ export function Tabs<TId extends string>({
       scrollTabIntoView(tablist, activeElement);
     }
   }, [idPrefix, layout, value]);
+
+  const overflowState = useFitHorizontalOverflow(listRef, layout, refreshKey);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const current = tabs.findIndex((tab) => tab.id === value);
@@ -101,7 +107,7 @@ export function Tabs<TId extends string>({
   }
 
   const listGap = layout === 'fit' ? FIT_GAP_CLASSES[density] : '';
-  const rightFadeStyle = layout === 'fit' && hasRightOverflow ? FIT_RIGHT_FADE_STYLE : undefined;
+  const fadeStyle = layout === 'fit' ? getFitFadeStyle(overflowState) : undefined;
 
   return (
     <div
@@ -109,7 +115,7 @@ export function Tabs<TId extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={handleKeyDown}
-      style={rightFadeStyle}
+      style={fadeStyle}
       className={`flex ${LIST_LAYOUT_CLASSES[layout]} ${listGap}`}
     >
       {tabs.map((tab) => (

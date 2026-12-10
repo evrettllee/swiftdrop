@@ -3,6 +3,7 @@ import { COLOR_TRANSITION_CLASS } from '@/shared/config';
 import { formatCount } from '@/shared/lib/format';
 import {
   panelDomId,
+  TAB_COUNT_PADDING_CLASSES,
   TAB_DENSITY_CLASSES,
   TAB_FOCUS_CLASS,
   TAB_LAYOUT_CLASSES,
@@ -74,7 +75,7 @@ export function TabButton<TId extends string>({
       {tab.label}
       {tab.count !== undefined && tab.count !== null ? (
         <span
-          className={`rounded-full px-2 py-0.5 text-caption tabular-nums ${getCountBadgeClasses(isActive, isDisabled)}`}
+          className={`rounded-full py-0.5 text-caption tabular-nums ${TAB_COUNT_PADDING_CLASSES[density]} ${getCountBadgeClasses(isActive, isDisabled)}`}
         >
           {formatCount(tab.count)}
         </span>

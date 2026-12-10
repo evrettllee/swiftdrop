@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { ID_PART } from '@/shared/config';
 
 const TAB_KEYS = {
@@ -7,9 +6,6 @@ const TAB_KEYS = {
   FIRST: 'Home',
   LAST: 'End',
 } as const;
-
-const SCROLL_EDGE_MARGIN_PX = 32;
-const OVERFLOW_TOLERANCE_PX = 1;
 
 export type TabItem<TId extends string> = {
   id: TId;
@@ -28,12 +24,17 @@ export const LIST_LAYOUT_CLASSES: Record<TabsLayout, string> = {
 
 export const FIT_GAP_CLASSES: Record<TabsDensity, string> = {
   default: 'gap-6',
-  compact: 'gap-2.5',
+  compact: 'gap-1.5',
 };
 
 export const TAB_DENSITY_CLASSES: Record<TabsDensity, string> = {
   default: 'gap-2 text-body',
   compact: 'gap-1 text-small',
+};
+
+export const TAB_COUNT_PADDING_CLASSES: Record<TabsDensity, string> = {
+  default: 'px-2',
+  compact: 'px-1.5',
 };
 
 export const TAB_LAYOUT_CLASSES: Record<TabsLayout, string> = {
@@ -43,11 +44,6 @@ export const TAB_LAYOUT_CLASSES: Record<TabsLayout, string> = {
 
 export const TAB_FOCUS_CLASS =
   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
-
-export const FIT_RIGHT_FADE_STYLE: CSSProperties = {
-  maskImage: 'linear-gradient(to right, black calc(100% - 2rem), transparent)',
-  WebkitMaskImage: 'linear-gradient(to right, black calc(100% - 2rem), transparent)',
-};
 
 export const tabDomId = (prefix: string, id: string): string => `${prefix}-${ID_PART.TAB}-${id}`;
 export const panelDomId = (prefix: string, id: string): string =>
@@ -136,37 +132,4 @@ export function getFocusableTabId<TId extends string>(
   const fallbackIndex = findEdgeEnabledIndex(tabs, false);
 
   return fallbackIndex === null ? null : tabs[fallbackIndex].id;
-}
-
-export function hasHorizontalRightOverflow(tablist: HTMLElement): boolean {
-  return (
-    tablist.scrollWidth > tablist.clientWidth + OVERFLOW_TOLERANCE_PX &&
-    tablist.scrollLeft + tablist.clientWidth < tablist.scrollWidth - OVERFLOW_TOLERANCE_PX
-  );
-}
-
-export function scrollTabIntoView(tablist: HTMLElement, tabElement: HTMLElement): void {
-  if (tablist.scrollWidth <= tablist.clientWidth + OVERFLOW_TOLERANCE_PX) {
-    return;
-  }
-
-  const listRect = tablist.getBoundingClientRect();
-  const tabRect = tabElement.getBoundingClientRect();
-  const relativeLeft = tabRect.left - listRect.left + tablist.scrollLeft;
-  const relativeRight = tabRect.right - listRect.left + tablist.scrollLeft;
-  const visibleLeft = tablist.scrollLeft;
-  const visibleRight = visibleLeft + tablist.clientWidth;
-
-  if (relativeLeft < visibleLeft + SCROLL_EDGE_MARGIN_PX) {
-    tablist.scrollLeft = Math.max(0, relativeLeft - SCROLL_EDGE_MARGIN_PX);
-    return;
-  }
-
-  if (relativeRight > visibleRight - SCROLL_EDGE_MARGIN_PX) {
-    const maxScrollLeft = tablist.scrollWidth - tablist.clientWidth;
-    tablist.scrollLeft = Math.min(
-      maxScrollLeft,
-      relativeRight - tablist.clientWidth + SCROLL_EDGE_MARGIN_PX,
-    );
-  }
 }

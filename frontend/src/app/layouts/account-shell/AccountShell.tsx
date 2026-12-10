@@ -86,7 +86,7 @@ export function AccountShell({
             bottom navigation (flex-1) and stand in its center. */}
         <main
           id={MAIN_CONTENT_ID}
-          className="flex min-w-0 flex-1 flex-col px-4 pt-4 pb-24 lg:p-8 min-[80rem]:p-12"
+          className="flex min-w-0 flex-1 flex-col px-4 pt-4 pb-24 lg:p-8 min-[80rem]:p-12 has-[[data-floating-prompt=true]]:pb-64 has-[[data-floating-prompt=true]]:lg:pb-56 has-[[data-floating-prompt=true]]:min-[80rem]:pb-56"
         >
           {contentStart}
           <Suspense fallback={<ContentLoader />}>
