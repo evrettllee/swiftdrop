@@ -14,6 +14,8 @@ const PAID_SESSION = {
   id: 'cs_test_1',
   payment_status: 'paid',
   payment_intent: 'pi_test_1',
+  amount_total: 304,
+  currency: 'USD',
   metadata: { orderId: '42' },
 };
 
@@ -24,7 +26,21 @@ describe('mapStripeEvent', () => {
       orderId: 42,
       sessionId: 'cs_test_1',
       paymentRef: 'pi_test_1',
+      amountMinor: 304,
+      currency: 'usd',
     });
+  });
+
+  it('should return null when the session has missing or negative amount_total or currency', () => {
+    expect(
+      mapStripeEvent(buildEvent(STRIPE_EVENT.COMPLETED, { ...PAID_SESSION, amount_total: null })),
+    ).toBeNull();
+    expect(
+      mapStripeEvent(buildEvent(STRIPE_EVENT.COMPLETED, { ...PAID_SESSION, amount_total: -1 })),
+    ).toBeNull();
+    expect(
+      mapStripeEvent(buildEvent(STRIPE_EVENT.COMPLETED, { ...PAID_SESSION, currency: null })),
+    ).toBeNull();
   });
 
   it('should return null when a session is completed but still unpaid', () => {
@@ -68,16 +84,29 @@ describe('mapStripeSession', () => {
       status: CHECKOUT_SESSION_STATUS.COMPLETE,
       isPaid: true,
       paymentRef: 'pi_test_1',
+      orderId: 42,
+      amountMinor: 304,
+      currency: 'usd',
     });
   });
 
   it('should return an expired unpaid session without a payment reference', () => {
-    const session = { status: 'expired', payment_status: 'unpaid', payment_intent: null };
+    const session = {
+      status: 'expired',
+      payment_status: 'unpaid',
+      payment_intent: null,
+      amount_total: null,
+      currency: null,
+      metadata: null,
+    };
 
     expect(mapStripeSession(buildSession(session))).toEqual({
       status: CHECKOUT_SESSION_STATUS.EXPIRED,
       isPaid: false,
       paymentRef: null,
+      orderId: null,
+      amountMinor: null,
+      currency: null,
     });
   });
 

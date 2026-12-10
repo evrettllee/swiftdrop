@@ -10,7 +10,7 @@ import {
   COURIER_OFFERS_ROUTES,
   OFFER_ID_ROUTE_PARAM,
 } from '@/modules/assignment/constants/assignment.constants';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
 import { createTestApp } from '@test/support/app';
 import { addCourierSession, insertOffer } from '@test/support/assignment';
@@ -28,6 +28,7 @@ import {
   PAYMENT_REF,
   postWebhook,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -85,6 +86,8 @@ describe('Order facts for analytics (e2e)', () => {
       orderId,
       sessionId: CHECKOUT_SESSION.sessionId,
       paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);

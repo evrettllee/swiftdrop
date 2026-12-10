@@ -24,10 +24,19 @@ export class FakeStripeCheckoutClient extends StripeCheckoutApi {
   private readonly sessions = new Map<string, StripeSessionState>();
   private readonly refundKeys = new Set<string>();
 
-  createSession(): Promise<StripeSessionLink> {
+  createSession(params?: Stripe.Checkout.SessionCreateParams): Promise<StripeSessionLink> {
     const id = `${SESSION_ID_PREFIX}${randomUUID().replaceAll('-', '')}`;
+    const item = params?.line_items?.[0]?.price_data;
+    const orderId = params?.metadata?.orderId;
 
-    this.sessions.set(id, { status: 'open', payment_status: 'unpaid', payment_intent: null });
+    this.sessions.set(id, {
+      status: 'open',
+      payment_status: 'unpaid',
+      payment_intent: null,
+      amount_total: item?.unit_amount ?? null,
+      currency: item?.currency ?? null,
+      metadata: orderId !== undefined && orderId !== null ? { orderId: String(orderId) } : null,
+    });
 
     return Promise.resolve({ id, url: `${FAKE_CHECKOUT_PAGE_URL}${id}` });
   }

@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ThrottlerException, ThrottlerStorage } from '@nestjs/throttler';
-import { DEFAULT_THROTTLER_NAME, THROTTLE_ERROR_MESSAGE } from '@/common/constants/http.constants';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import { SERVICE_NAME } from '@/common/enums/service-name.enum';
 import { TOKEN_KIND } from '@/common/enums/token-kind.enum';
 import { describeError } from '@/common/utils/describe-error';
@@ -27,8 +26,8 @@ import {
 import type { ForgotPasswordResponse } from '../dto/forgot-password.dto';
 import { buildPasswordRecoveryMail } from '../mail/password-recovery.mail';
 import { BoundedAsyncDispatcher, withBoundedTimeout } from '../utils/bounded-dispatcher';
+import { enforceEmailThrottle } from '../utils/email-throttle';
 import { isInvitedStaff } from '../utils/invited-staff';
-import { hashOpaqueToken } from '../utils/opaque-token';
 import { lockRecoveryCandidateByEmail } from '../utils/password-link-queries';
 import { buildSetPasswordUrl } from '../utils/set-password-url';
 import { PasswordLinksService } from './password-links.service';
@@ -85,7 +84,11 @@ export class PasswordRecoveryService implements OnModuleDestroy {
   }
 
   async requestRecovery(email: string): Promise<ForgotPasswordResponse> {
-    await this.enforceEmailThrottle(email);
+    await enforceEmailThrottle(this.throttlerStorage, email, {
+      keyPrefix: EMAIL_THROTTLE_KEY_PREFIX,
+      ttlMs: FORGOT_PASSWORD_EMAIL_THROTTLE_TTL_MS,
+      limit: FORGOT_PASSWORD_EMAIL_THROTTLE_LIMIT,
+    });
 
     if (!this.dispatcher.enqueue(email)) {
       this.logger.warn(LOG.RECOVERY_QUEUE_SATURATED);
@@ -99,21 +102,6 @@ export class PasswordRecoveryService implements OnModuleDestroy {
 
     if (issued) {
       await this.deliverRecoveryMail(issued);
-    }
-  }
-
-  private async enforceEmailThrottle(email: string): Promise<void> {
-    const key = `${EMAIL_THROTTLE_KEY_PREFIX}${hashOpaqueToken(email)}`;
-    const { isBlocked } = await this.throttlerStorage.increment(
-      key,
-      FORGOT_PASSWORD_EMAIL_THROTTLE_TTL_MS,
-      FORGOT_PASSWORD_EMAIL_THROTTLE_LIMIT,
-      FORGOT_PASSWORD_EMAIL_THROTTLE_TTL_MS,
-      DEFAULT_THROTTLER_NAME,
-    );
-
-    if (isBlocked) {
-      throw new ThrottlerException(THROTTLE_ERROR_MESSAGE);
     }
   }
 

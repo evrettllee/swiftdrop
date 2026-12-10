@@ -17,6 +17,14 @@ export const AUTH_THROTTLE_TTL_MS = MS_PER_MINUTE;
 
 export const AUTH_THROTTLE = buildThrottleOverride(AUTH_THROTTLE_LIMIT, AUTH_THROTTLE_TTL_MS);
 
+export const LOGIN_EMAIL_THROTTLE_LIMIT = 15;
+export const LOGIN_EMAIL_THROTTLE_TTL_MS = 5 * MS_PER_MINUTE;
+export const LOGIN_EMAIL_THROTTLE = {
+  keyPrefix: 'login:email:',
+  ttlMs: LOGIN_EMAIL_THROTTLE_TTL_MS,
+  limit: LOGIN_EMAIL_THROTTLE_LIMIT,
+} as const;
+
 // Metadata keys
 export const IS_PUBLIC_KEY = 'isPublic';
 export const ROLES_KEY = 'roles';

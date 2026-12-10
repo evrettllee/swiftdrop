@@ -36,6 +36,7 @@ export function postWebhook(app: NestExpressApplication, signature?: string) {
 // BYN for one dollar, the price of VALID_ORDER at this rate is 304 cents.
 export const USD_RATE = 3.0371;
 export const VALID_ORDER_AMOUNT_USD = 3.04;
+export const VALID_ORDER_AMOUNT_MINOR = 304;
 export const VALID_ORDER_AMOUNT_USD_TEXT = '3.04';
 
 // The reference of a payment in the payment system.
@@ -51,6 +52,9 @@ export const OPEN_SESSION_STATE: CheckoutSessionState = {
   status: CHECKOUT_SESSION_STATUS.OPEN,
   isPaid: false,
   paymentRef: null,
+  orderId: null,
+  amountMinor: null,
+  currency: null,
 };
 
 // A replacement of the payment system, the tests never call Stripe.

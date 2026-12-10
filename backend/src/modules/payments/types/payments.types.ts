@@ -36,6 +36,9 @@ export type CheckoutSessionState = {
   isPaid: boolean;
   // The reference of the payment, it is known once the session is paid.
   paymentRef: string | null;
+  orderId: number | null;
+  amountMinor: number | null;
+  currency: string | null;
 };
 
 export type OrderRefund = (typeof ORDER_REFUND)[keyof typeof ORDER_REFUND];
@@ -60,6 +63,8 @@ export type PaidEvent = PaymentEventBase & {
   type: typeof PAYMENT_EVENT.PAID;
   // The reference of the payment, it is needed for a refund.
   paymentRef: string;
+  amountMinor: number;
+  currency: string;
 };
 
 export type ExpiredEvent = PaymentEventBase & {
