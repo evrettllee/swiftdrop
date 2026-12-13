@@ -25,8 +25,8 @@ export const CANCEL_TEXTS = {
   title: (orderNumber: string) => `${CANCEL_ORDER} ${orderNumber}?`,
   CONFIRM: CANCEL_ORDER,
   KEEP: 'Не отменять',
-  PAID_BEFORE: 'Курьер ещё не забрал посылку, поэтому заказ можно отменить. Оплата ',
-  PAID_AFTER: ' вернётся на карту, которой вы платили.',
+  PAID_BEFORE: 'Курьер ещё не забрал посылку, поэтому заказ можно отменить. Для оплаты ',
+  PAID_AFTER: ' будет оформлен возврат тем же способом оплаты.',
   UNPAID: 'Заказ ещё не оплачен, поэтому деньги не спишутся.',
   FAILED: 'Не удалось отменить заказ. Попробуйте ещё раз',
 } as const;
@@ -73,10 +73,14 @@ export const STATUS_LINE_TEXTS = {
   DELIVERED: 'Доставлен',
   recipient: (name: string) => `Получатель: ${name}`,
   CANCELLED_TITLE: 'Заказ отменён',
-  REFUNDED: 'Оплата возвращена на карту.',
+  REFUNDED: 'Возврат средств выполнен.',
   REFUND_PENDING: 'Возврат средств ожидает подтверждения.',
+  REFUND_PROCESSING: 'Возврат средств обрабатывается.',
+  REFUND_REQUIRES_ACTION:
+    'Для завершения возврата средств требуется дополнительное подтверждение. Обратитесь в поддержку.',
+  REFUND_FAILED: 'Не удалось выполнить возврат средств. Обратитесь в поддержку.',
   UNPAID_EXPIRED: (minutes: number) => `Не оплачен за ${minutes} минут`,
   UNPAID_CANCELLED: 'Деньги не списаны.',
   REJECTED_TITLE: 'Заказ отклонён',
-  REJECTED_REFUND: 'Деньги вернутся на карту',
+  REJECTED_REFUND: 'Возврат средств ожидает подтверждения.',
 } as const;

@@ -14,7 +14,14 @@ import {
 
 export function findSettledPayments(db: Database, orderId: number) {
   return db
-    .select({ status: payments.status, paidAt: payments.paidAt, refundedAt: payments.refundedAt })
+    .select({
+      status: payments.status,
+      paidAt: payments.paidAt,
+      refundedAt: payments.refundedAt,
+      refundStatus: payments.refundStatus,
+      refundRequiresReview: payments.refundRequiresReview,
+      refundFailureCode: payments.refundFailureCode,
+    })
     .from(payments)
     .where(
       and(

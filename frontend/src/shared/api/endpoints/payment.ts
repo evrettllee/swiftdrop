@@ -12,6 +12,19 @@ export const PAYMENT_STATUS = {
   REFUNDED: 'refunded',
 } as const;
 
+export const PAYMENT_REFUND_STATUS = {
+  PENDING: 'pending',
+  REQUIRES_ACTION: 'requires_action',
+  SUCCEEDED: 'succeeded',
+  FAILED: 'failed',
+  CANCELED: 'canceled',
+} as const;
+
+export type PaymentRefundStatus =
+  (typeof PAYMENT_REFUND_STATUS)[keyof typeof PAYMENT_REFUND_STATUS];
+
+export const paymentRefundStatusSchema = z.enum(PAYMENT_REFUND_STATUS);
+
 const CHECKOUT_PROTOCOL = /^https$/;
 
 // Response of POST /api/payments

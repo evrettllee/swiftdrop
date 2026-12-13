@@ -1,59 +1,83 @@
 import { is, SQL } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { OrderTransaction } from '@/common/database/order-status-transition';
+import { PAYMENT_REFUND_STATUS } from '@/common/enums/payment-refund-status.enum';
 import type { Database, Transaction } from '@/database/database.module';
 import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
+import type { ServiceFailuresService } from '@/modules/service-failures/services/service-failures.service';
+import type { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
 import {
   attachOrderTransactionContext,
   readOrderTransactionContext,
 } from '@/modules/tracking/utils/order-transaction-context';
 import type { PaymentGateway } from '../contracts/payment-gateway.contract';
+import { PaymentRefundSyncService } from './payment-refund-sync.service';
+import { PaymentRefundTrackingService } from './payment-refund-tracking.service';
 import { PaymentRefundService } from './payment-refund.service';
 
 const dialect = new PgDialect({ casing: 'snake_case' });
+const TARGET = {
+  paymentId: 5,
+  status: 'paid',
+  amountUsd: '3.04',
+  stripePaymentId: 'pi_1',
+  stripeRefundId: null,
+  refundStatus: null,
+  refundInitiatedAt: null,
+  refundRequiresReview: false,
+};
+const REFUND = {
+  refundId: 're_1',
+  paymentRef: 'pi_1',
+  amountMinor: 304,
+  currency: 'usd',
+  status: PAYMENT_REFUND_STATUS.SUCCEEDED,
+  createdAt: new Date('2026-10-29T10:00:00Z'),
+  failureReason: null,
+  pendingReason: null,
+  nextActionType: null,
+};
 
-function fakeDatabase(
-  payment: { status: string; paymentRef: string | null } | undefined,
-  updatedRows: { orderId: number }[] = [{ orderId: 10 }],
-) {
+function fakeDatabase(payment?: Record<string, unknown>, rows: unknown[] = [{ orderId: 10 }]) {
   const sets: Record<string, unknown>[] = [];
-  let selectCount = 0;
-  const selectChain = {
-    from: () => selectChain,
-    where: () => selectChain,
-    limit: () => {
-      selectCount += 1;
-
-      return Promise.resolve(selectCount === 1 ? (payment ? [payment] : []) : [{ clientId: 99 }]);
-    },
+  const locked = [{ orderId: 10, status: 'paid', orderStatus: 'cancelled', clientId: 99 }];
+  const ret = () => Promise.resolve(rows);
+  const sel = {
+    from: () => sel,
+    innerJoin: () => sel,
+    where: () => sel,
+    limit: () =>
+      Object.assign(Promise.resolve(payment ? [payment] : []), {
+        for: () => Promise.resolve(locked),
+      }),
   };
-  const updateChain = {
-    set: (values: Record<string, unknown>) => {
-      sets.push(values);
-
-      return updateChain;
+  const upd = {
+    set: (v: Record<string, unknown>) => {
+      sets.push(v);
+      return upd;
     },
-    where: () => updateChain,
-    returning: () => Promise.resolve(updatedRows),
+    where: () => Object.assign(Promise.resolve(rows), { returning: ret }),
   };
   const db = {
-    select: () => selectChain,
-    update: () => updateChain,
+    select: () => sel,
+    update: () => upd,
     transaction: <T>(work: (tx: Transaction) => Promise<T>) => work(db as unknown as Transaction),
   } as unknown as Database;
-
   return { db, sets };
 }
 
-function service(db: Database) {
-  const refund = jest.fn().mockResolvedValue(undefined);
-  const gateway = { refund } as unknown as PaymentGateway;
+function buildService(db: Database) {
+  const refund = jest.fn().mockResolvedValue(REFUND);
+  const gw = { refund, getRefund: jest.fn(), listRefunds: jest.fn() } as unknown as PaymentGateway;
   const createInTx = jest.fn().mockResolvedValue([]);
   const publish = jest.fn();
-  const notifications = { createInTx, publish } as unknown as NotificationsService;
-
+  const failures = { record: jest.fn() } as unknown as ServiceFailuresService;
+  const noti = { createInTx, publish } as unknown as NotificationsService;
+  const txSvc = { run: jest.fn() } as unknown as OrderTransactionsService;
+  const sync = new PaymentRefundSyncService(db, noti, failures, txSvc);
+  const tracking = new PaymentRefundTrackingService(db, failures);
   return {
-    refunds: new PaymentRefundService(db, gateway, notifications),
+    refunds: new PaymentRefundService(db, gw, sync, tracking),
     refund,
     createInTx,
     publish,
@@ -61,61 +85,64 @@ function service(db: Database) {
 }
 
 describe('PaymentRefundService', () => {
-  it('should keep the time of the refund by the database clock once the money is back', async () => {
-    const { db, sets } = fakeDatabase({ status: 'paid', paymentRef: 'pi_1' });
-    const { refunds, refund } = service(db);
-
+  it('should keep the time of the refund by the database clock once Stripe confirms succeeded', async () => {
+    const { db, sets } = fakeDatabase(TARGET);
+    const { refunds, refund } = buildService(db);
     await expect(refunds.refundPayment(5)).resolves.toBe(true);
-
     expect(refund).toHaveBeenCalledWith('pi_1');
-    const [values] = sets;
-    expect(values).toMatchObject({ status: 'refunded' });
-    expect(is(values.refundedAt, SQL) && dialect.sqlToQuery(values.refundedAt).sql).toBe('now()');
+    const row = sets.find((entry) => entry.status === 'refunded');
+    expect(row).toMatchObject({
+      status: 'refunded',
+      stripeRefundId: 're_1',
+      refundStatus: 'succeeded',
+    });
+    expect(row && is(row.refundedAt, SQL) && dialect.sqlToQuery(row.refundedAt).sql).toBe(
+      'coalesce("payments"."refunded_at", now())',
+    );
   });
 
-  it('should change nothing when the refund fails in the payment system', async () => {
-    const { db, sets } = fakeDatabase({ status: 'paid', paymentRef: 'pi_1' });
-    const { refunds, refund } = service(db);
-    refund.mockRejectedValue(new Error('declined'));
-
-    await expect(refunds.refundPayment(5)).rejects.toThrow('declined');
-
-    expect(sets).toEqual([]);
-  });
-
-  it('should leave a payment that is not paid alone', async () => {
-    const { db, sets } = fakeDatabase({ status: 'refunded', paymentRef: 'pi_1' });
-    const { refunds, refund } = service(db);
-
+  it('should keep payment paid and emit no notification when refund is pending', async () => {
+    const { db, sets } = fakeDatabase(TARGET);
+    const { refunds, refund, publish, createInTx } = buildService(db);
+    const pending = { ...REFUND, refundId: 're_pending', status: PAYMENT_REFUND_STATUS.PENDING };
+    refund.mockResolvedValue(pending);
     await expect(refunds.refundPayment(5)).resolves.toBe(false);
-
-    expect(refund).not.toHaveBeenCalled();
-    expect(sets).toEqual([]);
-  });
-
-  it('should return false when a concurrent refund already transitioned the row', async () => {
-    const { db } = fakeDatabase({ status: 'paid', paymentRef: 'pi_1' }, []);
-    const { refunds, refund, publish } = service(db);
-
-    await expect(refunds.refundPayment(5)).resolves.toBe(false);
-
-    expect(refund).toHaveBeenCalledWith('pi_1');
+    expect(sets.some((entry) => entry.status === 'refunded')).toBe(false);
+    expect(sets).toContainEqual(
+      expect.objectContaining({ refundStatus: 'pending', stripeRefundId: 're_pending' }),
+    );
+    expect(createInTx).not.toHaveBeenCalled();
     expect(publish).not.toHaveBeenCalled();
   });
 
-  it('should update inside the caller order transaction and defer notification publish when orderTx is provided', async () => {
-    const { db, sets } = fakeDatabase({ status: 'paid', paymentRef: 'pi_1' });
+  it('should record transient error retry state and leave non-paid or raced rows untouched', async () => {
+    const { db: errDb, sets: errSets } = fakeDatabase(TARGET, [{ attempts: 1 }]);
+    const errSvc = buildService(errDb);
+    errSvc.refund.mockRejectedValue(new Error('declined'));
+    await expect(errSvc.refunds.refundPayment(5)).rejects.toThrow('declined');
+    expect(errSets.some((entry) => entry.refundNextRetryAt instanceof Date)).toBe(true);
+
+    const { db: doneDb, sets: doneSets } = fakeDatabase({ ...TARGET, status: 'refunded' });
+    const doneSvc = buildService(doneDb);
+    await expect(doneSvc.refunds.refundPayment(5)).resolves.toBe(false);
+    expect(doneSvc.refund).not.toHaveBeenCalled();
+    expect(doneSets).toEqual([]);
+
+    const { db: raceDb } = fakeDatabase(TARGET, []);
+    await expect(buildService(raceDb).refunds.refundPayment(5)).resolves.toBe(false);
+  });
+
+  it('should update inside orderTx and defer notification publish when orderTx is provided', async () => {
+    const { db, sets } = fakeDatabase(TARGET);
     const txSpy = jest.spyOn(db, 'transaction');
-    const { refunds, publish, createInTx } = service(db);
+    const { refunds, publish, createInTx } = buildService(db);
     const orderTx: OrderTransaction = {
       tx: db as unknown as Transaction,
       statusChanges: [],
       courierChanges: [],
     };
     attachOrderTransactionContext(orderTx);
-
     await expect(refunds.refundPayment(5, orderTx)).resolves.toBe(true);
-
     expect(txSpy).not.toHaveBeenCalled();
     expect(createInTx).not.toHaveBeenCalled();
     expect(publish).not.toHaveBeenCalled();

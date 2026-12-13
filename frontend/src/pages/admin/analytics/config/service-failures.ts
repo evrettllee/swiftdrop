@@ -28,6 +28,8 @@ const FAILURE_TEXTS_BY_SERVICE: Record<ServiceName, Record<string, string>> = {
     webhook_bad_signature: 'Уведомление об оплате с неверной подписью',
     api_error: 'Ошибка запроса к Stripe',
     timeout: 'Stripe не ответил вовремя',
+    refund_failed: 'Не удалось выполнить возврат средств',
+    refund_discrepancy: 'Расхождение или ручная проверка возврата',
   },
   server: {
     internal_error: 'Внутренняя ошибка сервера',

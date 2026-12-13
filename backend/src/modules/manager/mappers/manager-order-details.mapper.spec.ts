@@ -7,6 +7,15 @@ import {
 const AT = new Date('2026-10-29T10:00:00.000Z');
 const LATER = new Date('2026-10-29T11:00:00.000Z');
 const POINT = { city: 'Минск', street: 'ул. Свердлова', house: '13а', apartment: '5' };
+const PAID_ROW = {
+  status: 'paid',
+  paidAt: AT,
+  refundedAt: null,
+  refundStatus: null,
+  refundRequiresReview: false,
+  refundFailureCode: null,
+} as const;
+const ACTOR = { changedBy: null, role: null, firstName: null, lastName: null, comment: null };
 
 const ROWS: ManagerOrderDetailsRows = {
   order: {
@@ -37,7 +46,7 @@ const ROWS: ManagerOrderDetailsRows = {
     estimatedMinutes: 25,
     tariffName: 'Стандарт',
   },
-  payments: [{ status: 'paid', paidAt: AT, refundedAt: null }],
+  payments: [PAID_ROW],
   history: [
     {
       status: 'pending',
@@ -48,15 +57,7 @@ const ROWS: ManagerOrderDetailsRows = {
       lastName: 'Петров',
       comment: null,
     },
-    {
-      status: 'confirmed',
-      changedAt: AT,
-      changedBy: null,
-      role: null,
-      firstName: null,
-      lastName: null,
-      comment: null,
-    },
+    { status: 'confirmed', changedAt: AT, ...ACTOR },
     {
       status: 'courier_assigned',
       changedAt: LATER,

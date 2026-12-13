@@ -66,7 +66,14 @@ export function managerOrder(patch: Partial<ManagerOrderDetails> = {}): ManagerO
       estimatedMinutes: 27,
       tariffName: 'Минск, стандарт',
     },
-    payment: { state: 'paid', paidAt: at(1), refundedAt: null },
+    payment: {
+      state: 'paid',
+      paidAt: at(1),
+      refundedAt: null,
+      refundStatus: null,
+      refundRequiresReview: false,
+      refundFailureCode: null,
+    },
     history: [
       ...BASE_HISTORY,
       {

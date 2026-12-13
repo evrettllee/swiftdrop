@@ -113,7 +113,7 @@ export {
   submitOrderReview,
   updateOrderReview,
 } from './endpoints/review';
-export { PAYMENT_STATUS, startPayment } from './endpoints/payment';
+export * from './endpoints/payment';
 export type { PackageParams, PriceEstimate } from './endpoints/pricing';
 export type { NotificationItem } from './endpoints/notification';
 export { notificationItemSchema, NOTIFICATIONS_API_PATHS } from './endpoints/notification';

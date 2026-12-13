@@ -17,7 +17,14 @@ function details(patch: Partial<ManagerOrderDetails>): ManagerOrderDetails {
     statusChangedAt: AT,
     finishedAt: null,
     courier: null,
-    payment: { state: 'paid', paidAt: AT, refundedAt: null },
+    payment: {
+      state: 'paid',
+      paidAt: AT,
+      refundedAt: null,
+      refundStatus: null,
+      refundRequiresReview: false,
+      refundFailureCode: null,
+    },
     history: [],
     ...patch,
   } as ManagerOrderDetails;
@@ -40,7 +47,14 @@ test('should say who cancelled the order and that the money came back', () => {
   const cancelled = details({
     status: ORDER_STATUS.CANCELLED,
     finishedAt: AT,
-    payment: { state: 'refunded', paidAt: AT, refundedAt: AT },
+    payment: {
+      state: 'refunded',
+      paidAt: AT,
+      refundedAt: AT,
+      refundStatus: 'succeeded',
+      refundRequiresReview: false,
+      refundFailureCode: null,
+    },
     history: [
       {
         status: ORDER_STATUS.CANCELLED,
@@ -52,7 +66,9 @@ test('should say who cancelled the order and that the money came back', () => {
     ],
   });
 
-  expect(orderLine(ORDER, cancelled).text).toBe('Отменён клиентом в 14:10, деньги возвращены');
+  expect(orderLine(ORDER, cancelled).text).toBe(
+    'Отменён клиентом в 14:10, возврат средств выполнен',
+  );
 });
 
 test('should give the time of the delivery of a delivered order', () => {

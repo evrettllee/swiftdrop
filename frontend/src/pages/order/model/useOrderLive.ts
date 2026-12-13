@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useOrderChat } from '@/features/order-chat';
 import { CHAT_SENDER_ROLE, type ClientOrderCourier, type OrderDetails } from '@/shared/api';
+import { NOTIFICATION_EVENT_TYPE } from '@/shared/config';
 import {
+  onTypedSocketEvent,
   SOCKET_EVENTS,
   type TypedSocketEvent,
   useOrderRoom,
@@ -30,6 +32,21 @@ type OrderLiveSource = {
 // are gone, so after every join of the room (the first one too) the order, its route and the
 // newest page of the chat are loaded again; the courier follows a new status of the order. The chat
 // exists from the assignment on.
+function useRefundNotificationRefresh(orderId: number, refresh: () => void): void {
+  useEffect(
+    () =>
+      onTypedSocketEvent(SOCKET_EVENTS.NOTIFICATION_NEW, ({ notification }) => {
+        if (
+          notification.eventType === NOTIFICATION_EVENT_TYPE.PAYMENT_REFUNDED &&
+          notification.payload.orderId === orderId
+        ) {
+          refresh();
+        }
+      }),
+    [orderId, refresh],
+  );
+}
+
 export function useOrderLive(
   orderId: number,
   { order, courier, refresh, refreshCourier }: OrderLiveSource,
@@ -69,6 +86,7 @@ export function useOrderLive(
   }, [joins]);
 
   useSocketEventBatch(TICKET_EVENTS, refresh);
+  useRefundNotificationRefresh(orderId, refresh);
 
   return {
     tracking,

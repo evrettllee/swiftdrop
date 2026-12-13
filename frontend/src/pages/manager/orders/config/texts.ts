@@ -99,7 +99,7 @@ export const PERIOD_LABELS: Record<PeriodPreset, string> = {
 
 export const PAYMENT_LABELS: Record<PaymentState, string> = {
   [PAYMENT_STATE.PAID]: 'Оплачен',
-  [PAYMENT_STATE.REFUNDED]: 'Деньги возвращены',
+  [PAYMENT_STATE.REFUNDED]: 'Возврат средств выполнен',
   [PAYMENT_STATE.UNPAID]: 'Не оплачен',
 };
 

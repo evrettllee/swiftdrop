@@ -74,12 +74,33 @@ export function toPayment(rows: readonly SettledPaymentRow[]): ManagerOrderPayme
   const paid = rows.find((row) => row.status === PAYMENT_STATUS.PAID);
 
   if (paid) {
-    return { state: PAYMENT_STATE.PAID, paidAt: paid.paidAt, refundedAt: null };
+    return {
+      state: PAYMENT_STATE.PAID,
+      paidAt: paid.paidAt,
+      refundedAt: null,
+      refundStatus: paid.refundStatus ?? null,
+      refundRequiresReview: paid.refundRequiresReview ?? false,
+      refundFailureCode: paid.refundFailureCode ?? null,
+    };
   }
 
   const refunded = rows.findLast((row) => row.status === PAYMENT_STATUS.REFUNDED);
 
   return refunded
-    ? { state: PAYMENT_STATE.REFUNDED, paidAt: refunded.paidAt, refundedAt: refunded.refundedAt }
-    : { state: PAYMENT_STATE.UNPAID, paidAt: null, refundedAt: null };
+    ? {
+        state: PAYMENT_STATE.REFUNDED,
+        paidAt: refunded.paidAt,
+        refundedAt: refunded.refundedAt,
+        refundStatus: refunded.refundStatus ?? null,
+        refundRequiresReview: refunded.refundRequiresReview ?? false,
+        refundFailureCode: refunded.refundFailureCode ?? null,
+      }
+    : {
+        state: PAYMENT_STATE.UNPAID,
+        paidAt: null,
+        refundedAt: null,
+        refundStatus: null,
+        refundRequiresReview: false,
+        refundFailureCode: null,
+      };
 }

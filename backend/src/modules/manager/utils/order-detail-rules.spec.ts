@@ -20,34 +20,54 @@ describe('toActor', () => {
   });
 });
 
+const BASE_PAYMENT = {
+  refundStatus: null,
+  refundRequiresReview: false,
+  refundFailureCode: null,
+} as const;
+
 describe('toPayment', () => {
   it('should be unpaid without a paid or a refunded attempt', () => {
-    expect(toPayment([])).toEqual({ state: 'unpaid', paidAt: null, refundedAt: null });
+    expect(toPayment([])).toEqual({
+      state: 'unpaid',
+      paidAt: null,
+      refundedAt: null,
+      ...BASE_PAYMENT,
+    });
   });
 
   it('should be paid with the time of the payment', () => {
-    expect(toPayment([{ status: 'paid', paidAt: AT, refundedAt: null }])).toEqual({
+    expect(toPayment([{ status: 'paid', paidAt: AT, refundedAt: null, ...BASE_PAYMENT }])).toEqual({
       state: 'paid',
       paidAt: AT,
       refundedAt: null,
+      ...BASE_PAYMENT,
     });
   });
 
   it('should be refunded with both times when nothing stays paid', () => {
-    expect(toPayment([{ status: 'refunded', paidAt: AT, refundedAt: LATER }])).toEqual({
+    expect(
+      toPayment([{ status: 'refunded', paidAt: AT, refundedAt: LATER, ...BASE_PAYMENT }]),
+    ).toEqual({
       state: 'refunded',
       paidAt: AT,
       refundedAt: LATER,
+      ...BASE_PAYMENT,
     });
   });
 
   it('should stay paid when a second payment was refunded', () => {
     const rows = [
-      { status: 'paid', paidAt: AT, refundedAt: null },
-      { status: 'refunded', paidAt: LATER, refundedAt: LATER },
+      { status: 'paid', paidAt: AT, refundedAt: null, ...BASE_PAYMENT },
+      { status: 'refunded', paidAt: LATER, refundedAt: LATER, ...BASE_PAYMENT },
     ] as const;
 
-    expect(toPayment(rows)).toEqual({ state: 'paid', paidAt: AT, refundedAt: null });
+    expect(toPayment(rows)).toEqual({
+      state: 'paid',
+      paidAt: AT,
+      refundedAt: null,
+      ...BASE_PAYMENT,
+    });
   });
 });
 

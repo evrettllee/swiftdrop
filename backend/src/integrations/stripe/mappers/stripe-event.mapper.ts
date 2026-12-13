@@ -16,6 +16,7 @@ import {
   STRIPE_PAYMENT_STATUS_PAID,
 } from '../constants/stripe.constants';
 import type { StripeSessionState } from '../types/stripe.types';
+import { toRefundEvent } from './stripe-refund.mapper';
 
 function readOrderId(session: Pick<StripeSessionState, 'metadata'>): number | null {
   const orderId = Number(session.metadata?.[STRIPE_METADATA_ORDER_ID_KEY]);
@@ -115,6 +116,11 @@ export function mapStripeEvent(event: Stripe.Event): PaymentEvent | null {
       break;
     case STRIPE_EVENT.EXPIRED:
       result = toExpiredEvent(event.data.object);
+      break;
+    case STRIPE_EVENT.REFUND_CREATED:
+    case STRIPE_EVENT.REFUND_UPDATED:
+    case STRIPE_EVENT.REFUND_FAILED:
+      result = toRefundEvent(event.type, event.created, event.data.object);
       break;
     default:
       break;

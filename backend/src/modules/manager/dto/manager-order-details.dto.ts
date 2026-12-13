@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ORDER_OFFER_STATUS_VALUES } from '@/common/enums/order-offer-status.enum';
 import { ORDER_STATUS_VALUES } from '@/common/enums/order-status.enum';
+import { PAYMENT_REFUND_STATUS_VALUES } from '@/common/enums/payment-refund-status.enum';
 import {
   SUPPORT_TICKET_STATUS_VALUES,
   TICKET_TOPIC_VALUES,
@@ -79,6 +80,9 @@ export const managerOrderPaymentSchema = z.strictObject({
   state: z.enum(PAYMENT_STATE_VALUES),
   paidAt: z.date().nullable(),
   refundedAt: z.date().nullable(),
+  refundStatus: z.enum(PAYMENT_REFUND_STATUS_VALUES).nullable(),
+  refundRequiresReview: z.boolean(),
+  refundFailureCode: z.string().nullable(),
 });
 
 export const managerOrderActionsSchema = z.strictObject({

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PAYMENT_STATUS } from './payment';
+import { PAYMENT_STATUS, paymentRefundStatusSchema } from './payment';
 import { orderReviewSummarySchema } from './review';
 import { supportTicketStatusSchema } from './support-ticket';
 
@@ -101,7 +101,15 @@ export const orderDetailsSchema = z.object({
   history: z.array(z.object({ status: orderStatusSchema, changedAt: dateSchema })),
   cancelledBy: z.enum(ORDER_CANCELLED_BY).nullable(),
   cancelReason: z.string().nullable().default(null),
-  payment: z.object({ status: paymentStatusSchema, amountUsd: z.number() }).nullable(),
+  payment: z
+    .object({
+      status: paymentStatusSchema,
+      amountUsd: z.number(),
+      refundStatus: paymentRefundStatusSchema.nullable().default(null),
+      refundRequiresReview: z.boolean().default(false),
+      refundedAt: dateSchema.nullable().default(null),
+    })
+    .nullable(),
   supportTicket: orderSupportTicketSchema.nullable(),
   review: orderReviewSummarySchema.nullable().default(null),
 });

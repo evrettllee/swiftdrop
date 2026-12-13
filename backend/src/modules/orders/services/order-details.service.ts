@@ -103,7 +103,13 @@ export class OrderDetailsService {
   // Prefers an active paid payment over a newer refunded/failed attempt from double-payment recovery.
   private async findLatestPayment(orderId: number): Promise<OrderPaymentView | null> {
     const [latest] = await this.db
-      .select({ status: payments.status, amountUsd: payments.amountUsd })
+      .select({
+        status: payments.status,
+        amountUsd: payments.amountUsd,
+        refundStatus: payments.refundStatus,
+        refundRequiresReview: payments.refundRequiresReview,
+        refundedAt: payments.refundedAt,
+      })
       .from(payments)
       .where(eq(payments.orderId, orderId))
       .orderBy(
@@ -113,6 +119,14 @@ export class OrderDetailsService {
       )
       .limit(SINGLE_ROW_LIMIT);
 
-    return latest ? { status: latest.status, amountUsd: Number(latest.amountUsd) } : null;
+    return latest
+      ? {
+          status: latest.status,
+          amountUsd: Number(latest.amountUsd),
+          refundStatus: latest.refundStatus,
+          refundRequiresReview: latest.refundRequiresReview,
+          refundedAt: latest.refundedAt,
+        }
+      : null;
   }
 }

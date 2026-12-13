@@ -6,32 +6,22 @@ import {
   http,
   type HttpOptions,
   orderStatusSchema,
-  VEHICLE_TYPE,
 } from '@/shared/api';
 import { syncServerClock } from '@/shared/lib/clock';
 import { managerOrderActionsSchema } from './manager-actions-params';
 import {
+  managerAddressSchema,
+  managerOrderPaymentSchema,
   ORDER_ACTOR,
   ORDER_OFFER_STATUS,
   TICKET_AUTHOR,
   TICKET_TOPIC,
+  vehicleTypeSchema,
 } from './manager-order-params';
 import { MANAGER_ORDERS_API_PATHS } from './manager-orders';
-import { PAYMENT_STATE } from './manager-orders-params';
 import { SUPPORT_TICKET_STATUS } from './support';
 
 export { managerOrderActionsSchema };
-
-const addressSchema = z.object({
-  city: z.string(),
-  street: z.string(),
-  house: z.string(),
-  apartment: z.string().nullable(),
-  latitude: z.number(),
-  longitude: z.number(),
-});
-
-const vehicleTypeSchema = z.enum(VEHICLE_TYPE);
 
 export const managerOrderDetailsSchema = z.object({
   id: z.number(),
@@ -62,7 +52,7 @@ export const managerOrderDetailsSchema = z.object({
     })
     .nullable(),
   recipient: z.object({ name: z.string(), phone: z.string() }),
-  route: z.object({ from: addressSchema, to: addressSchema }),
+  route: z.object({ from: managerAddressSchema, to: managerAddressSchema }),
   parcel: z.object({
     weight: z.number(),
     length: z.number(),
@@ -77,11 +67,7 @@ export const managerOrderDetailsSchema = z.object({
     estimatedMinutes: z.number().nullable(),
     tariffName: z.string(),
   }),
-  payment: z.object({
-    state: z.enum(PAYMENT_STATE),
-    paidAt: dateSchema.nullable(),
-    refundedAt: dateSchema.nullable(),
-  }),
+  payment: managerOrderPaymentSchema,
   history: z.array(
     z.object({
       status: orderStatusSchema,

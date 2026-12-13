@@ -1,17 +1,11 @@
-import { type OrderTrackingState, PAYMENT_VIEW } from '@/entities/order';
-import {
-  ORDER_CANCELLED_BY,
-  ORDER_STATUS,
-  type OrderDetails,
-  type OrderStatus,
-  PAYMENT_STATUS,
-} from '@/shared/api';
+import { type OrderTrackingState } from '@/entities/order';
+import { ORDER_STATUS, type OrderDetails, type OrderStatus, PAYMENT_STATUS } from '@/shared/api';
 import { MS_PER_MINUTE } from '@/shared/config';
 import { formatElapsedFromMs, formatTime } from '@/shared/lib/format';
 import { UNPAID_ORDER_TTL_MINUTES } from '../config/payment-return';
 import { STATUS_LINE_TEXTS } from '../config/texts';
+import { cancellationPaymentNote } from './cancellation-note';
 import { minutesUntil } from './minutes';
-import { getPaymentView } from './payment';
 
 export const STATUS_LINE_ICON = {
   CLOCK: 'clock',
@@ -91,20 +85,6 @@ function courierLine({ order, tracking, nowMs }: StatusLineSource): StatusLine {
   return { icon: null, title: deliveryBy ?? T.HEADING_TO_PICKUP, text: null };
 }
 
-function cancellationPaymentNote(order: OrderDetails): string {
-  if (order.payment?.status === PAYMENT_STATUS.REFUNDED) {
-    return T.REFUNDED;
-  }
-
-  if (order.payment?.status === PAYMENT_STATUS.PAID) {
-    return T.REFUND_PENDING;
-  }
-
-  return order.cancelledBy === ORDER_CANCELLED_BY.SYSTEM
-    ? T.UNPAID_EXPIRED(UNPAID_ORDER_TTL_MINUTES)
-    : T.UNPAID_CANCELLED;
-}
-
 function cancelledLine(order: OrderDetails): StatusLine {
   const paymentNote = cancellationPaymentNote(order);
   const text =
@@ -130,12 +110,14 @@ function finishedLine(order: OrderDetails): StatusLine {
     return cancelledLine(order);
   }
 
-  const isPaid = getPaymentView(order) !== PAYMENT_VIEW.UNPAID;
+  const hasPaidOrRefunded =
+    order.payment?.status === PAYMENT_STATUS.PAID ||
+    order.payment?.status === PAYMENT_STATUS.REFUNDED;
 
   return {
     icon: STATUS_LINE_ICON.FAILURE,
     title: T.REJECTED_TITLE,
-    text: isPaid ? T.REJECTED_REFUND : null,
+    text: hasPaidOrRefunded ? cancellationPaymentNote(order) : null,
   };
 }
 

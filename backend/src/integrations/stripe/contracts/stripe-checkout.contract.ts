@@ -1,5 +1,9 @@
 import type Stripe from 'stripe';
-import type { StripeSessionLink, StripeSessionState } from '../types/stripe.types';
+import type {
+  StripeRefundState,
+  StripeSessionLink,
+  StripeSessionState,
+} from '../types/stripe.types';
 
 export abstract class StripeCheckoutApi {
   abstract createSession(params: Stripe.Checkout.SessionCreateParams): Promise<StripeSessionLink>;
@@ -8,5 +12,9 @@ export abstract class StripeCheckoutApi {
 
   abstract retrieveSession(sessionId: string): Promise<StripeSessionState>;
 
-  abstract createRefund(paymentIntent: string, idempotencyKey: string): Promise<void>;
+  abstract createRefund(paymentIntent: string, idempotencyKey: string): Promise<StripeRefundState>;
+
+  abstract retrieveRefund(refundId: string): Promise<StripeRefundState>;
+
+  abstract listRefunds(paymentIntent: string): Promise<StripeRefundState[]>;
 }

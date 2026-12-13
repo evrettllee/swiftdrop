@@ -51,7 +51,7 @@ export type ActionsStub = {
   unsuitable: typeof UNSUITABLE;
   candidateRequests: URL[];
   posts: ActionPost[];
-  refund: 'none' | 'pending' | 'refunded';
+  refund: 'none' | 'pending' | 'requires_action' | 'failed' | 'refunded';
   failures: ActionFailureStub[];
   hold: Promise<void> | null;
 };

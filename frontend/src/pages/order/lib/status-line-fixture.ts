@@ -70,5 +70,21 @@ export function line(
   });
 }
 
-export const paid = { payment: { status: PAYMENT_STATUS.PAID, amountUsd: 3.2 } };
-export const refunded = { payment: { status: PAYMENT_STATUS.REFUNDED, amountUsd: 3.2 } };
+export const paid = {
+  payment: {
+    status: PAYMENT_STATUS.PAID,
+    amountUsd: 3.2,
+    refundStatus: null,
+    refundRequiresReview: false,
+    refundedAt: null,
+  },
+};
+export const refunded = {
+  payment: {
+    status: PAYMENT_STATUS.REFUNDED,
+    amountUsd: 3.2,
+    refundStatus: 'succeeded' as const,
+    refundRequiresReview: false,
+    refundedAt: at(25 * MINUTE),
+  },
+};

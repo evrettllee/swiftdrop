@@ -68,7 +68,7 @@ test('should tick client search countdown, escalate urgency, show expired state,
   await expect(page.getByRole('heading', { name: 'Заказ отменён' })).toBeVisible();
   await expect(
     page.getByText(
-      'Не удалось найти свободного курьера за отведённое время. Оплата возвращена на карту.',
+      'Не удалось найти свободного курьера за отведённое время. Возврат средств выполнен.',
     ),
   ).toBeVisible();
 });

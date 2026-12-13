@@ -2,6 +2,7 @@ import type { OrderReviewSummary } from '@/common/database/order-review';
 import type { OrderSupportTicket } from '@/common/database/order-support-ticket';
 import type { ListPage } from '@/common/types/page.types';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
+import type { PaymentRefundStatus } from '@/common/enums/payment-refund-status.enum';
 import type { PaymentStatus } from '@/common/enums/payment-status.enum';
 import type { ORDER_CANCELLED_BY } from '../constants/orders.constants';
 
@@ -76,6 +77,9 @@ export type OrderHistoryView = {
 export type OrderPaymentView = {
   status: PaymentStatus;
   amountUsd: number;
+  refundStatus: PaymentRefundStatus | null;
+  refundRequiresReview: boolean;
+  refundedAt: Date | null;
 };
 
 export type OrderDetails = {

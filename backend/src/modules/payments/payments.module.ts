@@ -5,6 +5,9 @@ import { NotificationsModule } from '@/modules/notifications/notifications.modul
 import { PaymentAttemptsService } from './services/payment-attempts.service';
 import { PaymentCancellationService } from './services/payment-cancellation.service';
 import { PaymentReconciliationService } from './services/payment-reconciliation.service';
+import { PaymentRefundSyncService } from './services/payment-refund-sync.service';
+import { PaymentRefundTrackingService } from './services/payment-refund-tracking.service';
+import { PaymentRefundWebhookService } from './services/payment-refund-webhook.service';
 import { PaymentRefundService } from './services/payment-refund.service';
 import { PaymentSettlementService } from './services/payment-settlement.service';
 import { PaymentWebhookService } from './services/payment-webhook.service';
@@ -18,7 +21,10 @@ import { TrackingModule } from '@/modules/tracking/tracking.module';
   providers: [
     PaymentsService,
     PaymentAttemptsService,
+    PaymentRefundTrackingService,
+    PaymentRefundSyncService,
     PaymentRefundService,
+    PaymentRefundWebhookService,
     PaymentSettlementService,
     PaymentWebhookService,
     PaymentCancellationService,

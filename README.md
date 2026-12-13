@@ -129,7 +129,7 @@ Stripe не может достучаться до `localhost`, поэтому �
 3. В отдельном терминале запустите пересылку событий на backend (напрямую на порт API, не через frontend) и оставьте его работать, пока проверяете оплату:
 
 ```bash
-   stripe listen --forward-to localhost:8080/api/payments/webhook --events "checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired"
+   stripe listen --forward-to localhost:8080/api/payments/webhook --events "checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,refund.created,refund.updated,refund.failed"
 ```
 
 4. Оформите заказ и оплатите его на странице Stripe тестовой картой:
@@ -144,7 +144,9 @@ Stripe не может достучаться до `localhost`, поэтому �
 Как это работает:
 
 - Неоплаченный заказ отменяется через 30 минут, сессия оплаты закрывается.
-- Отмена оплаченного заказа возвращает деньги автоматически.
+- Оплаченный заказ без курьера автоматически отменяется через 20 минут после оплаты и запускает возврат.
+- Возврат переходит в `refunded` только после подтверждённого полного возврата (`status = 'succeeded'`); статусы `pending` и `requires_action` сохраняются без преждевременного завершения, а `failed`/`canceled` переводятся в ручную проверку (`refund_requires_review`).
+- Автоматическая сверка платежей (`PaymentReconciliationJob`) выполняется раз в 5 минут пакетами до 50 записей (закрытие просроченных незавершённых попыток, отслеживание `pending`/`requires_action` возвратов, восстановление после сбоев и возврат дублирующих платежей).
 - Если оплата пришла за уже отменённый заказ, деньги возвращаются автоматически.
 - В тестах e2e Stripe не вызывается: платёжный шлюз подменяется, Stripe CLI для тестов не нужен.
 
@@ -230,8 +232,9 @@ docker-compose.dev.yml   PostgreSQL и S3-хранилище для разраб
 
 ### Сверка платежей Stripe и внешние интеграции
 
-- При отменённых заказах с незавершёнными записями в `payments` из каталога `backend` запускается однократная команда сверки `npm run payments:reconcile` (`src/modules/payments/scripts/reconcile-payments.ts`).
-- Webhook и reconciliation проверяют соответствие `orderId`, `currency` и целочисленной суммы в центах (`amount_total`). При несовпадении суммы или валюты, открытой сессии или сбое обработки платёж остаётся в статусе `left_pending` (а непересчитанные заказы увеличивают `failedOrderCount` и завершают CLI с кодом выхода `1`), не переводится в `paid` автоматически, не инициирует автоматический возврат и подлежит ручной разборке оператором в Stripe Dashboard.
+- При отменённых заказах, ожидающих возвратах (`pending`, `requires_action`), прерванных попытках возврата и дублирующих платежах автоматическая фоновая сверка запускается каждые 5 минут (до 50 записей за цикл с защитой от параллельного выполнения `FOR UPDATE SKIP LOCKED`), а ручной однократный запуск без фонового планировщика выполняется из каталога `backend` командой `npm run payments:reconcile` (`src/modules/payments/scripts/reconcile-payments.ts`).
+- Webhook и reconciliation проверяют соответствие `orderId`, `PaymentIntent`, валюты (`usd`) и целочисленной суммы в центах (`amount`), отклоняя частичные возвраты или несовпадения без перевода оплаты в `refunded`. Постоянно проблемные записи и терминальные ошибки (`failed`, `canceled`, расхождения сумм/ссылок, исчерпанные повторы) помечаются флагом `refund_requires_review`, фиксируются в `service_failures` и исключаются из автоматических повторов до разбора оператором в Stripe Dashboard.
+- Перед выкатыванием миграции `0046_payment_refund_lifecycle.sql` исторические записи со статусом `refunded` сохраняются с `stripe_refund_id = NULL` и `refund_status = NULL`; после применения миграции рекомендуется выполнить безопасный read-only аудит расхождений по `status = 'refunded' AND (stripe_refund_id IS NULL OR refund_status IS DISTINCT FROM 'succeeded')`.
 - Внешние интеграции защищены таймаутами и резервными режимами: OSRM (кэш маршрутов, таймаут 5 с, circuit breaker), НБРБ API (кэш и fallback к последнему курсу из `exchange_rates`), SMTP (таймаут 10 с и запись инцидентов в `service_failures`), Stripe, Mapbox, Google/Yandex OAuth и S3/RustFS. В автоматических тестах реальные внешние аккаунты и сервисы (Stripe, SMTP, OAuth Google/Yandex, Mapbox, OSRM и НБРБ) не вызывались: проверка выполнялась по контрактам через тестовые адаптеры и заглушки, кроме локального контейнера PostgreSQL и RustFS.
 - Манифесты `backend/package.json` и `frontend/package.json` используют техническую версию `0.0.1`; релизная нумерация ведётся по веткам и тегам репозитория.
 

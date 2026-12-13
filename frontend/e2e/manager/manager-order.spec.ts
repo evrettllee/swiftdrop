@@ -129,7 +129,7 @@ test('should show who cancelled the order and why, with the refund', async ({ pa
     'Ольга М. · Адрес доставки вне зоны',
   );
   await expect(
-    page.getByRole('region', { name: 'Оплата' }).getByText('Деньги возвращены'),
+    page.getByRole('region', { name: 'Оплата' }).getByText('Возврат средств выполнен'),
   ).toBeVisible();
   await expect(actions(page)).toHaveCount(0);
 });

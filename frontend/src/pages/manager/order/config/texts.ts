@@ -25,6 +25,7 @@ export const MANAGER_ORDER_TEXTS = {
   NO_PHONE: 'Не указан',
   CALL_COURIER: 'Позвонить курьеру',
   TARIFF: 'Тариф',
+  REFUND_REVIEW_HINT: 'Не удалось выполнить возврат. Проверьте платёж в Stripe.',
 } as const;
 
 export const STATUS_LINE_TEXTS = {
@@ -55,6 +56,11 @@ export const STATUS_LINE_TEXTS = {
   recipient: (name: string) => `Получатель: ${name}.`,
   CANCELLED_TITLE: 'Заказ отменён',
   REJECTED_TITLE: 'Заказ отклонён',
+  REFUND_PENDING: 'Возврат средств ожидает подтверждения.',
+  REFUND_PROCESSING: 'Возврат средств обрабатывается.',
+  REFUND_REQUIRES_ACTION: 'Требуется дополнительное действие для возврата средств.',
+  REFUND_FAILED: 'Не удалось выполнить возврат средств. Требуется проверка в Stripe.',
+  REFUNDED: 'Возврат средств выполнен.',
   reason: (comment: string) => `Причина: ${comment}`,
 } as const;
 

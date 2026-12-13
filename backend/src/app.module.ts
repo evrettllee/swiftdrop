@@ -29,6 +29,7 @@ import { ManagerModule } from '@/modules/manager/manager.module';
 import { SupportModule } from '@/modules/support/support.module';
 import { OrdersModule } from '@/modules/orders/orders.module';
 import { PaymentsModule } from '@/modules/payments/payments.module';
+import { PaymentsScheduleModule } from '@/modules/payments/payments-schedule.module';
 import { PricingModule } from '@/modules/pricing/pricing.module';
 import { AddressesModule } from '@/modules/addresses/addresses.module';
 import { ProfileModule } from '@/modules/profile/profile.module';
@@ -59,6 +60,7 @@ import { ZonesModule } from '@/modules/zones/zones.module';
     PricingModule,
     OrdersModule,
     PaymentsModule,
+    PaymentsScheduleModule,
     CouriersModule,
     AssignmentModule,
     DeliveriesModule,

@@ -4,6 +4,7 @@ import {
   ADDRESS_VALIDATION_MESSAGES,
 } from '@/common/schemas/address-fields.schema';
 import {
+  CANCELLABLE_STATUSES as SHARED_CANCELLABLE_STATUSES,
   ORDER_FINISHED_STATUSES,
   ORDER_ID_INVALID_MESSAGE,
   ORDER_NOT_FOUND_MESSAGE,
@@ -41,12 +42,7 @@ export const ORDER_CREATE_THROTTLE = buildThrottleOverride(
 
 // Statuses
 // The client may cancel an order until the courier picks the parcel up.
-export const CANCELLABLE_STATUSES: readonly OrderStatus[] = [
-  ORDER_STATUS.PENDING,
-  ORDER_STATUS.CONFIRMED,
-  ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
-  ORDER_STATUS.COURIER_ASSIGNED,
-];
+export const CANCELLABLE_STATUSES: readonly OrderStatus[] = SHARED_CANCELLABLE_STATUSES;
 
 // Orders that are not finished yet: the "Active" tab of the list.
 export const ACTIVE_STATUSES: readonly OrderStatus[] = [

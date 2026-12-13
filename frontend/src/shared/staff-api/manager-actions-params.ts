@@ -40,6 +40,8 @@ export type UnsuitableReason = (typeof UNSUITABLE_REASON)[keyof typeof UNSUITABL
 export const ORDER_REFUND = {
   NONE: 'none',
   PENDING: 'pending',
+  REQUIRES_ACTION: 'requires_action',
+  FAILED: 'failed',
   REFUNDED: 'refunded',
 } as const;
 

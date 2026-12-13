@@ -75,7 +75,7 @@ export const CANCEL_TEXTS = {
   REASON_HINT: 'Клиент увидит причину на странице заказа.',
   REASON_REQUIRED: 'Укажите причину отмены',
   refundTitle: (amount: string) => `Клиенту вернётся ${amount}`,
-  REFUND_TEXT: 'Возврат через Stripe, на карту клиента деньги придут за 5–10 дней.',
+  REFUND_TEXT: 'После отмены будет оформлен возврат средств через Stripe.',
   SUBMIT: 'Отменить заказ',
   KEEP: 'Не отменять',
 } as const;
@@ -92,8 +92,10 @@ export const DONE_TEXTS = {
 } as const;
 
 export const CANCEL_DONE_TITLES: Record<OrderRefund, string> = {
-  [ORDER_REFUND.REFUNDED]: 'Заказ отменён, деньги возвращены',
+  [ORDER_REFUND.REFUNDED]: 'Заказ отменён, возврат средств выполнен',
   [ORDER_REFUND.PENDING]: 'Заказ отменён, возврат в обработке',
+  [ORDER_REFUND.REQUIRES_ACTION]: 'Заказ отменён, требуется действие по возврату',
+  [ORDER_REFUND.FAILED]: 'Заказ отменён, не удалось выполнить возврат',
   [ORDER_REFUND.NONE]: 'Заказ отменён',
 };
 

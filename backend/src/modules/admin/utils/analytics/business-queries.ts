@@ -1,6 +1,7 @@
 import { type SQL, sql } from 'drizzle-orm';
 import { ORDER_FINISHED_STATUSES } from '@/common/constants/orders.constants';
-import { sqlLiteralList } from '@/database/sql-literal';
+import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
+import { sqlLiteral, sqlLiteralList } from '@/database/sql-literal';
 import { cancelledByJoin } from '@/common/database/order-cancelled-by';
 import { orders, payments } from '@/database/schema';
 import type {
@@ -31,7 +32,8 @@ export function businessKpiSql({ current, previous }: AnalyticsPeriod): SQL {
       select ${payments.refundedAt} >= ${current.start} as is_current,
         sum(${payments.amount}) as amount, count(distinct ${payments.orderId})::int as total
       from ${payments}
-      where ${payments.refundedAt} >= ${previous.start} and ${payments.refundedAt} < ${current.end}
+      where ${payments.status} = ${sqlLiteral(PAYMENT_STATUS.REFUNDED)}
+        and ${payments.refundedAt} >= ${previous.start} and ${payments.refundedAt} < ${current.end}
       group by 1
     )
     select periods.is_current as "isCurrent",
