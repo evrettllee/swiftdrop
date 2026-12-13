@@ -88,6 +88,8 @@ export function awaitingOrder() {
     ],
     tickets: [] as object[],
     actions: { ...NO_ACTIONS, canAssign: true, canRestartAutoAssign: true, canCancel: true },
+    autoSearchEndsAt: null as string | null,
+    assignmentExpiresAt: null as string | null,
     actionsExpireAt: null as string | null,
   };
 }

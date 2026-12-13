@@ -1,6 +1,7 @@
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
+import { ORDER_SEARCHING_STATUSES, useExpiredOrderRefresh } from '@/entities/order';
 import { LIST_STATUS } from '@/shared/config';
 import { APP_ROUTES, ORDER_ID_PARAM } from '@/shared/routes';
 import { Button, LinkButton } from '@/shared/ui/button';
@@ -19,6 +20,9 @@ export function OrderPage() {
   const details = useOrderDetails(orderId);
   const paymentReturn = usePaymentReturn(details.order, details.reload);
   const status = details.order?.status ?? null;
+  const isSearching = status !== null && ORDER_SEARCHING_STATUSES.includes(status);
+  const expiresAt = isSearching ? (details.order?.assignmentExpiresAt ?? null) : null;
+  useExpiredOrderRefresh(expiresAt, expiresAt, isSearching, details.refresh);
   const { courier, deliveryCode, refresh: refreshCourier } = useOrderCourier(orderId, status);
   const refreshReviewContext = () => {
     details.refresh();

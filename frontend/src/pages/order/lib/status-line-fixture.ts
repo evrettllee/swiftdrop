@@ -32,6 +32,7 @@ export function order(
     estimatedMinutes: 24,
     estimatedDeliveryAt: at(58 * MINUTE),
     createdAt: at(0),
+    assignmentExpiresAt: null,
     recipient: { name: 'Ирина Козлова', phone: '+375291234567' },
     parcel: { weightKg: 2.5, lengthCm: 40, widthCm: 30, heightCm: 20, isFragile: true },
     pickup: POINT,

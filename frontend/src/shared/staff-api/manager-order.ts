@@ -8,6 +8,7 @@ import {
   orderStatusSchema,
   VEHICLE_TYPE,
 } from '@/shared/api';
+import { syncServerClock } from '@/shared/lib/clock';
 import { managerOrderActionsSchema } from './manager-actions-params';
 import {
   ORDER_ACTOR,
@@ -116,6 +117,9 @@ export const managerOrderDetailsSchema = z.object({
     }),
   ),
   actions: managerOrderActionsSchema,
+  serverNow: dateSchema.optional(),
+  autoSearchEndsAt: dateSchema.nullable().default(null),
+  assignmentExpiresAt: dateSchema.nullable().default(null),
   actionsExpireAt: dateSchema.nullable().default(null),
 });
 
@@ -134,7 +138,13 @@ export async function getManagerOrder(
   orderId: number,
   options: HttpOptions = {},
 ): Promise<ManagerOrderDetails> {
-  return managerOrderDetailsSchema.parse(await http.get(managerOrderPath(orderId), options));
+  const startedAt = Date.now();
+  const details = managerOrderDetailsSchema.parse(
+    await http.get(managerOrderPath(orderId), options),
+  );
+  syncServerClock(details.serverNow, Math.round((startedAt + Date.now()) / 2));
+
+  return details;
 }
 
 export async function getManagerOrderRoute(

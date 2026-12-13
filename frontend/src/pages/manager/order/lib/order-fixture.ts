@@ -80,6 +80,8 @@ export function managerOrder(patch: Partial<ManagerOrderDetails> = {}): ManagerO
     offers: [],
     tickets: [],
     actions: { canAssign: true, canReassign: false, canRestartAutoAssign: true, canCancel: true },
+    autoSearchEndsAt: null,
+    assignmentExpiresAt: null,
     actionsExpireAt: null,
     ...patch,
   };

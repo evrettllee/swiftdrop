@@ -23,14 +23,31 @@ test('should ask to pay with a clock, tell a failed payment with a cross, a chec
   });
 });
 
-test('should search for a courier without an icon', () => {
-  for (const status of [ORDER_STATUS.CONFIRMED, ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT]) {
-    expect(line(order(status))).toEqual({
-      icon: null,
-      title: 'Ищем курьера рядом с точкой забора',
-      text: 'Как только курьер примет заказ, он появится на карте.',
-    });
-  }
+test('should search for a courier without an icon and distinguish confirmed, manual, and expired states', () => {
+  expect(line(order(ORDER_STATUS.CONFIRMED))).toEqual({
+    icon: null,
+    title: 'Ищем курьера',
+    text: 'Как только курьер примет заказ, он появится на карте.',
+  });
+  expect(line(order(ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT))).toEqual({
+    icon: null,
+    title: 'Менеджер подбирает курьера',
+    text: 'Как только курьер примет заказ, он появится на карте.',
+  });
+  expect(
+    line(order(ORDER_STATUS.CONFIRMED, { assignmentExpiresAt: new Date(NOW_MS + 60_000) })),
+  ).toEqual({
+    icon: null,
+    title: 'Ищем курьера',
+    text: 'Если курьер не найдётся, заказ будет отменён, а деньги возвращены.',
+  });
+  expect(
+    line(order(ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT, { assignmentExpiresAt: new Date(NOW_MS) })),
+  ).toEqual({
+    icon: null,
+    title: 'Время поиска истекло',
+    text: 'Обновляем статус заказа.',
+  });
 });
 
 test('should count the minutes to the pickup up and give the delivery time under them', () => {

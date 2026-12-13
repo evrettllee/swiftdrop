@@ -32,7 +32,7 @@ test('should show an order that waits for a manager with the offers and its acti
   );
   await expect(page.getByRole('heading', { level: 1, name: 'Заказ №48231' })).toBeVisible();
   await expect(page.getByRole('status').getByText('Ждёт назначения').first()).toBeVisible();
-  await expect(heading(page, 'Автоназначение не нашло курьера')).toBeVisible();
+  await expect(heading(page, 'Требуется назначить курьера')).toBeVisible();
   await expect(
     page.getByText('Заказ предлагали 3 курьерам, никто не принял. Ждёт назначения 35 мин.'),
   ).toBeVisible();

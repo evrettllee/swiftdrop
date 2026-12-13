@@ -90,6 +90,8 @@ export type OrderDetails = {
   estimatedMinutes: number | null;
   estimatedDeliveryAt: Date | null;
   createdAt: Date;
+  serverNow: Date;
+  assignmentExpiresAt: Date | null;
   recipient: { name: string; phone: string };
   parcel: OrderParcelView;
   pickup: OrderPointView;

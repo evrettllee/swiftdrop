@@ -5,6 +5,7 @@ import { CURRENCY } from '@/common/constants/money.constants';
 import { findOrderReview } from '@/common/database/order-review';
 import { findOpenOrderTicket } from '@/common/database/order-support-ticket';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
+import { activeAssignmentExpiresAt } from '@/common/utils/order-assignment-deadline';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { sqlLiteral } from '@/database/sql-literal';
@@ -33,12 +34,15 @@ export class OrderDetailsService {
       findOpenOrderTicket(this.db, clientId, orderId),
       findOrderReview(this.db, orderId, clientId),
     ]);
-    const { recipientName, recipientPhone, price, ...rest } = row;
+    const { recipientName, recipientPhone, price, paidAt, ...rest } = row;
+    const serverNow = new Date();
 
     return {
       ...rest,
       price: Number(price),
       currency: CURRENCY,
+      serverNow,
+      assignmentExpiresAt: activeAssignmentExpiresAt(rest.status, paidAt),
       recipient: { name: recipientName, phone: recipientPhone },
       ...toOrderHistory(historyRows, clientId),
       payment,
@@ -60,6 +64,7 @@ export class OrderDetailsService {
         estimatedMinutes: orders.estimatedMinutes,
         estimatedDeliveryAt: orders.estimatedDeliveryAt,
         createdAt: orders.createdAt,
+        paidAt: orders.paidAt,
         recipientName: orders.recipientName,
         recipientPhone: orders.recipientPhone,
         pickup: addressPointColumns(pickup),

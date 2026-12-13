@@ -2,7 +2,13 @@ import {
   AUTO_SEARCH_TIMEOUT_MS,
   MANUAL_ASSIGNMENT_DEADLINE_MS,
 } from '@/common/constants/orders.constants';
-import { isAutoSearchExpired, isManualAssignmentExpired } from './order-assignment-deadline';
+import { ORDER_STATUS } from '@/common/enums/order-status.enum';
+import {
+  activeAssignmentExpiresAt,
+  activeAutoSearchEndsAt,
+  isAutoSearchExpired,
+  isManualAssignmentExpired,
+} from './order-assignment-deadline';
 
 const PAID_AT = new Date('2026-10-30T10:00:00.000Z');
 
@@ -28,5 +34,22 @@ describe('order-assignment-deadline', () => {
 
     expect(isManualAssignmentExpired(PAID_AT, justBefore)).toBe(false);
     expect(isManualAssignmentExpired(PAID_AT, exact)).toBe(true);
+  });
+
+  it('should compute active deadlines from paidAt only for matching statuses', () => {
+    const autoEnd = new Date(PAID_AT.getTime() + AUTO_SEARCH_TIMEOUT_MS);
+    const manualEnd = new Date(PAID_AT.getTime() + MANUAL_ASSIGNMENT_DEADLINE_MS);
+
+    expect(activeAutoSearchEndsAt(ORDER_STATUS.CONFIRMED, PAID_AT)).toEqual(autoEnd);
+    expect(activeAutoSearchEndsAt(ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT, PAID_AT)).toBeNull();
+    expect(activeAutoSearchEndsAt(ORDER_STATUS.CONFIRMED, null)).toBeNull();
+
+    expect(activeAssignmentExpiresAt(ORDER_STATUS.CONFIRMED, PAID_AT)).toEqual(manualEnd);
+    expect(activeAssignmentExpiresAt(ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT, PAID_AT)).toEqual(
+      manualEnd,
+    );
+    expect(activeAssignmentExpiresAt(ORDER_STATUS.COURIER_ASSIGNED, PAID_AT)).toBeNull();
+    expect(activeAssignmentExpiresAt(ORDER_STATUS.CANCELLED, PAID_AT)).toBeNull();
+    expect(activeAssignmentExpiresAt(ORDER_STATUS.CONFIRMED, null)).toBeNull();
   });
 });

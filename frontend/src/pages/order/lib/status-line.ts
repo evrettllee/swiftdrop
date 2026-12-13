@@ -10,7 +10,6 @@ import { MS_PER_MINUTE } from '@/shared/config';
 import { formatElapsedFromMs, formatTime } from '@/shared/lib/format';
 import { UNPAID_ORDER_TTL_MINUTES } from '../config/payment-return';
 import { STATUS_LINE_TEXTS } from '../config/texts';
-import { ORDER_COURIER_TEXTS } from '../config/tracking';
 import { minutesUntil } from './minutes';
 import { getPaymentView } from './payment';
 
@@ -140,13 +139,28 @@ function finishedLine(order: OrderDetails): StatusLine {
   };
 }
 
+export function searchingStatusLine(order: OrderDetails, nowMs: number): StatusLine {
+  const activeTitle =
+    order.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT ? T.MANUAL_TITLE : T.CONFIRMED_TITLE;
+
+  if (order.assignmentExpiresAt === null) {
+    return { icon: null, title: activeTitle, text: T.SEARCHING };
+  }
+
+  if (nowMs >= order.assignmentExpiresAt.getTime()) {
+    return { icon: null, title: T.SEARCH_EXPIRED_TITLE, text: T.SEARCH_EXPIRED_TEXT };
+  }
+
+  return { icon: null, title: activeTitle, text: T.SEARCH_EXPIRING };
+}
+
 export function getStatusLine(source: StatusLineSource): StatusLine {
   switch (source.order.status) {
     case ORDER_STATUS.PENDING:
       return paymentLine(source);
     case ORDER_STATUS.CONFIRMED:
     case ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT:
-      return { icon: null, title: ORDER_COURIER_TEXTS.SEARCHING, text: T.SEARCHING };
+      return searchingStatusLine(source.order, source.nowMs);
     case ORDER_STATUS.COURIER_ASSIGNED:
     case ORDER_STATUS.PICKED_UP:
     case ORDER_STATUS.IN_TRANSIT:

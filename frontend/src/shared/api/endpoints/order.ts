@@ -86,6 +86,8 @@ export const orderDetailsSchema = z.object({
   estimatedMinutes: z.number().nullable(),
   estimatedDeliveryAt: dateSchema.nullable(),
   createdAt: dateSchema,
+  serverNow: dateSchema.optional(),
+  assignmentExpiresAt: dateSchema.nullable().default(null),
   recipient: z.object({ name: z.string(), phone: z.string() }),
   parcel: z.object({
     weightKg: z.number(),

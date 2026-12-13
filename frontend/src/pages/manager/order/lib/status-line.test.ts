@@ -32,8 +32,31 @@ test('should count the couriers the order was offered to while it waits for a ma
 
   expect(getStatusLine({ order, pickupEtaAt: null, nowMs: START_MS + 41 * MINUTE })).toEqual({
     tone: STATUS_LINE_TONE.WARNING,
-    title: 'Автоназначение не нашло курьера',
+    title: 'Требуется назначить курьера',
     text: 'Заказ предлагали 3 курьерам, никто не принял. Ждёт назначения 35 мин.',
+  });
+});
+
+test('should show pending courier offer info and expired awaiting state for manager searching statuses', () => {
+  const confirmedWithOffer = managerOrder({
+    status: ORDER_STATUS.CONFIRMED,
+    offers: [offer(1, 'expired'), offer(2, 'pending')],
+    assignmentExpiresAt: at(21),
+  });
+
+  expect(
+    getStatusLine({ order: confirmedWithOffer, pickupEtaAt: null, nowMs: START_MS + 12 * MINUTE }),
+  ).toEqual({
+    tone: STATUS_LINE_TONE.NONE,
+    title: 'Автоназначение ищет курьера',
+    text: 'Заказ предложен 2 курьерам. Ждём ответ: Курьер 2.',
+  });
+  expect(
+    getStatusLine({ order: confirmedWithOffer, pickupEtaAt: null, nowMs: START_MS + 21 * MINUTE }),
+  ).toEqual({
+    tone: STATUS_LINE_TONE.WARNING,
+    title: 'Время поиска истекло',
+    text: 'Обновляем статус заказа.',
   });
 });
 

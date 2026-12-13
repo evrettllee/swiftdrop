@@ -1,5 +1,9 @@
 import { type CourierRatingSummary, EMPTY_COURIER_RATING } from '@/common/database/courier-ratings';
 import type { OrderReviewSummary } from '@/common/database/order-review';
+import {
+  activeAssignmentExpiresAt,
+  activeAutoSearchEndsAt,
+} from '@/common/utils/order-assignment-deadline';
 import { fullPersonName } from '@/common/utils/person-name';
 import { staffName } from '@/modules/support/mappers/support.mapper';
 import type { MessageViewer } from '@/modules/support/types/support.types';
@@ -69,7 +73,10 @@ function toCourier(
       };
 }
 
-export function toManagerOrderDetails(rows: ManagerOrderDetailsRows): ManagerOrderDetails {
+export function toManagerOrderDetails(
+  rows: ManagerOrderDetailsRows,
+  now: Date = new Date(),
+): ManagerOrderDetails {
   const { order } = rows;
   const { client } = order;
 
@@ -104,7 +111,10 @@ export function toManagerOrderDetails(rows: ManagerOrderDetailsRows): ManagerOrd
     })),
     tickets: rows.tickets.map((ticket) => toTicket(ticket, client.id)),
     review: rows.review,
-    actions: toActions(order.status, order.paidAt),
-    actionsExpireAt: nextActionsChangeAt(order.status, order.paidAt),
+    actions: toActions(order.status, order.paidAt, now),
+    serverNow: now,
+    autoSearchEndsAt: activeAutoSearchEndsAt(order.status, order.paidAt),
+    assignmentExpiresAt: activeAssignmentExpiresAt(order.status, order.paidAt),
+    actionsExpireAt: nextActionsChangeAt(order.status, order.paidAt, now),
   };
 }

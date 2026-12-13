@@ -95,7 +95,7 @@ test('should deliver an order from the payment to the history of the courier', a
     orderId = placed.orderId;
     await payOrder(client.request, placed.orderId, placed.sessionId);
     await client.goto(getOrderPath(orderId));
-    await expect(client.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toBeVisible();
+    await expect(client.getByRole('heading', { name: 'Ищем курьера' })).toBeVisible();
   });
 
   await test.step('courier sees the offer and accepts it', () => acceptOffer(courier));
@@ -107,7 +107,7 @@ test('should deliver an order from the payment to the history of the courier', a
     await expect(
       client.getByText(VEHICLE_TYPE_META[vehicle?.type ?? 'car'].label).first(),
     ).toBeVisible();
-    await expect(client.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toHaveCount(0);
+    await expect(client.getByRole('heading', { name: 'Ищем курьера' })).toHaveCount(0);
   });
 
   await test.step('courier picks the parcel up and departs', () => pickUpAndDepart(courier));

@@ -1,9 +1,10 @@
 import { CheckCircleIcon, type Icon, WarningCircleIcon, XCircleIcon } from '@phosphor-icons/react';
-import { type OrderTracking, useTrackingState } from '@/entities/order';
+import { ORDER_SEARCHING_STATUSES, type OrderTracking, useTrackingState } from '@/entities/order';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { useMinuteNow } from '@/shared/lib/clock';
 import type { ManagerOrderDetails } from '@/shared/staff-api';
 import { getStatusLine, STATUS_LINE_TONE, type StatusLineTone } from '../lib/status-line';
+import { ManagerSearchStatusLine } from './ManagerSearchStatusLine';
 
 const TONE_ICONS: Record<StatusLineTone, { icon: Icon; className: string } | null> = {
   [STATUS_LINE_TONE.NONE]: null,
@@ -18,7 +19,7 @@ type OrderStatusLineProps = {
   className?: string;
 };
 
-export function OrderStatusLine({ order, tracking, className = '' }: OrderStatusLineProps) {
+function DefaultOrderStatusLine({ order, tracking, className = '' }: OrderStatusLineProps) {
   const { pickupEtaAt } = useTrackingState(tracking);
   const nowMs = useMinuteNow();
   const line = getStatusLine({ order, pickupEtaAt, nowMs });
@@ -42,4 +43,12 @@ export function OrderStatusLine({ order, tracking, className = '' }: OrderStatus
       )}
     </section>
   );
+}
+
+export function OrderStatusLine(props: OrderStatusLineProps) {
+  if (ORDER_SEARCHING_STATUSES.includes(props.order.status)) {
+    return <ManagerSearchStatusLine order={props.order} className={props.className} />;
+  }
+
+  return <DefaultOrderStatusLine {...props} />;
 }

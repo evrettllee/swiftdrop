@@ -9,6 +9,7 @@ import {
 } from '@/shared/lib/format';
 import {
   ORDER_ACTOR,
+  ORDER_OFFER_STATUS,
   type ManagerOrderDetails,
   type ManagerOrderHistoryEntry,
 } from '@/shared/staff-api';
@@ -111,31 +112,50 @@ function activeLine({ order, pickupEtaAt, nowMs }: StatusLineSource): StatusLine
   return { tone: STATUS_LINE_TONE.NONE, title: TEXTS.CARRYING, text: deliveryBy(order) };
 }
 
+function searchingLine(order: ManagerOrderDetails, nowMs: number): StatusLine {
+  if (order.assignmentExpiresAt !== null && nowMs >= order.assignmentExpiresAt.getTime()) {
+    return {
+      tone: STATUS_LINE_TONE.WARNING,
+      title: TEXTS.SEARCH_EXPIRED_TITLE,
+      text: TEXTS.SEARCH_EXPIRED_TEXT,
+    };
+  }
+
+  if (order.status === ORDER_STATUS.CONFIRMED) {
+    const pendingOffer = order.offers.find((offer) => offer.status === ORDER_OFFER_STATUS.PENDING);
+
+    return {
+      tone: STATUS_LINE_TONE.NONE,
+      title: TEXTS.SEARCHING_TITLE,
+      text: joinText([
+        couriersText(order, TEXTS.offeredTo) ?? TEXTS.SEARCHING,
+        pendingOffer === undefined ? null : TEXTS.activeOffer(pendingOffer.courier.name),
+      ]),
+    };
+  }
+
+  const waitText =
+    formatElapsedFromMs(elapsedMsBetween(order.statusChangedAt, nowMs))?.compactLowercase ?? '';
+
+  return {
+    tone: STATUS_LINE_TONE.WARNING,
+    title: TEXTS.AWAITING_TITLE,
+    text: joinText([
+      couriersText(order, TEXTS.offeredNobody) ?? TEXTS.NO_OFFERS,
+      waitText === '' ? null : TEXTS.waiting(waitText),
+    ]),
+  };
+}
+
 export function getStatusLine(source: StatusLineSource): StatusLine {
-  const { order, nowMs } = source;
+  const { order } = source;
 
   switch (order.status) {
     case ORDER_STATUS.PENDING:
       return { tone: STATUS_LINE_TONE.WARNING, title: TEXTS.PENDING_TITLE, text: TEXTS.PENDING };
     case ORDER_STATUS.CONFIRMED:
-      return {
-        tone: STATUS_LINE_TONE.NONE,
-        title: TEXTS.SEARCHING_TITLE,
-        text: couriersText(order, TEXTS.offeredTo) ?? TEXTS.SEARCHING,
-      };
-    case ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT: {
-      const waitText =
-        formatElapsedFromMs(elapsedMsBetween(order.statusChangedAt, nowMs))?.compactLowercase ?? '';
-
-      return {
-        tone: STATUS_LINE_TONE.WARNING,
-        title: TEXTS.AWAITING_TITLE,
-        text: joinText([
-          couriersText(order, TEXTS.offeredNobody) ?? TEXTS.NO_OFFERS,
-          waitText === '' ? null : TEXTS.waiting(waitText),
-        ]),
-      };
-    }
+    case ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT:
+      return searchingLine(order, source.nowMs);
     case ORDER_STATUS.DELIVERED:
       return {
         tone: STATUS_LINE_TONE.SUCCESS,

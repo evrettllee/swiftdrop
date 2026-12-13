@@ -53,6 +53,7 @@ export function buildTestOrderDetails(
     estimatedMinutes: null,
     estimatedDeliveryAt: null,
     createdAt,
+    assignmentExpiresAt: null,
     recipient: { name: 'Ольга Петрова', phone: '+375291234567' },
     parcel: { weightKg: 2.5, lengthCm: 40, widthCm: 30, heightCm: 20, isFragile: false },
     pickup: { ...SVERDLOVA, city: CITY, apartment: null },

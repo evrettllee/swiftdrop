@@ -124,6 +124,9 @@ export const managerOrderDetailsSchema = z.strictObject({
   tickets: z.array(ticketSchema),
   review: reviewSchema.nullable(),
   actions: managerOrderActionsSchema,
+  serverNow: z.date(),
+  autoSearchEndsAt: z.date().nullable(),
+  assignmentExpiresAt: z.date().nullable(),
   actionsExpireAt: z.date().nullable(),
 });
 
