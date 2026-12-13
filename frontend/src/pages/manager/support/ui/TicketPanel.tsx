@@ -50,16 +50,16 @@ export function TicketPanel({ model }: { model: TicketModel }) {
   return (
     <section
       aria-label={DIALOG_TEXTS.LABEL}
-      className="flex h-160 min-w-0 flex-col overflow-hidden rounded-lg bg-surface shadow-md dark:border dark:border-border"
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-surface"
     >
       {ticket === null ? (
         <TicketLoadState model={model} />
       ) : (
         <>
-          <header className="flex flex-col gap-3 px-6 pt-4 pb-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 flex-col gap-1">
-                <h2 className="text-heading-sm font-semibold">{ticket.title}</h2>
+          <header className="flex shrink-0 flex-col gap-2.5 px-5 py-3.5">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h2 className="break-words text-heading-sm font-semibold">{ticket.title}</h2>
                 <p className="text-small text-fg-secondary tabular-nums">
                   {authorLine(ticket, now)}
                 </p>
@@ -75,6 +75,7 @@ export function TicketPanel({ model }: { model: TicketModel }) {
                     />
                   }
                   onClick={model.close.ask}
+                  className="shrink-0"
                 >
                   {DIALOG_TEXTS.CLOSE}
                 </Button>

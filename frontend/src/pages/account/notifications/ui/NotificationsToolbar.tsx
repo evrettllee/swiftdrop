@@ -77,14 +77,14 @@ export function NotificationsToolbar({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-3 min-[40rem]:flex-row min-[40rem]:flex-wrap min-[40rem]:items-center">
         <SearchField
           value={searchValue}
           label={NOTIFICATION_TEXTS.SEARCH_LABEL}
           placeholder={NOTIFICATION_TEXTS.SEARCH_PLACEHOLDER}
           clearLabel={NOTIFICATION_TEXTS.SEARCH_CLEAR}
           maxLength={NOTIFICATION_SEARCH_MAX_LENGTH}
-          className="min-w-0 flex-1 lg:min-w-60"
+          className="min-w-0 min-[40rem]:w-auto min-[40rem]:flex-1 lg:min-w-60"
           onChange={handleSearchChange}
         />
         {isDesktop ? (
@@ -94,6 +94,7 @@ export function NotificationsToolbar({
             variant="secondary"
             aria-haspopup="dialog"
             aria-expanded={isSheetOpen}
+            className="self-start min-[40rem]:self-auto"
             icon={<FunnelIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
             onClick={() => setIsSheetOpen(true)}
           >

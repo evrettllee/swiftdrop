@@ -1,7 +1,13 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { OrderHeader } from '@/entities/order';
 import { useIncomingMessageToast, useOrderChatView } from '@/features/order-chat';
-import { CHAT_SENDER_ROLE, type ClientOrderCourier, type OrderDetails } from '@/shared/api';
+import { setOrderPagePromptContext } from '@/features/order-review';
+import {
+  CHAT_SENDER_ROLE,
+  type ClientOrderCourier,
+  ORDER_STATUS,
+  type OrderDetails,
+} from '@/shared/api';
 import { MAIN_COLUMN_CLASS, SIDE_COLUMN_CLASS, SIDE_COLUMN_LAYOUT_CLASS } from '@/shared/config';
 import { getOrderPath } from '@/shared/routes';
 import { Divider } from '@/shared/ui/divider';
@@ -27,6 +33,25 @@ type OrderContentProps = {
   onReviewSubmitted: () => void;
 };
 
+function useOrderPagePromptContext(
+  order: OrderDetails,
+  courier: ClientOrderCourier['courier'],
+  isChatScreenOpen: boolean,
+): void {
+  useEffect(() => {
+    setOrderPagePromptContext({
+      orderId: order.orderId,
+      isDelivered: order.status === ORDER_STATUS.DELIVERED,
+      hasReview: order.review !== null,
+      isChatScreenOpen: courier !== null && isChatScreenOpen,
+    });
+
+    return () => {
+      setOrderPagePromptContext(null);
+    };
+  }, [order.orderId, order.status, order.review, courier, isChatScreenOpen]);
+}
+
 export function OrderContent({
   order,
   courier,
@@ -45,15 +70,14 @@ export function OrderContent({
     chatPath: getOrderPath(order.orderId),
   });
 
-  const { chat, isCourierChanging } = live;
-  const chatProps = { chat, view: chatView, isCourierChanging };
+  const chatProps = { chat: live.chat, view: chatView, isCourierChanging: live.isCourierChanging };
   const openCancel = useCallback(() => setIsCancelOpen(true), []);
   const closeCancel = useCallback(() => setIsCancelOpen(false), []);
   const handleCancelled = useCallback(() => {
     setIsCancelOpen(false);
     onReload();
   }, [onReload]);
-
+  useOrderPagePromptContext(order, courier, chatView.isScreenOpen);
   if (courier !== null && chatView.isScreenOpen) {
     return <OrderChat {...chatProps} courier={courier} />;
   }

@@ -17,11 +17,14 @@ import type {
   OrderRefund,
   PendingPaymentOutcome,
 } from '../types/payments.types';
+import { toReconciledPaidDetails } from '../utils/paid-session';
 import { PaymentRefundService } from './payment-refund.service';
 import { PaymentSettlementService } from './payment-settlement.service';
 
 type PendingPayment = {
   paymentId: number;
+  orderId: number;
+  amountUsd: string;
   checkoutSessionId: string;
 };
 
@@ -65,6 +68,8 @@ export class PaymentCancellationService {
     const pending = await reader
       .select({
         paymentId: payments.paymentId,
+        orderId: payments.orderId,
+        amountUsd: payments.amountUsd,
         checkoutSessionId: payments.checkoutSessionId,
       })
       .from(payments)
@@ -133,11 +138,19 @@ export class PaymentCancellationService {
       session.isPaid &&
       session.paymentRef
     ) {
-      this.logger.warn(`Payment ${paymentId} was paid for a cancelled order, refunding`);
-      await this.settlement.markPaid(checkoutSessionId, session.paymentRef, orderTx?.tx);
-      // The refund has an idempotency key in the payment system, so it never happens twice.
-      await this.refunds.refundPayment(paymentId, orderTx);
-      outcome = PENDING_PAYMENT_OUTCOME.REFUNDED;
+      const paidDetails = toReconciledPaidDetails(payment, session);
+
+      if (!paidDetails) {
+        this.logger.warn(
+          `Session of payment ${paymentId} returned mismatched order or amount, leaving pending`,
+        );
+      } else {
+        this.logger.warn(`Payment ${paymentId} was paid for a cancelled order, refunding`);
+        await this.settlement.markPaid(paidDetails, orderTx?.tx);
+        // The refund has an idempotency key in the payment system, so it never happens twice.
+        await this.refunds.refundPayment(paymentId, orderTx);
+        outcome = PENDING_PAYMENT_OUTCOME.REFUNDED;
+      }
     } else {
       this.logger.warn(
         `Session of payment ${paymentId} was not closed, the webhook will settle it`,

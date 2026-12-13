@@ -1,9 +1,7 @@
 import type { NotificationItem } from '@/shared/api';
-import { NOTIFICATION_CATEGORY, NOTIFICATION_EVENT_TYPE } from '@/shared/config';
+import { NOTIFICATION_CATEGORY } from '@/shared/config';
 import {
   APP_ROUTES,
-  CHAT_SEARCH_PARAM,
-  CHAT_SEARCH_PARAM_OPEN,
   getManagerOrderPath,
   getManagerTicketPath,
   getOrderPath,
@@ -11,27 +9,12 @@ import {
 } from '@/shared/routes';
 import { ROLE, type Role } from '@/shared/session';
 
-function appendChatOpen(path: string): string {
-  return `${path}?${CHAT_SEARCH_PARAM}=${CHAT_SEARCH_PARAM_OPEN}`;
-}
-
 function isPositiveInt(value: number | undefined): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
 
-function isOrderChatNotification(notification: NotificationItem): boolean {
-  return (
-    notification.category === NOTIFICATION_CATEGORY.CHAT ||
-    notification.eventType === NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE ||
-    notification.eventType === NOTIFICATION_EVENT_TYPE.LEGACY_CHAT
-  );
-}
-
 function resolveClientDestination(notification: NotificationItem): string | null {
   const { category, payload } = notification;
-  if (isOrderChatNotification(notification)) {
-    return isPositiveInt(payload.orderId) ? appendChatOpen(getOrderPath(payload.orderId)) : null;
-  }
   if (category === NOTIFICATION_CATEGORY.ORDERS || category === NOTIFICATION_CATEGORY.PAYMENTS) {
     return isPositiveInt(payload.orderId) ? getOrderPath(payload.orderId) : null;
   }
@@ -48,9 +31,6 @@ function resolveClientDestination(notification: NotificationItem): string | null
 
 function resolveCourierDestination(notification: NotificationItem): string | null {
   const { category, payload } = notification;
-  if (isOrderChatNotification(notification)) {
-    return appendChatOpen(APP_ROUTES.COURIER_WORK);
-  }
   if (category === NOTIFICATION_CATEGORY.ORDERS) {
     return APP_ROUTES.COURIER_WORK;
   }

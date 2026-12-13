@@ -7,7 +7,7 @@ import {
   passwordSchema,
 } from '../schemas/auth-fields.schema';
 
-export const registerSchema = z.object({
+export const registerSchema = z.strictObject({
   firstName: firstNameSchema,
   lastName: lastNameSchema,
   email: emailSchema,

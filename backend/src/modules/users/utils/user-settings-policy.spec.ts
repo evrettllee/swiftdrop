@@ -16,13 +16,11 @@ describe('user-settings-policy', () => {
     expect(resolveRoleNotificationPreferences(ROLE.CLIENT, {})).toEqual({
       orders: true,
       payments: true,
-      chat: true,
       support: true,
       security: true,
     });
     expect(resolveRoleNotificationPreferences(ROLE.COURIER, {})).toEqual({
       orders: true,
-      chat: true,
       support: true,
       reviews: true,
       security: true,
@@ -47,20 +45,13 @@ describe('user-settings-policy', () => {
       chat: false,
     };
 
-    expect(extractStoredCategories(stored)).toEqual({ orders: false, chat: false });
+    expect(extractStoredCategories(stored)).toEqual({ orders: false });
     expect(resolveRoleNotificationPreferences(ROLE.CLIENT, stored)).toEqual({
       orders: false,
       payments: true,
-      chat: false,
       support: true,
       security: true,
     });
-    expect(isCategoryEnabledInPreferences(ROLE.CLIENT, stored, NOTIFICATION_CATEGORY.CHAT)).toBe(
-      false,
-    );
-    expect(isCategoryEnabledInPreferences(ROLE.MANAGER, stored, NOTIFICATION_CATEGORY.CHAT)).toBe(
-      false,
-    );
     expect(isMandatoryNotificationCategory(NOTIFICATION_CATEGORY.SECURITY)).toBe(true);
     expect(isMandatoryNotificationCategory(NOTIFICATION_CATEGORY.ORDERS)).toBe(false);
     expect(
@@ -90,10 +81,7 @@ describe('user-settings-policy', () => {
     expect(() => assertRoleConfigurableCategories(ROLE.MANAGER, { reviews: true })).toThrow(
       BadRequestException,
     );
-    expect(() => assertRoleConfigurableCategories(ROLE.MANAGER, { chat: false })).toThrow(
-      BadRequestException,
-    );
-    expect(() => assertRoleConfigurableCategories(ROLE.ADMIN, { chat: false })).toThrow(
+    expect(() => assertRoleConfigurableCategories(ROLE.MANAGER, { payments: false })).toThrow(
       BadRequestException,
     );
     expect(() => assertRoleConfigurableCategories(ROLE.ADMIN, { orders: false })).toThrow(
@@ -103,15 +91,14 @@ describe('user-settings-policy', () => {
       assertRoleConfigurableCategories(ROLE.COURIER, {
         reviews: false,
         support: false,
-        chat: false,
       }),
     ).not.toThrow();
   });
 
-  it('should preserve existing valid categories and strip rogue security key on merge', () => {
+  it('should preserve existing valid categories and strip rogue security or obsolete chat key on merge', () => {
     expect(
       mergeNotificationCategories(
-        { orders: false, payments: false, security: false, obsolete: true },
+        { orders: false, payments: false, security: false, chat: false, obsolete: true },
         { orders: true },
       ),
     ).toEqual({

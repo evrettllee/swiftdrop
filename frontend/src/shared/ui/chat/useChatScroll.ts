@@ -37,11 +37,11 @@ export function useChatScroll({
   useLayoutEffect(() => {
     const element = scroller.current;
 
-    if (element !== null && fromBottom.current !== null) {
+    if (element !== null && fromBottom.current !== null && !isLoadingOlder) {
       element.scrollTop = element.scrollHeight - fromBottom.current;
       fromBottom.current = null;
     }
-  }, [firstKey]);
+  }, [firstKey, isLoadingOlder]);
 
   useLayoutEffect(() => {
     const element = scroller.current;
@@ -56,6 +56,10 @@ export function useChatScroll({
 
     if (element === null) {
       return;
+    }
+
+    if (fromBottom.current !== null && isLoadingOlder) {
+      fromBottom.current = element.scrollHeight - element.scrollTop;
     }
 
     isAtBottom.current =

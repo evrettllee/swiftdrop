@@ -53,6 +53,8 @@ function paidEvent(orderId: number, sessionId: string): string {
         status: 'complete',
         payment_status: 'paid',
         payment_intent: PAYMENT_INTENT,
+        amount_total: 304,
+        currency: 'usd',
         metadata: { orderId: String(orderId) },
       },
     },

@@ -77,7 +77,7 @@ for (const cfg of ROLE_CASES) {
   });
 }
 
-test('should persist chat and sound switches independently, handle failures, and recover load errors', async ({
+test('should persist support and sound switches independently, handle failures, and recover load errors', async ({
   page,
 }) => {
   await page.setViewportSize(DESKTOP);
@@ -100,25 +100,26 @@ test('should persist chat and sound switches independently, handle failures, and
   failLoad = false;
   await page.getByRole('button', { name: 'Повторить' }).click();
 
-  const chatSwitch = page.getByRole('switch', { name: 'Сообщения в чате', exact: true });
+  await expect(page.getByRole('switch', { name: 'Сообщения в чате', exact: true })).toHaveCount(0);
+  const supportSwitch = page.getByRole('switch', { name: 'Поддержка', exact: true });
   const soundSwitch = page.getByRole('switch', {
     name: SETTINGS_PAGE_TEXTS.SOUND_TITLE,
     exact: true,
   });
-  await expect(chatSwitch).toBeChecked();
+  await expect(supportSwitch).toBeChecked();
   await expect(soundSwitch).toBeChecked();
 
-  await chatSwitch.click();
-  await expect(chatSwitch).not.toBeChecked();
+  await supportSwitch.click();
+  await expect(supportSwitch).not.toBeChecked();
   await soundSwitch.click();
   await expect(soundSwitch).not.toBeChecked();
   await page.reload();
-  await expect(chatSwitch).not.toBeChecked();
+  await expect(supportSwitch).not.toBeChecked();
   await expect(soundSwitch).not.toBeChecked();
 
   controller.failNextPatch = true;
-  await chatSwitch.click();
+  await supportSwitch.click();
   await expect(page.getByText(SETTINGS_PAGE_TEXTS.NOTIFICATIONS_SAVE_ERROR).first()).toBeVisible();
-  await expect(chatSwitch).not.toBeChecked();
-  expect(controller.state.notifications.chat).toBe(false);
+  await expect(supportSwitch).not.toBeChecked();
+  expect(controller.state.notifications.support).toBe(false);
 });

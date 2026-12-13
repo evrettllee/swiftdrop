@@ -1,12 +1,12 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { SupportMessage, SupportSide } from '@/shared/support-api';
 import {
   ChatBubble,
   ChatDaySection,
   ChatMessageAttachments,
+  ChatScrollLog,
   type ChatViewerSelection,
   groupByDay,
-  useChatScroll,
 } from '@/shared/ui/chat';
 import { ImageViewer } from '@/shared/ui/image-viewer';
 import { Spinner } from '@/shared/ui/spinner';
@@ -79,40 +79,24 @@ export function SupportLog({ thread, label, authorOf, lead }: SupportLogProps) {
   const [viewer, setViewer] = useState<ChatViewerSelection | null>(null);
   const { messages, isLoaded, isLoadingOlder, side } = thread;
   const last = messages.at(-1) ?? null;
-  const { scroller, handleScroll, requestOlder } = useChatScroll({
-    firstKey: messages[0]?.id ?? null,
-    lastKey: last?.id ?? null,
-    isLastOwn: last !== null && isOwnMessage(last, side),
-    isLoaded,
-    hasOlder: thread.hasOlder,
-    isLoadingOlder,
-    loadOlder: thread.loadOlder,
-  });
   const [nowMs] = useState(() => Date.now());
   const announcement = useIncomingAnnouncement(thread);
   const days = groupByDay(messages, createdAtOf, nowMs);
 
-  useEffect(() => {
-    const element = scroller.current;
-    if (isLoaded && element !== null && element.scrollHeight <= element.clientHeight) {
-      requestOlder();
-    }
-  });
-
   return (
     <>
-      <div
-        ref={scroller}
-        role="log"
-        tabIndex={0}
-        aria-live="off"
-        aria-label={label}
-        aria-busy={!isLoaded || isLoadingOlder}
-        onScroll={handleScroll}
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-4"
+      <ChatScrollLog
+        label={label}
+        firstKey={messages[0]?.id ?? null}
+        lastKey={last?.id ?? null}
+        isLastOwn={last !== null && isOwnMessage(last, side)}
+        isLoaded={isLoaded}
+        hasOlder={thread.hasOlder}
+        isLoadingOlder={isLoadingOlder}
+        loadOlder={thread.loadOlder}
       >
         {lead}
-        {isLoadingOlder || !isLoaded ? (
+        {!isLoaded ? (
           <div className="flex justify-center">
             <Spinner />
           </div>
@@ -135,7 +119,7 @@ export function SupportLog({ thread, label, authorOf, lead }: SupportLogProps) {
             ))}
           </ChatDaySection>
         ))}
-      </div>
+      </ChatScrollLog>
       <p aria-live="polite" className="sr-only">
         {announcement}
       </p>

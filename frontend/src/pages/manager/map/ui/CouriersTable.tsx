@@ -74,7 +74,6 @@ export function CouriersTable({
         ) : (
           <EmptyState icon={MagnifyingGlassIcon} title={TEXTS.EMPTY_TITLE} text={text} />
         )}
-        <div className="border-t border-border pt-3">{footer}</div>
       </div>
     );
   }

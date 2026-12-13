@@ -11,6 +11,8 @@ export const STAND = {
 export const STAND_FRONTEND_URL = `http://localhost:${STAND.FRONTEND_PORT}`;
 export const STAND_BACKEND_URL = `http://localhost:${STAND.BACKEND_PORT}`;
 
+export const ADMIN_STORAGE_STATE_PATH = 'playwright/.auth/admin-stand.json';
+
 export const STAND_ENV = {
   E2E_COURIER_EMAIL: STAND.COURIER_EMAIL,
   E2E_COURIER_PASSWORD: STAND.COURIER_PASSWORD,

@@ -8,7 +8,10 @@ import {
 import { and, asc, eq } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { isLockConflict } from '@/common/database/lock-conflict';
-import { transitionOrderStatus } from '@/common/database/order-status-transition';
+import {
+  type OrderTransaction,
+  transitionOrderStatus,
+} from '@/common/database/order-status-transition';
 import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
@@ -28,6 +31,7 @@ import {
   PAYMENTS_ERROR_MESSAGES,
 } from '../constants/payments.constants';
 import type { PaidEvent } from '../types/payments.types';
+import { isValidPaymentCurrency, toPaidSettlement } from '../utils/paid-session';
 
 @Injectable()
 export class PaymentWebhookService {
@@ -57,50 +61,15 @@ export class PaymentWebhookService {
 
   // Every step is safe to repeat, because the payment system resends an event until it gets a success.
   private async settlePaid(event: PaidEvent): Promise<void> {
+    if (!isValidPaymentCurrency(event.currency)) {
+      this.logger.warn(
+        `Ignored paid event for session ${event.sessionId} with unexpected currency ${event.currency}`,
+      );
+      return;
+    }
+
     try {
-      await this.orderTransactions.run(async (orderTx) => {
-        const payment = await this.settlement.markPaid(
-          event.sessionId,
-          event.paymentRef,
-          orderTx.tx,
-        );
-
-        if (payment) {
-          const confirmed = await transitionOrderStatus(orderTx, {
-            orderId: payment.orderId,
-            from: ORDER_STATUS.PENDING,
-            to: ORDER_STATUS.CONFIRMED,
-            changedBy: null,
-          });
-
-          if (confirmed) {
-            const [order] = await orderTx.tx
-              .select({ clientId: orders.clientId })
-              .from(orders)
-              .where(eq(orders.orderId, confirmed.orderId))
-              .limit(SINGLE_ROW_LIMIT);
-
-            if (order) {
-              const template =
-                NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED];
-
-              addOrderTransactionNotifications(orderTx, [
-                {
-                  userId: order.clientId,
-                  category: NOTIFICATION_CATEGORY.PAYMENTS,
-                  eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED,
-                  title: template.title,
-                  body: template.body(payment.orderId),
-                  payload: { orderId: payment.orderId, paymentId: payment.paymentId },
-                  eventKey: `payment_paid:${payment.paymentId}`,
-                },
-              ]);
-            }
-
-            this.logger.log(`Order ${confirmed.orderId} confirmed by payment`);
-          }
-        }
-      });
+      await this.orderTransactions.run((orderTx) => this.confirmPaymentInTx(event, orderTx));
     } catch (error) {
       if (isLockConflict(error)) {
         this.logger.warn(`Payment webhook session ${event.sessionId} hit lock conflict, retrying`);
@@ -111,6 +80,49 @@ export class PaymentWebhookService {
     }
 
     await this.refundIfNotNeeded(event.sessionId);
+  }
+
+  private async confirmPaymentInTx(event: PaidEvent, orderTx: OrderTransaction): Promise<void> {
+    const payment = await this.settlement.markPaid(toPaidSettlement(event), orderTx.tx);
+
+    if (!payment) {
+      return;
+    }
+
+    const confirmed = await transitionOrderStatus(orderTx, {
+      orderId: payment.orderId,
+      from: ORDER_STATUS.PENDING,
+      to: ORDER_STATUS.CONFIRMED,
+      changedBy: null,
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    const [order] = await orderTx.tx
+      .select({ clientId: orders.clientId })
+      .from(orders)
+      .where(eq(orders.orderId, confirmed.orderId))
+      .limit(SINGLE_ROW_LIMIT);
+
+    if (order) {
+      const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED];
+
+      addOrderTransactionNotifications(orderTx, [
+        {
+          userId: order.clientId,
+          category: NOTIFICATION_CATEGORY.PAYMENTS,
+          eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED,
+          title: template.title,
+          body: template.body(payment.orderId),
+          payload: { orderId: payment.orderId, paymentId: payment.paymentId },
+          eventKey: `payment_paid:${payment.paymentId}`,
+        },
+      ]);
+    }
+
+    this.logger.log(`Order ${confirmed.orderId} confirmed by payment`);
   }
 
   // Money the order does not need goes back to the client: a payment for a cancelled order, and a
@@ -132,6 +144,13 @@ export class PaymentWebhookService {
 
     if (!row) {
       this.logger.warn(`Payment event for an unknown session ${sessionId}`);
+    } else if (
+      row.paymentStatus === PAYMENT_STATUS.PENDING ||
+      row.paymentStatus === PAYMENT_STATUS.FAILED
+    ) {
+      this.logger.warn(
+        `Ignored paid event for session ${sessionId} due to mismatched order or amount`,
+      );
     } else if (row.paymentStatus === PAYMENT_STATUS.PAID) {
       if (row.orderStatus === ORDER_STATUS.CANCELLED) {
         this.logger.warn(`Payment ${row.paymentId} arrived for a cancelled order, refunding`);

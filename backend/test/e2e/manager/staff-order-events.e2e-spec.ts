@@ -7,7 +7,7 @@ import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { payments } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
 import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.constants';
 import { staffOrderEventSchema } from '@/modules/realtime/dto/staff-order-event.dto';
@@ -23,6 +23,7 @@ import {
   PAYMENT_REF,
   postWebhook,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -111,6 +112,8 @@ describe('Staff order events (e2e)', () => {
       orderId,
       sessionId,
       paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
     const received = waitForStaffOrder(managerSocket, orderId, 'status');
 

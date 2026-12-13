@@ -25,7 +25,6 @@ export type NotificationNavigationPayload = {
   orderId?: number;
   offerId?: number;
   paymentId?: number;
-  messageId?: number;
   ticketId?: number;
   reviewId?: number;
   section?: 'profile' | 'security';

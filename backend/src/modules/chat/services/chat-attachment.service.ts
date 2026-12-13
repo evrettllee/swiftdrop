@@ -95,6 +95,7 @@ export class ChatAttachmentService {
       this.storage,
       row.objectKey,
       `${CHAT_ATTACHMENT_FILENAME_PREFIX}-${messageId}-${attachmentId}`,
+      row.mimeType,
     );
   }
 
@@ -114,6 +115,7 @@ export class ChatAttachmentService {
       this.storage,
       row.objectKey,
       `${CHAT_ATTACHMENT_FILENAME_PREFIX}-${messageId}`,
+      row.mimeType,
     );
   }
 

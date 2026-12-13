@@ -13,14 +13,12 @@ const securityOnlyShape = {
 export const clientNotificationsSchema = z.strictObject({
   orders: z.boolean(),
   payments: z.boolean(),
-  chat: z.boolean(),
   support: z.boolean(),
   ...securityOnlyShape,
 });
 
 export const courierNotificationsSchema = z.strictObject({
   orders: z.boolean(),
-  chat: z.boolean(),
   support: z.boolean(),
   reviews: z.boolean(),
   ...securityOnlyShape,
@@ -73,7 +71,6 @@ const patchCategoriesSchema = z
   .strictObject({
     orders: z.boolean().optional(),
     payments: z.boolean().optional(),
-    chat: z.boolean().optional(),
     support: z.boolean().optional(),
     reviews: z.boolean().optional(),
     operations: z.boolean().optional(),

@@ -31,7 +31,7 @@ export function Pagination({
   return (
     <nav
       aria-label={PAGINATION_TEXTS.LABEL}
-      className="flex grow flex-wrap items-center justify-between gap-3 sm:gap-4"
+      className="flex grow flex-wrap items-center justify-between gap-3 lg:gap-4"
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <span className="text-small text-fg-secondary tabular-nums">

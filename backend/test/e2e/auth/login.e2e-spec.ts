@@ -3,8 +3,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   AUTH_ERROR_MESSAGES,
   AUTH_THROTTLE_LIMIT,
+  LOGIN_EMAIL_THROTTLE_LIMIT,
 } from '@/modules/auth/constants/access.constants';
 import { AUTH_ROUTES } from '@/modules/auth/constants/routes.constants';
+import { PASSWORD_MAX_LENGTH } from '@/modules/auth/constants/validation.constants';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { createTestApp } from '@test/support/app';
@@ -20,6 +22,7 @@ import {
 import { CLIENT_IP_HEADER } from '@test/support/constants';
 import { resetTestData } from '@test/support/database';
 import { nextClientIp } from '@test/support/http';
+import { SECOND_CLIENT } from '@test/support/orders';
 import { blockUser } from '@test/support/users';
 
 describe('Auth (e2e)', () => {
@@ -102,6 +105,37 @@ describe('Auth (e2e)', () => {
         ...Array.from({ length: AUTH_THROTTLE_LIMIT }, () => HttpStatus.UNAUTHORIZED),
         HttpStatus.TOO_MANY_REQUESTS,
       ]);
+    });
+
+    it('should return 429 when distributed attempts across IPs exceed the per-email limit', async () => {
+      await registerUser(app, SECOND_CLIENT);
+      const statuses: number[] = [];
+
+      for (let attempt = 0; attempt <= LOGIN_EMAIL_THROTTLE_LIMIT; attempt += 1) {
+        const response = await postAuth(app, AUTH_ROUTES.LOGIN)
+          .set(CLIENT_IP_HEADER, nextClientIp())
+          .send({ email: SECOND_CLIENT.email, password: WRONG_PASSWORD });
+        statuses.push(response.status);
+      }
+
+      expect(statuses).toEqual([
+        ...Array.from({ length: LOGIN_EMAIL_THROTTLE_LIMIT }, () => HttpStatus.UNAUTHORIZED),
+        HttpStatus.TOO_MANY_REQUESTS,
+      ]);
+    });
+
+    it('should reject extra body keys and overlong passwords with 400 on login and register', async () => {
+      await postAuth(app, AUTH_ROUTES.LOGIN)
+        .send({ email: validRegistration.email, password: WRONG_PASSWORD, roleName: 'admin' })
+        .expect(HttpStatus.BAD_REQUEST);
+
+      await postAuth(app, AUTH_ROUTES.LOGIN)
+        .send({ email: validRegistration.email, password: 'A'.repeat(PASSWORD_MAX_LENGTH + 1) })
+        .expect(HttpStatus.BAD_REQUEST);
+
+      await postAuth(app, AUTH_ROUTES.REGISTER)
+        .send({ ...validRegistration, roleName: 'admin' })
+        .expect(HttpStatus.BAD_REQUEST);
     });
   });
 });

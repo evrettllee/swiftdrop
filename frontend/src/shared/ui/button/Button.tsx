@@ -53,6 +53,7 @@ function buildClassName(
   fullWidth: boolean,
   isLoading: boolean,
   align: ButtonAlign = 'center',
+  extraClassName = '',
 ): string {
   return joinClassNames(
     BASE_CLASS,
@@ -62,6 +63,7 @@ function buildClassName(
     fullWidth ? 'w-full' : '',
     // A disabled button still takes the hover of its variant: none while it is busy.
     isLoading ? 'pointer-events-none' : '',
+    extraClassName,
   );
 }
 
@@ -84,6 +86,7 @@ export function Button({
   icon,
   children,
   type = 'button',
+  className = '',
   ...rest
 }: ButtonProps) {
   return (
@@ -91,7 +94,7 @@ export function Button({
       type={type}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
-      className={buildClassName(variant, size, fullWidth, loading, align)}
+      className={buildClassName(variant, size, fullWidth, loading, align, className)}
       {...rest}
     >
       <span

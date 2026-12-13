@@ -309,6 +309,20 @@
       "when": 1796580886558,
       "tag": "0043_courier_auto_offline",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796845836182,
+      "tag": "0044_remove_chat_notification_category",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796906832269,
+      "tag": "0045_scope_accepted_offer_index_by_round",
+      "breakpoints": true
     }
   ]
 }

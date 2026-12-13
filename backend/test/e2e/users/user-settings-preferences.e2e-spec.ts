@@ -52,6 +52,12 @@ describe('User settings notification categories, security, and sound (e2e)', () 
     await patchMySettings(app, manager.cookies)
       .send({ notifications: { reviews: false } })
       .expect(HttpStatus.BAD_REQUEST);
+    await patchMySettings(app, client.cookies)
+      .send({ notifications: { chat: false } })
+      .expect(HttpStatus.BAD_REQUEST);
+    await patchMySettings(app, courier.cookies)
+      .send({ notifications: { chat: false } })
+      .expect(HttpStatus.BAD_REQUEST);
     await patchMySettings(app, manager.cookies)
       .send({ notifications: { chat: false } })
       .expect(HttpStatus.BAD_REQUEST);
@@ -69,15 +75,15 @@ describe('User settings notification categories, security, and sound (e2e)', () 
       .send({ soundEnabled: false })
       .expect(HttpStatus.OK);
     expect(afterSoundChange.body).toEqual({
-      notifications: { orders: true, payments: false, chat: true, support: true, security: true },
+      notifications: { orders: true, payments: false, support: true, security: true },
       soundEnabled: false,
     });
 
     const courierSaved = await patchMySettings(app, courier.cookies)
-      .send({ notifications: { reviews: false, orders: false, chat: false } })
+      .send({ notifications: { reviews: false, orders: false } })
       .expect(HttpStatus.OK);
     expect(courierSaved.body).toEqual({
-      notifications: { orders: false, chat: false, support: true, reviews: false, security: true },
+      notifications: { orders: false, support: true, reviews: false, security: true },
       soundEnabled: true,
     });
 
@@ -115,7 +121,7 @@ describe('User settings notification categories, security, and sound (e2e)', () 
 
     const fetched = await getMySettings(app, client.cookies).expect(HttpStatus.OK);
     expect(fetched.body).toEqual({
-      notifications: { orders: false, payments: true, chat: false, support: true, security: true },
+      notifications: { orders: false, payments: true, support: true, security: true },
       soundEnabled: false,
     });
 
@@ -126,9 +132,6 @@ describe('User settings notification categories, security, and sound (e2e)', () 
       settingsService.isNotificationCategoryEnabled(client.userId, NOTIFICATION_CATEGORY.ORDERS),
     ).resolves.toBe(false);
     await expect(
-      settingsService.isNotificationCategoryEnabled(client.userId, NOTIFICATION_CATEGORY.CHAT),
-    ).resolves.toBe(false);
-    await expect(
       settingsService.isNotificationCategoryEnabled(client.userId, NOTIFICATION_CATEGORY.SUPPORT),
     ).resolves.toBe(true);
     await expect(settingsService.isSoundEnabled(client.userId)).resolves.toBe(false);
@@ -137,7 +140,7 @@ describe('User settings notification categories, security, and sound (e2e)', () 
       .send({ notifications: { support: false } })
       .expect(HttpStatus.OK);
     expect(normalized.body).toEqual({
-      notifications: { orders: false, payments: true, chat: false, support: false, security: true },
+      notifications: { orders: false, payments: true, support: false, security: true },
       soundEnabled: false,
     });
     expect(

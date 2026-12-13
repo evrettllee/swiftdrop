@@ -51,8 +51,8 @@ describe('Notifications batch mark-read API (e2e)', () => {
     });
     const aRead = await insertNotificationRow(db, {
       userId: alice.userId,
-      category: NOTIFICATION_CATEGORY.CHAT,
-      eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
+      category: NOTIFICATION_CATEGORY.PAYMENTS,
+      eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED,
       title: 'A3',
       body: 'Body 3',
       readAt: new Date('2026-11-29T10:00:00.000Z'),

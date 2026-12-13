@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { getNavItemClass, NAV_VARIANT } from './nav-item';
+import { getNavItemClass, NAV_BADGE_VARIANT, NAV_VARIANT } from './nav-item';
 
 test('should return distinct active and idle classes for expanded, collapsed, and bottom nav items', () => {
   const expandedActive = getNavItemClass(NAV_VARIANT.SIDEBAR, true);
@@ -19,4 +19,6 @@ test('should return distinct active and idle classes for expanded, collapsed, an
 
   expect(bottomActive).toContain('h-16 flex-col');
   expect(bottomActive).toContain('bg-selected text-accent');
+  expect(NAV_BADGE_VARIANT.COUNT).toBe('count');
+  expect(NAV_BADGE_VARIANT.DOT).toBe('dot');
 });

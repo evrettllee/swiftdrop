@@ -31,6 +31,9 @@ describe('PaymentAttemptsService', () => {
       status: CHECKOUT_SESSION_STATUS.EXPIRED,
       isPaid: false,
       paymentRef: null,
+      orderId: 5,
+      amountMinor: 304,
+      currency: 'usd',
     });
     const { service, fake } = makeService(SESSION_EXPIRE_RESULT.NOT_OPEN, getCheckoutSession);
 
@@ -44,6 +47,9 @@ describe('PaymentAttemptsService', () => {
       status: CHECKOUT_SESSION_STATUS.COMPLETE,
       isPaid: true,
       paymentRef: 'pi_paid',
+      orderId: 5,
+      amountMinor: 304,
+      currency: 'usd',
     });
     const { service, fake } = makeService(SESSION_EXPIRE_RESULT.NOT_OPEN, getCheckoutSession);
 

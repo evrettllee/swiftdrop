@@ -18,6 +18,7 @@ import {
   LIST_VALIDATION_MESSAGES,
 } from '@/common/constants/list.constants';
 import { MS_PER_MINUTE } from '@/common/constants/time.constants';
+import { buildThrottleOverride } from '@/common/utils/throttle';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
 import { CronExpression } from '@nestjs/schedule';
@@ -30,6 +31,13 @@ export const ORDERS_ROUTES = {
   BY_ID: ORDER_ID_ROUTE_PARAM,
   CANCEL: `${ORDER_ID_ROUTE_PARAM}/cancel`,
 } as const;
+
+export const ORDER_CREATE_THROTTLE_LIMIT = 30;
+export const ORDER_CREATE_THROTTLE_TTL_MS = MS_PER_MINUTE;
+export const ORDER_CREATE_THROTTLE = buildThrottleOverride(
+  ORDER_CREATE_THROTTLE_LIMIT,
+  ORDER_CREATE_THROTTLE_TTL_MS,
+);
 
 // Statuses
 // The client may cancel an order until the courier picks the parcel up.
