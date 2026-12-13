@@ -9,6 +9,7 @@ export type DispatchOrder = {
   delivery: GeoPoint;
   parcel: PackageSpec;
   round: number;
+  paidAt: Date | null;
 };
 
 // A courier who may get the order, with the straight-line distance to the pickup point.

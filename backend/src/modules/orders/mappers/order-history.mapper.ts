@@ -1,3 +1,4 @@
+import { PAID_ORDER_EXPIRATION_REASON } from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { ORDER_CANCELLED_BY } from '../constants/orders.constants';
 import type { OrderCancelledBy, OrderHistoryRow, OrderHistoryView } from '../types/orders.types';
@@ -21,6 +22,24 @@ function toCancelledBy(
   return cancellation.changedBy === clientId ? ORDER_CANCELLED_BY.CLIENT : ORDER_CANCELLED_BY.STAFF;
 }
 
+function visibleCancelReason(
+  cancelledBy: OrderCancelledBy | null,
+  cancellation: OrderHistoryRow | undefined,
+): string | null {
+  if (cancelledBy === ORDER_CANCELLED_BY.STAFF) {
+    return cancellation?.comment ?? null;
+  }
+
+  if (
+    cancelledBy === ORDER_CANCELLED_BY.SYSTEM &&
+    cancellation?.comment === PAID_ORDER_EXPIRATION_REASON
+  ) {
+    return cancellation.comment;
+  }
+
+  return null;
+}
+
 export function toOrderHistory(
   rows: readonly OrderHistoryRow[],
   clientId: number,
@@ -31,6 +50,6 @@ export function toOrderHistory(
   return {
     history: rows.map(({ status, changedAt }) => ({ status, changedAt })),
     cancelledBy,
-    cancelReason: cancelledBy === ORDER_CANCELLED_BY.STAFF ? (cancellation?.comment ?? null) : null,
+    cancelReason: visibleCancelReason(cancelledBy, cancellation),
   };
 }

@@ -26,6 +26,7 @@ export type RestartRequest = {
   orderId: number;
   expectedCourierId: number | null;
   reason: string | null;
+  now?: Date;
 };
 
 type Restart = { revoked: RevokedOffer[]; previousCourierId: number | null };
@@ -55,17 +56,17 @@ export class ManagerAssignmentRestartService {
     }
 
     this.logger.log(`Manager ${managerUserId} restarted the courier search of order ${orderId}`);
-    await this.dispatchNow(orderId);
+    await this.dispatchNow(orderId, request.now);
 
     return { orderId, status: ORDER_STATUS.CONFIRMED };
   }
 
   private async restartInTransaction(
     orderTx: OrderTransaction,
-    { managerUserId, orderId, expectedCourierId, reason }: RestartRequest,
+    { managerUserId, orderId, expectedCourierId, reason, now }: RestartRequest,
   ): Promise<Restart> {
     const { tx } = orderTx;
-    const order = await loadStaffOrder(tx, orderId, RESTART_RULE, true);
+    const order = await loadStaffOrder(tx, orderId, RESTART_RULE, true, now);
 
     ensureExpectedCourier(order, expectedCourierId);
 
@@ -87,9 +88,9 @@ export class ManagerAssignmentRestartService {
     return { revoked, previousCourierId: order.courierId };
   }
 
-  private async dispatchNow(orderId: number): Promise<void> {
+  private async dispatchNow(orderId: number, now?: Date): Promise<void> {
     try {
-      await this.dispatcher.dispatch(orderId);
+      await this.dispatcher.dispatch(orderId, now);
     } catch (error) {
       this.logger.error(`Dispatch of restarted order ${orderId} failed: ${describeError(error)}`);
     }

@@ -4,6 +4,7 @@ import {
   ORDER_STATUS,
   type OrderDetails,
   type OrderStatus,
+  PAYMENT_STATUS,
 } from '@/shared/api';
 import { MS_PER_MINUTE } from '@/shared/config';
 import { formatElapsedFromMs, formatTime } from '@/shared/lib/format';
@@ -91,14 +92,26 @@ function courierLine({ order, tracking, nowMs }: StatusLineSource): StatusLine {
   return { icon: null, title: deliveryBy ?? T.HEADING_TO_PICKUP, text: null };
 }
 
-function cancelledLine(order: OrderDetails): StatusLine {
-  let text: string = T.UNPAID_CANCELLED;
-
-  if (getPaymentView(order) !== PAYMENT_VIEW.UNPAID) {
-    text = T.REFUNDED;
-  } else if (order.cancelledBy === ORDER_CANCELLED_BY.SYSTEM) {
-    text = T.UNPAID_EXPIRED(UNPAID_ORDER_TTL_MINUTES);
+function cancellationPaymentNote(order: OrderDetails): string {
+  if (order.payment?.status === PAYMENT_STATUS.REFUNDED) {
+    return T.REFUNDED;
   }
+
+  if (order.payment?.status === PAYMENT_STATUS.PAID) {
+    return T.REFUND_PENDING;
+  }
+
+  return order.cancelledBy === ORDER_CANCELLED_BY.SYSTEM
+    ? T.UNPAID_EXPIRED(UNPAID_ORDER_TTL_MINUTES)
+    : T.UNPAID_CANCELLED;
+}
+
+function cancelledLine(order: OrderDetails): StatusLine {
+  const paymentNote = cancellationPaymentNote(order);
+  const text =
+    order.cancelReason !== null && order.cancelReason !== ''
+      ? `${order.cancelReason} ${paymentNote}`
+      : paymentNote;
 
   return { icon: STATUS_LINE_ICON.FAILURE, title: T.CANCELLED_TITLE, text };
 }

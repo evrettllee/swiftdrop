@@ -1,4 +1,12 @@
+import { z } from 'zod';
 import { ORDER_STATUS, type OrderStatus } from '@/shared/api';
+
+export const managerOrderActionsSchema = z.object({
+  canAssign: z.boolean(),
+  canReassign: z.boolean(),
+  canRestartAutoAssign: z.boolean(),
+  canCancel: z.boolean(),
+});
 
 export const STAFF_ASSIGNABLE_STATUSES: readonly OrderStatus[] = [
   ORDER_STATUS.CONFIRMED,

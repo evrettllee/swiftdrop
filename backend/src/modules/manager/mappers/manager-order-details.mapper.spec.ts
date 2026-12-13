@@ -13,6 +13,7 @@ const ROWS: ManagerOrderDetailsRows = {
     orderId: 241,
     status: 'courier_assigned',
     createdAt: AT,
+    paidAt: AT,
     statusChangedAt: LATER,
     finishedAt: null,
     estimatedDeliveryAt: LATER,

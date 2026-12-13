@@ -1,9 +1,12 @@
+import { MANUAL_ASSIGNMENT_DEADLINE_MS } from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { type ManagerOrderRow, toManagerOrderListItem } from './manager-order.mapper';
 
+const NOW = new Date('2026-10-29T08:15:00.000Z');
 const ROW: ManagerOrderRow = {
   orderId: 7,
   createdAt: new Date('2026-10-29T08:00:00.000Z'),
+  paidAt: new Date('2026-10-29T08:01:00.000Z'),
   status: ORDER_STATUS.COURIER_ASSIGNED,
   statusChangedAt: new Date('2026-10-29T08:10:00.000Z'),
   price: '12.50',
@@ -18,7 +21,7 @@ const ROW: ManagerOrderRow = {
 
 describe('toManagerOrderListItem', () => {
   it('should give the row of the table with full names and the whole phone', () => {
-    expect(toManagerOrderListItem(ROW)).toEqual({
+    expect(toManagerOrderListItem(ROW, NOW)).toEqual({
       id: 7,
       createdAt: ROW.createdAt,
       status: ORDER_STATUS.COURIER_ASSIGNED,
@@ -29,14 +32,45 @@ describe('toManagerOrderListItem', () => {
       courier: { id: 3, name: 'Дмитрий Соколов' },
       fragile: true,
       paymentState: 'paid',
+      actions: {
+        canAssign: false,
+        canReassign: true,
+        canRestartAutoAssign: false,
+        canCancel: true,
+      },
+      actionsExpireAt: null,
     });
   });
 
+  it('should disable manual assignment on expired awaiting rows using paidAt', () => {
+    const expiredPaidAt = new Date(NOW.getTime() - MANUAL_ASSIGNMENT_DEADLINE_MS);
+    const item = toManagerOrderListItem(
+      {
+        ...ROW,
+        status: ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+        courierId: null,
+        courier: null,
+        paidAt: expiredPaidAt,
+      },
+      NOW,
+    );
+
+    expect(item.actions).toEqual({
+      canAssign: false,
+      canReassign: false,
+      canRestartAutoAssign: false,
+      canCancel: true,
+    });
+    expect(item.actionsExpireAt).toBeNull();
+  });
+
   it('should give no courier before one is assigned', () => {
-    expect(toManagerOrderListItem({ ...ROW, courierId: null, courier: null }).courier).toBeNull();
+    expect(
+      toManagerOrderListItem({ ...ROW, courierId: null, courier: null }, NOW).courier,
+    ).toBeNull();
   });
 
   it('should carry no other field of the user', () => {
-    expect(Object.keys(toManagerOrderListItem(ROW).client)).toEqual(['name', 'phone']);
+    expect(Object.keys(toManagerOrderListItem(ROW, NOW).client)).toEqual(['name', 'phone']);
   });
 });

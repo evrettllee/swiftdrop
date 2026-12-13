@@ -3,6 +3,7 @@ import { restartAssignment } from '@/shared/staff-api';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { ASSIGN_TEXTS, DONE_TEXTS, RESTART_TEXTS } from '../config/texts';
+import { STALE_ACTION_FAILURE } from '../lib/action-failure';
 import { toReason } from '../lib/reason';
 import {
   expectedCourierId,
@@ -16,6 +17,7 @@ import { ReasonField } from './ReasonField';
 type RestartAssignmentDialogProps = {
   target: StaffOrderTarget;
   isOpen: boolean;
+  isActionValid?: boolean;
   onClose: () => void;
   onChanged: () => void;
 };
@@ -23,6 +25,7 @@ type RestartAssignmentDialogProps = {
 export function RestartAssignmentDialog({
   target,
   isOpen,
+  isActionValid = true,
   onClose,
   onChanged,
 }: RestartAssignmentDialogProps) {
@@ -49,6 +52,7 @@ export function RestartAssignmentDialog({
           <Button
             variant={withCourier ? 'danger' : 'primary'}
             loading={restart.action.isSubmitting}
+            disabled={!isActionValid}
             onClick={() => void restart.submit()}
           >
             {RESTART_TEXTS.SUBMIT}
@@ -71,7 +75,7 @@ export function RestartAssignmentDialog({
         onChange={restart.setReasonText}
       />
       <FailureAlert
-        failure={restart.action.failure}
+        failure={!isActionValid ? STALE_ACTION_FAILURE : restart.action.failure}
         isFieldShown
         onRetry={() => void restart.submit()}
         onRefresh={restart.refresh}

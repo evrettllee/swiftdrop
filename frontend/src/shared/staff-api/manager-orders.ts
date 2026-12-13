@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dateSchema, http, orderStatusSchema } from '@/shared/api';
+import { managerOrderActionsSchema } from './manager-actions-params';
 import {
   LIST_VALUES_SEPARATOR,
   MANAGER_FLAG_TRUE,
@@ -30,6 +31,8 @@ export const managerOrderListItemSchema = z.object({
   courier: z.object({ id: z.number(), name: z.string() }).nullable(),
   fragile: z.boolean(),
   paymentState: z.enum(PAYMENT_STATE),
+  actions: managerOrderActionsSchema,
+  actionsExpireAt: dateSchema.nullable().default(null),
 });
 
 export type ManagerOrderListItem = z.infer<typeof managerOrderListItemSchema>;

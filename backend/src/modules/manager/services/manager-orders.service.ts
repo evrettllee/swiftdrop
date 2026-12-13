@@ -44,7 +44,11 @@ export class ManagerOrdersService {
       idOf: (row) => row.orderId,
     });
 
-    return mapPageItems(page, ({ sortValue: _sortValue, ...row }) => toManagerOrderListItem(row));
+    const now = new Date();
+
+    return mapPageItems(page, ({ sortValue: _sortValue, ...row }) =>
+      toManagerOrderListItem(row, now),
+    );
   }
 
   private buildPageSubquery(
@@ -77,6 +81,7 @@ export class ManagerOrdersService {
       .select({
         orderId: orders.orderId,
         createdAt: orders.createdAt,
+        paidAt: orders.paidAt,
         status: orders.status,
         statusChangedAt: orders.statusChangedAt,
         price: orders.price,

@@ -12,6 +12,7 @@ type AssignOptions = {
   target: StaffOrderTarget;
   isReassign: boolean;
   isOpen: boolean;
+  isActionValid?: boolean;
   onClose: () => void;
   onChanged: () => void;
 };
@@ -20,6 +21,7 @@ export function useAssignCourier({
   target,
   isReassign,
   isOpen,
+  isActionValid = true,
   onClose,
   onChanged,
 }: AssignOptions) {
@@ -36,10 +38,11 @@ export function useAssignCourier({
     currentId,
   );
   const selected = choosable.find(({ courierId }) => courierId === choice.selectedId);
+  const isStale = !isActionValid || candidates.answer?.isStale === true;
 
   const effects = { onClose, onChanged, onConflict: candidates.reload };
   const submit = () =>
-    selected === undefined
+    selected === undefined || isStale
       ? Promise.resolve()
       : runAssign(action.submit, { target, isReassign, courier: selected, reasonText }, effects);
 
@@ -47,6 +50,7 @@ export function useAssignCourier({
     candidates,
     choice,
     action,
+    isStale,
     vehicle,
     setVehicle,
     reasonText,
@@ -56,7 +60,7 @@ export function useAssignCourier({
     suitableCount: choosable.length,
     weight,
     chips,
-    canSubmit: selected !== undefined,
+    canSubmit: selected !== undefined && !isStale,
     submit,
     refresh: () => {
       onClose();

@@ -98,6 +98,7 @@ export const orderDetailsSchema = z.object({
   delivery: pointSchema,
   history: z.array(z.object({ status: orderStatusSchema, changedAt: dateSchema })),
   cancelledBy: z.enum(ORDER_CANCELLED_BY).nullable(),
+  cancelReason: z.string().nullable().default(null),
   payment: z.object({ status: paymentStatusSchema, amountUsd: z.number() }).nullable(),
   supportTicket: orderSupportTicketSchema.nullable(),
   review: orderReviewSummarySchema.nullable().default(null),

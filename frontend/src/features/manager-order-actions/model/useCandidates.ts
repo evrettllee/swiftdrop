@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, HTTP_STATUS } from '@/shared/api';
 import {
   onTypedSocketEvent,
   SOCKET_EVENTS,
@@ -24,7 +25,15 @@ export type CandidatesAnswer = {
   attempt: number;
   data: CourierCandidates | null;
   isFailed: boolean;
+  isStale: boolean;
 };
+
+function isStaleCandidatesError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === HTTP_STATUS.CONFLICT || error.status === HTTP_STATUS.NOT_FOUND)
+  );
+}
 
 function useDebounced(value: string): string {
   const [debounced, setDebounced] = useState(value);
@@ -85,14 +94,16 @@ export function useCandidates(orderId: number, isEnabled: boolean) {
     const controller = new AbortController();
 
     getCourierCandidates(orderId, { search, sort }, controller.signal).then(
-      (data) => setAnswer({ query, attempt, data, isFailed: false }),
-      () => {
+      (data) => setAnswer({ query, attempt, data, isFailed: false, isStale: false }),
+      (error: unknown) => {
         if (!controller.signal.aborted) {
+          const stale = isStaleCandidatesError(error);
           setAnswer((previous) => ({
             query,
             attempt,
-            data: previous?.data ?? null,
-            isFailed: true,
+            data: stale ? null : (previous?.data ?? null),
+            isFailed: !stale,
+            isStale: stale,
           }));
         }
       },

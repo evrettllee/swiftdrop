@@ -10,6 +10,7 @@ const ORDER = {
   delivery: { latitude: 53.91, longitude: 27.6 },
   parcel: { weightKg: 2.5, lengthCm: 30, widthCm: 20, heightCm: 10, isFragile: false },
   round: 2,
+  paidAt: new Date('2026-10-30T11:55:00Z'),
 };
 const OFFERED_IN_ROUND =
   /"order_offers"\."order_id" = \$(\d+) and "order_offers"\."round" = \$(\d+)\)\)/;

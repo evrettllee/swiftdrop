@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { DatabaseError } from 'pg';
+import { MANUAL_ASSIGNMENT_DEADLINE_MS } from '@/common/constants/orders.constants';
 import {
   FAKE_CHECKS,
   FAKE_COURIER_ROW,
@@ -131,5 +132,21 @@ describe('ManagerOrderAssignmentService', () => {
     const error = await rejection(service.assign(7, 42, 3));
 
     expect(error.getResponse()).toMatchObject({ code: 'COURIER_NOT_AVAILABLE', reason: 'busy' });
+  });
+
+  it('should refuse manual assignment with ORDER_NOT_ASSIGNABLE after the 20m deadline', async () => {
+    const now = new Date('2026-10-30T10:30:00Z');
+    const expiredOrder = fakeOrderRow(
+      'awaiting_manual_assignment',
+      null,
+      1,
+      new Date(now.getTime() - MANUAL_ASSIGNMENT_DEADLINE_MS),
+    );
+    const { service, notifier } = setUp([[expiredOrder]]);
+
+    const error = await rejection(service.assign(7, 42, 3, now));
+
+    expect(error.getResponse()).toMatchObject({ statusCode: 409, code: 'ORDER_NOT_ASSIGNABLE' });
+    expect(notifier.assigned).not.toHaveBeenCalled();
   });
 });

@@ -5,7 +5,14 @@ import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import type { GeoPoint } from '@/common/schemas/geo-point.schema';
 import type { Database } from '@/database/database.module';
-import { courierProfiles, orderOffers, orderStatusHistory, roles, users } from '@/database/schema';
+import {
+  courierProfiles,
+  orderOffers,
+  orders,
+  orderStatusHistory,
+  roles,
+  users,
+} from '@/database/schema';
 import { OFFER_TTL_MS } from '@/modules/assignment/constants/assignment.constants';
 import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import {
@@ -102,6 +109,7 @@ export async function insertOffer(
 
 // The history row of the payment, as the webhook writes it, at the given moment.
 export async function recordConfirmation(db: Database, orderId: number, at: Date): Promise<void> {
+  await db.update(orders).set({ paidAt: at }).where(eq(orders.orderId, orderId));
   await db
     .insert(orderStatusHistory)
     .values({ orderId, status: ORDER_STATUS.CONFIRMED, changedBy: null, changedAt: at });

@@ -22,6 +22,7 @@ export class DispatchOrdersService {
         delivery: { latitude: delivery.latitude, longitude: delivery.longitude },
         parcel: parcelColumns(),
         round: orders.assignmentRound,
+        paidAt: orders.paidAt,
       })
       .from(orders)
       .innerJoin(pickup, eq(pickup.addressId, orders.pickupAddressId))

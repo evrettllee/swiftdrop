@@ -16,7 +16,7 @@ import type {
   TicketRow,
 } from '../utils/manager-order-related-queries';
 import type { OrderDetailsRow } from '../utils/manager-order-row-query';
-import { toActions, toActor, toPayment } from '../utils/order-detail-rules';
+import { nextActionsChangeAt, toActions, toActor, toPayment } from '../utils/order-detail-rules';
 
 export type ManagerOrderDetailsRows = {
   order: OrderDetailsRow;
@@ -104,6 +104,7 @@ export function toManagerOrderDetails(rows: ManagerOrderDetailsRows): ManagerOrd
     })),
     tickets: rows.tickets.map((ticket) => toTicket(ticket, client.id)),
     review: rows.review,
-    actions: toActions(order.status),
+    actions: toActions(order.status, order.paidAt),
+    actionsExpireAt: nextActionsChangeAt(order.status, order.paidAt),
   };
 }

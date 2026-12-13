@@ -1,6 +1,7 @@
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useParams } from 'react-router';
 import { APP_ROUTES, ORDER_ID_PARAM } from '@/shared/routes';
+import { useDeadlineRefresh } from '@/shared/lib/clock';
 import { Button, LinkButton } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { InlineAlert } from '@/shared/ui/inline-alert';
@@ -20,6 +21,7 @@ export function ManagerOrderPage() {
   const orderId = parseOrderId(useParams()[ORDER_ID_PARAM]);
   const { load, order, reload } = useManagerOrder(orderId);
   useLiveOrder(orderId, reload);
+  useDeadlineRefresh(order?.actionsExpireAt ?? null, reload);
 
   if (order !== null) {
     return <OrderView order={order} onChanged={reload} />;

@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { CANCEL_DONE_TITLES, CANCEL_TEXTS, DONE_TEXTS } from '../config/texts';
+import { STALE_ACTION_FAILURE } from '../lib/action-failure';
 import { toReason } from '../lib/reason';
 import { isRefundable, type StaffOrderTarget } from '../model/order-target';
 import { useReasonAction } from '../model/useReasonAction';
@@ -16,11 +17,18 @@ import { ReasonField } from './ReasonField';
 type CancelOrderDialogProps = {
   target: StaffOrderTarget;
   isOpen: boolean;
+  isActionValid?: boolean;
   onClose: () => void;
   onChanged: () => void;
 };
 
-export function CancelOrderDialog({ target, isOpen, onClose, onChanged }: CancelOrderDialogProps) {
+export function CancelOrderDialog({
+  target,
+  isOpen,
+  isActionValid = true,
+  onClose,
+  onChanged,
+}: CancelOrderDialogProps) {
   const orderNumber = formatOrderNumber(target.orderId);
   const [isReasonMissing, setIsReasonMissing] = useState(false);
   const cancel = useReasonAction({
@@ -58,7 +66,12 @@ export function CancelOrderDialog({ target, isOpen, onClose, onChanged }: Cancel
       title={CANCEL_TEXTS.title(orderNumber)}
       actions={
         <>
-          <Button variant="danger" loading={cancel.action.isSubmitting} onClick={submit}>
+          <Button
+            variant="danger"
+            loading={cancel.action.isSubmitting}
+            disabled={!isActionValid}
+            onClick={submit}
+          >
             {CANCEL_TEXTS.SUBMIT}
           </Button>
           <Button variant="secondary" onClick={onClose}>
@@ -83,7 +96,7 @@ export function CancelOrderDialog({ target, isOpen, onClose, onChanged }: Cancel
         </InlineAlert>
       ) : null}
       <FailureAlert
-        failure={cancel.action.failure}
+        failure={!isActionValid ? STALE_ACTION_FAILURE : cancel.action.failure}
         isFieldShown
         onRetry={submit}
         onRefresh={cancel.refresh}

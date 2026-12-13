@@ -1,12 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
+  isOrderActionAllowed,
   type OrderAction,
   OrderActionDialog,
   type StaffOrderTarget,
 } from '@/features/manager-order-actions';
 import { DESKTOP_MEDIA_QUERY } from '@/shared/config';
-import { useMinuteNow } from '@/shared/lib/clock';
+import { earliestDeadlineOf, useDeadlineRefresh, useMinuteNow } from '@/shared/lib/clock';
 import { useMediaQuery } from '@/shared/lib/dom';
+import type { ManagerOrderListItem } from '@/shared/staff-api';
 import { TabPanel, Tabs } from '@/shared/ui/tabs';
 import {
   ORDERS_TABS,
@@ -25,12 +27,7 @@ import { OrdersContent } from './OrdersContent';
 import { OrdersHeader } from './OrdersHeader';
 import { OrdersToolbar } from './OrdersToolbar';
 
-export function ManagerOrdersPage() {
-  const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
-  const now = useMinuteNow();
-  const nowDate = useMemo(() => new Date(now), [now]);
-  const orders = useManagerOrders(isDesktop);
-  const { params, view, counts, changeParams } = orders;
+function useRowActionDialog(items: readonly ManagerOrderListItem[], refresh: () => void) {
   const [rowAction, setRowAction] = useState<{
     target: StaffOrderTarget;
     action: OrderAction;
@@ -39,6 +36,30 @@ export function ManagerOrdersPage() {
     (order, action) => setRowAction({ target: rowActionTarget(order), action }),
     [],
   );
+  const closeRowAction = useCallback(() => setRowAction(null), []);
+  const earliestExpireAt = useMemo(
+    () => earliestDeadlineOf(items.map((item) => item.actionsExpireAt)),
+    [items],
+  );
+  useDeadlineRefresh(earliestExpireAt, refresh);
+  const liveRow =
+    rowAction === null ? undefined : items.find((item) => item.id === rowAction.target.orderId);
+  const isValid =
+    rowAction === null ||
+    liveRow === undefined ||
+    isOrderActionAllowed(liveRow.actions, rowAction.action);
+
+  return { rowAction, openRowAction, closeRowAction, isValid };
+}
+
+export function ManagerOrdersPage() {
+  const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
+  const now = useMinuteNow();
+  const nowDate = useMemo(() => new Date(now), [now]);
+  const orders = useManagerOrders(isDesktop);
+  const { params, view, counts, changeParams } = orders;
+  const visibleItems = isDesktop ? orders.page.items : orders.feed.items;
+  const dialog = useRowActionDialog(visibleItems, orders.refresh);
   const chips = appliedFilters(view.filter, nowDate, orders.courierName);
   const tabs = ORDERS_TABS.map((id) => ({
     id,
@@ -91,16 +112,17 @@ export function ManagerOrdersPage() {
                 emptyText={emptyResultText(view, nowDate)}
                 onChange={changeParams}
                 onLimit={orders.changeLimit}
-                onAction={openRowAction}
+                onAction={dialog.openRowAction}
               />
             </div>
           </TabPanel>
         ))}
       </div>
       <OrderActionDialog
-        target={rowAction?.target ?? null}
-        action={rowAction?.action ?? null}
-        onClose={() => setRowAction(null)}
+        target={dialog.rowAction?.target ?? null}
+        action={dialog.rowAction?.action ?? null}
+        isActionValid={dialog.isValid}
+        onClose={dialog.closeRowAction}
         onChanged={orders.refresh}
       />
     </div>

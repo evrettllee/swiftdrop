@@ -25,7 +25,7 @@ const STALE_CODES: ReadonlySet<ActionConflict> = new Set([
   ACTION_CONFLICT.COURIER_CHANGED,
 ]);
 
-const STALE: ActionFailure = {
+export const STALE_ACTION_FAILURE: ActionFailure = {
   kind: FAILURE_KIND.STALE,
   title: ERROR_TEXTS.STALE_TITLE,
   text: ERROR_TEXTS.STALE_TEXT,
@@ -49,7 +49,7 @@ function conflictFailure(body: unknown): ActionFailure {
   }
 
   if (STALE_CODES.has(conflict.code)) {
-    return STALE;
+    return STALE_ACTION_FAILURE;
   }
 
   if (conflict.code === ACTION_CONFLICT.SAME_COURIER) {
@@ -73,7 +73,7 @@ export function toActionFailure(error: unknown): ActionFailure {
   }
 
   if (error.status === HTTP_STATUS.NOT_FOUND) {
-    return { ...STALE, title: ERROR_TEXTS.NOT_FOUND_TITLE };
+    return { ...STALE_ACTION_FAILURE, title: ERROR_TEXTS.NOT_FOUND_TITLE };
   }
 
   if (error.status === HTTP_STATUS.BAD_REQUEST) {

@@ -1,4 +1,6 @@
 import {
+  AUTO_SEARCH_TIMEOUT_MS,
+  MANUAL_ASSIGNMENT_DEADLINE_MS,
   STAFF_ASSIGNABLE_STATUSES,
   STAFF_AUTO_ASSIGN_RESTARTABLE_STATUSES,
   STAFF_CANCELLABLE_STATUSES,
@@ -7,6 +9,10 @@ import {
 import type { OrderStatus } from '@/common/enums/order-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { ROLE, type RoleName } from '@/common/enums/role.enum';
+import {
+  isAutoSearchExpired,
+  isManualAssignmentExpired,
+} from '@/common/utils/order-assignment-deadline';
 import { ORDER_ACTOR, type OrderActor, PAYMENT_STATE } from '../constants/manager-orders.constants';
 import type { ManagerOrderActions, ManagerOrderPayment } from '../dto/manager-order-details.dto';
 import type { SettledPaymentRow } from './manager-order-related-queries';
@@ -15,13 +21,41 @@ function isIn(statuses: readonly OrderStatus[], status: OrderStatus): boolean {
   return statuses.includes(status);
 }
 
-export function toActions(status: OrderStatus): ManagerOrderActions {
+export function toActions(
+  status: OrderStatus,
+  paidAt: Date | null = null,
+  now: Date = new Date(),
+): ManagerOrderActions {
+  const deadlineExpired = isManualAssignmentExpired(paidAt, now);
+  const autoSearchExpired = isAutoSearchExpired(paidAt, now);
+
   return {
-    canAssign: isIn(STAFF_ASSIGNABLE_STATUSES, status),
+    canAssign: isIn(STAFF_ASSIGNABLE_STATUSES, status) && !deadlineExpired,
     canReassign: isIn(STAFF_REASSIGNABLE_STATUSES, status),
-    canRestartAutoAssign: isIn(STAFF_AUTO_ASSIGN_RESTARTABLE_STATUSES, status),
+    canRestartAutoAssign:
+      isIn(STAFF_AUTO_ASSIGN_RESTARTABLE_STATUSES, status) &&
+      !deadlineExpired &&
+      !autoSearchExpired,
     canCancel: isIn(STAFF_CANCELLABLE_STATUSES, status),
   };
+}
+
+export function nextActionsChangeAt(
+  status: OrderStatus,
+  paidAt: Date | null,
+  now: Date = new Date(),
+): Date | null {
+  if (paidAt === null) {
+    return null;
+  }
+
+  const actions = toActions(status, paidAt, now);
+
+  if (actions.canRestartAutoAssign) {
+    return new Date(paidAt.getTime() + AUTO_SEARCH_TIMEOUT_MS);
+  }
+
+  return actions.canAssign ? new Date(paidAt.getTime() + MANUAL_ASSIGNMENT_DEADLINE_MS) : null;
 }
 
 export function toActor(changedBy: number | null, role: RoleName | null): OrderActor {

@@ -1,4 +1,5 @@
 import type { OrderTransaction } from '@/common/database/order-status-transition';
+import { PAID_ORDER_EXPIRATION_REASON } from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { desc, inArray } from 'drizzle-orm';
@@ -7,7 +8,11 @@ import { courierProfiles, orderStatusHistory, orders } from '@/database/schema';
 import { findActiveUserIdsByRole } from '@/modules/notifications/utils/notifications-queries';
 import type { OrderNotificationLookup } from './order-notifications-builder';
 
-export type OrderHistoryEntry = { statusHistoryId: number; changedBy: number | null };
+export type OrderHistoryEntry = {
+  statusHistoryId: number;
+  changedBy: number | null;
+  comment: string | null;
+};
 
 export function collectCourierProfileIds(
   orderTx: OrderTransaction,
@@ -62,6 +67,7 @@ export async function loadHistoryByOrderId(
       statusHistoryId: orderStatusHistory.statusHistoryId,
       orderId: orderStatusHistory.orderId,
       changedBy: orderStatusHistory.changedBy,
+      comment: orderStatusHistory.comment,
     })
     .from(orderStatusHistory)
     .where(inArray(orderStatusHistory.orderId, orderIds))
@@ -72,7 +78,11 @@ export async function loadHistoryByOrderId(
     const list = result.get(row.orderId) ?? [];
 
     if (list.length < needed) {
-      list.push({ statusHistoryId: row.statusHistoryId, changedBy: row.changedBy });
+      list.push({
+        statusHistoryId: row.statusHistoryId,
+        changedBy: row.changedBy,
+        comment: row.comment,
+      });
       result.set(row.orderId, list);
     }
   }
@@ -83,10 +93,24 @@ export async function loadHistoryByOrderId(
   return result;
 }
 
+function hasSystemExpirationCancellation(
+  orderTx: OrderTransaction,
+  historyByOrderId: ReadonlyMap<number, readonly OrderHistoryEntry[]>,
+): boolean {
+  return orderTx.statusChanges.some(
+    (change) =>
+      change.status === ORDER_STATUS.CANCELLED &&
+      (historyByOrderId.get(change.orderId) ?? []).some(
+        (entry) => entry.changedBy === null && entry.comment === PAID_ORDER_EXPIRATION_REASON,
+      ),
+  );
+}
+
 export async function buildOrderNotificationLookup(
   orderTx: OrderTransaction,
   orderIds: readonly number[],
   restartedCourierByOrderId: ReadonlyMap<number, number | null>,
+  historyByOrderId: ReadonlyMap<number, readonly OrderHistoryEntry[]> = new Map(),
 ): Promise<OrderNotificationLookup> {
   const orderRows = await orderTx.tx
     .select({ orderId: orders.orderId, clientId: orders.clientId })
@@ -103,9 +127,10 @@ export async function buildOrderNotificationLookup(
           .from(courierProfiles)
           .where(inArray(courierProfiles.courierProfileId, courierProfileIds))
       : [];
-  const needsManagers = orderTx.statusChanges.some(
-    (change) => change.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
-  );
+  const needsManagers =
+    orderTx.statusChanges.some(
+      (change) => change.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+    ) || hasSystemExpirationCancellation(orderTx, historyByOrderId);
   const managerUserIds = needsManagers
     ? await findActiveUserIdsByRole(orderTx.tx, ROLE.MANAGER)
     : [];

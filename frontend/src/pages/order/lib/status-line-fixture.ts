@@ -41,6 +41,7 @@ export function order(
       changedAt: at(offset),
     })),
     cancelledBy: null,
+    cancelReason: null,
     payment: null,
     supportTicket: null,
     review: null,

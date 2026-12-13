@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { OrderHeader, STATUS_AUDIENCE } from '@/entities/order';
 import {
+  isOrderActionAllowed,
   ORDER_ACTION,
   type OrderAction,
   OrderActionDialog,
@@ -88,6 +89,7 @@ export function OrderView({ order, onChanged }: OrderViewProps) {
       <OrderActionDialog
         target={toActionTarget(order)}
         action={action}
+        isActionValid={action === null ? true : isOrderActionAllowed(order.actions, action)}
         onClose={() => setAction(null)}
         onChanged={onChanged}
       />

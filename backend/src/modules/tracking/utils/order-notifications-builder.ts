@@ -23,12 +23,14 @@ export type OrderStatusChangeEntry = {
   readonly change: OrderStatusChange;
   readonly statusHistoryId: number;
   readonly changedBy: number | null;
+  readonly comment: string | null;
 };
 
 export type OrderCourierChangeEntry = {
   readonly change: OrderCourierChanged;
   readonly statusHistoryId: number;
   readonly changedBy: number | null;
+  readonly comment: string | null;
 };
 
 type OrderTemplateEvent =

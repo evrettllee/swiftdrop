@@ -11,6 +11,10 @@ import { parcelColumns } from '@/common/database/parcel-columns';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
 import type { PackageSpec } from '@/common/schemas/package-spec.schema';
 import type { GeoPoint } from '@/common/schemas/geo-point.schema';
+import {
+  isAutoSearchExpired,
+  isManualAssignmentExpired,
+} from '@/common/utils/order-assignment-deadline';
 import type { Database, Transaction } from '@/database/database.module';
 import { addresses, orders, packages } from '@/database/schema';
 import {
@@ -59,10 +63,25 @@ export type StaffOrder = AssignableOrder & {
   status: OrderStatus;
   courierId: number | null;
   round: number;
+  paidAt: Date | null;
 };
 
 export function conflict(code: string, message: string, extra: object = {}): ConflictException {
   return new ConflictException({ statusCode: HttpStatus.CONFLICT, code, message, ...extra });
+}
+
+function ensureStaffOrderWithinWindow(order: StaffOrder, rule: StaffOrderRule, now: Date): void {
+  if (rule.code === ORDER_NOT_REASSIGNABLE_CODE) {
+    return;
+  }
+
+  if (isManualAssignmentExpired(order.paidAt, now)) {
+    throw conflict(rule.code, MANAGER_ASSIGNMENT_MESSAGES.ASSIGNMENT_DEADLINE_EXPIRED);
+  }
+
+  if (rule.code === ORDER_NOT_RESTARTABLE_CODE && isAutoSearchExpired(order.paidAt, now)) {
+    throw conflict(rule.code, MANAGER_ASSIGNMENT_MESSAGES.AUTO_SEARCH_WINDOW_EXPIRED);
+  }
 }
 
 export async function loadStaffOrder(
@@ -70,6 +89,7 @@ export async function loadStaffOrder(
   orderId: number,
   rule: StaffOrderRule,
   lock: boolean,
+  explicitNow?: Date,
 ): Promise<StaffOrder> {
   const query = executor
     .select({
@@ -77,6 +97,7 @@ export async function loadStaffOrder(
       status: orders.status,
       courierId: orders.courierId,
       round: orders.assignmentRound,
+      paidAt: orders.paidAt,
       pickup: { latitude: addresses.latitude, longitude: addresses.longitude },
       parcel: parcelColumns(),
     })
@@ -95,6 +116,8 @@ export async function loadStaffOrder(
     throw conflict(rule.code, rule.message);
   }
 
+  ensureStaffOrderWithinWindow(order, rule, explicitNow ?? new Date());
+
   return order;
 }
 
@@ -102,8 +125,15 @@ export async function loadAssignableOrder(
   executor: Database | Transaction,
   orderId: number,
   lock: boolean,
+  explicitNow?: Date,
 ): Promise<AssignableOrder> {
-  const { pickup, parcel } = await loadStaffOrder(executor, orderId, ASSIGN_RULE, lock);
+  const { pickup, parcel } = await loadStaffOrder(
+    executor,
+    orderId,
+    ASSIGN_RULE,
+    lock,
+    explicitNow,
+  );
 
   return { orderId, pickup, parcel };
 }

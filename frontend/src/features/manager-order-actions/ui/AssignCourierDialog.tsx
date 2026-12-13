@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { ASSIGN_TEXTS, ERROR_TEXTS } from '../config/texts';
-import { FAILURE_KIND } from '../lib/action-failure';
+import { FAILURE_KIND, STALE_ACTION_FAILURE } from '../lib/action-failure';
 import { emptyText, suitableSummary } from '../lib/candidates';
 import type { StaffOrderTarget } from '../model/order-target';
 import { useAssignCourier } from '../model/useAssignCourier';
@@ -18,6 +18,7 @@ type AssignCourierDialogProps = {
   target: StaffOrderTarget;
   isReassign: boolean;
   isOpen: boolean;
+  isActionValid?: boolean;
   onClose: () => void;
   onChanged: () => void;
 };
@@ -94,7 +95,7 @@ export function AssignCourierDialog(props: AssignCourierDialogProps) {
         onVehicleChange={assign.setVehicle}
       />
       <FailureAlert
-        failure={action.failure}
+        failure={assign.isStale ? STALE_ACTION_FAILURE : action.failure}
         isFieldShown={isReassign}
         onRetry={() => void assign.submit()}
         onRefresh={assign.refresh}

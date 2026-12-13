@@ -113,3 +113,16 @@ export const NOTIFICATION_EVENT_TEMPLATES = {
     body: 'Администратор завершил все активные сеансы аккаунта',
   },
 } as const;
+
+export const ORDER_EXPIRED_NOTIFICATION_TEXTS = {
+  CLIENT: {
+    title: 'Заказ отменён',
+    body: (orderId: number) =>
+      `Заказ ${formatReferenceNumber(orderId)} отменён: не удалось найти свободного курьера за отведённое время.`,
+  },
+  MANAGER: {
+    title: 'Заказ отменён автоматически',
+    body: (orderId: number) =>
+      `Заказ ${formatReferenceNumber(orderId)} отменён: время поиска курьера истекло`,
+  },
+} as const;

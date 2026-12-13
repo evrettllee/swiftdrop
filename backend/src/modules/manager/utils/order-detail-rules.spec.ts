@@ -1,5 +1,9 @@
+import {
+  AUTO_SEARCH_TIMEOUT_MS,
+  MANUAL_ASSIGNMENT_DEADLINE_MS,
+} from '@/common/constants/orders.constants';
 import { ORDER_STATUS_VALUES, type OrderStatus } from '@/common/enums/order-status.enum';
-import { toActions, toActor, toPayment } from './order-detail-rules';
+import { nextActionsChangeAt, toActions, toActor, toPayment } from './order-detail-rules';
 
 const AT = new Date('2026-10-29T10:00:00.000Z');
 const LATER = new Date('2026-10-29T11:00:00.000Z');
@@ -69,5 +73,48 @@ describe('toActions', () => {
       canRestartAutoAssign,
       canCancel,
     });
+  });
+
+  it('should disable restart once auto search expires and disable assign at the 20m deadline', () => {
+    const paidAt = new Date('2026-10-29T10:00:00.000Z');
+    const afterAuto = new Date(paidAt.getTime() + AUTO_SEARCH_TIMEOUT_MS);
+    const beforeDeadline = new Date(paidAt.getTime() + MANUAL_ASSIGNMENT_DEADLINE_MS - 1000);
+    const atDeadline = new Date(paidAt.getTime() + MANUAL_ASSIGNMENT_DEADLINE_MS);
+
+    expect(toActions('awaiting_manual_assignment', paidAt, afterAuto)).toMatchObject({
+      canAssign: true,
+      canRestartAutoAssign: false,
+      canCancel: true,
+    });
+    expect(toActions('awaiting_manual_assignment', paidAt, beforeDeadline)).toMatchObject({
+      canAssign: true,
+      canRestartAutoAssign: false,
+      canCancel: true,
+    });
+    expect(toActions('awaiting_manual_assignment', paidAt, atDeadline)).toMatchObject({
+      canAssign: false,
+      canRestartAutoAssign: false,
+      canCancel: true,
+    });
+    expect(toActions('courier_assigned', paidAt, atDeadline)).toEqual({
+      canAssign: false,
+      canReassign: true,
+      canRestartAutoAssign: false,
+      canCancel: true,
+    });
+  });
+
+  it('should compute nextActionsChangeAt cleanly across 10m and 20m boundaries', () => {
+    const paidAt = new Date('2026-10-29T10:00:00.000Z');
+    const beforeAuto = new Date(paidAt.getTime() + 4 * 60_000);
+    const between = new Date(paidAt.getTime() + 12 * 60_000);
+    const atDeadline = new Date(paidAt.getTime() + MANUAL_ASSIGNMENT_DEADLINE_MS);
+
+    expect(nextActionsChangeAt('awaiting_manual_assignment', paidAt, beforeAuto)).toEqual(
+      new Date(paidAt.getTime() + AUTO_SEARCH_TIMEOUT_MS),
+    );
+    expect(nextActionsChangeAt('awaiting_manual_assignment', paidAt, between)).toEqual(atDeadline);
+    expect(nextActionsChangeAt('awaiting_manual_assignment', paidAt, atDeadline)).toBeNull();
+    expect(nextActionsChangeAt('awaiting_manual_assignment', null, beforeAuto)).toBeNull();
   });
 });

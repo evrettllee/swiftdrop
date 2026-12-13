@@ -14,6 +14,7 @@ const ORDER: DispatchOrder = {
   delivery: DELIVERY,
   parcel: { weightKg: 1, lengthCm: 20, widthCm: 15, heightCm: 10, isFragile: false },
   round: 1,
+  paidAt: new Date('2026-10-30T11:55:00Z'),
 };
 
 const BY_CAR: CourierCandidate = {

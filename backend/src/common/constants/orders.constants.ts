@@ -1,4 +1,12 @@
+import { MS_PER_MINUTE } from '@/common/constants/time.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
+
+export const AUTO_SEARCH_TIMEOUT_MINUTES = 10;
+export const AUTO_SEARCH_TIMEOUT_MS = AUTO_SEARCH_TIMEOUT_MINUTES * MS_PER_MINUTE;
+export const MANUAL_ASSIGNMENT_DEADLINE_MINUTES = 20;
+export const MANUAL_ASSIGNMENT_DEADLINE_MS = MANUAL_ASSIGNMENT_DEADLINE_MINUTES * MS_PER_MINUTE;
+export const PAID_ORDER_EXPIRATION_REASON =
+  'Не удалось найти свободного курьера за отведённое время.';
 
 // Both orders and payments find an order by its id, so they answer with the same texts.
 export const ORDER_ID_INVALID_MESSAGE = 'Некорректный номер заказа';

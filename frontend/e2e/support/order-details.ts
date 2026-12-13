@@ -59,6 +59,7 @@ export function buildTestOrderDetails(
     delivery: { ...PRITYTSKOGO, city: CITY, apartment: '4' },
     history: buildTestHistory(status, createdAt),
     cancelledBy: null,
+    cancelReason: null,
     payment: null,
     supportTicket: null,
     review: null,

@@ -2,12 +2,14 @@ import { fullPersonName } from '@/common/utils/person-name';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
 import type { PaymentState } from '../constants/manager-orders.constants';
 import type { ManagerOrderListItem, ManagerOrderStreet } from '../types/manager-orders.types';
+import { nextActionsChangeAt, toActions } from '../utils/order-detail-rules';
 
 type PersonName = { firstName: string; lastName: string };
 
 export type ManagerOrderRow = {
   orderId: number;
   createdAt: Date;
+  paidAt: Date | null;
   status: OrderStatus;
   statusChangedAt: Date;
   price: string;
@@ -24,7 +26,10 @@ function fullName({ firstName, lastName }: PersonName): string {
   return fullPersonName(firstName, lastName);
 }
 
-export function toManagerOrderListItem(row: ManagerOrderRow): ManagerOrderListItem {
+export function toManagerOrderListItem(
+  row: ManagerOrderRow,
+  now: Date = new Date(),
+): ManagerOrderListItem {
   return {
     id: row.orderId,
     createdAt: row.createdAt,
@@ -39,5 +44,7 @@ export function toManagerOrderListItem(row: ManagerOrderRow): ManagerOrderListIt
         : { id: row.courierId, name: fullName(row.courier) },
     fragile: row.fragile,
     paymentState: row.paymentState,
+    actions: toActions(row.status, row.paidAt, now),
+    actionsExpireAt: nextActionsChangeAt(row.status, row.paidAt, now),
   };
 }

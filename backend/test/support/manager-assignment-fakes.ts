@@ -32,12 +32,18 @@ export const FAKE_COURIER_ROW = {
   ...FAKE_CHECKS,
 };
 
-export function fakeOrderRow(status: string, courierId: number | null = null, round = 1) {
+export function fakeOrderRow(
+  status: string,
+  courierId: number | null = null,
+  round = 1,
+  paidAt: Date | null = null,
+) {
   return {
     orderId: 42,
     status,
     courierId,
     round,
+    paidAt,
     pickup: { latitude: 53.9, longitude: 27.55 },
     parcel: FAKE_PARCEL,
   };

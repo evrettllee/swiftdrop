@@ -66,6 +66,7 @@ export const STATUS_LINE_TEXTS = {
   recipient: (name: string) => `Получатель: ${name}`,
   CANCELLED_TITLE: 'Заказ отменён',
   REFUNDED: 'Оплата возвращена на карту.',
+  REFUND_PENDING: 'Возврат средств ожидает подтверждения.',
   UNPAID_EXPIRED: (minutes: number) => `Не оплачен за ${minutes} минут`,
   UNPAID_CANCELLED: 'Деньги не списаны.',
   REJECTED_TITLE: 'Заказ отклонён',

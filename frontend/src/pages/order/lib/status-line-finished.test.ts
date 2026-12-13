@@ -24,6 +24,25 @@ test('should tell why the order was cancelled', () => {
     text: 'Оплата возвращена на карту.',
   });
   expect(cancelled(SYSTEM, refunded).text).toBe('Оплата возвращена на карту.');
+  expect(cancelled(SYSTEM, paid).text).toBe('Возврат средств ожидает подтверждения.');
+  expect(
+    cancelled(SYSTEM, {
+      ...refunded,
+      cancelReason: 'Не удалось найти свободного курьера за отведённое время.',
+    }).text,
+  ).toBe('Не удалось найти свободного курьера за отведённое время. Оплата возвращена на карту.');
+  expect(
+    cancelled(SYSTEM, {
+      ...paid,
+      cancelReason: 'Не удалось найти свободного курьера за отведённое время.',
+    }).text,
+  ).toBe(
+    'Не удалось найти свободного курьера за отведённое время. Возврат средств ожидает подтверждения.',
+  );
+  expect(cancelled(CLIENT, paid).text).toBe('Возврат средств ожидает подтверждения.');
+  expect(cancelled(STAFF, { ...paid, cancelReason: 'Нет связи с получателем.' }).text).toBe(
+    'Нет связи с получателем. Возврат средств ожидает подтверждения.',
+  );
   expect([SYSTEM, CLIENT, STAFF].map((by) => cancelled(by).text)).toEqual([
     'Не оплачен за 30 минут',
     'Деньги не списаны.',

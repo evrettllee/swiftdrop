@@ -8,6 +8,7 @@ import {
   orderStatusSchema,
   VEHICLE_TYPE,
 } from '@/shared/api';
+import { managerOrderActionsSchema } from './manager-actions-params';
 import {
   ORDER_ACTOR,
   ORDER_OFFER_STATUS,
@@ -17,6 +18,8 @@ import {
 import { MANAGER_ORDERS_API_PATHS } from './manager-orders';
 import { PAYMENT_STATE } from './manager-orders-params';
 import { SUPPORT_TICKET_STATUS } from './support';
+
+export { managerOrderActionsSchema };
 
 const addressSchema = z.object({
   city: z.string(),
@@ -112,12 +115,8 @@ export const managerOrderDetailsSchema = z.object({
       author: z.enum(TICKET_AUTHOR),
     }),
   ),
-  actions: z.object({
-    canAssign: z.boolean(),
-    canReassign: z.boolean(),
-    canRestartAutoAssign: z.boolean(),
-    canCancel: z.boolean(),
-  }),
+  actions: managerOrderActionsSchema,
+  actionsExpireAt: dateSchema.nullable().default(null),
 });
 
 export type ManagerOrderDetails = z.infer<typeof managerOrderDetailsSchema>;

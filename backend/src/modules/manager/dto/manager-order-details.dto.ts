@@ -124,6 +124,7 @@ export const managerOrderDetailsSchema = z.strictObject({
   tickets: z.array(ticketSchema),
   review: reviewSchema.nullable(),
   actions: managerOrderActionsSchema,
+  actionsExpireAt: z.date().nullable(),
 });
 
 export type ManagerOrderDetails = z.infer<typeof managerOrderDetailsSchema>;

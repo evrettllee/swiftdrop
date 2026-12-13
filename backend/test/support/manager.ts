@@ -19,7 +19,19 @@ import { getApi } from './http';
 import { createUserWithRole, MANAGER_ACCOUNT } from './users';
 
 export type ManagerListBody = {
-  items: { id: number; status: string; statusChangedAt: string; paymentState: string }[];
+  items: {
+    id: number;
+    status: string;
+    statusChangedAt: string;
+    paymentState: string;
+    actions?: {
+      canAssign: boolean;
+      canReassign: boolean;
+      canRestartAutoAssign: boolean;
+      canCancel: boolean;
+    };
+    actionsExpireAt?: string | null;
+  }[];
   total?: number;
   until?: number | null;
   nextCursor?: string | null;

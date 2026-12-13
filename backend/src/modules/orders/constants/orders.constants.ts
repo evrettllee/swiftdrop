@@ -17,7 +17,7 @@ import {
   LIST_LIMIT_MAX,
   LIST_VALIDATION_MESSAGES,
 } from '@/common/constants/list.constants';
-import { MS_PER_MINUTE } from '@/common/constants/time.constants';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '@/common/constants/time.constants';
 import { buildThrottleOverride } from '@/common/utils/throttle';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
@@ -106,6 +106,13 @@ export const UNPAID_ORDER_TTL_MINUTES = 30;
 export const UNPAID_ORDER_TTL_MS = UNPAID_ORDER_TTL_MINUTES * MS_PER_MINUTE;
 export const UNPAID_ORDERS_CRON = CronExpression.EVERY_MINUTE;
 export const UNPAID_ORDERS_BATCH_SIZE = 50;
+
+export const PAID_ORDER_EXPIRATION_INTERVAL_MS = 30 * MS_PER_SECOND;
+export const PAID_ORDER_EXPIRATION_BATCH_SIZE = 50;
+export const PAID_ORDER_EXPIRABLE_STATUSES: readonly OrderStatus[] = [
+  ORDER_STATUS.CONFIRMED,
+  ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+];
 
 // Table aliases: an order joins the addresses table twice, for the pickup and the delivery.
 export const ORDER_ADDRESS_ALIAS = {

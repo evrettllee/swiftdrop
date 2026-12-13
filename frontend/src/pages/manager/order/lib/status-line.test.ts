@@ -85,6 +85,27 @@ test('should give the reason of a cancel by the staff', () => {
   });
 });
 
+test('should show the reason when cancelled automatically after search timeout', () => {
+  const order = managerOrder({
+    status: ORDER_STATUS.CANCELLED,
+    history: [
+      {
+        status: ORDER_STATUS.CANCELLED,
+        changedAt: at(20),
+        actor: 'system',
+        actorName: null,
+        comment: 'Не удалось найти свободного курьера за отведённое время.',
+      },
+    ],
+  });
+
+  expect(getStatusLine({ order, pickupEtaAt: null, nowMs: START_MS })).toEqual({
+    tone: STATUS_LINE_TONE.DANGER,
+    title: 'Заказ отменён',
+    text: 'Отменён автоматически в 15:07. Причина: Не удалось найти свободного курьера за отведённое время.',
+  });
+});
+
 test('should say when a delivered order was handed over', () => {
   const order = managerOrder({ status: ORDER_STATUS.DELIVERED, finishedAt: at(50) });
 

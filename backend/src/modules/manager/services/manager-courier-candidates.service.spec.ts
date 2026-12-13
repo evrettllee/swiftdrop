@@ -7,6 +7,7 @@ const PARCEL = { weightKg: 2.5, lengthCm: 30, widthCm: 20, heightCm: 10, isFragi
 const ORDER = {
   orderId: 42,
   status: 'confirmed',
+  paidAt: null,
   pickup: { latitude: 53.9, longitude: 27.55 },
   parcel: PARCEL,
 };
