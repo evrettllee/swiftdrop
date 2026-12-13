@@ -25,10 +25,11 @@ export async function openClientChatOrder(
   page: Page,
   messages: ChatMessageBody[] = [],
   status: OrderStatus = ORDER_STATUS.COURIER_ASSIGNED,
+  canSend = status !== ORDER_STATUS.DELIVERED,
 ): Promise<ClientChat> {
   const order = await stubLiveOrder(page);
   order.status = status;
-  const chat = createChatBackend(CHAT_SENDER_ROLE.CLIENT, messages);
+  const chat = createChatBackend(CHAT_SENDER_ROLE.CLIENT, messages, canSend);
   await stubChatBackend(page, LIVE_ORDER_ID, chat);
   await openLiveOrder(page, order);
 

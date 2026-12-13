@@ -62,13 +62,14 @@ export function chatMessage(
 export function createChatBackend(
   ownRole: ChatSenderRole,
   messages: ChatMessageBody[] = [],
+  canSend = true,
 ): ChatBackend {
   return {
     ownRole,
     messages,
     unreadCount: messages.filter((message) => message.senderRole !== ownRole && !message.isRead)
       .length,
-    canSend: true,
+    canSend,
     refusal: null,
     sent: [],
     reads: [],
