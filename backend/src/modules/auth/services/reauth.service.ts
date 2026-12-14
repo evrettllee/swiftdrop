@@ -35,7 +35,12 @@ export class ReauthService {
     private readonly failures: ServiceFailuresService,
     private readonly cookies: AuthCookiesService,
   ) {
-    this.mailDeps = { mail: this.mail, failures: this.failures, logger: this.logger };
+    this.mailDeps = {
+      mail: this.mail,
+      failures: this.failures,
+      logger: this.logger,
+      appUrl: this.config.get?.(ENV_KEYS.APP_URL),
+    };
   }
 
   requestChallenge(

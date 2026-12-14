@@ -45,12 +45,13 @@ export class EmailVerificationService {
 
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
-    private readonly mail: MailGateway,
+    mail: MailGateway,
     private readonly config: ConfigService,
-    private readonly failures: ServiceFailuresService,
+    failures: ServiceFailuresService,
     private readonly notifications: NotificationsService,
   ) {
-    this.mailDeps = { mail: this.mail, failures: this.failures, logger: this.logger };
+    const appUrl = config.get?.(ENV_KEYS.APP_URL);
+    this.mailDeps = { mail, failures, logger: this.logger, appUrl };
   }
 
   async issue(

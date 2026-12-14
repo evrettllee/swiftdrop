@@ -5,6 +5,7 @@ import type { InvitableRole } from '../constants/mail.constants';
 type MailRecipientFields = {
   to: string;
   firstName: string;
+  appUrl?: string;
 };
 
 type MailLinkFields = MailRecipientFields & {

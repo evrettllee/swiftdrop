@@ -43,7 +43,7 @@ describe('buildPasswordRecoveryMail', () => {
 
     expect(html).toContain(`<a href="${LINK}"`);
     expect(html).toContain('>Сбросить пароль</a>');
-    expect(html.split(LINK)).toHaveLength(3);
+    expect(html.split(LINK)).toHaveLength(4);
     expect(unsafe.html).toContain('&lt;img src=x&gt;');
     expect(unsafe.html).toContain('set-password/&quot;&gt;&lt;script&gt;');
     expect(unsafe.html).not.toContain('<script>');

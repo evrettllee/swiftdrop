@@ -2,7 +2,7 @@ import { APP_TIME_ZONE } from '@/common/constants/time.constants';
 import { formatWallDateTime, wallClock } from '@/common/utils/wall-clock';
 import { MAIL_KIND } from '@/integrations/mail/constants/mail.constants';
 import type { MailMessage } from '@/integrations/mail/types/mail.types';
-import { AUTH_MAIL_TEXTS } from '../constants/mail.constants';
+import { AUTH_MAIL_TEXTS, EMAIL_ASSET_FILES } from '../constants/mail.constants';
 import { PASSWORD_RECOVERY_TTL_MINUTES } from '../constants/password-links.constants';
 import type { PasswordRecoveryMailInput } from '../types/mail.types';
 import { buildSetPasswordMail } from './set-password.mail';
@@ -16,6 +16,10 @@ export function buildPasswordRecoveryMail(input: PasswordRecoveryMailInput): Mai
     kind: MAIL_KIND.PASSWORD_RECOVERY,
     to: input.to,
     subject: TEXTS.SUBJECT,
+    illustration: EMAIL_ASSET_FILES.LOCK_RECOVERY,
+    appUrl: input.appUrl,
+    heading: TEXTS.HEADING,
+    preheader: TEXTS.PREHEADER,
     firstName: input.firstName,
     intro: TEXTS.INTRO,
     action: TEXTS.ACTION,

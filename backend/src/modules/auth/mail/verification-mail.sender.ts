@@ -22,6 +22,7 @@ export type VerificationMailDeps = {
   mail: MailGateway;
   failures: ServiceFailuresService;
   logger: Logger;
+  appUrl?: string;
 };
 
 export async function recordVerificationMailFailure(
@@ -51,6 +52,7 @@ export async function deliverOtpMail(
         code: issued.code,
         expiresAt: issued.expiresAt,
         purpose,
+        appUrl: deps.appUrl,
       }),
     );
   } catch (error) {
@@ -76,6 +78,7 @@ export async function deliverReauthOtpMail(
         code: issued.code,
         expiresAt: issued.expiresAt,
         operation,
+        appUrl: deps.appUrl,
       }),
     );
   } catch (error) {
@@ -91,7 +94,9 @@ export async function sendEmailChangeAlertBestEffort(
   firstName: string,
 ): Promise<void> {
   try {
-    await deps.mail.send(buildEmailChangeSecurityAlertMail({ to: previousEmail, firstName }));
+    await deps.mail.send(
+      buildEmailChangeSecurityAlertMail({ to: previousEmail, firstName, appUrl: deps.appUrl }),
+    );
   } catch (error) {
     await recordVerificationMailFailure(deps, userId, error);
   }

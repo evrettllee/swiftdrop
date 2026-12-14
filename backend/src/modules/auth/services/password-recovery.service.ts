@@ -129,15 +129,14 @@ export class PasswordRecoveryService implements OnModuleDestroy {
   }
 
   private async deliverRecoveryMail(issued: IssuedRecovery): Promise<void> {
-    const link = buildSetPasswordUrl(
-      this.config.getOrThrow<string>(ENV_KEYS.APP_URL),
-      issued.token,
-    );
+    const appUrl = this.config.getOrThrow<string>(ENV_KEYS.APP_URL);
+    const link = buildSetPasswordUrl(appUrl, issued.token);
     const message = buildPasswordRecoveryMail({
       to: issued.email,
       firstName: issued.firstName,
       link,
       expiresAt: issued.expiresAt,
+      appUrl,
     });
 
     try {

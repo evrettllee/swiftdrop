@@ -43,10 +43,18 @@ describe('buildInvitationMail', () => {
 
     expect(html).toContain(`<a href="${LINK}"`);
     expect(html).toContain('>Создать пароль</a>');
-    expect(html.split(LINK)).toHaveLength(3);
+    expect(html.split(LINK)).toHaveLength(4);
     expect(html).toContain('она действует 72 часа:');
     expect(html).toContain('просто проигнорируйте его.');
-    expect(html).not.toMatch(/<img|<link|https?:\/\/(?!swiftdrop\.example)/);
+    expect(html).not.toMatch(/<img|<link|<script|https?:\/\/(?!swiftdrop\.example)/i);
+
+    const productionHtml = buildInvitationMail({
+      ...INPUT,
+      appUrl: 'https://swiftdrop.example',
+    }).html;
+    expect(productionHtml).toContain('https://swiftdrop.example/email/swiftdrop-logo-mark.png');
+    expect(productionHtml).toContain('https://swiftdrop.example/email/illu-person-invite.gif');
+    expect(productionHtml).not.toMatch(/<link|<script|https?:\/\/(?!swiftdrop\.example)/i);
   });
 
   it('should escape the name in the html when it holds markup', () => {

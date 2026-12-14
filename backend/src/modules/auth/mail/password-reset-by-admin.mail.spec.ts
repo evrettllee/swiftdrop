@@ -34,7 +34,7 @@ describe('buildPasswordResetByAdminMail', () => {
     const { html } = buildPasswordResetByAdminMail(INPUT);
 
     expect(html).toContain(`<a href="${LINK}"`);
-    expect(html.split(LINK)).toHaveLength(3);
+    expect(html.split(LINK)).toHaveLength(4);
     expect(html).toContain('01.01.2027 00:30');
     expect(html).toContain('background:#1E3A8A');
   });
