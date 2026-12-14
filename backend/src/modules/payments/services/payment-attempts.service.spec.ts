@@ -23,7 +23,10 @@ describe('PaymentAttemptsService', () => {
     const { service, fake } = makeService(SESSION_EXPIRE_RESULT.EXPIRED);
 
     await expect(service.closePending(fake.tx, 5)).resolves.toBeUndefined();
-    expect(fake.calls.find((c) => c.method === 'set')?.args[0]).toEqual({ status: 'failed' });
+    expect(fake.calls.find((c) => c.method === 'set')?.args[0]).toEqual({
+      status: 'failed',
+      refundNextRetryAt: null,
+    });
   });
 
   it('should mark pending attempt failed when session is not open on Stripe because it expired', async () => {
@@ -39,7 +42,10 @@ describe('PaymentAttemptsService', () => {
 
     await expect(service.closePending(fake.tx, 5)).resolves.toBeUndefined();
     expect(getCheckoutSession).toHaveBeenCalledWith('cs_prev_1');
-    expect(fake.calls.find((c) => c.method === 'set')?.args[0]).toEqual({ status: 'failed' });
+    expect(fake.calls.find((c) => c.method === 'set')?.args[0]).toEqual({
+      status: 'failed',
+      refundNextRetryAt: null,
+    });
   });
 
   it('should refuse new attempt when not-open session is paid or not expired', async () => {

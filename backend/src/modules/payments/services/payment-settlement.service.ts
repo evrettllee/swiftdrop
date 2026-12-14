@@ -54,7 +54,7 @@ export class PaymentSettlementService {
   async markFailed(sessionId: string, executor: Database | Transaction = this.db): Promise<void> {
     await executor
       .update(payments)
-      .set({ status: PAYMENT_STATUS.FAILED })
+      .set({ status: PAYMENT_STATUS.FAILED, refundNextRetryAt: null })
       .where(
         and(eq(payments.checkoutSessionId, sessionId), eq(payments.status, PAYMENT_STATUS.PENDING)),
       );

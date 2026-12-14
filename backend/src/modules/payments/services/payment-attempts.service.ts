@@ -51,7 +51,7 @@ export class PaymentAttemptsService {
 
       await tx
         .update(payments)
-        .set({ status: PAYMENT_STATUS.FAILED })
+        .set({ status: PAYMENT_STATUS.FAILED, refundNextRetryAt: null })
         .where(eq(payments.paymentId, attempt.paymentId));
     }
   }
