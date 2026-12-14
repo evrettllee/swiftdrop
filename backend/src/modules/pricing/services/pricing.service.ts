@@ -16,7 +16,7 @@ import { tariffs } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { ZonesService } from '@/modules/zones/services/zones.service';
 import type { EstimatePriceDto } from '../dto/estimate-price.dto';
-import { calculatePrice } from '../utils/pricing.calculator';
+import { calculatePriceQuote } from '../utils/pricing.calculator';
 import {
   DISTANCE_PRECISION_FACTOR,
   NEUTRAL_COEFFICIENT,
@@ -67,20 +67,27 @@ export class PricingService {
       this.osrm.getRoute(dto.pickup, dto.delivery),
     ]);
 
-    // Rounded before pricing, so the price matches the distance that an order will store.
     const distanceKm =
       Math.round(route.distanceKm * DISTANCE_PRECISION_FACTOR) / DISTANCE_PRECISION_FACTOR;
     const coefficient = NEUTRAL_COEFFICIENT;
+    const { price, breakdown } = calculatePriceQuote({
+      distanceKm,
+      spec: dto.package,
+      vehicleType,
+      rates,
+      coefficient,
+    });
 
     return {
       tariffId: pickupZone.tariffId,
       zoneId: pickupZone.zoneId,
       estimate: {
-        price: calculatePrice({ distanceKm, spec: dto.package, vehicleType, rates, coefficient }),
+        price,
         currency: CURRENCY,
         distanceKm,
         estimatedMinutes: Math.ceil(route.durationSec / SECONDS_PER_MINUTE) + PICKUP_BUFFER_MINUTES,
         coefficient,
+        breakdown,
       },
     };
   }

@@ -1,4 +1,6 @@
 import { CheckCircleIcon } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { PriceBreakdown } from '@/entities/price';
 import { ESTIMATE_STATUS, ESTIMATE_TEXTS, type EstimateView } from '@/features/estimate-price';
 import type { PriceEstimate } from '@/shared/api';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
@@ -7,7 +9,15 @@ import { Spinner } from '@/shared/ui/spinner';
 import { CALCULATOR_TEXTS } from '../../config/texts';
 import { formatDistance, formatDuration, formatPrice } from '../../lib/estimate-format';
 
-function ReadyBody({ estimate }: { estimate: PriceEstimate }) {
+function ReadyBody({
+  estimate,
+  isBreakdownOpen,
+  onToggleBreakdown,
+}: {
+  estimate: PriceEstimate;
+  isBreakdownOpen: boolean;
+  onToggleBreakdown: () => void;
+}) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
@@ -28,14 +38,29 @@ function ReadyBody({ estimate }: { estimate: PriceEstimate }) {
         />
         {CALCULATOR_TEXTS.IN_ZONE}
       </p>
+      <PriceBreakdown estimate={estimate} isOpen={isBreakdownOpen} onToggle={onToggleBreakdown} />
     </div>
   );
 }
 
-function ResultBody({ view }: { view: EstimateView }) {
+function ResultBody({
+  view,
+  isBreakdownOpen,
+  onToggleBreakdown,
+}: {
+  view: EstimateView;
+  isBreakdownOpen: boolean;
+  onToggleBreakdown: () => void;
+}) {
   switch (view.status) {
     case ESTIMATE_STATUS.READY:
-      return <ReadyBody estimate={view.estimate} />;
+      return (
+        <ReadyBody
+          estimate={view.estimate}
+          isBreakdownOpen={isBreakdownOpen}
+          onToggleBreakdown={onToggleBreakdown}
+        />
+      );
     case ESTIMATE_STATUS.ERROR:
       return <InlineAlert variant="error">{view.message}</InlineAlert>;
     case ESTIMATE_STATUS.LOADING:
@@ -52,12 +77,17 @@ function ResultBody({ view }: { view: EstimateView }) {
   }
 }
 
-// The minimum height keeps the card from jumping between the states.
 export function EstimateResult({ view }: { view: EstimateView }) {
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
+
   return (
     <div aria-live="polite" className="flex min-h-32 flex-col gap-2 rounded-lg bg-selected p-4">
       <p className="text-small text-fg-secondary">{CALCULATOR_TEXTS.ESTIMATE_LABEL}</p>
-      <ResultBody view={view} />
+      <ResultBody
+        view={view}
+        isBreakdownOpen={isBreakdownOpen}
+        onToggleBreakdown={() => setIsBreakdownOpen((current) => !current)}
+      />
     </div>
   );
 }

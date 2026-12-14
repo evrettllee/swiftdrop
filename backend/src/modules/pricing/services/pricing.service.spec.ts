@@ -57,6 +57,17 @@ describe('PricingService', () => {
       distanceKm: 7.98,
       estimatedMinutes: 22,
       coefficient: 1,
+      breakdown: {
+        distanceAmount: 7.98,
+        weightAmount: 1.25,
+        weightKg: 2.5,
+        fragileAmount: 0,
+        vehicleType: 'foot',
+        transportMultiplier: 1,
+        transportAmount: 0,
+        minimumAdjustmentAmount: 0,
+        demandAmount: 0,
+      },
     });
   });
 

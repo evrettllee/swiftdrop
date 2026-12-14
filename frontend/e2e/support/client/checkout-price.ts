@@ -35,7 +35,11 @@ export async function countPosts(page: Page, path: string): Promise<{ count: num
   return counter;
 }
 
-export async function stubEstimatePrice(page: Page, price: number): Promise<void> {
+export async function stubEstimatePrice(
+  page: Page,
+  price: number,
+  breakdownOverrides: Record<string, unknown> = {},
+): Promise<void> {
   await page.route(
     (url) => url.pathname === `${API_BASE_PATH}${PRICING_API_PATHS.ESTIMATES}`,
     async (route) => {
@@ -53,6 +57,18 @@ export async function stubEstimatePrice(page: Page, price: number): Promise<void
           distanceKm: ESTIMATE_DISTANCE_KM,
           estimatedMinutes: ESTIMATE_MINUTES,
           coefficient: 1,
+          breakdown: {
+            distanceAmount: ESTIMATE_DISTANCE_KM,
+            weightAmount: Math.max(0, Number((price - ESTIMATE_DISTANCE_KM).toFixed(2))),
+            weightKg: 2.5,
+            fragileAmount: 0,
+            vehicleType: 'foot',
+            transportMultiplier: 1,
+            transportAmount: 0,
+            minimumAdjustmentAmount: 0,
+            demandAmount: 0,
+            ...breakdownOverrides,
+          },
         }),
       });
     },

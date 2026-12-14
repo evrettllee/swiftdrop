@@ -64,6 +64,8 @@ describe('Order details (e2e)', () => {
       estimatedMinutes: VALID_ORDER_ESTIMATED_MINUTES,
       estimatedDeliveryAt: expect.any(String),
       createdAt: expect.any(String),
+      serverNow: expect.any(String),
+      assignmentExpiresAt: null,
       recipient: { name: 'Ирина Козлова', phone: '+375291234567' },
       parcel: {
         weightKg: SMALL_PACKAGE.weightKg,
@@ -93,6 +95,7 @@ describe('Order details (e2e)', () => {
       supportTicket: null,
       review: null,
     });
+    expect(new Date(response.body.serverNow).toISOString()).toBe(response.body.serverNow);
   });
 
   it('should return the history from the oldest record to the newest when the order changed status', async () => {

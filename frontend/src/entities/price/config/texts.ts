@@ -1,11 +1,20 @@
-// The lines of a price block: the order form and the payment block of an order.
 export const PRICE_TEXTS = {
   DISTANCE: 'Расстояние',
   TRAVEL_TIME: 'Время в пути',
   DELIVERY: 'Доставка',
   TOTAL: 'Итого',
+  BREAKDOWN_TOGGLE: 'Как рассчитывается стоимость',
+  FRAGILE: 'Хрупкая посылка',
+  MINIMUM_ADJUSTMENT: 'До минимальной стоимости',
+  BREAKDOWN_NOTE:
+    'Стоимость рассчитывается по тарифу зоны забора с учётом расстояния, веса и необходимого транспорта.',
   surcharge: (coefficient: string) => `Повышенный спрос ×${coefficient}`,
   extra: (amount: string) => `+${amount}`,
   distance: (km: string) => `${km} км`,
+  weight: (kg: string) => `${kg} кг`,
+  distanceRow: (distance: string) => `Расстояние · ${distance}`,
+  weightRow: (weight: string) => `Вес · ${weight}`,
+  vehicleRow: (label: string, multiplier: string) => `${label} · ×${multiplier}`,
+  demandRow: (coefficient: string) => `Повышенный спрос · ×${coefficient}`,
   travelTime: (minutes: number) => `≈ ${minutes} мин`,
 } as const;

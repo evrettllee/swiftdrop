@@ -114,10 +114,10 @@ export {
   updateOrderReview,
 } from './endpoints/review';
 export * from './endpoints/payment';
-export type { PackageParams, PriceEstimate } from './endpoints/pricing';
+export type { PackageParams, PriceBreakdown, PriceEstimate } from './endpoints/pricing';
 export type { NotificationItem } from './endpoints/notification';
 export { notificationItemSchema, NOTIFICATIONS_API_PATHS } from './endpoints/notification';
-export { priceEstimateSchema } from './endpoints/pricing';
+export { priceBreakdownSchema, priceEstimateSchema } from './endpoints/pricing';
 export type { ClientOrderRoute, RouteLines, RouteSegmentKind } from './endpoints/routing';
 export {
   clientOrderRouteSchema,
