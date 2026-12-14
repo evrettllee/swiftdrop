@@ -15,12 +15,13 @@ const WINDOW_MS = 61_000;
 const WRITES_ALLOWED = 18;
 const LOGINS_ALLOWED = 9;
 const REGISTERS_ALLOWED = 9;
+const LINK_OPENS_ALLOWED = 4;
 const LOCK_RETRY_MS = 25;
 const LOCK_STALE_MS = 10_000;
 const STATE_FILE = join(tmpdir(), 'swiftdrop-e2e-rate-window.json');
 const LOCK_FILE = join(tmpdir(), 'swiftdrop-e2e-rate-window.lock');
 
-type Bucket = 'writes' | 'logins' | 'registers';
+type Bucket = 'writes' | 'logins' | 'registers' | 'linkOpens';
 type PaceState = Record<Bucket, number[]>;
 
 function isAlreadyExists(error: unknown): boolean {
@@ -67,23 +68,24 @@ function parseTimestamps(raw: unknown, now: number): number[] {
 
 function readState(now: number): PaceState {
   if (!existsSync(STATE_FILE)) {
-    return { writes: [], logins: [], registers: [] };
+    return { writes: [], logins: [], registers: [], linkOpens: [] };
   }
 
   try {
     const parsed: unknown = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
 
     if (typeof parsed !== 'object' || parsed === null) {
-      return { writes: [], logins: [], registers: [] };
+      return { writes: [], logins: [], registers: [], linkOpens: [] };
     }
 
     return {
       writes: parseTimestamps('writes' in parsed ? parsed.writes : undefined, now),
       logins: parseTimestamps('logins' in parsed ? parsed.logins : undefined, now),
       registers: parseTimestamps('registers' in parsed ? parsed.registers : undefined, now),
+      linkOpens: parseTimestamps('linkOpens' in parsed ? parsed.linkOpens : undefined, now),
     };
   } catch {
-    return { writes: [], logins: [], registers: [] };
+    return { writes: [], logins: [], registers: [], linkOpens: [] };
   }
 }
 
@@ -159,8 +161,16 @@ export async function paceClientRegister(onWait?: (waitMs: number) => void): Pro
   await paceBucket('registers', REGISTERS_ALLOWED, onWait);
 }
 
+export async function paceLinkOpen(onWait?: (waitMs: number) => void): Promise<void> {
+  await paceBucket('linkOpens', LINK_OPENS_ALLOWED, onWait);
+}
+
 export async function resetPaceState(): Promise<void> {
   await withLock(() => {
-    writeFileSync(STATE_FILE, JSON.stringify({ writes: [], logins: [], registers: [] }), 'utf8');
+    writeFileSync(
+      STATE_FILE,
+      JSON.stringify({ writes: [], logins: [], registers: [], linkOpens: [] }),
+      'utf8',
+    );
   });
 }

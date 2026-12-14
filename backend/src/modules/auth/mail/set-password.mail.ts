@@ -66,22 +66,23 @@ export function renderSetPasswordHtml(parts: SetPasswordHtmlParts): string {
   ].join('');
 }
 
+const PARAGRAPH_SEPARATOR = '\n\n';
+
+export function joinMailParagraphs(parts: readonly (string | undefined)[]): string {
+  return parts.filter((part): part is string => Boolean(part)).join(PARAGRAPH_SEPARATOR);
+}
+
 export function buildSetPasswordMail(parts: SetPasswordMailParts): MailMessage {
   const expiry =
     parts.expiryText ?? TEXTS.EXPIRY(formatWallDateTime(wallClock(parts.expiresAt, APP_TIME_ZONE)));
   const greeting = TEXTS.GREETING(parts.firstName);
   const intro = `${parts.intro} ${parts.action}`;
-  const textParts = [greeting, parts.intro, `${parts.action} ${parts.link}.`, expiry];
-
-  if (parts.outro) {
-    textParts.push(parts.outro);
-  }
 
   return {
     kind: parts.kind,
     to: parts.to,
     subject: parts.subject,
-    text: textParts.join(' '),
+    text: joinMailParagraphs([greeting, intro, parts.link, expiry, parts.outro]),
     html: renderSetPasswordHtml({
       subject: parts.subject,
       greeting,

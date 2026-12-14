@@ -19,8 +19,15 @@ describe('buildPasswordResetByAdminMail', () => {
       subject: 'Новый пароль для SwiftDrop',
     });
     expect(mail.text).toBe(
-      `Здравствуйте, Елена! Администратор сбросил ваш пароль, старый больше не работает. Создайте новый по ссылке: ${LINK}. Ссылка действует до 01.01.2027 00:30 и только один раз.`,
+      [
+        'Здравствуйте, Елена!',
+        'Администратор сбросил ваш пароль, старый больше не работает. Создайте новый по ссылке:',
+        LINK,
+        'Ссылка действует до 01.01.2027 00:30 и только один раз.',
+      ].join('\n\n'),
     );
+    expect(mail.text.split('\n')).toContain(LINK);
+    expect(mail.text).not.toContain(`${LINK}.`);
   });
 
   it('should put the link on the button and under it when the html is built', () => {

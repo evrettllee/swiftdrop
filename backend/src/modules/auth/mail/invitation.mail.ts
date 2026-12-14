@@ -3,10 +3,9 @@ import type { MailMessage } from '@/integrations/mail/types/mail.types';
 import { AUTH_MAIL_TEXTS, INVITATION_ROLE_LABELS } from '../constants/mail.constants';
 import { PASSWORD_LINK_TTL_HOURS } from '../constants/password-links.constants';
 import type { InvitationMailInput } from '../types/mail.types';
-import { renderSetPasswordHtml } from './set-password.mail';
+import { joinMailParagraphs, renderSetPasswordHtml } from './set-password.mail';
 
 const TEXTS = AUTH_MAIL_TEXTS.INVITATION;
-const LINE_BREAK = '\n';
 
 export function buildInvitationMail(input: InvitationMailInput): MailMessage {
   const greeting = AUTH_MAIL_TEXTS.GREETING(input.firstName);
@@ -16,7 +15,7 @@ export function buildInvitationMail(input: InvitationMailInput): MailMessage {
     kind: MAIL_KIND.INVITATION,
     to: input.to,
     subject: TEXTS.SUBJECT,
-    text: [greeting, intro, input.link, TEXTS.OUTRO].join(LINE_BREAK),
+    text: joinMailParagraphs([greeting, intro, input.link, TEXTS.OUTRO]),
     html: renderSetPasswordHtml({
       subject: TEXTS.SUBJECT,
       greeting,
