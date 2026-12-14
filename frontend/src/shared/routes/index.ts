@@ -32,3 +32,4 @@ export {
 } from './account-routes';
 export { CHAT_SEARCH_PARAM, CHAT_SEARCH_PARAM_OPEN, isChatOpenIn } from './chat-param';
 export { ROLE_HOME_ROUTE } from './role-home';
+export { parsePositiveRouteId } from './route-id';
