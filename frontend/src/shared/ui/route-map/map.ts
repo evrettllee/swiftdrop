@@ -96,13 +96,21 @@ export const MAP_CLASS = {
   ZONE_SELECTED: 'map-zone--selected',
   ZONE_OFF: 'map-zone--off',
   ZONE_LABEL: 'map-zone-label',
+  ZONE_LABEL_PASSIVE: 'map-zone-label--passive',
   ZONE_GHOST: 'map-zone--ghost',
+  ZONE_PASSIVE: 'map-zone--passive',
   PIN: 'map-pin',
   PIN_BODY: 'map-pin__body',
   PIN_HALO: 'map-pin__halo',
   PIN_CIRCLE: 'map-pin__circle',
   PIN_SELECTED: 'map-pin__body--selected',
 } as const;
+
+export const MAP_PANE = {
+  SERVICE_ZONES: 'service-zones',
+} as const;
+
+export const SERVICE_ZONE_PANE_Z_INDEX = 350;
 
 // The dot of the position of the courier, 16px across (position-marker in route-map.css).
 export const POSITION_MARKER_SIZE = 16;

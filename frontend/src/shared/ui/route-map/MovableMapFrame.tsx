@@ -26,6 +26,7 @@ type MovableMapFrameProps = {
   zoom: number;
   // «Ко мне»; without it the button is not shown.
   onLocate?: () => void;
+  extraControls?: ReactNode;
   // Above the map, outside Leaflet, for example the badge of a missing route.
   overlay?: ReactNode;
   // The parent sets the height of the map.
@@ -43,6 +44,7 @@ export function MovableMapFrame({
   center,
   zoom,
   onLocate,
+  extraControls,
   overlay,
   className,
   children,
@@ -85,6 +87,7 @@ export function MovableMapFrame({
           onLocate={onLocate}
           isFullscreen={isFullscreen}
           onToggleFullscreen={isSupported ? toggle : undefined}
+          extraControls={extraControls}
         />
         {overlay}
       </div>

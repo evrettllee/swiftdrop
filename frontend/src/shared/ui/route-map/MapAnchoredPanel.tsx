@@ -6,28 +6,46 @@ import type { GeoPoint } from '@/shared/lib/geo';
 import { toLatLng } from './lat-lng';
 import { MAP_CLASS } from './map';
 import { MAP_ANCHORED_PANEL } from './map-pin';
+import { type PanelPlace, type PanelRect, resolveAnchoredPanelPlace } from './panel-placement';
 
 const MAP_VIEW_EVENTS = 'move zoom resize';
+const ATTRIBUTION_SELECTOR = '.leaflet-control-attribution';
 
-type Place = { left: number; top: number };
+function readAttributionRect(container: HTMLElement): PanelRect | null {
+  const attribution = container.querySelector(ATTRIBUTION_SELECTOR);
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), Math.max(min, max));
+  if (attribution === null) {
+    return null;
+  }
+
+  const hostBox = container.getBoundingClientRect();
+  const attrBox = attribution.getBoundingClientRect();
+
+  if (attrBox.width === 0 || attrBox.height === 0) {
+    return null;
+  }
+
+  return {
+    left: attrBox.left - hostBox.left,
+    top: attrBox.top - hostBox.top,
+    right: attrBox.right - hostBox.left,
+    bottom: attrBox.bottom - hostBox.top,
+  };
 }
 
-function placeNear(map: LeafletMap, point: GeoPoint, panel: HTMLElement): Place {
+function placeNear(map: LeafletMap, point: GeoPoint, panel: HTMLElement): PanelPlace {
   const { OFFSET, MARGIN } = MAP_ANCHORED_PANEL;
   const size = map.getSize();
   const anchor = map.latLngToContainerPoint(toLatLng(point));
-  const width = panel.offsetWidth;
-  const height = panel.offsetHeight;
-  const isRightFree = anchor.x + OFFSET + width <= size.x - MARGIN;
-  const left = isRightFree ? anchor.x + OFFSET : anchor.x - OFFSET - width;
 
-  return {
-    left: clamp(left, MARGIN, size.x - width - MARGIN),
-    top: clamp(anchor.y + OFFSET, MARGIN, size.y - height - MARGIN),
-  };
+  return resolveAnchoredPanelPlace(
+    { width: size.x, height: size.y },
+    anchor,
+    { width: panel.offsetWidth, height: panel.offsetHeight },
+    OFFSET,
+    MARGIN,
+    readAttributionRect(map.getContainer()),
+  );
 }
 
 type MapAnchoredPanelProps = {
@@ -40,7 +58,7 @@ type MapAnchoredPanelProps = {
 export function MapAnchoredPanel({ point, label, className, children }: MapAnchoredPanelProps) {
   const map = useMap();
   const panelRef = useRef<HTMLElement>(null);
-  const [place, setPlace] = useState<Place | null>(null);
+  const [place, setPlace] = useState<PanelPlace | null>(null);
 
   const update = useCallback(() => {
     if (panelRef.current !== null) {
@@ -57,6 +75,8 @@ export function MapAnchoredPanel({ point, label, className, children }: MapAncho
     if (panelRef.current !== null) {
       observer.observe(panelRef.current);
     }
+
+    observer.observe(map.getContainer());
 
     return () => {
       observer.disconnect();
