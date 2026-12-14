@@ -1,11 +1,12 @@
 import { memo, useId } from 'react';
-import { PaymentStatusRow } from '@/entities/order';
+import { type OrderPriceChangeNotice, PaymentStatusRow } from '@/entities/order';
 import { OrderSupportEntry } from '@/features/order-support-entry';
 import { DeliveryPriceRows, formatDistanceKm, PRICE_TEXTS, PriceTotal } from '@/entities/price';
 import type { OrderDetails } from '@/shared/api';
 import { formatMoney } from '@/shared/lib/format';
 import { APP_ROUTES } from '@/shared/routes';
 import { Divider } from '@/shared/ui/divider';
+import { InlineAlert } from '@/shared/ui/inline-alert';
 import { PriceRow } from '@/shared/ui/price-row';
 import { PAYMENT_TEXTS } from '../config/texts';
 import { getPaymentTime, getPaymentView, getTravelMinutes } from '../lib/payment';
@@ -16,6 +17,7 @@ type OrderPaymentPanelProps = {
   order: OrderDetails;
   // The last payment attempt did not go through: the pay button offers to try again.
   isPayFailed: boolean;
+  priceChange: OrderPriceChangeNotice | null;
   // Opens the cancel dialog; the button is hidden until it is given.
   onCancel?: () => void;
 };
@@ -23,6 +25,7 @@ type OrderPaymentPanelProps = {
 export const OrderPaymentPanel = memo(function OrderPaymentPanel({
   order,
   isPayFailed,
+  priceChange,
   onCancel,
 }: OrderPaymentPanelProps) {
   const headingId = useId();
@@ -40,6 +43,14 @@ export const OrderPaymentPanel = memo(function OrderPaymentPanel({
       </h2>
       <PaymentStatusRow view={paymentView} time={getPaymentTime(order, paymentView)} />
       <Divider />
+      {priceChange === null ? null : (
+        <InlineAlert variant="warning" title={PAYMENT_TEXTS.PRICE_CHANGED_TITLE}>
+          {PAYMENT_TEXTS.priceChangedBody(
+            formatMoney(priceChange.previousPrice, priceChange.currency),
+            total,
+          )}
+        </InlineAlert>
+      )}
       <dl className="flex flex-col gap-2 text-small">
         <PriceRow label={PRICE_TEXTS.DISTANCE} value={formatDistanceKm(order.distanceKm)} />
         {minutes === null ? null : (

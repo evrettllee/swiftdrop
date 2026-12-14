@@ -25,6 +25,7 @@ export {
   formatShortDateTime,
   formatShortDay,
   formatTime,
+  isSameMoneyAmount,
 } from './format';
 export { getInitials, getNameInitials } from './initials';
 export { formatShortPersonName } from './person-name';

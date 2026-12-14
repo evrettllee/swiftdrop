@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { OrderHeader } from '@/entities/order';
+import { OrderHeader, type OrderPriceChangeNotice } from '@/entities/order';
 import { useIncomingMessageToast, useOrderChatView } from '@/features/order-chat';
 import { setOrderPagePromptContext } from '@/features/order-review';
 import {
@@ -28,6 +28,7 @@ type OrderContentProps = {
   courier: ClientOrderCourier['courier'];
   deliveryCode: string | null;
   paymentReturn: { isChecking: boolean; isFailed: boolean };
+  priceChange: OrderPriceChangeNotice | null;
   live: OrderLive;
   onReload: () => void;
   onReviewSubmitted: () => void;
@@ -52,16 +53,29 @@ function useOrderPagePromptContext(
   }, [order.orderId, order.status, order.review, courier, isChatScreenOpen]);
 }
 
+function useOrderCancelModal(onReload: () => void) {
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const openCancel = useCallback(() => setIsCancelOpen(true), []);
+  const closeCancel = useCallback(() => setIsCancelOpen(false), []);
+  const handleCancelled = useCallback(() => {
+    setIsCancelOpen(false);
+    onReload();
+  }, [onReload]);
+
+  return { isCancelOpen, openCancel, closeCancel, handleCancelled };
+}
+
 export function OrderContent({
   order,
   courier,
   deliveryCode,
   paymentReturn,
+  priceChange,
   live,
   onReload,
   onReviewSubmitted,
 }: OrderContentProps) {
-  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const { isCancelOpen, openCancel, closeCancel, handleCancelled } = useOrderCancelModal(onReload);
   const chatView = useOrderChatView(courier !== null);
   useIncomingMessageToast({
     orderId: courier === null ? null : order.orderId,
@@ -71,12 +85,6 @@ export function OrderContent({
   });
 
   const chatProps = { chat: live.chat, view: chatView, isCourierChanging: live.isCourierChanging };
-  const openCancel = useCallback(() => setIsCancelOpen(true), []);
-  const closeCancel = useCallback(() => setIsCancelOpen(false), []);
-  const handleCancelled = useCallback(() => {
-    setIsCancelOpen(false);
-    onReload();
-  }, [onReload]);
   useOrderPagePromptContext(order, courier, chatView.isScreenOpen);
   if (courier !== null && chatView.isScreenOpen) {
     return <OrderChat {...chatProps} courier={courier} />;
@@ -118,6 +126,7 @@ export function OrderContent({
           <OrderPaymentPanel
             order={order}
             isPayFailed={paymentReturn.isFailed}
+            priceChange={priceChange}
             onCancel={openCancel}
           />
         </div>

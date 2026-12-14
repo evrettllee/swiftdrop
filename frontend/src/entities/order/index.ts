@@ -1,6 +1,11 @@
 export { formatAreaAddress, formatFullAddress, formatShortAddress } from './lib/order-address';
 export { formatParcelSize, formatParcelWeight } from './lib/parcel-format';
 export { formatOrderNumber } from './lib/order-number';
+export {
+  buildOrderPriceChangeState,
+  type OrderPriceChangeNotice,
+  readOrderPriceChangeNotice,
+} from './lib/price-change';
 export { withCourierLine } from './lib/courier-line';
 export { buildOrderProgress } from './lib/progress';
 export { ORDER_OUTCOME_TEXTS } from './config/outcome';

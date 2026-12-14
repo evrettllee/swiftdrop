@@ -1,82 +1,39 @@
-import { type FormEvent, useState } from 'react';
-import { useEstimate } from '@/features/estimate-price';
+import { useState } from 'react';
+import { ESTIMATE_STATUS, useEstimate } from '@/features/estimate-price';
 import { readOrderDraft } from '@/features/order-draft';
 import { usePackageForm } from '@/features/package-form';
 import { useRouteAddresses } from '@/features/route-picker';
-import type { SavedAddress } from '@/entities/saved-address';
-import { ROUTE_POINT, type RoutePointKind } from '@/shared/config';
+import { ROUTE_POINT } from '@/shared/config';
 import { useForm } from '@/shared/lib/forms';
 import { useAuthStore } from '@/shared/session';
 import { CHECKOUT_FIELD } from '../config/checkout-form';
 import { CHECKOUT_TEXTS } from '../config/texts';
 import { buildCheckoutDraft, buildCheckoutInitialValues } from '../lib/checkout-draft';
-import { buildOrderInput, getAddressError } from '../lib/order-input';
+import { buildOrderInput } from '../lib/order-input';
+import { buildCheckoutView, resolveCheckoutPoints } from './build-checkout-view';
 import { checkoutFormSchema, type CheckoutFormValues } from './checkout-form';
-import { applySavedAddressToPoint } from './saved-address-picker';
 import { useCheckoutSaveAddress } from './useCheckoutSaveAddress';
 import { useDraftAutosave } from './useDraftAutosave';
 import { usePlaceOrder } from './usePlaceOrder';
 
-const APARTMENT_BY_KIND = {
-  [ROUTE_POINT.PICKUP]: CHECKOUT_FIELD.PICKUP_APARTMENT,
-  [ROUTE_POINT.DELIVERY]: CHECKOUT_FIELD.DELIVERY_APARTMENT,
-} as const;
+function useEstimateWaitNotice(estimateStatus: ReturnType<typeof useEstimate>['status']) {
+  const [submittedWhileLoading, setSubmittedWhileLoading] = useState(false);
+  const [prevEstimateStatus, setPrevEstimateStatus] = useState(estimateStatus);
 
-function resolvePoints(route: ReturnType<typeof useRouteAddresses>) {
-  return {
-    [ROUTE_POINT.PICKUP]: { point: route.pickup, parts: route.parts[ROUTE_POINT.PICKUP] },
-    [ROUTE_POINT.DELIVERY]: { point: route.delivery, parts: route.parts[ROUTE_POINT.DELIVERY] },
-  };
-}
-
-function buildCheckoutView(params: {
-  route: ReturnType<typeof useRouteAddresses>;
-  packageForm: ReturnType<typeof usePackageForm>;
-  estimate: ReturnType<typeof useEstimate>;
-  form: ReturnType<typeof useForm<typeof checkoutFormSchema>>;
-  saveState: ReturnType<typeof useCheckoutSaveAddress>;
-  placement: ReturnType<typeof usePlaceOrder>;
-  points: ReturnType<typeof resolvePoints>;
-  isAttempted: boolean;
-  setIsAttempted: (attempted: boolean) => void;
-}) {
-  const { route, packageForm, estimate, form, saveState, placement, points, isAttempted } = params;
+  if (prevEstimateStatus !== estimateStatus) {
+    setPrevEstimateStatus(estimateStatus);
+    if (submittedWhileLoading && estimateStatus !== ESTIMATE_STATUS.LOADING) {
+      setSubmittedWhileLoading(false);
+    }
+  }
 
   return {
-    route: {
-      ...route,
-      changeText: (kind: RoutePointKind, text: string) => {
-        saveState.clearSaveFlag(kind);
-        route.changeText(kind, text);
-      },
-    },
-    packageForm,
-    estimate,
-    form,
-    saveAddress: saveState.saveAddress,
-    canSaveAddress: saveState.canSaveAddress,
-    toggleSaveAddress: saveState.toggleSaveAddress,
-    selectSavedAddress: (kind: RoutePointKind, address: SavedAddress) => {
-      saveState.clearSaveFlag(kind);
-      applySavedAddressToPoint({
-        kind,
-        address,
-        selectSuggestion: route.selectSuggestion,
-        setApartmentValue: (pointKind, apt) => form.setValue(APARTMENT_BY_KIND[pointKind], apt),
-      });
-    },
-    handleSubmit: (event: FormEvent<HTMLFormElement>) => {
-      if (placement.isPlacing.current) return event.preventDefault();
-      params.setIsAttempted(true);
-      form.handleSubmit(event);
-    },
-    isSubmitting: form.isSubmitting || placement.isLeaving,
-    addressErrors: {
-      [ROUTE_POINT.PICKUP]: isAttempted ? getAddressError(points[ROUTE_POINT.PICKUP]) : null,
-      [ROUTE_POINT.DELIVERY]: isAttempted ? getAddressError(points[ROUTE_POINT.DELIVERY]) : null,
-    },
-    packageError:
-      isAttempted && packageForm.params === null ? CHECKOUT_TEXTS.PACKAGE_INVALID : null,
+    estimateWaitError:
+      submittedWhileLoading && estimateStatus === ESTIMATE_STATUS.LOADING
+        ? CHECKOUT_TEXTS.WAIT_FOR_ESTIMATE
+        : null,
+    markSubmittedWhileLoading: () => setSubmittedWhileLoading(true),
+    clearEstimateWaitError: () => setSubmittedWhileLoading(false),
   };
 }
 
@@ -86,22 +43,25 @@ export function useCheckout() {
   const packageForm = usePackageForm(draft.package ?? undefined);
   const estimate = useEstimate(route.pickup, route.delivery, packageForm.params);
   const [isAttempted, setIsAttempted] = useState(false);
+  const waitNotice = useEstimateWaitNotice(estimate.status);
   const placement = usePlaceOrder();
-  const points = resolvePoints(route);
+  const points = resolveCheckoutPoints(route);
+
   const form = useForm({
     initialValues: buildCheckoutInitialValues(draft, useAuthStore.getState().user),
     schema: checkoutFormSchema,
     onSubmit: async (values: CheckoutFormValues) => {
-      const input = buildOrderInput(
-        points[ROUTE_POINT.PICKUP],
-        points[ROUTE_POINT.DELIVERY],
-        packageForm.params,
-        values,
-      );
-      if (input !== null) {
-        await saveState.persistChecked(values);
-        await placement.placeOrder(input, stopAutosave);
+      const pickup = points[ROUTE_POINT.PICKUP];
+      const delivery = points[ROUTE_POINT.DELIVERY];
+      const input = buildOrderInput(pickup, delivery, packageForm.params, values);
+      if (input === null) return;
+      if (estimate.status !== ESTIMATE_STATUS.READY) {
+        if (estimate.status === ESTIMATE_STATUS.LOADING) waitNotice.markSubmittedWhileLoading();
+        return;
       }
+      const { price, currency } = estimate.estimate;
+      await saveState.persistChecked(values);
+      await placement.placeOrder(input, { price, currency }, stopAutosave);
     },
   });
   const saveState = useCheckoutSaveAddress(points, {
@@ -122,5 +82,6 @@ export function useCheckout() {
     points,
     isAttempted,
     setIsAttempted,
+    waitNotice,
   });
 }

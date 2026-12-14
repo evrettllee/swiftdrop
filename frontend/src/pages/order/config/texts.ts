@@ -41,6 +41,9 @@ export const PAYMENT_TEXTS = {
   REPEAT_HINT:
     'Адреса, получатель и посылка подставятся в новый заказ, стоимость рассчитаем заново',
   START_FAILED: 'Не удалось начать оплату. Попробуйте ещё раз',
+  PRICE_CHANGED_TITLE: 'Стоимость доставки изменилась',
+  priceChangedBody: (previousAmount: string, currentAmount: string): string =>
+    `Предварительная стоимость составляла ${previousAmount}. Итоговая стоимость составляет ${currentAmount}. Проверьте сумму перед оплатой.`,
   pay: (amount: string) => `Оплатить ${amount}`,
 } as const;
 

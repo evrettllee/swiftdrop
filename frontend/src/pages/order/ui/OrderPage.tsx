@@ -1,6 +1,10 @@
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react';
-import { useParams } from 'react-router';
-import { ORDER_SEARCHING_STATUSES, useExpiredOrderRefresh } from '@/entities/order';
+import { useLocation, useParams } from 'react-router';
+import {
+  ORDER_SEARCHING_STATUSES,
+  readOrderPriceChangeNotice,
+  useExpiredOrderRefresh,
+} from '@/entities/order';
 import { LIST_STATUS } from '@/shared/config';
 import { APP_ROUTES, ORDER_ID_PARAM, parsePositiveRouteId } from '@/shared/routes';
 import { Button, LinkButton } from '@/shared/ui/button';
@@ -28,6 +32,7 @@ function OrderNotFound() {
 }
 
 function OrderDetailsScreen({ orderId }: { orderId: number }) {
+  const location = useLocation();
   const details = useOrderDetails(orderId);
   const paymentReturn = usePaymentReturn(details.order, details.reload);
   const status = details.order?.status ?? null;
@@ -47,6 +52,8 @@ function OrderDetailsScreen({ orderId }: { orderId: number }) {
   });
 
   if (details.order !== null) {
+    const priceChange = readOrderPriceChangeNotice(location.state, details.order);
+
     return (
       <OrderContent
         key={details.order.orderId}
@@ -54,6 +61,7 @@ function OrderDetailsScreen({ orderId }: { orderId: number }) {
         courier={courier}
         deliveryCode={deliveryCode}
         paymentReturn={paymentReturn}
+        priceChange={priceChange}
         live={live}
         onReload={details.reload}
         onReviewSubmitted={refreshReviewContext}

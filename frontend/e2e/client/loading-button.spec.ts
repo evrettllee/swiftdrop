@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { PRICE_TEXTS } from '../../src/entities/price/config/texts';
 import { ORDERS_API_PATHS } from '../../src/shared/api/endpoints/order';
 import { ROUTING_API_PATHS } from '../../src/shared/api/endpoints/routing';
 import { API_BASE_PATH, HTTP_METHOD } from '../../src/shared/api/request-config';
@@ -59,6 +60,8 @@ test('should keep the size of the pay button and center its spinner while the or
   await stubCheckout(page);
   await page.goto(APP_ROUTES.ORDER_NEW);
   await fillCheckout(page, TEST_ORDER);
+  const summary = page.getByRole('complementary', { name: CHECKOUT_TEXTS.SECTION_SUMMARY });
+  await expect(summary.getByText(PRICE_TEXTS.TOTAL, { exact: true })).toBeVisible();
   const button = page.getByRole('button', { name: CHECKOUT_TEXTS.SUBMIT });
   await expect(button).toBeEnabled();
   const before = await button.boundingBox();
