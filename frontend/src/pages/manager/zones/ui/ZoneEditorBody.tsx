@@ -50,9 +50,11 @@ export function ZoneEditorBody({ editor, onContour }: ZoneEditorBodyProps) {
         zone={zone}
         draft={draft}
         tariffs={editor.tariffs}
+        tariffsStatus={editor.tariffsStatus}
         errors={saving.errors}
         failure={saving.failure}
         onChange={editor.change}
+        onRetryTariffs={editor.reloadTariffs}
         onContour={onContour}
       />
     </>

@@ -22,6 +22,13 @@ export type ManagerZone = {
 
 export type ManagerZoneDetails = ManagerZone & { polygon: number[][][] };
 
-export type ManagerTariffOption = { id: number; name: string };
+export type ManagerTariffOption = {
+  id: number;
+  name: string;
+  pricePerKm: number;
+  pricePerKg: number;
+  minPrice: number;
+  fragileFee: number;
+};
 
 export type ZoneWriteResult = { zoneId: number };

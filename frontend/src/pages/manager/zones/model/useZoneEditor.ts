@@ -8,7 +8,7 @@ type ChangedMark = { zoneId: number; resetCount: number };
 
 export function useZoneEditor(zoneId: number | null, onSaved: () => void) {
   const details = useZoneDetails(zoneId);
-  const tariffs = useTariffs(zoneId !== null);
+  const tariffsState = useTariffs(zoneId !== null);
   const [resetCount, setResetCount] = useState(0);
   const [changed, setChanged] = useState<ChangedMark | null>(null);
   const draft = useZoneDraft(details.zone, resetCount);
@@ -31,7 +31,9 @@ export function useZoneEditor(zoneId: number | null, onSaved: () => void) {
 
   return {
     ...details,
-    tariffs,
+    tariffs: tariffsState.items,
+    tariffsStatus: tariffsState.status,
+    reloadTariffs: tariffsState.reload,
     draft: draft.draft,
     change: draft.change,
     isDirty: draft.isDirty,

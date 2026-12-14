@@ -40,7 +40,8 @@ function isParamsChanged(params: NewZoneParams): boolean {
 export function useNewZone() {
   const navigate = useNavigate();
   const draw = useZoneDraw();
-  const tariffs = useTariffs(true);
+  const tariffsState = useTariffs(true);
+  const tariffs = tariffsState.items;
   const neighbors = useNeighbors(null);
   const saving = useShapeSave();
   const [params, setParams] = useState<NewZoneParams>(INITIAL);
@@ -71,6 +72,8 @@ export function useNewZone() {
   return {
     draw,
     tariffs,
+    tariffsStatus: tariffsState.status,
+    reloadTariffs: tariffsState.reload,
     neighbors,
     saving,
     params,

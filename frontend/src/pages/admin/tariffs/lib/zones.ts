@@ -2,14 +2,8 @@ import type { TariffZone } from '../api/admin-tariffs';
 import { ADMIN_TARIFFS_TEXTS as TEXTS } from '../config/texts';
 
 export function zonesText(zones: readonly TariffZone[], isPhone: boolean): string {
-  const hasActive = zones.some((zone) => zone.isActive);
-
   if (zones.length === 0) {
     return isPhone ? TEXTS.ZONES_PHONE_NONE : TEXTS.NO_ZONES;
-  }
-
-  if (!hasActive) {
-    return isPhone ? TEXTS.ZONES_PHONE_NO_ACTIVE : TEXTS.NO_ACTIVE_ZONES;
   }
 
   const names = zones

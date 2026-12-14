@@ -49,6 +49,7 @@ export function ZoneEditor({ zoneId, isOpen, onClose, onSaved }: ZoneEditorProps
       <Dialog
         width="large"
         hasDividers
+        isBodyScrolling
         isOpen={isOpen}
         onClose={() => requestLeave(onClose)}
         title={isDesktop && zone !== null ? EDIT_TEXTS.title(zone.name) : EDIT_TEXTS.TITLE_SHORT}

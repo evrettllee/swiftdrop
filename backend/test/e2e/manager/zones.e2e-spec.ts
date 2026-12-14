@@ -57,7 +57,7 @@ describe('Service zones for a manager (e2e)', () => {
   it('should list the zones without the polygon and give one with it', async () => {
     const list = await getZones(app, manager).expect(HttpStatus.OK);
     const one = await getZone(app, manager, testZone.id).expect(HttpStatus.OK);
-    const tariffs = await getTariffs(app, manager).expect(HttpStatus.OK);
+    const tariffsResponse = await getTariffs(app, manager).expect(HttpStatus.OK);
 
     expect(list.body).toEqual([
       {
@@ -72,7 +72,16 @@ describe('Service zones for a manager (e2e)', () => {
       },
     ]);
     expect(one.body.polygon[0]).toHaveLength(5);
-    expect(tariffs.body).toEqual([{ id: 1, name: TEST_TARIFF.name }]);
+    expect(tariffsResponse.body).toEqual([
+      {
+        id: 1,
+        name: TEST_TARIFF.name,
+        pricePerKm: Number(TEST_TARIFF.pricePerKm),
+        pricePerKg: Number(TEST_TARIFF.pricePerKg),
+        minPrice: Number(TEST_TARIFF.minPrice),
+        fragileFee: Number(TEST_TARIFF.fragileFee),
+      },
+    ]);
     await getZone(app, manager, 999).expect(HttpStatus.NOT_FOUND);
   });
 
