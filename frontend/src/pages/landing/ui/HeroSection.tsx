@@ -1,8 +1,8 @@
+import { useOrderLink } from '@/features/order-draft';
+import { PUBLIC_SCROLL_OFFSET_CLASS } from '@/shared/config';
+import { LANDING_SECTION_ID } from '@/shared/routes';
 import { LinkButton } from '@/shared/ui/button';
-import { LANDING_SCROLL_OFFSET_CLASS } from '../config/layout';
-import { LANDING_SECTION_ID } from '../config/navigation';
 import { LANDING_TEXTS } from '../config/texts';
-import { useOrderLink } from '../model/useOrderLink';
 
 export function HeroSection() {
   const orderLink = useOrderLink();
@@ -10,7 +10,7 @@ export function HeroSection() {
   return (
     <section
       id={LANDING_SECTION_ID.TOP}
-      className={`${LANDING_SCROLL_OFFSET_CLASS} flex flex-col items-center gap-6 text-center`}
+      className={`${PUBLIC_SCROLL_OFFSET_CLASS} flex flex-col items-center gap-6 text-center`}
     >
       <h1 className="max-w-220 text-display-sm font-bold lg:text-display">
         {LANDING_TEXTS.HERO_TITLE}

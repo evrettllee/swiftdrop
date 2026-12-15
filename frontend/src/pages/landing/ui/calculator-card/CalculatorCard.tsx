@@ -1,15 +1,19 @@
 import { useId } from 'react';
 import { useEstimate } from '@/features/estimate-price';
+import { useOrderLink } from '@/features/order-draft';
 import { PackageFields, usePackageForm } from '@/features/package-form';
 import { useRouteAddresses, useRoutePreview } from '@/features/route-picker';
-import { ADDRESS_PLACEHOLDER, ROUTE_POINT_LABELS, ROUTE_POINT_ORDER } from '@/shared/config';
+import {
+  ADDRESS_PLACEHOLDER,
+  PUBLIC_SCROLL_OFFSET_CLASS,
+  ROUTE_POINT_LABELS,
+  ROUTE_POINT_ORDER,
+} from '@/shared/config';
+import { LANDING_SECTION_ID } from '@/shared/routes';
 import { AddressField } from '@/shared/ui/address-field';
 import { LinkButton } from '@/shared/ui/button';
 import { RouteMap } from '@/shared/ui/route-map';
-import { LANDING_SCROLL_OFFSET_CLASS } from '../../config/layout';
-import { LANDING_SECTION_ID } from '../../config/navigation';
 import { LANDING_TEXTS } from '../../config/texts';
-import { useOrderLink } from '../../model/useOrderLink';
 import { EstimateResult } from './EstimateResult';
 
 // The map on the left, the form with the price on the right; on a phone the map goes first.
@@ -30,7 +34,7 @@ export function CalculatorCard() {
     <section
       id={LANDING_SECTION_ID.CALCULATOR}
       aria-labelledby={titleId}
-      className={`${LANDING_SCROLL_OFFSET_CLASS} rounded-xl border border-border bg-surface p-4 shadow-lg lg:p-6`}
+      className={`${PUBLIC_SCROLL_OFFSET_CLASS} rounded-xl border border-border bg-surface p-4 shadow-lg lg:p-6`}
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <RouteMap

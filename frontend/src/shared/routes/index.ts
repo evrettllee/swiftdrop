@@ -31,5 +31,11 @@ export {
   getNotificationsRoute,
 } from './account-routes';
 export { CHAT_SEARCH_PARAM, CHAT_SEARCH_PARAM_OPEN, isChatOpenIn } from './chat-param';
+export {
+  getLandingSectionPath,
+  LANDING_SECTION_ID,
+  LANDING_SIGN_UP_ROUTE,
+  type LandingSectionId,
+} from './landing-routes';
 export { ROLE_HOME_ROUTE } from './role-home';
 export { parsePositiveRouteId } from './route-id';

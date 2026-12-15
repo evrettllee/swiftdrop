@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { STATUS_LINE_TEXTS } from '../../src/pages/order/config/texts';
 import { ORDER_COURIER_TEXTS } from '../../src/pages/order/config/tracking';
 import { CHAT_SENDER_ROLE } from '../../src/shared/api/endpoints/chat';
 import { ORDER_STATUS } from '../../src/shared/api/endpoints/order';
@@ -80,7 +81,7 @@ test('should look for a courier again with one reload for the courier and the st
   pushStatus(order, LIVE_ORDER_ID, ORDER_STATUS.CONFIRMED);
 
   await expect(
-    page.getByRole('heading', { level: 2, name: ORDER_COURIER_TEXTS.SEARCHING }),
+    page.getByRole('heading', { level: 2, name: STATUS_LINE_TEXTS.CONFIRMED_TITLE }),
   ).toBeVisible();
   await expect(courierSection(page)).toHaveCount(0);
   await page.waitForTimeout(1000);

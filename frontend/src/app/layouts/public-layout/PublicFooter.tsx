@@ -1,40 +1,44 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
-import { UI_TEXTS } from '@/shared/config';
+import { Link, useLocation } from 'react-router';
+import { useOrderLink } from '@/features/order-draft';
+import { PUBLIC_CONTAINER_CLASS, UI_TEXTS } from '@/shared/config';
+import { APP_ROUTES, getLandingSectionPath } from '@/shared/routes';
 import { Logo } from '@/shared/ui/logo';
-import { LANDING_CONTAINER_CLASS } from '../config/layout';
-import { LANDING_FOOTER_GROUPS, LANDING_SECTION_ID } from '../config/navigation';
-import { LANDING_TEXTS } from '../config/texts';
-import { useOrderLink } from '../model/useOrderLink';
+import { PUBLIC_CHROME_TEXTS, PUBLIC_FOOTER_GROUPS } from './navigation';
 
 const LINK_CLASS = 'text-fg-secondary transition-colors duration-150 hover:text-fg';
 const HIDDEN_ON_MOBILE_CLASS = 'hidden lg:block';
-
-// The year does not change while the page is open, so it is read once.
 const CURRENT_YEAR = new Date().getFullYear();
 
-export function LandingFooter() {
+export function PublicFooter() {
   const orderLink = useOrderLink();
+  const { pathname } = useLocation();
+
+  function handleLogoClick(): void {
+    if (pathname === APP_ROUTES.HOME) {
+      window.scrollTo({ top: 0 });
+    }
+  }
 
   return (
     <footer className="border-t border-border bg-surface">
       <div
-        className={`${LANDING_CONTAINER_CLASS} flex flex-col gap-6 py-8 text-small lg:gap-12 lg:pt-12 lg:pb-8`}
+        className={`${PUBLIC_CONTAINER_CLASS} flex flex-col gap-6 py-8 text-small lg:gap-12 lg:pt-12 lg:pb-8`}
       >
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:gap-x-6">
           <div className="flex flex-col gap-6 lg:col-span-5 lg:gap-4">
-            <a
-              href={`#${LANDING_SECTION_ID.TOP}`}
+            <Link
+              to={APP_ROUTES.HOME}
+              onClick={handleLogoClick}
               aria-label={UI_TEXTS.LOGO_LABEL}
               className="self-start rounded-sm"
             >
               <Logo />
-            </a>
-            <p className="max-w-80 text-fg-secondary">{LANDING_TEXTS.FOOTER_TAGLINE}</p>
+            </Link>
+            <p className="max-w-80 text-fg-secondary">{PUBLIC_CHROME_TEXTS.FOOTER_TAGLINE}</p>
           </div>
-          {/* On mobile the groups dissolve into one list, on desktop they become columns. */}
           <div className="flex flex-col gap-4 lg:contents">
-            {LANDING_FOOTER_GROUPS.map((group, index) => (
+            {PUBLIC_FOOTER_GROUPS.map((group, index) => (
               <div
                 key={group.title}
                 className={`contents lg:col-span-2 lg:flex lg:flex-col lg:gap-4 ${index === 0 ? 'lg:col-start-7' : ''}`}
@@ -65,9 +69,13 @@ export function LandingFooter() {
                     );
                   } else {
                     item = (
-                      <a key={link.label} href={`#${link.anchor}`} className={className}>
+                      <Link
+                        key={link.label}
+                        to={getLandingSectionPath(link.anchor)}
+                        className={className}
+                      >
                         {link.label}
-                      </a>
+                      </Link>
                     );
                   }
 
@@ -78,7 +86,7 @@ export function LandingFooter() {
           </div>
         </div>
         <p className="text-fg-secondary">
-          {LANDING_TEXTS.COPYRIGHT_SIGN} {CURRENT_YEAR} {LANDING_TEXTS.COPYRIGHT_OWNER}
+          {PUBLIC_CHROME_TEXTS.COPYRIGHT_SIGN} {CURRENT_YEAR} {PUBLIC_CHROME_TEXTS.COPYRIGHT_OWNER}
         </p>
       </div>
     </footer>

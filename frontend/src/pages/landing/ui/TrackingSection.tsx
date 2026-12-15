@@ -1,6 +1,6 @@
 import { ChatCircleIcon, ClockIcon, type Icon, MapPinIcon } from '@phosphor-icons/react';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
-import { LANDING_SECTION_ID } from '../config/navigation';
+import { LANDING_SECTION_ID } from '@/shared/routes';
 import { TRACKING } from '../config/sections';
 import { LandingSection } from './LandingSection';
 import { TrackingCard } from './TrackingCard';

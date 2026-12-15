@@ -1,31 +1,40 @@
 import { ListIcon, XIcon } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
-import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT, UI_TEXTS } from '@/shared/config';
+import { Link, useLocation } from 'react-router';
+import {
+  COLOR_TRANSITION_CLASS,
+  ICON_SIZE,
+  ICON_WEIGHT,
+  PUBLIC_CONTAINER_CLASS,
+  PUBLIC_HEADER_HEIGHT_CLASS,
+  UI_TEXTS,
+} from '@/shared/config';
 import { subscribeToMediaQuery, useEscapeKey } from '@/shared/lib/dom';
+import { APP_ROUTES, getLandingSectionPath } from '@/shared/routes';
 import { IconButton } from '@/shared/ui/icon-button';
 import { Logo } from '@/shared/ui/logo';
 import { ThemeToggle } from '@/shared/ui/theme-toggle';
-import {
-  LANDING_CONTAINER_CLASS,
-  LANDING_DESKTOP_MEDIA_QUERY,
-  LANDING_HEADER_HEIGHT_CLASS,
-  LANDING_MOBILE_MENU_ID,
-} from '../../config/layout';
-import { LANDING_NAV_ITEMS, LANDING_SECTION_ID } from '../../config/navigation';
-import { LANDING_TEXTS } from '../../config/texts';
 import { AuthActions } from './AuthActions';
 import { MobileMenu } from './MobileMenu';
+import {
+  PUBLIC_CHROME_TEXTS,
+  PUBLIC_DESKTOP_MEDIA_QUERY,
+  PUBLIC_MOBILE_MENU_ID,
+  PUBLIC_NAV_ITEMS,
+} from './navigation';
 
-export function LandingHeader() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const closeMenu = () => setIsMenuOpen(false);
+export function PublicHeader() {
+  const [openedLocation, setOpenedLocation] = useState<string | null>(null);
+  const { pathname, hash } = useLocation();
+  const currentLocation = `${pathname}${hash}`;
+  const isMenuOpen = openedLocation === currentLocation;
+  const closeMenu = () => setOpenedLocation(null);
 
-  // The menu exists only on narrow screens, so it must not stay open after the window grows.
   useEffect(
     () =>
-      subscribeToMediaQuery(LANDING_DESKTOP_MEDIA_QUERY, (isDesktop) => {
+      subscribeToMediaQuery(PUBLIC_DESKTOP_MEDIA_QUERY, (isDesktop) => {
         if (isDesktop) {
-          setIsMenuOpen(false);
+          setOpenedLocation(null);
         }
       }),
     [],
@@ -34,11 +43,16 @@ export function LandingHeader() {
   useEscapeKey(closeMenu, isMenuOpen);
 
   const MenuIcon = isMenuOpen ? XIcon : ListIcon;
-  const menuLabel = isMenuOpen ? LANDING_TEXTS.CLOSE_MENU : LANDING_TEXTS.OPEN_MENU;
+  const menuLabel = isMenuOpen ? PUBLIC_CHROME_TEXTS.CLOSE_MENU : PUBLIC_CHROME_TEXTS.OPEN_MENU;
+
+  function handleLogoClick(): void {
+    if (pathname === APP_ROUTES.HOME) {
+      window.scrollTo({ top: 0 });
+    }
+  }
 
   return (
     <>
-      {/* Dims the page under the open menu; the keyboard closes the menu with Escape. */}
       {isMenuOpen ? (
         <div
           aria-hidden="true"
@@ -48,27 +62,28 @@ export function LandingHeader() {
       ) : null}
       <header className="sticky top-0 z-20 border-b border-border bg-surface">
         <div
-          className={`${LANDING_CONTAINER_CLASS} ${LANDING_HEADER_HEIGHT_CLASS} flex items-center gap-8`}
+          className={`${PUBLIC_CONTAINER_CLASS} ${PUBLIC_HEADER_HEIGHT_CLASS} flex items-center gap-8`}
         >
-          <a
-            href={`#${LANDING_SECTION_ID.TOP}`}
+          <Link
+            to={APP_ROUTES.HOME}
+            onClick={handleLogoClick}
             aria-label={UI_TEXTS.LOGO_LABEL}
             className="shrink-0 rounded-sm"
           >
             <Logo />
-          </a>
+          </Link>
           <nav
-            aria-label={LANDING_TEXTS.NAV_LABEL}
+            aria-label={PUBLIC_CHROME_TEXTS.NAV_LABEL}
             className="hidden min-w-0 flex-1 items-center justify-center gap-2 lg:flex"
           >
-            {LANDING_NAV_ITEMS.map((item) => (
-              <a
+            {PUBLIC_NAV_ITEMS.map((item) => (
+              <Link
                 key={item.id}
-                href={`#${item.id}`}
+                to={getLandingSectionPath(item.id)}
                 className={`rounded-md px-2 py-2.5 text-body whitespace-nowrap text-fg hover:bg-selected active:bg-border ${COLOR_TRANSITION_CLASS}`}
               >
                 {item.label}
-              </a>
+              </Link>
             ))}
           </nav>
           <div className="ms-auto flex shrink-0 items-center gap-2">
@@ -77,10 +92,10 @@ export function LandingHeader() {
               <AuthActions />
             </div>
             <IconButton
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              onClick={() => setOpenedLocation(isMenuOpen ? null : currentLocation)}
               aria-label={menuLabel}
               aria-expanded={isMenuOpen}
-              aria-controls={isMenuOpen ? LANDING_MOBILE_MENU_ID : undefined}
+              aria-controls={isMenuOpen ? PUBLIC_MOBILE_MENU_ID : undefined}
               className="lg:hidden"
             >
               <MenuIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />

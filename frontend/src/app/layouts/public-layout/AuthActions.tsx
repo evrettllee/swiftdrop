@@ -1,11 +1,9 @@
-import { APP_ROUTES, ROLE_HOME_ROUTE } from '@/shared/routes';
+import { APP_ROUTES, LANDING_SIGN_UP_ROUTE, ROLE_HOME_ROUTE } from '@/shared/routes';
 import { AUTH_STATUS, useAuthStore } from '@/shared/session';
 import { LinkButton } from '@/shared/ui/button';
-import { LANDING_SIGN_UP_ROUTE } from '../../config/navigation';
-import { LANDING_TEXTS } from '../../config/texts';
+import { PUBLIC_CHROME_TEXTS } from './navigation';
 
 type AuthActionsProps = {
-  // In the mobile menu the buttons take the full width and the main action goes first.
   stacked?: boolean;
 };
 
@@ -15,25 +13,23 @@ export function AuthActions({ stacked = false }: AuthActionsProps) {
 
   const signIn = (
     <LinkButton variant="secondary" to={APP_ROUTES.AUTH} fullWidth={stacked}>
-      {LANDING_TEXTS.SIGN_IN}
+      {PUBLIC_CHROME_TEXTS.SIGN_IN}
     </LinkButton>
   );
   const signUp = (
     <LinkButton to={LANDING_SIGN_UP_ROUTE} fullWidth={stacked}>
-      {LANDING_TEXTS.SIGN_UP}
+      {PUBLIC_CHROME_TEXTS.SIGN_UP}
     </LinkButton>
   );
 
-  // While the session is being restored nothing is shown, so the wrong buttons do not flash.
   return status === AUTH_STATUS.LOADING ? null : user === null ? (
     <>
       {stacked ? signUp : signIn}
       {stacked ? signIn : signUp}
     </>
   ) : (
-    // The account area of the role: the client's orders, the courier's cabinet.
     <LinkButton to={ROLE_HOME_ROUTE[user.role]} fullWidth={stacked}>
-      {LANDING_TEXTS.PROFILE}
+      {PUBLIC_CHROME_TEXTS.PROFILE}
     </LinkButton>
   );
 }

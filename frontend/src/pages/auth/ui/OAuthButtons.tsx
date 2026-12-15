@@ -11,7 +11,7 @@ import { AUTH_TEXTS } from '../config/texts';
 import { LegalLinks } from './LegalLinks';
 
 type OAuthButtonsProps = {
-  // The consent note is shown on registration only.
+  // The consent note is shown on login only.
   showConsent?: boolean;
 };
 
@@ -76,8 +76,8 @@ export function OAuthButtons({ showConsent = false }: OAuthButtonsProps) {
         {AUTH_TEXTS.OAUTH_YANDEX}
       </LinkButton>
       {showConsent ? (
-        <p className="text-small text-fg-secondary">
-          {AUTH_TEXTS.OAUTH_CONSENT} <LegalLinks />
+        <p className="w-full pt-1 text-center text-small text-fg-secondary">
+          {AUTH_TEXTS.OAUTH_CONSENT} <LegalLinks />.
         </p>
       ) : null}
     </div>
