@@ -5,6 +5,8 @@ import {
   GLOBAL_PREFIX,
   JSON_BODY_LIMIT,
   SECURITY_RESPONSE_HEADERS,
+  TRUST_PROXY_SETTING,
+  TRUSTED_PROXY_RANGES,
   X_POWERED_BY_SETTING,
 } from '@/common/constants/http.constants';
 
@@ -20,7 +22,10 @@ export function setSecurityHeaders(
   next();
 }
 
-export function configureApp(app: NestExpressApplication): void {
+export function configureApp(app: NestExpressApplication, isProduction = false): void {
+  if (isProduction) {
+    app.set(TRUST_PROXY_SETTING, [...TRUSTED_PROXY_RANGES]);
+  }
   app.disable(X_POWERED_BY_SETTING);
   app.use(setSecurityHeaders);
   app.setGlobalPrefix(GLOBAL_PREFIX);

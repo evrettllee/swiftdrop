@@ -17,6 +17,7 @@ export function createMemoryStorageGateway(): {
   const gateway: StorageGateway = {
     isConfigured: () => true,
     ensureBucket: () => Promise.resolve(),
+    checkHealth: () => Promise.resolve(true),
     uploadStream: async (input: StorageUploadInput) => {
       const chunks: Buffer[] = [];
       for await (const chunk of input.stream) {

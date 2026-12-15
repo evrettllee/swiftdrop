@@ -214,25 +214,29 @@ backend/                 API на NestJS, Drizzle ORM, миграции в backe
 frontend/                SPA на React, Vite и Tailwind CSS, слои FSD в frontend/src (см. раздел «Frontend»)
 .github/workflows/ci.yml CI: lint, build, unit и e2e тесты backend (включая RustFS), lint, lint:fsd, typecheck, test:unit, build и Playwright e2e frontend
 docker-compose.dev.yml   PostgreSQL и S3-хранилище для разработки
-.env.example             шаблон единого .env
+docker-compose.prod.yml  production-стек (PostgreSQL 17, RustFS, NestJS, Nginx, миграции, Certbot, бэкапы)
+nginx/                   конфигурация Nginx (HTTP bootstrap и HTTPS reverse proxy + раздача SPA)
+scripts/                 скрипты резервного копирования, восстановления и smoke-проверки (backup.sh, restore.sh, verify-infra.sh)
+docs/deployment.md       руководство по развёртыванию на Linux VPS
+.env.example             шаблон единого .env для разработки
+.env.production.example  шаблон .env.production для сервера
 .nvmrc                   версия Node.js
 ```
 
 Импорты в backend: внутри своего модуля (`src/modules/<feature>`, `src/integrations/<name>`, `src/common/<area>`) пути относительные (`./`, `../`), за его пределами через алиасы `@/` (`backend/src`) и `@test/` (`backend/test`). Импорты `../../` и глубже запрещены правилом `no-restricted-imports` в `backend/.oxlintrc.json`.
 
-## Эксплуатация и выпуск (Production Readiness)
+## Развёртывание на сервере (Production VPS)
 
-### Обязательные предпосылки перед публичным выпуском
+Инфраструктура развёртывания на одном Linux VPS (Ubuntu 24.04 LTS) подготовлена в `docker-compose.prod.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, каталоге `nginx/`, `.env.production.example` и скриптах `scripts/backup.sh` и `scripts/restore.sh`.
 
-- При `NODE_ENV=production` валидация старта (`backend/src/config/env.validation.ts`, `storage-env.validation.ts`) требует заполнения всех ключей PostgreSQL, OAuth, Stripe, SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SECURE`) и приватного S3/RustFS (`S3_ENDPOINT` с протоколом `https:`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`). Длина `JWT_ACCESS_SECRET` и `OTP_HMAC_SECRET` должна быть не менее 32 символов, а dev-ключи RustFS (`swiftdrop` / `swiftdrop123`) отклоняются.
-- В каталоге `nginx/` хранится только `.gitkeep`: reverse proxy (TLS, маршрутизация `/api` и `/socket.io` в одном origin с frontend) должен быть развёрнут и настроен перед публичным запуском. На уровне прокси обязательны `Strict-Transport-Security` (HSTS) и `Content-Security-Policy` с учётом inline-инициализатора темы в `frontend/index.html`, Mapbox (`api.mapbox.com`), OAuth Google/Yandex, Stripe Checkout и WebSocket. Backend отключает `X-Powered-By` и задаёт `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
-- Текущая startup-валидация не требует `https:` или `sslmode` в строках `APP_URL`, `GOOGLE_CALLBACK_URL`, `YANDEX_CALLBACK_URL` и `DATABASE_URL`, а в `backend/src/main.ts` не настроен `trust proxy`. Перед публичным выпуском необходимо проверить протоколы в окружении и передачу клиентского IP за reverse proxy, иначе rate limiting будет опираться на адрес прокси.
-- В приложении нет эндпоинта `/health` или `/ready`. Запрос `GET /api/auth/me` (статус `401` без сессии) проверяет только доступность HTTP-процесса и маршрутизации, но не является полноценным readiness-зондом состояния PostgreSQL, S3/RustFS и смежных сервисов.
+- Подробная пошаговая инструкция (домены, DNS, HTTPS через Let's Encrypt, инициализация RustFS, ручные миграции и seed, резервное копирование и обновление): [docs/deployment.md](docs/deployment.md).
+- В `production` приложение настроено на работу за reverse proxy (`trust proxy` для доверенных локальных/Docker диапазонов), проверяет протокол `https://` для `APP_URL`, OAuth callback URL и `S3_ENDPOINT`, а также предоставляет эндпоинты `GET /api/health` и `GET /api/ready` (проверка PostgreSQL и RustFS).
+- Заголовок `Strict-Transport-Security: max-age=31536000` (без `includeSubDomains` и `preload`) включается только в HTTPS-конфигурации Nginx, токены в путях `/set-password/*` и `/api/auth/password-links/*` маскируются в access-логах, а политика `Content-Security-Policy-Report-Only` подготовлена для поэтапного включения после живой проверки внешних интеграций (Mapbox, OAuth, Stripe Checkout, WebSocket).
 
-### Резервное копирование и границы проверки восстановления
+### Резервное копирование и проверка инфраструктуры
 
-- Бэкап PostgreSQL выполняется через `pg_dump -Fc`, восстановление через `pg_restore --no-owner --no-privileges` с последующим применением миграций Drizzle. Восстановление PostgreSQL проверено на изолированной тестовой БД; работа объектного хранилища RustFS проверена отдельными storage E2E-тестами.
-- Согласованное многокомпонентное восстановление связки «PostgreSQL + S3/RustFS» в единой репетиции не проводилось. Поскольку БД хранит ключи файлов (`users.avatar_key`, `messages.attachment_key`, `support_messages.attachment_key`), снимки БД и бакета должны сниматься и восстанавливаться из одного временного окна: старая БД поверх нового бакета оставит осиротевшие объекты, а новая БД поверх старого бакета приведёт к ошибкам чтения отсутствующих файлов.
+- Бэкап PostgreSQL выполняется через `pg_dump -Fc`, восстановление через `pg_restore --clean --if-exists --exit-on-error --no-owner --no-privileges`; для согласованного бэкапа PostgreSQL + RustFS (с кратковременным окном остановки работающего `backend`), создания снимка безопасности до восстановления и отката служат `scripts/backup.sh` и `scripts/restore.sh` (на целевом VPS с копированием во внешнее хранилище).
+- Полная изолированная smoke-проверка производственного Docker Compose стека (сборки образов, bootstrap, локальный TLS, миграции, seed, RustFS, WebSocket, backup/restore) автоматизирована в `scripts/verify-infra.sh` (`wsl bash ./scripts/verify-infra.sh` на Windows + Docker Desktop WSL2 или `./scripts/verify-infra.sh` на Linux).
 
 ### Сверка платежей Stripe и внешние интеграции
 

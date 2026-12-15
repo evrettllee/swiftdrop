@@ -53,6 +53,10 @@ export const STRIPE_WEBHOOK_SECRET_PREFIX = 'whsec_';
 export const MAIL_SECURE_TRUE = 'true';
 export const MAIL_SECURE_VALUES = [MAIL_SECURE_TRUE, 'false'] as const;
 
+export const HTTP_PROTOCOL = 'http:';
+export const HTTPS_PROTOCOL = 'https:';
+export const ALLOWED_PUBLIC_PROTOCOLS: readonly string[] = [HTTP_PROTOCOL, HTTPS_PROTOCOL];
+
 export const S3_BOOLEAN_TRUE = 'true';
 export const S3_BOOLEAN_VALUES = [S3_BOOLEAN_TRUE, 'false'] as const;
 export const S3_DEFAULT_FORCE_PATH_STYLE = true;
@@ -62,8 +66,8 @@ export const S3_TIMEOUT_MAX_MS = 60_000;
 export const S3_DEFAULT_SIGNED_URL_TTL_SECONDS = 60;
 export const S3_SIGNED_URL_TTL_MIN_SECONDS = 1;
 export const S3_SIGNED_URL_TTL_MAX_SECONDS = 300;
-export const S3_HTTP_PROTOCOL = 'http:';
-export const S3_HTTPS_PROTOCOL = 'https:';
+export const S3_HTTP_PROTOCOL = HTTP_PROTOCOL;
+export const S3_HTTPS_PROTOCOL = HTTPS_PROTOCOL;
 export const S3_BUCKET_NAME_PATTERN = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 export const S3_DISALLOWED_BUCKET_DOTS = '..';
 export const S3_KNOWN_DEV_CREDENTIALS = ['swiftdrop', 'swiftdrop123'] as const;

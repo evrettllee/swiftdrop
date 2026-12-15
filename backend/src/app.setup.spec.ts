@@ -2,8 +2,14 @@ import { ServerResponse } from 'node:http';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import request from 'supertest';
 import { configureApp, setSecurityHeaders } from './app.setup';
-import { SECURITY_RESPONSE_HEADERS, X_POWERED_BY_SETTING } from './common/constants/http.constants';
+import {
+  SECURITY_RESPONSE_HEADERS,
+  TRUST_PROXY_SETTING,
+  TRUSTED_PROXY_RANGES,
+  X_POWERED_BY_SETTING,
+} from './common/constants/http.constants';
 
 describe('configureApp', () => {
   it('should disable x-powered-by and register security header middleware', async () => {
@@ -49,5 +55,41 @@ describe('configureApp', () => {
     for (const [name, expected] of SECURITY_RESPONSE_HEADERS) {
       expect(res.getHeader(name)).toBe(expected);
     }
+  });
+
+  it('should trust configured reverse proxy ranges only in production', async () => {
+    const prodInstance = express();
+    const prodApp = {
+      set: prodInstance.set.bind(prodInstance),
+      disable: prodInstance.disable.bind(prodInstance),
+      use: prodInstance.use.bind(prodInstance),
+      setGlobalPrefix: jest.fn(),
+      useBodyParser: jest.fn(),
+    } as unknown as NestExpressApplication;
+
+    configureApp(prodApp, true);
+    prodInstance.get('/probe', (req, res) => {
+      res.json({ ip: req.ip, protocol: req.protocol, secure: req.secure });
+    });
+
+    expect(prodInstance.get(TRUST_PROXY_SETTING)).toEqual([...TRUSTED_PROXY_RANGES]);
+
+    const proxied = await request(prodInstance)
+      .get('/probe')
+      .set('X-Forwarded-For', '203.0.113.42')
+      .set('X-Forwarded-Proto', 'https');
+    expect(proxied.body).toEqual({ ip: '203.0.113.42', protocol: 'https', secure: true });
+
+    const devInstance = express();
+    const devApp = {
+      set: devInstance.set.bind(devInstance),
+      disable: devInstance.disable.bind(devInstance),
+      use: devInstance.use.bind(devInstance),
+      setGlobalPrefix: jest.fn(),
+      useBodyParser: jest.fn(),
+    } as unknown as NestExpressApplication;
+
+    configureApp(devApp, false);
+    expect(devInstance.get(TRUST_PROXY_SETTING)).toBe(false);
   });
 });

@@ -1,0 +1,21 @@
+server {
+  listen 80 default_server;
+  server_name ${APP_DOMAIN} ${STORAGE_DOMAIN} localhost 127.0.0.1 _;
+
+  location = /healthz {
+    access_log off;
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+
+  location ^~ /.well-known/acme-challenge/ {
+    root /var/www/certbot;
+    default_type text/plain;
+    try_files $uri =404;
+  }
+
+  location / {
+    default_type text/plain;
+    return 503 "HTTPS setup pending\n";
+  }
+}

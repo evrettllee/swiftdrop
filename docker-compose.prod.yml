@@ -1,0 +1,164 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - swiftdrop_net
+    stop_grace_period: 30s
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  storage:
+    image: rustfs/rustfs:1.0.0
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - storage_data:/data
+    networks:
+      - swiftdrop_net
+    stop_grace_period: 20s
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: runner
+    restart: unless-stopped
+    env_file:
+      - ${ENV_FILE:-.env.production}
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    networks:
+      - swiftdrop_net
+    stop_grace_period: 30s
+    logging: *default-logging
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8080/api/ready').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  nginx:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_MAPBOX_TOKEN: ${VITE_MAPBOX_TOKEN:-}
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      STORAGE_DOMAIN: ${STORAGE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certbot_www:/var/www/certbot
+      - letsencrypt_certs:/etc/letsencrypt:ro
+    networks:
+      swiftdrop_net:
+        aliases:
+          - ${APP_DOMAIN}
+          - ${STORAGE_DOMAIN}
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  migrator:
+    profiles: ["ops"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: migrator
+    env_file:
+      - ${ENV_FILE:-.env.production}
+    environment:
+      NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    networks:
+      - swiftdrop_net
+    logging: *default-logging
+
+  certbot:
+    profiles: ["ops"]
+    image: certbot/certbot:v5.11.0
+    volumes:
+      - certbot_www:/var/www/certbot
+      - letsencrypt_certs:/etc/letsencrypt
+    logging: *default-logging
+
+  storage-cli:
+    profiles: ["ops"]
+    image: rclone/rclone:1.72.0
+    entrypoint: ["rclone"]
+    environment:
+      RCLONE_CONFIG_RUSTFS_TYPE: s3
+      RCLONE_CONFIG_RUSTFS_PROVIDER: Other
+      RCLONE_CONFIG_RUSTFS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      RCLONE_CONFIG_RUSTFS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      RCLONE_CONFIG_RUSTFS_ENDPOINT: http://storage:9000
+      RCLONE_CONFIG_RUSTFS_REGION: ${S3_REGION}
+      RCLONE_CONFIG_RUSTFS_FORCE_PATH_STYLE: "true"
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      storage:
+        condition: service_healthy
+    networks:
+      - swiftdrop_net
+    logging: *default-logging
+
+volumes:
+  postgres_data:
+  storage_data:
+  certbot_www:
+  letsencrypt_certs:
+
+networks:
+  swiftdrop_net:
+    driver: bridge

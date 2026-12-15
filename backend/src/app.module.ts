@@ -36,6 +36,7 @@ import { ProfileModule } from '@/modules/profile/profile.module';
 import { ReviewsModule } from '@/modules/reviews/reviews.module';
 import { RoutingModule } from '@/modules/routing/routing.module';
 import { ZonesModule } from '@/modules/zones/zones.module';
+import { HealthModule } from '@/modules/health/health.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { ZonesModule } from '@/modules/zones/zones.module';
     DatabaseModule,
     StorageModule,
     MediaModule,
+    HealthModule,
     AuthModule,
     NotificationsModule,
     ProfileModule,
