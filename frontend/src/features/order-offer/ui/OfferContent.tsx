@@ -47,21 +47,25 @@ export function OfferContent({
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-0">
-      <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-handle lg:hidden" />
-      <div className="flex items-center justify-between gap-4 lg:border-b lg:border-border lg:px-6 lg:py-5">
-        <h2 id={titleId} className="text-heading-sm font-semibold">
-          {OFFER_TEXTS.TITLE}
-        </h2>
-        <OfferTimeLeft secondsLeft={secondsLeft} isUrgent={isUrgent} />
-      </div>
-      <div className="flex flex-col gap-4 lg:p-6">
+    <div className="flex max-h-[90dvh] flex-col">
+      <div className="flex shrink-0 flex-col gap-3 px-4 pt-2 pb-3 lg:border-b lg:border-border lg:px-6 lg:py-5">
+        <div aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-handle lg:hidden" />
+        <div className="flex items-center justify-between gap-4">
+          <h2 id={titleId} className="text-heading-sm font-semibold">
+            {OFFER_TEXTS.TITLE}
+          </h2>
+          <OfferTimeLeft secondsLeft={secondsLeft} isUrgent={isUrgent} />
+        </div>
         <OfferTimeBar deadline={deadline} secondsLeft={secondsLeft} isUrgent={isUrgent} />
-        <OfferDetails offer={offer} />
-        {error === null ? null : <InlineAlert variant="error">{error}</InlineAlert>}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2 lg:p-6">
+        <div className="flex flex-col gap-4">
+          <OfferDetails offer={offer} />
+          {error === null ? null : <InlineAlert variant="error">{error}</InlineAlert>}
+        </div>
       </div>
       {/* The main button first: on top on a phone, on the right on the desktop. */}
-      <div className="flex flex-col gap-2 *:w-full lg:flex-row-reverse lg:gap-3 lg:border-t lg:border-border lg:bg-surface-muted lg:px-6 lg:py-4 lg:*:w-auto lg:dark:bg-surface">
+      <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-surface px-4 pt-3 pb-6 *:w-full lg:flex-row-reverse lg:gap-3 lg:bg-surface-muted lg:px-6 lg:py-4 lg:*:w-auto dark:bg-surface-muted lg:dark:bg-surface">
         <Button
           ref={acceptRef}
           loading={response === OFFER_RESPONSE.ACCEPT}

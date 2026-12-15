@@ -72,7 +72,7 @@ test('should read the period from the address and refuse a custom one longer tha
     query: { from: '2026-08-01', to: '2026-10-31' },
     error: null,
   });
-  expect(custom('2026-07-31', '2026-10-31').error).toBe('Период — не больше 92 дней');
+  expect(custom('2026-07-31', '2026-10-31').error).toBe('Период не больше 92 дней');
   expect(custom('2026-10-27', '2026-10-26').error).toBe('Начало периода позже его конца');
   expect(custom(null, '2026-10-26').error).toBe('Укажите обе даты периода');
 });

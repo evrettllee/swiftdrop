@@ -41,7 +41,7 @@ export function PriceBreakdown({
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={handleToggle}
-        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-sm py-2 text-start text-small font-medium text-accent hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-sm py-2 text-start text-small font-medium text-accent hover:text-accent/80"
       >
         <span>{PRICE_TEXTS.BREAKDOWN_TOGGLE}</span>
         <CaretDownIcon

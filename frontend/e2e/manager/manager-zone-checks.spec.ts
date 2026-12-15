@@ -15,7 +15,7 @@ const REASONS = {
   too_many_points: 'В зоне может быть не больше 200 точек',
   self_intersection: 'Граница зоны пересекает или касается сама себя',
   too_small: 'Зона слишком маленькая: нужно не меньше 0,01 км²',
-  out_of_range: 'Широта должна быть от -90 до 90, долгота — от -180 до 180',
+  out_of_range: 'Широта должна быть от -90 до 90, долгота: от -180 до 180',
 } as const;
 
 test('should not send a zone without a shape or with a too small one', async ({ page }) => {
@@ -80,7 +80,7 @@ test('should tell which zone acts where the new one overlaps it', async ({ page 
 
   await priority.fill('5');
   await expect(note).toContainText(
-    'Приоритет зоны «Минск» — 0, поэтому внутри пересечения будет действовать новая зона.',
+    'Приоритет зоны «Минск»: 0, поэтому внутри пересечения будет действовать новая зона.',
   );
   await priority.fill('0');
   await expect(note).toContainText(

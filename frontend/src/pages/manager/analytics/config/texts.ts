@@ -30,7 +30,7 @@ export const PERIOD_TEXTS = {
   TO: 'По',
   REQUIRED: 'Укажите обе даты периода',
   REVERSED: 'Начало периода позже его конца',
-  TOO_LONG: 'Период — не больше 92 дней',
+  TOO_LONG: 'Период не больше 92 дней',
 } as const;
 
 export const KPI_TEXTS = {

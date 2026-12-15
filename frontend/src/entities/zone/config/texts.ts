@@ -17,12 +17,12 @@ export const POLYGON_ERROR_TEXTS = {
   too_many_points: 'В зоне может быть не больше 200 точек',
   self_intersection: 'Граница зоны пересекает или касается сама себя',
   too_small: 'Зона слишком маленькая: нужно не меньше 0,01 км²',
-  out_of_range: 'Широта должна быть от -90 до 90, долгота — от -180 до 180',
+  out_of_range: 'Широта должна быть от -90 до 90, долгота: от -180 до 180',
 } as const;
 
 export const OVERLAP_TEXTS = {
   title: (name: string) => `Пересекается с зоной «${name}»`,
-  priority: (name: string, priority: number) => `Приоритет зоны «${name}» — ${priority}`,
+  priority: (name: string, priority: number) => `Приоритет зоны «${name}»: ${priority}`,
   NEW_WINS: ', поэтому внутри пересечения будет действовать новая зона.',
   SELF_WINS: ', поэтому внутри пересечения будет действовать эта зона.',
   otherWins: (name: string) => `, поэтому внутри пересечения будет действовать зона «${name}».`,

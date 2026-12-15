@@ -22,7 +22,7 @@ function GoogleMark() {
       height={ICON_SIZE.MEDIUM}
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="me-1"
+      className="me-1 shrink-0"
     >
       <path
         fill={GOOGLE_BRAND_COLORS.BLUE}
@@ -48,7 +48,7 @@ function YandexMark() {
   return (
     <span
       aria-hidden="true"
-      className="me-1 flex size-5 items-center justify-center rounded-full text-small leading-none font-bold"
+      className="me-1 flex size-5 shrink-0 items-center justify-center rounded-full text-small leading-none font-bold"
       style={{ backgroundColor: YANDEX_BRAND_COLOR, color: YANDEX_MARK_TEXT_COLOR }}
     >
       {YANDEX_MARK_LETTER}

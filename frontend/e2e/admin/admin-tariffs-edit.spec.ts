@@ -131,3 +131,28 @@ test('should save with Enter in a field and refuse a taken name under the name',
   await expect(tariffRow(page, renamed)).toBeVisible();
   seed.name = renamed;
 });
+
+test('should keep save and cancel accessible and preserve draft across 1024px and 1920px resizes', async () => {
+  const { page } = session;
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const row = await startEdit();
+  const km = row.getByRole('textbox', { name: EDIT_TEXTS.KM_LABEL });
+  await km.fill('1,99');
+
+  const save = row.getByRole('button', { name: EDIT_TEXTS.SAVE });
+  const cancel = row.getByRole('button', { name: EDIT_TEXTS.CANCEL });
+  await expect(save).toBeVisible();
+  await expect(cancel).toBeVisible();
+
+  const saveBox = await save.boundingBox();
+  expect(saveBox).not.toBeNull();
+  expect((saveBox?.x ?? 0) + (saveBox?.width ?? 0)).toBeLessThanOrEqual(1024);
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(editRow(page).getByRole('textbox', { name: EDIT_TEXTS.KM_LABEL })).toHaveValue(
+    '1,99',
+  );
+  await editRow(page).getByRole('button', { name: EDIT_TEXTS.CANCEL }).click();
+  await expect(editRow(page)).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
+});

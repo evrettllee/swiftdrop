@@ -32,7 +32,7 @@
 
 /* The tag above a point; Leaflet makes tooltips 90% opaque by default, the tag must be solid. */
 .route-tag.leaflet-tooltip {
-  padding: 4px 16px;
+  padding: 4px 12px;
   color: var(--fg);
   font-size: var(--text-small);
   font-weight: 600;
@@ -42,6 +42,12 @@
   border-radius: var(--radius-md);
   box-shadow: none;
   opacity: 1;
+}
+
+@media (min-width: 64rem) {
+  .route-tag.leaflet-tooltip {
+    padding: 4px 16px;
+  }
 }
 
 /* The tag takes the color of its point: the accent for the pickup, the text color for the delivery. */
