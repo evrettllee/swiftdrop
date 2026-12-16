@@ -147,9 +147,10 @@ test('should resize queue via drag, keyboard and reset, persist per manager, and
   await expect(separator(page)).toHaveAttribute('aria-valuenow', '520');
 
   await page.setViewportSize({ width: 1024, height: 768 });
+  await expect
+    .poll(async () => Number((await sep.getAttribute('aria-valuenow')) ?? NaN))
+    .toBeLessThan(520);
   await expectNoOverflow(page);
-  const clampedVal = Number(await separator(page).getAttribute('aria-valuenow'));
-  expect(clampedVal).toBeLessThan(520);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(separator(page)).toHaveAttribute('aria-valuenow', '520');

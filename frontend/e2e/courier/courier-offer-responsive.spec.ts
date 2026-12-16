@@ -1,13 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { OFFER_TEXTS } from '../../src/features/order-offer/config/texts';
 import { VEHICLE_TYPE } from '../../src/shared/api/endpoints/courier';
+import { ROUTING_API_PATHS } from '../../src/shared/api/endpoints/routing';
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
-import { ROLE } from '../../src/shared/session/auth-user';
 import { stubOrderLive } from '../support/app-socket';
-import { stubCourierOnOrder } from '../support/courier/courier-order';
-import { stubMapbox } from '../support/mapbox';
+import { stubCourierWorkRoutes } from '../support/courier/courier-location';
 import { buildTestOffer, stubCurrentOffer } from '../support/offers';
-import { stubSession } from '../support/stub-session';
+import { COURIER_SEGMENT, stubRouteLines } from '../support/routing';
 
 const OFFER_ID = 990002;
 const VIEWPORT = { width: 320, height: 720 };
@@ -16,19 +15,15 @@ test('should keep both offer buttons visible when long addresses wrap on 320px s
   page,
 }) => {
   await page.setViewportSize(VIEWPORT);
-  await stubSession(page, ROLE.COURIER);
-  await stubOrderLive(page);
-  await stubCourierOnOrder(page, {
-    order: null,
-    profile: {
-      isAvailable: true,
-      vehicle: { type: VEHICLE_TYPE.BICYCLE, brand: null, model: null, licensePlate: null },
-      activeOrderId: null,
-      ratingAverage: null,
-      ratingCount: 0,
-    },
+  await stubCourierWorkRoutes(page, {
+    isAvailable: true,
+    vehicle: { type: VEHICLE_TYPE.BICYCLE, brand: null, model: null, licensePlate: null },
+    activeOrderId: null,
+    ratingAverage: null,
+    ratingCount: 0,
   });
-  await stubMapbox(page);
+  await stubOrderLive(page);
+  await stubRouteLines(page, ROUTING_API_PATHS.OFFER, () => [COURIER_SEGMENT]);
   const baseOffer = buildTestOffer(OFFER_ID);
   await stubCurrentOffer(page, {
     ...baseOffer,

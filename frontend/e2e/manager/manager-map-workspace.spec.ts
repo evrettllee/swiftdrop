@@ -90,8 +90,8 @@ test('should execute On map action, disable unavailable coordinates, and preserv
   await expect(page.getByRole('region', { name: 'Курьер Алина Гордей' })).toBeVisible();
 
   await page.setViewportSize(PHONE);
-  await expect(modeGroup(page).getByRole('radio', { name: 'Карта' })).toBeChecked();
-  await modeGroup(page).getByRole('radio', { name: 'Список' }).click();
+  await expect(modeGroup(page).getByRole('radio', { name: 'Карта', exact: true })).toBeChecked();
+  await modeGroup(page).getByRole('radio', { name: 'Список', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Курьеры на линии' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Сортировка' }).selectOption('name:desc');
   await expect(page).toHaveURL(/sort=name%3Adesc/);
@@ -102,7 +102,7 @@ test('should execute On map action, disable unavailable coordinates, and preserv
     .locator('li', { hasText: 'Егор Тарасевич' })
     .getByRole('button', { name: 'На карте' })
     .click();
-  await expect(modeGroup(page).getByRole('radio', { name: 'Карта' })).toBeChecked();
+  await expect(modeGroup(page).getByRole('radio', { name: 'Карта', exact: true })).toBeChecked();
   await expect(page).toHaveURL(/courier=3/);
 
   await page.setViewportSize(DESKTOP);

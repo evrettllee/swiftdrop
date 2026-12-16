@@ -112,14 +112,16 @@ test('should navigate desktop table of contents, direct section URLs, browser hi
 });
 
 async function expectWideGutterLayout(page: Page, title: string, width: number): Promise<void> {
+  const backLink = page.getByRole('link', { name: LEGAL_TEXTS.BACK_HOME, exact: true });
+  await expect(backLink).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
   const logoBox = await page
     .getByRole('banner')
     .getByRole('link', { name: UI_TEXTS.LOGO_LABEL })
     .boundingBox();
   const h1Box = await page.getByRole('heading', { level: 1, name: title }).boundingBox();
-  const backBox = await page
-    .getByRole('link', { name: LEGAL_TEXTS.BACK_HOME, exact: true })
-    .boundingBox();
+  const backBox = await backLink.boundingBox();
 
   expect(logoBox).not.toBeNull();
   expect(h1Box).not.toBeNull();
