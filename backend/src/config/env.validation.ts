@@ -2,7 +2,6 @@ import {
   ALLOWED_PUBLIC_PROTOCOLS,
   DEFAULT_PORT,
   ENV_KEYS,
-  HTTPS_PROTOCOL,
   JWT_SECRET_MIN_LENGTH,
   MAIL_SECURE_TRUE,
   MAIL_SECURE_VALUES,
@@ -55,7 +54,7 @@ function requireOneOf(
   return value;
 }
 
-function requireUrl(config: Record<string, unknown>, name: string, requireHttps = false): string {
+function requireUrl(config: Record<string, unknown>, name: string): string {
   const value = requireString(config, name);
 
   if (!URL.canParse(value)) {
@@ -63,10 +62,9 @@ function requireUrl(config: Record<string, unknown>, name: string, requireHttps 
   }
 
   const parsed = new URL(value);
-  const allowedProtocols = requireHttps ? [HTTPS_PROTOCOL] : ALLOWED_PUBLIC_PROTOCOLS;
 
-  if (!allowedProtocols.includes(parsed.protocol)) {
-    throw new Error(`${name} must use ${allowedProtocols.join(' or ')} protocol`);
+  if (!ALLOWED_PUBLIC_PROTOCOLS.includes(parsed.protocol)) {
+    throw new Error(`${name} must use ${ALLOWED_PUBLIC_PROTOCOLS.join(' or ')} protocol`);
   }
 
   return value;
@@ -133,18 +131,17 @@ function requireSecret(config: Record<string, unknown>, name: string, minLength:
 export function validateEnv(config: Record<string, unknown>) {
   const port = requirePort(ENV_KEYS.PORT, config[ENV_KEYS.PORT] ?? DEFAULT_PORT);
   const nodeEnv = requireOneOf(config, ENV_KEYS.NODE_ENV, NODE_ENV_VALUES);
-  const isProduction = nodeEnv === NODE_ENV_PRODUCTION;
-  requireUrl(config, ENV_KEYS.APP_URL, isProduction);
+  requireUrl(config, ENV_KEYS.APP_URL);
   requireString(config, ENV_KEYS.DATABASE_URL);
   requireUrl(config, ENV_KEYS.OSRM_URL);
   requireSecret(config, ENV_KEYS.JWT_ACCESS_SECRET, JWT_SECRET_MIN_LENGTH);
   requireSecret(config, ENV_KEYS.OTP_HMAC_SECRET, OTP_HMAC_SECRET_MIN_LENGTH);
   requireString(config, ENV_KEYS.GOOGLE_CLIENT_ID);
   requireString(config, ENV_KEYS.GOOGLE_CLIENT_SECRET);
-  requireUrl(config, ENV_KEYS.GOOGLE_CALLBACK_URL, isProduction);
+  requireUrl(config, ENV_KEYS.GOOGLE_CALLBACK_URL);
   requireString(config, ENV_KEYS.YANDEX_CLIENT_ID);
   requireString(config, ENV_KEYS.YANDEX_CLIENT_SECRET);
-  requireUrl(config, ENV_KEYS.YANDEX_CALLBACK_URL, isProduction);
+  requireUrl(config, ENV_KEYS.YANDEX_CALLBACK_URL);
   requireWithPrefix(config, ENV_KEYS.STRIPE_SECRET_KEY, STRIPE_SECRET_KEY_PREFIX);
   requireWithPrefix(config, ENV_KEYS.STRIPE_WEBHOOK_SECRET, STRIPE_WEBHOOK_SECRET_PREFIX);
   const mail = validateMail(config, nodeEnv);

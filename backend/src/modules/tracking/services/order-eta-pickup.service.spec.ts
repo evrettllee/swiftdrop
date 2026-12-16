@@ -1,4 +1,3 @@
-import { Logger } from '@nestjs/common';
 import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
 import type { OsrmTripService } from '@/integrations/osrm/services/osrm-trip.service';
 import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.constants';
@@ -36,7 +35,6 @@ describe('OrderEtaService arrival at the pickup point', () => {
   let service: OrderEtaService;
 
   beforeAll(() => {
-    jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
     jest.spyOn(Date, 'now').mockImplementation(() => START_MS);
   });
 

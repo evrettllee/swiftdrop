@@ -140,10 +140,13 @@ describe('validateEnv', () => {
   });
 
   it.each([ENV_KEYS.APP_URL, ENV_KEYS.GOOGLE_CALLBACK_URL, ENV_KEYS.YANDEX_CALLBACK_URL])(
-    'should require https protocol for %s in production',
+    'should accept local http URLs for %s and reject unsupported protocols',
     (key) => {
       expect(() =>
-        validateEnv({ ...PROD_STORAGE_AND_URLS, [key]: 'http://example.com/callback' }),
+        validateEnv({ ...PROD_STORAGE_AND_URLS, [key]: 'http://localhost:5173/callback' }),
+      ).not.toThrow();
+      expect(() =>
+        validateEnv({ ...PROD_STORAGE_AND_URLS, [key]: 'ftp://example.com/callback' }),
       ).toThrow(key);
     },
   );

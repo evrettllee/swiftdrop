@@ -7,8 +7,6 @@ build/
 .env
 .env.*
 !.env.example
-!.env.production.example
-backups/
 
 postgres-data/
 minio-data/

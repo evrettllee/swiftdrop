@@ -10,10 +10,10 @@ SwiftDrop: веб-приложение и информационная сист�
 
 ## Запуск разработки
 
-1. Создайте `.env` в корне репозитория из шаблона и заполните пустые значения (см. таблицу ниже):
+1. Создайте `.env` в корне репозитория из шаблона и заполните пустые значения (в **Windows CMD** или Git Bash):
 
-```bash
-   cp .env.example .env
+```cmd
+copy .env.example .env
 ```
 
 Файл `.env` один на весь репозиторий: backend и drizzle-kit читают `../.env`, frontend получает его через `envDir: '..'` в `vite.config.ts`.
@@ -31,7 +31,7 @@ SwiftDrop: веб-приложение и информационная сист�
    docker compose -f docker-compose.dev.yml up -d
 ```
 
-Примечание по локальному RustFS (`swiftdrop-storage`): порт S3 `9000` (и консоль `9001`) должен оставаться доступным; `healthcheck` контейнера `storage` уже настроен в `docker-compose.dev.yml`. Периодическая фоновая задача сверки и очистки потерянных объектов в RustFS (по связям в БД с безопасным grace-окном, без общего TTL на бакет) запланирована в предрелизном списке перед выходом в production.
+Примечание по локальному RustFS (`swiftdrop-storage`): порты `127.0.0.1:9000` (S3) и `127.0.0.1:9001` (консоль) привязаны только к localhost; `healthcheck` контейнера `storage` настроен в `docker-compose.dev.yml`. PostgreSQL (`127.0.0.1:5432`) также доступен только локально. Периодическая фоновая задача очистки потерянных объектов в RustFS отложена для дальнейшего развития.
 
 4. Примените миграции и заполните справочники (роли, тариф, зона Минска, администратор из `SEED_ADMIN_*`):
 
@@ -104,9 +104,10 @@ SwiftDrop: веб-приложение и информационная сист�
 Отдельно:
 
 - `OSRM_URL` обязателен: backend не стартует без него, и через него считается маршрут для расчёта стоимости.
-- `VITE_MAPBOX_TOKEN` нужен для карты и поиска адресов; без него вместо карты показывается заглушка. Токен вшивается в сборку frontend на этапе `npm run build`, поэтому в CI и Docker его нужно передавать при сборке, а не при запуске.
-- `NODE_ENV` обязателен: в `production` cookie сессии получают флаг `Secure`. Тесты Jest задают `test` сами.
-- Backend при старте проверяет `NODE_ENV`, `APP_URL`, `DATABASE_URL`, `OSRM_URL`, `JWT_ACCESS_SECRET`, `OTP_HMAC_SECRET`, `STRIPE_*` и все `GOOGLE_*`, `YANDEX_*`: без них он не запустится. Ключ Stripe должен начинаться с `sk_`, секрет вебхука с `whsec_`. В `production` также обязательны `S3_*` (с HTTPS-эндпоинтом и без dev-учётных данных) и `MAIL_*`.
+- `VITE_MAPBOX_TOKEN` нужен для карты и поиска адресов; без него вместо карты показывается заглушка. Токен вшивается в клиентскую сборку Vite на этапе `npm run build`.
+- `NODE_ENV` обязателен: локально используется `development`, а тесты Jest задают `test` сами.
+- Backend при старте проверяет `NODE_ENV`, `APP_URL`, `DATABASE_URL`, `OSRM_URL`, `JWT_ACCESS_SECRET`, `OTP_HMAC_SECRET`, `STRIPE_*` и все `GOOGLE_*`, `YANDEX_*`: без них он не запустится. Ключ Stripe должен начинаться с `sk_`, секрет вебхука с `whsec_`. В режиме `production` также обязательны `S3_*` (с HTTPS-эндпоинтом и без dev-учётных данных) и `MAIL_*`.
+- В приложении доступны эндпоинты проверки состояния `GET /api/health` (доступность API) и `GET /api/ready` (проверка подключения PostgreSQL и RustFS).
 
 ## Аутентификация, карты, зоны и рассылка писем
 
@@ -213,30 +214,55 @@ npm run test:e2e   # сквозные тесты Playwright (проекты chro
 backend/                 API на NestJS, Drizzle ORM, миграции в backend/drizzle, тесты в backend/test
 frontend/                SPA на React, Vite и Tailwind CSS, слои FSD в frontend/src (см. раздел «Frontend»)
 .github/workflows/ci.yml CI: lint, build, unit и e2e тесты backend (включая RustFS), lint, lint:fsd, typecheck, test:unit, build и Playwright e2e frontend
-docker-compose.dev.yml   PostgreSQL и S3-хранилище для разработки
-docker-compose.prod.yml  production-стек (PostgreSQL 17, RustFS, NestJS, Nginx, миграции, Certbot, бэкапы)
-nginx/                   конфигурация Nginx (HTTP bootstrap и HTTPS reverse proxy + раздача SPA)
-scripts/                 скрипты резервного копирования, восстановления и smoke-проверки (backup.sh, restore.sh, verify-infra.sh)
-docs/deployment.md       руководство по развёртыванию на Linux VPS
-.env.example             шаблон единого .env для разработки
-.env.production.example  шаблон .env.production для сервера
+docker-compose.dev.yml   PostgreSQL 17, RustFS и опциональный локальный Nginx (профиль nginx)
+nginx/                   локальная конфигурация Nginx для раздачи собранного SPA и проксирования API/WebSocket
+.env.example             шаблон единого .env для локального запуска
 .nvmrc                   версия Node.js
 ```
 
 Импорты в backend: внутри своего модуля (`src/modules/<feature>`, `src/integrations/<name>`, `src/common/<area>`) пути относительные (`./`, `../`), за его пределами через алиасы `@/` (`backend/src`) и `@test/` (`backend/test`). Импорты `../../` и глубже запрещены правилом `no-restricted-imports` в `backend/.oxlintrc.json`.
 
-## Развёртывание на сервере (Production VPS)
+## Опциональная локальная демонстрация через Nginx
 
-Инфраструктура развёртывания на одном Linux VPS (Ubuntu 24.04 LTS) подготовлена в `docker-compose.prod.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, каталоге `nginx/`, `.env.production.example` и скриптах `scripts/backup.sh` и `scripts/restore.sh`.
+Проект работает на `http://localhost:5173` и для курсовой демонстрации может запускаться за локальным Nginx (без сертификатов, публичных доменов и отдельного экземпляра backend). Обычный dev-сервер Vite и локальный Nginx используют один порт `5173`, поэтому запускаются по очереди.
 
-- Подробная пошаговая инструкция (домены, DNS, HTTPS через Let's Encrypt, инициализация RustFS, ручные миграции и seed, резервное копирование и обновление): [docs/deployment.md](docs/deployment.md).
-- В `production` приложение настроено на работу за reverse proxy (`trust proxy` для доверенных локальных/Docker диапазонов), проверяет протокол `https://` для `APP_URL`, OAuth callback URL и `S3_ENDPOINT`, а также предоставляет эндпоинты `GET /api/health` и `GET /api/ready` (проверка PostgreSQL и RustFS).
-- Заголовок `Strict-Transport-Security: max-age=31536000` (без `includeSubDomains` и `preload`) включается только в HTTPS-конфигурации Nginx, токены в путях `/set-password/*` и `/api/auth/password-links/*` маскируются в access-логах, а политика `Content-Security-Policy-Report-Only` подготовлена для поэтапного включения после живой проверки внешних интеграций (Mapbox, OAuth, Stripe Checkout, WebSocket).
+1. Оставьте запущенными `postgres`, `storage` и локальный `backend` (`http://localhost:8080`). При необходимости пересылки платежей оставьте работать `stripe listen`.
+2. Остановите Vite (`Ctrl+C`), если он запущен на порту `5173`.
+3. Соберите статическую версию frontend (из корня репозитория в **Windows CMD**):
 
-### Резервное копирование и проверка инфраструктуры
+```cmd
+cd frontend && npm run build && cd ..
+```
 
-- Бэкап PostgreSQL выполняется через `pg_dump -Fc`, восстановление через `pg_restore --clean --if-exists --exit-on-error --no-owner --no-privileges`; для согласованного бэкапа PostgreSQL + RustFS (с кратковременным окном остановки работающего `backend`), создания снимка безопасности до восстановления и отката служат `scripts/backup.sh` и `scripts/restore.sh` (на целевом VPS с копированием во внешнее хранилище).
-- Полная изолированная smoke-проверка производственного Docker Compose стека (сборки образов, bootstrap, локальный TLS, миграции, seed, RustFS, WebSocket, backup/restore) автоматизирована в `scripts/verify-infra.sh` (`wsl bash ./scripts/verify-infra.sh` на Windows + Docker Desktop WSL2 или `./scripts/verify-infra.sh` на Linux).
+4. Запустите опциональный профиль Nginx из корня репозитория:
+
+```cmd
+docker compose -f docker-compose.dev.yml --profile nginx up -d nginx
+```
+
+Что делает локальный Nginx (`nginx/nginx.conf`, `nginx/default.conf`):
+
+- Слушает только `http://127.0.0.1:5173` (без HSTS и без редиректа на HTTPS).
+- Раздаёт статические файлы `frontend/dist` с поддержкой прямых переходов и обновления страниц React SPA (`/terms`, `/orders/...`, `/set-password/...`) и кэшированием `/assets/*` и `/email/*`.
+- Проксирует `/api/` и WebSocket `/api/socket.io` на работающий на хосте backend (`host.docker.internal:8080`), сохраняя тело вебхуков Stripe, заголовки и загрузку файлов.
+- Предоставляет локальный зонд `http://localhost:5173/healthz` и проксирует `GET /api/health` и `GET /api/ready`.
+- Добавляет базовые HTTP-заголовки безопасности (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) и отключает избыточное логирование доступа (`access_log off`).
+
+Проверка синтаксиса и работы локального Nginx (из корня репозитория в **Windows CMD**):
+
+```cmd
+docker compose -f docker-compose.dev.yml --profile nginx exec nginx nginx -t
+curl http://localhost:5173/healthz
+curl http://localhost:5173/api/ready
+```
+
+Остановка Nginx и возврат к режиму разработки Vite:
+
+```cmd
+docker compose -f docker-compose.dev.yml --profile nginx stop nginx
+docker compose -f docker-compose.dev.yml --profile nginx rm -f nginx
+cd frontend && npm run dev
+```
 
 ### Сверка платежей Stripe и внешние интеграции
 
@@ -258,5 +284,5 @@ docs/deployment.md       руководство по развёртыванию 
 
 ### Ограничения и дальнейшее развитие
 
-- **Архитектура и безопасность:** вынос HTTP-вызовов Stripe и НБРБ за пределы транзакций БД; мгновенная инвалидация access JWT и WebSocket-сессий при отзыве отдельных сеансов; пересмотр короткого grace-периода конкурентного обновления refresh-токена; строгая production-проверка `https:`/`sslmode` в `validateEnv`, настройка `trust proxy`, конфигурация `nginx/` с `CSP` и `HSTS`; полноценный readiness-эндпоинт `/health` (`/ready`) и фоновая очистка потерянных объектов в RustFS; дополнительные `CHECK`-ограничения БД; согласованное обновление производственных зависимостей (`react-router`, `exceljs`, `socket.io-client`).
+- **Архитектура и безопасность:** вынос HTTP-вызовов Stripe и НБРБ за пределы транзакций БД; мгновенная инвалидация access JWT и WebSocket-сессий при отзыве отдельных сеансов; пересмотр короткого grace-периода конкурентного обновления refresh-токена; фоновая очистка потерянных объектов в RustFS; дополнительные `CHECK`-ограничения БД; согласованное обновление производственных зависимостей (`react-router`, `exceljs`, `socket.io-client`).
 - **Продукт и UI/UX:** панель быстрого просмотра карточки курьера для менеджера и сценарии модерации аватаров курьеров; привязка `Tooltip` через `aria-describedby`, увеличенные области нажатия ссылок в мобильном футере/формах входа и закрепляемые колонки таблиц с индикатором прокрутки; выравнивание версий пакетов к `v1.0.0`.

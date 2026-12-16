@@ -1,4 +1,3 @@
-import { Logger } from '@nestjs/common';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import type { OsrmTripService } from '@/integrations/osrm/services/osrm-trip.service';
 import type { CourierLocationEventsService } from '@/modules/couriers/services/courier-location-events.service';
@@ -24,14 +23,6 @@ const OLD_LEG = {
 
 describe('OrderEtaService on a new courier', () => {
   const load = jest.fn();
-
-  beforeAll(() => {
-    jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
-  });
-
-  afterAll(() => {
-    jest.restoreAllMocks();
-  });
 
   it('should drop the line of the old courier and estimate again at once', async () => {
     const store = new OrderEtaStore();
