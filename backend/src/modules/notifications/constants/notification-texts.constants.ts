@@ -7,10 +7,19 @@ function formatReferenceNumber(id: number): string {
 }
 
 export const NOTIFICATION_EVENT_TEMPLATES = {
+  [NOTIFICATION_EVENT_TYPE.ORDER_AWAITING_CONFIRMATION]: {
+    title: 'Новый оплаченный заказ',
+    body: (orderId: number) =>
+      `Заказ ${formatReferenceNumber(orderId)} оплачен и ожидает подтверждения`,
+  },
   [NOTIFICATION_EVENT_TYPE.ORDER_CONFIRMED]: {
     title: 'Заказ подтверждён',
     body: (orderId: number) =>
-      `Заказ ${formatReferenceNumber(orderId)} оплачен и передан в поиск курьера`,
+      `Заказ ${formatReferenceNumber(orderId)} подтверждён и передан в поиск курьера`,
+  },
+  [NOTIFICATION_EVENT_TYPE.ORDER_REJECTED]: {
+    title: 'Заказ отклонён',
+    body: (orderId: number) => `Заказ ${formatReferenceNumber(orderId)} отклонён менеджером`,
   },
   [NOTIFICATION_EVENT_TYPE.ORDER_OFFER_RECEIVED]: {
     title: 'Новое предложение заказа',
@@ -52,7 +61,8 @@ export const NOTIFICATION_EVENT_TEMPLATES = {
   },
   [NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED]: {
     title: 'Оплата прошла успешно',
-    body: (orderId: number) => `Платёж по заказу ${formatReferenceNumber(orderId)} подтверждён`,
+    body: (orderId: number) =>
+      `Оплата по заказу ${formatReferenceNumber(orderId)} прошла успешно. Ожидается подтверждение менеджером`,
   },
   [NOTIFICATION_EVENT_TYPE.PAYMENT_REFUNDED]: {
     title: 'Возврат средств оформлен',
@@ -124,5 +134,15 @@ export const ORDER_EXPIRED_NOTIFICATION_TEXTS = {
     title: 'Заказ отменён автоматически',
     body: (orderId: number) =>
       `Заказ ${formatReferenceNumber(orderId)} отменён: время поиска курьера истекло`,
+  },
+  MODERATION_CLIENT: {
+    title: 'Заказ отменён',
+    body: (orderId: number) =>
+      `Заказ ${formatReferenceNumber(orderId)} отменён: время подтверждения заказа истекло.`,
+  },
+  MODERATION_MANAGER: {
+    title: 'Заказ отменён автоматически',
+    body: (orderId: number) =>
+      `Заказ ${formatReferenceNumber(orderId)} отменён: время подтверждения заказа истекло`,
   },
 } as const;

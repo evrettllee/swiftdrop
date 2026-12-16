@@ -3,7 +3,9 @@ import type { OrderReviewSummary } from '@/common/database/order-review';
 import {
   activeAssignmentExpiresAt,
   activeAutoSearchEndsAt,
+  activeModerationExpiresAt,
 } from '@/common/utils/order-assignment-deadline';
+import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { fullPersonName } from '@/common/utils/person-name';
 import { staffName } from '@/modules/support/mappers/support.mapper';
 import type { MessageViewer } from '@/modules/support/types/support.types';
@@ -84,6 +86,8 @@ export function toManagerOrderDetails(
     id: order.orderId,
     status: order.status,
     createdAt: order.createdAt,
+    paidAt: order.paidAt,
+    confirmedAt: order.confirmedAt,
     statusChangedAt: order.statusChangedAt,
     finishedAt: order.finishedAt,
     estimatedDeliveryAt: order.estimatedDeliveryAt,
@@ -111,10 +115,13 @@ export function toManagerOrderDetails(
     })),
     tickets: rows.tickets.map((ticket) => toTicket(ticket, client.id)),
     review: rows.review,
-    actions: toActions(order.status, order.paidAt, now),
+    actions: toActions(order.status, order.paidAt, order.confirmedAt, now),
     serverNow: now,
-    autoSearchEndsAt: activeAutoSearchEndsAt(order.status, order.paidAt),
+    confirmationExpiresAt: activeModerationExpiresAt(order.status, order.paidAt),
+    autoSearchEndsAt: activeAutoSearchEndsAt(order.status, order.paidAt, order.confirmedAt),
     assignmentExpiresAt: activeAssignmentExpiresAt(order.status, order.paidAt),
-    actionsExpireAt: nextActionsChangeAt(order.status, order.paidAt, now),
+    actionsExpireAt: nextActionsChangeAt(order.status, order.paidAt, order.confirmedAt, now),
+    rejectionReason:
+      rows.history.findLast((entry) => entry.status === ORDER_STATUS.REJECTED)?.comment ?? null,
   };
 }

@@ -77,7 +77,7 @@ describe('Order status events of the client and the system (e2e)', () => {
     await app.close();
   });
 
-  it('should send confirmed when the payment webhook arrives', async () => {
+  it('should send awaiting_confirmation when the payment webhook arrives', async () => {
     await insertPayment(db, orderId, { checkoutSessionId: CHECKOUT_SESSION.sessionId });
     gateway.parseWebhook.mockReturnValue({
       type: PAYMENT_EVENT.PAID,
@@ -92,7 +92,7 @@ describe('Order status events of the client and the system (e2e)', () => {
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
 
     await settle(client);
-    expect(client.events).toEqual([statusEvent(ORDER_STATUS.CONFIRMED)]);
+    expect(client.events).toEqual([statusEvent(ORDER_STATUS.AWAITING_CONFIRMATION)]);
   });
 
   it('should send cancelled when the client cancels, and nothing to an outsider', async () => {

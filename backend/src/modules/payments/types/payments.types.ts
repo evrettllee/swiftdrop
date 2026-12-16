@@ -79,6 +79,7 @@ export type PaidEvent = PaymentEventBase & {
   paymentRef: string;
   amountMinor: number;
   currency: string;
+  paidAt?: Date;
 };
 
 export type ExpiredEvent = PaymentEventBase & {

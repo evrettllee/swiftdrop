@@ -1,5 +1,7 @@
 export const NOTIFICATION_EVENT_TYPE = {
+  ORDER_AWAITING_CONFIRMATION: 'order_awaiting_confirmation',
   ORDER_CONFIRMED: 'order_confirmed',
+  ORDER_REJECTED: 'order_rejected',
   ORDER_OFFER_RECEIVED: 'order_offer_received',
   ORDER_COURIER_ASSIGNED: 'order_courier_assigned',
   ORDER_ASSIGNED: 'order_assigned',

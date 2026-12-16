@@ -53,6 +53,7 @@ export function businessFunnelSql({ start, end }: AnalyticsRange): SQL {
   return sql`with facts as (
       select ${orders.status} as status, ${orders.clientId} as client_id,
         ${orders.paidAt} is not null as paid,
+        ${orders.confirmedAt} is not null as confirmed,
         ${orders.firstAssignedAt} is not null as assigned,
         cancelled.changed_by as cancelled_by
       from ${orders}
@@ -61,6 +62,7 @@ export function businessFunnelSql({ start, end }: AnalyticsRange): SQL {
     )
     select count(*)::int as "created",
       (count(*) filter (where paid))::int as "paid",
+      (count(*) filter (where confirmed))::int as "confirmed",
       (count(*) filter (where assigned))::int as "courierAssigned",
       (count(*) filter (where status = ${STATUS_SQL.DELIVERED}))::int as "delivered",
       (count(*) filter (where status = ${STATUS_SQL.CANCELLED} and not paid and cancelled_by is null))::int as "unpaidExpired",
@@ -68,6 +70,7 @@ export function businessFunnelSql({ start, end }: AnalyticsRange): SQL {
       (count(*) filter (where status = ${STATUS_SQL.CANCELLED} and paid and cancelled_by = client_id))::int as "cancelledByClient",
       (count(*) filter (where status = ${STATUS_SQL.CANCELLED} and paid and cancelled_by is null))::int as "cancelledBySystem",
       (count(*) filter (where status = ${STATUS_SQL.CANCELLED} and paid and cancelled_by <> client_id))::int as "cancelledByStaff",
+      (count(*) filter (where status = ${STATUS_SQL.REJECTED}))::int as "rejected",
       (count(*) filter (where status not in (${FINISHED})))::int as "inProgress"
     from facts`;
 }

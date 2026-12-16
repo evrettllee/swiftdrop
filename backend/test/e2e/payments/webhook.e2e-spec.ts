@@ -64,7 +64,7 @@ describe('Payment webhook (e2e)', () => {
     await app.close();
   });
 
-  it('should mark the payment paid and confirm the order when the payment event arrives', async () => {
+  it('should mark the payment paid and move the order to awaiting_confirmation when the payment event arrives', async () => {
     gateway.parseWebhook.mockReturnValue(paidEvent());
 
     const response = await postWebhook(app, WEBHOOK_SIGNATURE);
@@ -75,8 +75,8 @@ describe('Payment webhook (e2e)', () => {
       .where(eq(orderStatusHistory.orderId, orderId));
     expect(response.status).toBe(HttpStatus.OK);
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.PAID);
-    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
-    expect(history).toContainEqual({ status: ORDER_STATUS.CONFIRMED, changedBy: null });
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.AWAITING_CONFIRMATION);
+    expect(history).toContainEqual({ status: ORDER_STATUS.AWAITING_CONFIRMATION, changedBy: null });
   });
 
   it('should change nothing the second time when the same event is delivered twice', async () => {
@@ -90,7 +90,9 @@ describe('Payment webhook (e2e)', () => {
       .from(orderStatusHistory)
       .where(eq(orderStatusHistory.orderId, orderId));
     expect(second.status).toBe(HttpStatus.OK);
-    expect(history.filter((row) => row.status === ORDER_STATUS.CONFIRMED)).toHaveLength(1);
+    expect(history.filter((row) => row.status === ORDER_STATUS.AWAITING_CONFIRMATION)).toHaveLength(
+      1,
+    );
     expect(gateway.refund).not.toHaveBeenCalled();
   });
 
@@ -157,7 +159,7 @@ describe('Payment webhook (e2e)', () => {
     ]);
     expect(concurrent.map((r) => r.status)).toEqual([HttpStatus.OK, HttpStatus.OK]);
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.PAID);
-    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.AWAITING_CONFIRMATION);
 
     gateway.parseWebhook.mockReturnValueOnce({
       type: PAYMENT_EVENT.EXPIRED,

@@ -1,17 +1,20 @@
 import {
-  AUTO_SEARCH_TIMEOUT_MS,
   MANUAL_ASSIGNMENT_DEADLINE_MS,
   STAFF_ASSIGNABLE_STATUSES,
   STAFF_AUTO_ASSIGN_RESTARTABLE_STATUSES,
   STAFF_CANCELLABLE_STATUSES,
+  STAFF_MODERATION_STATUSES,
   STAFF_REASSIGNABLE_STATUSES,
 } from '@/common/constants/orders.constants';
-import type { OrderStatus } from '@/common/enums/order-status.enum';
+import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { ROLE, type RoleName } from '@/common/enums/role.enum';
 import {
+  activeAutoSearchEndsAt,
+  activeModerationExpiresAt,
   isAutoSearchExpired,
   isManualAssignmentExpired,
+  isModerationExpired,
 } from '@/common/utils/order-assignment-deadline';
 import { ORDER_ACTOR, type OrderActor, PAYMENT_STATE } from '../constants/manager-orders.constants';
 import type { ManagerOrderActions, ManagerOrderPayment } from '../dto/manager-order-details.dto';
@@ -24,16 +27,21 @@ function isIn(statuses: readonly OrderStatus[], status: OrderStatus): boolean {
 export function toActions(
   status: OrderStatus,
   paidAt: Date | null = null,
+  confirmedAt: Date | null = null,
   now: Date = new Date(),
 ): ManagerOrderActions {
-  const deadlineExpired = isManualAssignmentExpired(paidAt, now);
-  const autoSearchExpired = isAutoSearchExpired(paidAt, now);
+  const moderationExpired = isModerationExpired(paidAt, now);
+  const deadlineExpired = paidAt === null || isManualAssignmentExpired(paidAt, now);
+  const autoSearchExpired = isAutoSearchExpired(paidAt, confirmedAt, now);
 
   return {
-    canAssign: isIn(STAFF_ASSIGNABLE_STATUSES, status) && !deadlineExpired,
+    canConfirm: isIn(STAFF_MODERATION_STATUSES, status) && !moderationExpired,
+    canReject: isIn(STAFF_MODERATION_STATUSES, status) && !moderationExpired,
+    canAssign: isIn(STAFF_ASSIGNABLE_STATUSES, status) && confirmedAt !== null && !deadlineExpired,
     canReassign: isIn(STAFF_REASSIGNABLE_STATUSES, status),
     canRestartAutoAssign:
       isIn(STAFF_AUTO_ASSIGN_RESTARTABLE_STATUSES, status) &&
+      confirmedAt !== null &&
       !deadlineExpired &&
       !autoSearchExpired,
     canCancel: isIn(STAFF_CANCELLABLE_STATUSES, status),
@@ -43,16 +51,21 @@ export function toActions(
 export function nextActionsChangeAt(
   status: OrderStatus,
   paidAt: Date | null,
+  confirmedAt: Date | null = null,
   now: Date = new Date(),
 ): Date | null {
   if (paidAt === null) {
     return null;
   }
 
-  const actions = toActions(status, paidAt, now);
+  const actions = toActions(status, paidAt, confirmedAt, now);
+
+  if (actions.canConfirm) {
+    return activeModerationExpiresAt(status, paidAt);
+  }
 
   if (actions.canRestartAutoAssign) {
-    return new Date(paidAt.getTime() + AUTO_SEARCH_TIMEOUT_MS);
+    return activeAutoSearchEndsAt(ORDER_STATUS.CONFIRMED, paidAt, confirmedAt);
   }
 
   return actions.canAssign ? new Date(paidAt.getTime() + MANUAL_ASSIGNMENT_DEADLINE_MS) : null;

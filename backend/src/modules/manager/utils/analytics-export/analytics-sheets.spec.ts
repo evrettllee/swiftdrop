@@ -66,14 +66,14 @@ describe('analytics export sheets', () => {
 
   it('should build the manager days and hours tables', () => {
     const days = managerDaysSheet([
-      { date: '2026-10-01', delivered: 3, cancelled: 1, inProgress: 0 },
+      { date: '2026-10-01', delivered: 3, cancelled: 1, rejected: 2, inProgress: 0 },
     ]);
     const hours = managerHoursSheet([{ hour: 9, avgOrders: 1.25 }]);
 
     expect([days.name, headers(days), days.table.rows]).toEqual([
       'По дням',
-      ['Дата', 'Доставлены', 'Отменены', 'В работе'],
-      [['2026-10-01', 3, 1, 0]],
+      ['Дата', 'Доставлены', 'Отменены', 'Отклонены', 'В работе'],
+      [['2026-10-01', 3, 1, 2, 0]],
     ]);
     expect([hours.name, headers(hours), hours.table.rows]).toEqual([
       'По часам',
@@ -99,6 +99,7 @@ describe('analytics export sheets', () => {
           { pct: 20, count: 2, by: { client: 1, system: 1, staff: 0 } },
           { pct: 0, count: 0, by: { client: 0, system: 0, staff: 0 } },
         ),
+        rejected: kpi({ pct: 10, count: 1 }, { pct: 0, count: 0 }),
         revenue: kpi(
           { total: '80.00', avgCheck: '10.00', orders: 8 },
           { total: '0', avgCheck: null, orders: 0 },
@@ -128,6 +129,8 @@ describe('analytics export sheets', () => {
       'Отменено клиентом',
       'Отменено системой',
       'Отменено сотрудником',
+      'Отклонено',
+      'Отклонённых заказов',
       'Выручка, BYN',
       'Средний чек, BYN',
       'Поиск курьера, мин',
@@ -138,7 +141,7 @@ describe('analytics export sheets', () => {
       { value: 0.75, kind: 'percent' },
       { value: null, kind: 'percent' },
     ]);
-    expect(sheet.table.rows[11]).toEqual([
+    expect(sheet.table.rows[13]).toEqual([
       'Выручка, BYN',
       { value: 80, kind: 'money' },
       { value: 0, kind: 'money' },

@@ -40,11 +40,12 @@ function setUp(
   txResults: unknown[][],
   options: { runError?: Error; refundError?: Error } = {},
 ) {
+  const queues = [[], candidateIds];
   const expiredChain = {
     from: () => expiredChain,
     where: () => expiredChain,
     orderBy: () => expiredChain,
-    limit: () => Promise.resolve(candidateIds.map((orderId) => ({ orderId }))),
+    limit: () => Promise.resolve((queues.shift() ?? []).map((orderId) => ({ orderId }))),
   };
   const txFake = queueDatabase(txResults);
   const db = { select: () => expiredChain } as unknown as ConstructorParameters<
@@ -52,22 +53,14 @@ function setUp(
   >[0];
   const log: string[] = [];
   const run = jest.fn(async (work: (orderTx: OrderTransaction) => Promise<unknown>) => {
-    if (options.runError) {
-      throw options.runError;
-    }
-
+    if (options.runError) throw options.runError;
     const result = await work({ tx: txFake.tx, statusChanges: [], courierChanges: [] });
     log.push('commit');
-
     return result;
   });
   const releaseOrderPayments = jest.fn(async (orderId: number) => {
-    if (options.refundError) {
-      throw options.refundError;
-    }
-
+    if (options.refundError) throw options.refundError;
     log.push(`refund ${orderId}`);
-
     return 'refunded';
   });
   const events = {
@@ -113,6 +106,7 @@ describe('PaidOrderExpirationService', () => {
         status: ORDER_STATUS.CANCELLED,
         changedBy: null,
         comment: PAID_ORDER_EXPIRATION_REASON,
+        changedAt: NOW,
       },
     ]);
     expect(log).toEqual(['commit', `${SOCKET_EVENTS.OFFER_CLOSED}:4`, 'refund 42']);

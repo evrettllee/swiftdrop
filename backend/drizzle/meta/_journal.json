@@ -330,6 +330,13 @@
       "when": 1797186661158,
       "tag": "0046_payment_refund_lifecycle",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797433503094,
+      "tag": "0047_order_moderation_confirmed_at",
+      "breakpoints": true
     }
   ]
 }

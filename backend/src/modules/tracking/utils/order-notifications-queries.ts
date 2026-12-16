@@ -1,5 +1,8 @@
 import type { OrderTransaction } from '@/common/database/order-status-transition';
-import { PAID_ORDER_EXPIRATION_REASON } from '@/common/constants/orders.constants';
+import {
+  MODERATION_EXPIRATION_REASON,
+  PAID_ORDER_EXPIRATION_REASON,
+} from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { desc, inArray } from 'drizzle-orm';
@@ -93,6 +96,10 @@ export async function loadHistoryByOrderId(
   return result;
 }
 
+function isExpirationReason(comment: string | null): boolean {
+  return comment === PAID_ORDER_EXPIRATION_REASON || comment === MODERATION_EXPIRATION_REASON;
+}
+
 function hasSystemExpirationCancellation(
   orderTx: OrderTransaction,
   historyByOrderId: ReadonlyMap<number, readonly OrderHistoryEntry[]>,
@@ -101,7 +108,7 @@ function hasSystemExpirationCancellation(
     (change) =>
       change.status === ORDER_STATUS.CANCELLED &&
       (historyByOrderId.get(change.orderId) ?? []).some(
-        (entry) => entry.changedBy === null && entry.comment === PAID_ORDER_EXPIRATION_REASON,
+        (entry) => entry.changedBy === null && isExpirationReason(entry.comment),
       ),
   );
 }
@@ -129,7 +136,9 @@ export async function buildOrderNotificationLookup(
       : [];
   const needsManagers =
     orderTx.statusChanges.some(
-      (change) => change.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+      (change) =>
+        change.status === ORDER_STATUS.AWAITING_CONFIRMATION ||
+        change.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
     ) || hasSystemExpirationCancellation(orderTx, historyByOrderId);
   const managerUserIds = needsManagers
     ? await findActiveUserIdsByRole(orderTx.tx, ROLE.MANAGER)

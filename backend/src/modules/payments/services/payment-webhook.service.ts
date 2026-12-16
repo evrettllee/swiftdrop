@@ -5,23 +5,25 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { ROW_LOCK_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { isLockConflict } from '@/common/database/lock-conflict';
 import {
   type OrderTransaction,
   transitionOrderStatus,
 } from '@/common/database/order-status-transition';
-import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
-import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { orders } from '@/database/schema';
-import { NOTIFICATION_EVENT_TEMPLATES } from '@/modules/notifications/constants/notification-texts.constants';
 import { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
 import { addOrderTransactionNotifications } from '@/modules/tracking/utils/order-transaction-context';
 import { PAYMENT_EVENT, PAYMENTS_ERROR_MESSAGES } from '../constants/payments.constants';
 import { PaymentGateway } from '../contracts/payment-gateway.contract';
 import type { PaidEvent } from '../types/payments.types';
-import { isValidPaymentCurrency, toPaidSettlement } from '../utils/paid-session';
+import {
+  buildPaymentSucceededNotification,
+  cancelLatePendingOrder,
+  isValidPaymentCurrency,
+  toPaidSettlement,
+} from '../utils/paid-session';
 import { PaymentRefundWebhookService } from './payment-refund-webhook.service';
 import { PaymentSettlementService } from './payment-settlement.service';
 
@@ -75,45 +77,73 @@ export class PaymentWebhookService {
   }
 
   private async confirmPaymentInTx(event: PaidEvent, orderTx: OrderTransaction): Promise<void> {
-    const payment = await this.settlement.markPaid(toPaidSettlement(event), orderTx.tx);
+    const [order] = await orderTx.tx
+      .select({
+        orderId: orders.orderId,
+        status: orders.status,
+        clientId: orders.clientId,
+        createdAt: orders.createdAt,
+      })
+      .from(orders)
+      .where(eq(orders.orderId, event.orderId))
+      .limit(SINGLE_ROW_LIMIT)
+      .for(ROW_LOCK_UPDATE);
 
-    if (!payment) {
+    if (!order) {
       return;
     }
 
-    const confirmed = await transitionOrderStatus(orderTx, {
+    const postLockNow = new Date();
+    const effectivePaidAt =
+      event.paidAt && event.paidAt.getTime() < postLockNow.getTime() ? event.paidAt : postLockNow;
+    const payment = await this.settlement.markPaid(
+      toPaidSettlement(event, effectivePaidAt),
+      orderTx.tx,
+    );
+
+    if (!payment || order.status !== ORDER_STATUS.PENDING) {
+      return;
+    }
+
+    const lateOutcome = await cancelLatePendingOrder(orderTx, order, effectivePaidAt, postLockNow);
+    if (lateOutcome !== null) {
+      this.logger.warn(`Order ${payment.orderId} late payment outcome: ${lateOutcome}`);
+      return;
+    }
+
+    await this.moveOrderToModeration(
+      orderTx,
+      order.clientId,
+      payment,
+      effectivePaidAt,
+      postLockNow,
+    );
+  }
+
+  private async moveOrderToModeration(
+    orderTx: OrderTransaction,
+    clientId: number,
+    payment: { paymentId: number; orderId: number },
+    paidAt: Date,
+    now: Date,
+  ): Promise<void> {
+    const moved = await transitionOrderStatus(orderTx, {
       orderId: payment.orderId,
       from: ORDER_STATUS.PENDING,
-      to: ORDER_STATUS.CONFIRMED,
+      to: ORDER_STATUS.AWAITING_CONFIRMATION,
       changedBy: null,
+      paidAt,
+      now,
     });
 
-    if (!confirmed) {
+    if (!moved) {
       return;
     }
 
-    const [order] = await orderTx.tx
-      .select({ clientId: orders.clientId })
-      .from(orders)
-      .where(eq(orders.orderId, confirmed.orderId))
-      .limit(SINGLE_ROW_LIMIT);
+    addOrderTransactionNotifications(orderTx, [
+      buildPaymentSucceededNotification(clientId, payment),
+    ]);
 
-    if (order) {
-      const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED];
-
-      addOrderTransactionNotifications(orderTx, [
-        {
-          userId: order.clientId,
-          category: NOTIFICATION_CATEGORY.PAYMENTS,
-          eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED,
-          title: template.title,
-          body: template.body(payment.orderId),
-          payload: { orderId: payment.orderId, paymentId: payment.paymentId },
-          eventKey: `payment_paid:${payment.paymentId}`,
-        },
-      ]);
-    }
-
-    this.logger.log(`Order ${confirmed.orderId} confirmed by payment`);
+    this.logger.log(`Order ${moved.orderId} paid and awaiting moderation`);
   }
 }

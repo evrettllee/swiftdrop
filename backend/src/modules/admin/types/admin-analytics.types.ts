@@ -18,11 +18,18 @@ export type BusinessAnalytics = {
     averageCheck: Compared<number | null>;
     refunds: Compared<{ amount: number; orders: number }>;
   };
-  funnel: { created: number; paid: number; courierAssigned: number; delivered: number };
+  funnel: {
+    created: number;
+    paid: number;
+    confirmed: number;
+    courierAssigned: number;
+    delivered: number;
+  };
   losses: {
     unpaidExpired: number;
     cancelledBeforePayment: number;
     cancelledAfterPayment: { client: number; system: number; staff: number };
+    rejected: number;
     inProgress: number;
   };
   revenueByDay: { date: string; revenue: number; delivered: number }[];

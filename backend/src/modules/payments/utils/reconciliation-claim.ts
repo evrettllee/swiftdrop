@@ -35,7 +35,7 @@ function isRowEligible(
   }
 
   if (row.status === PAYMENT_STATUS.PENDING) {
-    return orderStatus === ORDER_STATUS.CANCELLED;
+    return RECOVERABLE.includes(orderStatus);
   }
 
   if (row.status !== PAYMENT_STATUS.PAID || row.refundRequiresReview) {

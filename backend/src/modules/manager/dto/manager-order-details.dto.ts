@@ -86,6 +86,8 @@ export const managerOrderPaymentSchema = z.strictObject({
 });
 
 export const managerOrderActionsSchema = z.strictObject({
+  canConfirm: z.boolean(),
+  canReject: z.boolean(),
   canAssign: z.boolean(),
   canReassign: z.boolean(),
   canRestartAutoAssign: z.boolean(),
@@ -96,6 +98,8 @@ export const managerOrderDetailsSchema = z.strictObject({
   id: z.number().int(),
   status: z.enum(ORDER_STATUS_VALUES),
   createdAt: z.date(),
+  paidAt: z.date().nullable(),
+  confirmedAt: z.date().nullable(),
   statusChangedAt: z.date(),
   finishedAt: z.date().nullable(),
   estimatedDeliveryAt: z.date().nullable(),
@@ -129,9 +133,11 @@ export const managerOrderDetailsSchema = z.strictObject({
   review: reviewSchema.nullable(),
   actions: managerOrderActionsSchema,
   serverNow: z.date(),
+  confirmationExpiresAt: z.date().nullable(),
   autoSearchEndsAt: z.date().nullable(),
   assignmentExpiresAt: z.date().nullable(),
   actionsExpireAt: z.date().nullable(),
+  rejectionReason: z.string().nullable(),
 });
 
 export type ManagerOrderDetails = z.infer<typeof managerOrderDetailsSchema>;

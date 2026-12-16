@@ -35,7 +35,7 @@ function buildEligibleWhere(now: Date, ignoreRetrySchedule: boolean, afterPaymen
     : or(isNull(payments.refundNextRetryAt), lte(payments.refundNextRetryAt, now));
   const pendingCancelled = and(
     eq(payments.status, PAYMENT_STATUS.PENDING),
-    eq(orders.status, ORDER_STATUS.CANCELLED),
+    inArray(orders.status, [ORDER_STATUS.CANCELLED, ORDER_STATUS.REJECTED]),
     retryWindow,
   );
   const paidEligible = and(

@@ -96,9 +96,7 @@ describe('Payment settlement, refund, unpaid expiry, and rollback notifications 
 
     const rows = await listDbUserNotifications(db, client.body.user.userId);
     const eventTypes = rows.map((row) => row.eventType);
-    expect(
-      eventTypes.filter((type) => type === NOTIFICATION_EVENT_TYPE.ORDER_CONFIRMED),
-    ).toHaveLength(1);
+    expect(eventTypes).not.toContain(NOTIFICATION_EVENT_TYPE.ORDER_CONFIRMED);
     expect(
       eventTypes.filter((type) => type === NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED),
     ).toHaveLength(1);

@@ -36,6 +36,7 @@ describe('statusGroupsCondition', () => {
     const query = render(statusGroupsCondition(['attention', 'active', 'cancelled']));
 
     expect(query?.params).toEqual([
+      'awaiting_confirmation',
       'awaiting_manual_assignment',
       'confirmed',
       'courier_assigned',

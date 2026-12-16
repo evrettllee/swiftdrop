@@ -1,27 +1,24 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, eq, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { ROW_LOCK_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
-import {
-  MANUAL_ASSIGNMENT_DEADLINE_MS,
-  PAID_ORDER_EXPIRATION_REASON,
-} from '@/common/constants/orders.constants';
 import { isLockConflict } from '@/common/database/lock-conflict';
 import { transitionOrderStatus } from '@/common/database/order-status-transition';
 import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { describeError } from '@/common/utils/describe-error';
-import { isManualAssignmentExpired } from '@/common/utils/order-assignment-deadline';
+import { hasElapsedSince } from '@/common/utils/order-assignment-deadline';
 import { DRIZZLE } from '@/database/database.constants';
-import type { Database } from '@/database/database.module';
+import type { Database, Transaction } from '@/database/database.module';
 import { orderOffers, orders } from '@/database/schema';
 import { PaymentCancellationService } from '@/modules/payments/services/payment-cancellation.service';
 import { SOCKET_EVENTS } from '@/modules/realtime/constants/socket-events.constants';
 import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
 import {
-  PAID_ORDER_EXPIRABLE_STATUSES,
-  PAID_ORDER_EXPIRATION_BATCH_SIZE,
-} from '../constants/orders.constants';
+  EXPIRATION_POLICIES,
+  type ExpirationPolicy,
+  findExpiredCandidateIds,
+} from '../utils/paid-order-expiration-policies';
 
 type RevokedOffer = { offerId: number; courierId: number };
 type ExpirationOutcome = { cancelled: boolean; revoked: RevokedOffer[] };
@@ -37,26 +34,17 @@ export class PaidOrderExpirationService {
     private readonly orderTransactions: OrderTransactionsService,
   ) {}
 
-  async expireEligible(now: Date = new Date()): Promise<number> {
-    const deadline = new Date(now.getTime() - MANUAL_ASSIGNMENT_DEADLINE_MS);
-    const expired = await this.db
-      .select({ orderId: orders.orderId })
-      .from(orders)
-      .where(
-        and(
-          inArray(orders.status, [...PAID_ORDER_EXPIRABLE_STATUSES]),
-          isNull(orders.courierId),
-          isNotNull(orders.paidAt),
-          lte(orders.paidAt, deadline),
-        ),
-      )
-      .orderBy(asc(orders.paidAt), asc(orders.orderId))
-      .limit(PAID_ORDER_EXPIRATION_BATCH_SIZE);
+  async expireEligible(explicitNow?: Date): Promise<number> {
+    const queryNow = explicitNow ?? new Date();
     let cancelledCount = 0;
 
-    for (const { orderId } of expired) {
-      if (await this.expireOne(orderId, now)) {
-        cancelledCount += 1;
+    for (const policy of EXPIRATION_POLICIES) {
+      const candidateIds = await findExpiredCandidateIds(this.db, queryNow, policy);
+
+      for (const orderId of candidateIds) {
+        if (await this.expireOne(orderId, policy, explicitNow)) {
+          cancelledCount += 1;
+        }
       }
     }
 
@@ -67,8 +55,12 @@ export class PaidOrderExpirationService {
     return cancelledCount;
   }
 
-  private async expireOne(orderId: number, now: Date): Promise<boolean> {
-    const outcome = await this.runCancelTransaction(orderId, now);
+  private async expireOne(
+    orderId: number,
+    policy: ExpirationPolicy,
+    explicitNow?: Date,
+  ): Promise<boolean> {
+    const outcome = await this.runCancelTransaction(orderId, policy, explicitNow);
 
     if (!outcome.cancelled) {
       return false;
@@ -80,47 +72,40 @@ export class PaidOrderExpirationService {
     return true;
   }
 
-  private async runCancelTransaction(orderId: number, now: Date): Promise<ExpirationOutcome> {
+  private async runCancelTransaction(
+    orderId: number,
+    policy: ExpirationPolicy,
+    explicitNow?: Date,
+  ): Promise<ExpirationOutcome> {
     try {
       return await this.orderTransactions.run(async (orderTx) => {
-        const { tx } = orderTx;
-        const [order] = await tx
-          .select({
-            status: orders.status,
-            courierId: orders.courierId,
-            paidAt: orders.paidAt,
-          })
+        const [order] = await orderTx.tx
+          .select({ status: orders.status, courierId: orders.courierId, paidAt: orders.paidAt })
           .from(orders)
           .where(eq(orders.orderId, orderId))
           .limit(SINGLE_ROW_LIMIT)
           .for(ROW_LOCK_UPDATE);
+        const now = explicitNow ?? new Date();
 
         if (
           !order ||
-          !PAID_ORDER_EXPIRABLE_STATUSES.includes(order.status) ||
+          !policy.statuses.includes(order.status) ||
           order.courierId !== null ||
-          !isManualAssignmentExpired(order.paidAt, now)
+          !hasElapsedSince(order.paidAt, now, policy.deadlineMs)
         ) {
           return { cancelled: false, revoked: [] };
         }
 
-        const revoked = await tx
-          .update(orderOffers)
-          .set({ status: ORDER_OFFER_STATUS.REVOKED })
-          .where(
-            and(
-              eq(orderOffers.orderId, orderId),
-              eq(orderOffers.status, ORDER_OFFER_STATUS.PENDING),
-            ),
-          )
-          .returning({ offerId: orderOffers.offerId, courierId: orderOffers.courierId });
-
+        const revoked = policy.revokeOffers
+          ? await this.revokePendingOffers(orderTx.tx, orderId)
+          : [];
         const updated = await transitionOrderStatus(orderTx, {
           orderId,
-          from: PAID_ORDER_EXPIRABLE_STATUSES,
+          from: policy.statuses,
           to: ORDER_STATUS.CANCELLED,
           changedBy: null,
-          comment: PAID_ORDER_EXPIRATION_REASON,
+          comment: policy.comment,
+          now,
         });
 
         return { cancelled: Boolean(updated), revoked };
@@ -134,6 +119,16 @@ export class PaidOrderExpirationService {
 
       return { cancelled: false, revoked: [] };
     }
+  }
+
+  private revokePendingOffers(tx: Transaction, orderId: number): Promise<RevokedOffer[]> {
+    return tx
+      .update(orderOffers)
+      .set({ status: ORDER_OFFER_STATUS.REVOKED })
+      .where(
+        and(eq(orderOffers.orderId, orderId), eq(orderOffers.status, ORDER_OFFER_STATUS.PENDING)),
+      )
+      .returning({ offerId: orderOffers.offerId, courierId: orderOffers.courierId });
   }
 
   private withdrawOffersSafely(orderId: number, revoked: readonly RevokedOffer[]): void {

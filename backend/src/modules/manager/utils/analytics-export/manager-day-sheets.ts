@@ -7,6 +7,7 @@ const DAY_COLUMNS: SheetColumn<AnalyticsDay>[] = [
   { header: 'Дата', kind: 'day', width: 12, value: (row) => row.date },
   { header: 'Доставлены', kind: 'number', width: 12, value: (row) => row.delivered },
   { header: 'Отменены', kind: 'number', width: 11, value: (row) => row.cancelled },
+  { header: 'Отклонены', kind: 'number', width: 11, value: (row) => row.rejected },
   { header: 'В работе', kind: 'number', width: 10, value: (row) => row.inProgress },
 ];
 

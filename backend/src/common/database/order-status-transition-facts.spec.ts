@@ -32,8 +32,15 @@ describe('transitionOrderStatus facts', () => {
     return Object.keys(written).filter((key) => key.endsWith('At') || key.endsWith('Auto'));
   }
 
-  it('should keep the first payment time on every confirmation', async () => {
-    expect(await setOf({})).toEqual(['paidAt', 'statusChangedAt']);
+  it('should write the first payment time on awaiting_confirmation and confirmedAt on confirmation', async () => {
+    expect(await setOf({ to: ORDER_STATUS.AWAITING_CONFIRMATION })).toEqual([
+      'paidAt',
+      'statusChangedAt',
+    ]);
+    expect(await setOf({ from: ORDER_STATUS.AWAITING_CONFIRMATION })).toEqual([
+      'confirmedAt',
+      'statusChangedAt',
+    ]);
   });
 
   it('should write the first assignment only when the caller names its kind', async () => {

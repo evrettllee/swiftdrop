@@ -72,6 +72,7 @@ export const NUL_CHARACTER = '\u0000';
 // The order still waits for its courier: a message is refused as not open yet, not as closed.
 export const CHAT_NOT_OPEN_STATUSES = [
   ORDER_STATUS.PENDING,
+  ORDER_STATUS.AWAITING_CONFIRMATION,
   ORDER_STATUS.CONFIRMED,
   ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
 ] as const;

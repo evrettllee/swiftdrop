@@ -42,7 +42,12 @@ export class OrderDispatchService {
       return;
     }
 
-    if (isManualAssignmentExpired(order.paidAt, checkNow)) {
+    if (
+      order.status !== ORDER_STATUS.CONFIRMED ||
+      order.paidAt === null ||
+      order.confirmedAt === null ||
+      isManualAssignmentExpired(order.paidAt, checkNow)
+    ) {
       return;
     }
 
@@ -51,7 +56,7 @@ export class OrderDispatchService {
       return;
     }
 
-    if (isAutoSearchExpired(order.paidAt, checkNow)) {
+    if (isAutoSearchExpired(order.paidAt, order.confirmedAt, checkNow)) {
       await this.moveToManual(orderId, 'auto search window elapsed');
       return;
     }
@@ -84,7 +89,7 @@ export class OrderDispatchService {
     const plan = await this.routes.plan(order, candidates);
     const postRouteNow = explicitNow ?? new Date();
 
-    if (isAutoSearchExpired(order.paidAt, postRouteNow)) {
+    if (isAutoSearchExpired(order.paidAt, order.confirmedAt, postRouteNow)) {
       if (!isManualAssignmentExpired(order.paidAt, postRouteNow)) {
         await this.moveToManual(order.orderId, 'auto search window elapsed');
       }

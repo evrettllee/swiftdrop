@@ -25,11 +25,16 @@ function couriers(key: AnalyticsCourierSortKey, direction: 'asc' | 'desc', page 
 }
 
 describe('analytics definitions', () => {
-  it('should count on time against the confirmation plus the estimate given at placing', () => {
+  it('should count on time against payment plus estimate and search from confirmation', () => {
     expect(flat(render(ORDER_FACT.isOnTime).sql)).toBe(
-      "f.status = 'delivered' and f.confirmed_at is not null and f.estimated_minutes is not null" +
-        " and f.finished_at <= f.confirmed_at + f.estimated_minutes * interval '1 minute'",
+      "f.status = 'delivered' and f.paid_at is not null and f.estimated_minutes is not null" +
+        " and f.finished_at <= f.paid_at + f.estimated_minutes * interval '1 minute'",
     );
+    expect(flat(render(ORDER_FACT.searchMinutes).sql)).toContain(
+      'case when f.confirmed_at is not null and f.assigned_at is not null and f.assigned_at >= f.confirmed_at',
+    );
+    expect(flat(render(ORDER_FACT.isRejected).sql)).toBe("f.status = 'rejected'");
+    expect(flat(render(ORDER_FACT.isCancelled).sql)).toBe("f.status = 'cancelled'");
   });
 
   it('should use the same on time and delivery time in the summary and in the couriers', () => {
@@ -52,10 +57,11 @@ describe('analytics definitions', () => {
     }
   });
 
-  it('should take the first confirmation, the first assignment and the last cancellation', () => {
+  it('should take paid_at, confirmed_at, the first assignment and the last cancellation', () => {
     const text = flat(render(analyticsKpiSql(period)).sql);
 
-    expect(text).toContain(`"orders"."paid_at" as confirmed_at`);
+    expect(text).toContain(`"orders"."paid_at" as paid_at`);
+    expect(text).toContain(`"orders"."confirmed_at" as confirmed_at`);
     expect(text).toContain(`"orders"."first_assigned_at" as assigned_at`);
     expect(text).toContain(
       `coalesce("orders"."first_assigned_at" is not null and not "orders"."first_assigned_auto", false) as assigned_by_staff`,
@@ -67,10 +73,13 @@ describe('analytics definitions', () => {
     expect(text).toContain(`when cancelled.changed_by = "orders"."client_id" then 'client'`);
   });
 
-  it('should count revenue by paid and not refunded payments', () => {
+  it('should deduplicate paid payments per order when counting revenue', () => {
     const text = flat(render(analyticsKpiSql(period)).sql);
 
-    expect(text).toContain(`where "payments"."status" = 'paid' and "payments"."paid_at" >= $`);
+    expect(text).toContain(`select distinct on ("payments"."order_id")`);
+    expect(text).toContain(
+      `where "payments"."status" = 'paid' and "payments"."paid_at" is not null`,
+    );
   });
 
   it('should take only orders confirmed at least once, in every query', () => {

@@ -8,6 +8,7 @@ import {
   ORDER_FINISHED_STATUSES,
   ORDER_ID_INVALID_MESSAGE,
   ORDER_NOT_FOUND_MESSAGE,
+  PAYMENT_DEADLINE_MINUTES,
 } from '@/common/constants/orders.constants';
 import {
   NAME_ALLOWED_CHARACTERS,
@@ -98,7 +99,7 @@ export const ORDER_SEARCH_ADDRESS_ALIAS = 'search_address';
 
 // Payment
 // An unpaid order is cancelled after this time (a Stripe Checkout Session lives 30 minutes at least).
-export const UNPAID_ORDER_TTL_MINUTES = 30;
+export const UNPAID_ORDER_TTL_MINUTES = PAYMENT_DEADLINE_MINUTES;
 export const UNPAID_ORDER_TTL_MS = UNPAID_ORDER_TTL_MINUTES * MS_PER_MINUTE;
 export const UNPAID_ORDERS_CRON = CronExpression.EVERY_MINUTE;
 export const UNPAID_ORDERS_BATCH_SIZE = 50;

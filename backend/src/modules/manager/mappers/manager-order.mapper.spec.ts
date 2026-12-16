@@ -7,6 +7,7 @@ const ROW: ManagerOrderRow = {
   orderId: 7,
   createdAt: new Date('2026-10-29T08:00:00.000Z'),
   paidAt: new Date('2026-10-29T08:01:00.000Z'),
+  confirmedAt: new Date('2026-10-29T08:02:00.000Z'),
   status: ORDER_STATUS.COURIER_ASSIGNED,
   statusChangedAt: new Date('2026-10-29T08:10:00.000Z'),
   price: '12.50',
@@ -33,6 +34,8 @@ describe('toManagerOrderListItem', () => {
       fragile: true,
       paymentState: 'paid',
       actions: {
+        canConfirm: false,
+        canReject: false,
         canAssign: false,
         canReassign: true,
         canRestartAutoAssign: false,
@@ -51,11 +54,14 @@ describe('toManagerOrderListItem', () => {
         courierId: null,
         courier: null,
         paidAt: expiredPaidAt,
+        confirmedAt: expiredPaidAt,
       },
       NOW,
     );
 
     expect(item.actions).toEqual({
+      canConfirm: false,
+      canReject: false,
       canAssign: false,
       canReassign: false,
       canRestartAutoAssign: false,

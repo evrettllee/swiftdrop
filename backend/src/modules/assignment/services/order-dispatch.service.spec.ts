@@ -18,14 +18,21 @@ const dialect = new PgDialect({ casing: 'snake_case' });
 const NOW = new Date('2026-10-30T12:00:00Z');
 const ORDER = {
   orderId: 42,
+  status: 'confirmed' as const,
   pickup: { latitude: 53.9, longitude: 27.55 },
   delivery: { latitude: 53.91, longitude: 27.6 },
   parcel: { weightKg: 2.5, lengthCm: 30, widthCm: 20, heightCm: 10, isFragile: false },
   round: 3,
   paidAt: new Date(NOW.getTime() - 2 * MS_PER_MINUTE),
+  confirmedAt: new Date(NOW.getTime() - 2 * MS_PER_MINUTE),
 };
 
-function setUp(offersCounted: number, paidAt: Date | null = ORDER.paidAt) {
+function setUp(
+  offersCounted: number,
+  paidAt: Date | null = ORDER.paidAt,
+  confirmedAt: Date | null = paidAt,
+  status: 'confirmed' | 'awaiting_confirmation' = 'confirmed',
+) {
   const fake = queueDatabase([[{ total: offersCounted }]]);
   const findNearest = jest.fn().mockResolvedValue([]);
   const plan = jest.fn().mockResolvedValue(null);
@@ -33,7 +40,9 @@ function setUp(offersCounted: number, paidAt: Date | null = ORDER.paidAt) {
   const run = jest.fn();
   const service = new OrderDispatchService(
     fake.db,
-    { load: jest.fn().mockResolvedValue({ ...ORDER, paidAt }) } as unknown as DispatchOrdersService,
+    {
+      load: jest.fn().mockResolvedValue({ ...ORDER, status, paidAt, confirmedAt }),
+    } as unknown as DispatchOrdersService,
     { findNearest } as unknown as CourierCandidatesService,
     { plan } as unknown as OfferRoutesService,
     { create: createOffer } as unknown as OrderOffersService,
@@ -133,5 +142,14 @@ describe('OrderDispatchService', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('should not dispatch or escalate unmoderated orders', async () => {
+    const { service, findNearest, run } = setUp(0, ORDER.paidAt, null, 'awaiting_confirmation');
+
+    await service.dispatch(42, NOW);
+
+    expect(findNearest).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
   });
 });

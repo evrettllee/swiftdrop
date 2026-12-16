@@ -60,6 +60,7 @@ export const orders = pgTable(
     estimatedDeliveryAt: timestamp({ withTimezone: true }),
     promisedDeliveryAt: timestamp({ withTimezone: true }),
     paidAt: timestamp({ withTimezone: true }),
+    confirmedAt: timestamp({ withTimezone: true }),
     firstAssignedAt: timestamp({ withTimezone: true }),
     firstAssignedAuto: boolean(),
     zoneId: integer().references(() => serviceZones.zoneId),
@@ -100,6 +101,9 @@ export const orders = pgTable(
     index('orders_recipient_name_trgm_idx').using('gin', table.recipientName.op('gin_trgm_ops')),
     index('orders_recipient_phone_idx').on(table.recipientPhone),
     index('orders_status_changed_at_idx').on(table.status, table.statusChangedAt, table.orderId),
+    index('orders_paid_expiration_idx')
+      .on(table.status, table.paidAt, table.orderId)
+      .where(sql`${table.courierId} IS NULL AND ${table.paidAt} IS NOT NULL`),
     // A courier carries at most one order at a time, even when two offers are accepted at once.
     uniqueIndex('orders_one_active_per_courier_uidx')
       .on(table.courierId)

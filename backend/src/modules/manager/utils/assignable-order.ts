@@ -64,6 +64,7 @@ export type StaffOrder = AssignableOrder & {
   courierId: number | null;
   round: number;
   paidAt: Date | null;
+  confirmedAt: Date | null;
 };
 
 export function conflict(code: string, message: string, extra: object = {}): ConflictException {
@@ -75,11 +76,18 @@ function ensureStaffOrderWithinWindow(order: StaffOrder, rule: StaffOrderRule, n
     return;
   }
 
+  if (order.paidAt === null || order.confirmedAt === null) {
+    throw conflict(rule.code, rule.message);
+  }
+
   if (isManualAssignmentExpired(order.paidAt, now)) {
     throw conflict(rule.code, MANAGER_ASSIGNMENT_MESSAGES.ASSIGNMENT_DEADLINE_EXPIRED);
   }
 
-  if (rule.code === ORDER_NOT_RESTARTABLE_CODE && isAutoSearchExpired(order.paidAt, now)) {
+  if (
+    rule.code === ORDER_NOT_RESTARTABLE_CODE &&
+    isAutoSearchExpired(order.paidAt, order.confirmedAt, now)
+  ) {
     throw conflict(rule.code, MANAGER_ASSIGNMENT_MESSAGES.AUTO_SEARCH_WINDOW_EXPIRED);
   }
 }
@@ -98,6 +106,7 @@ export async function loadStaffOrder(
       courierId: orders.courierId,
       round: orders.assignmentRound,
       paidAt: orders.paidAt,
+      confirmedAt: orders.confirmedAt,
       pickup: { latitude: addresses.latitude, longitude: addresses.longitude },
       parcel: parcelColumns(),
     })

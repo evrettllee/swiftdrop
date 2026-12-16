@@ -35,6 +35,7 @@ export type OrderCourierChangeEntry = {
 
 type OrderTemplateEvent =
   | typeof NOTIFICATION_EVENT_TYPE.ORDER_CONFIRMED
+  | typeof NOTIFICATION_EVENT_TYPE.ORDER_REJECTED
   | typeof NOTIFICATION_EVENT_TYPE.ORDER_COURIER_ASSIGNED
   | typeof NOTIFICATION_EVENT_TYPE.ORDER_ASSIGNED
   | typeof NOTIFICATION_EVENT_TYPE.ORDER_UNASSIGNED
@@ -42,6 +43,10 @@ type OrderTemplateEvent =
   | typeof NOTIFICATION_EVENT_TYPE.ORDER_IN_TRANSIT
   | typeof NOTIFICATION_EVENT_TYPE.ORDER_DELIVERED
   | typeof NOTIFICATION_EVENT_TYPE.ORDER_CANCELLED;
+
+type ManagerOperationsEvent =
+  | typeof NOTIFICATION_EVENT_TYPE.ORDER_AWAITING_CONFIRMATION
+  | typeof NOTIFICATION_EVENT_TYPE.ORDER_MANUAL_ASSIGNMENT;
 
 const CLIENT_STAGE_EVENTS: ReadonlyMap<string, OrderTemplateEvent> = new Map([
   [ORDER_STATUS.PICKED_UP, NOTIFICATION_EVENT_TYPE.ORDER_PICKED_UP],
@@ -68,6 +73,30 @@ export function buildOrderTemplateNotification(
   };
 }
 
+const MANAGER_OPERATIONS_EVENTS: ReadonlyMap<string, ManagerOperationsEvent> = new Map([
+  [ORDER_STATUS.AWAITING_CONFIRMATION, NOTIFICATION_EVENT_TYPE.ORDER_AWAITING_CONFIRMATION],
+  [ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT, NOTIFICATION_EVENT_TYPE.ORDER_MANUAL_ASSIGNMENT],
+]);
+
+function buildManagerOperationsNotifications(
+  orderId: number,
+  statusHistoryId: number,
+  eventType: ManagerOperationsEvent,
+  managerUserIds: readonly number[],
+): CreateNotificationInput[] {
+  const template = NOTIFICATION_EVENT_TEMPLATES[eventType];
+
+  return managerUserIds.map((managerId) => ({
+    userId: managerId,
+    category: NOTIFICATION_CATEGORY.OPERATIONS,
+    eventType,
+    title: template.title,
+    body: template.body(orderId),
+    payload: { orderId },
+    eventKey: `${eventType}:${orderId}:h${statusHistoryId}:u${managerId}`,
+  }));
+}
+
 export function buildStatusChangeNotifications(
   entry: OrderStatusChangeEntry,
   lookup: OrderNotificationLookup,
@@ -76,21 +105,29 @@ export function buildStatusChangeNotifications(
   const clientId = lookup.clientByOrderId.get(change.orderId);
 
   if (clientId === undefined) return [];
+  const managerEvent = MANAGER_OPERATIONS_EVENTS.get(change.status);
+  if (managerEvent) {
+    return buildManagerOperationsNotifications(
+      change.orderId,
+      statusHistoryId,
+      managerEvent,
+      lookup.managerUserIds,
+    );
+  }
   if (change.status === ORDER_STATUS.CONFIRMED) {
     return buildConfirmedNotifications(entry, clientId, lookup);
   }
-  if (change.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT) {
-    const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.ORDER_MANUAL_ASSIGNMENT];
-
-    return lookup.managerUserIds.map((managerId) => ({
-      userId: managerId,
-      category: NOTIFICATION_CATEGORY.OPERATIONS,
-      eventType: NOTIFICATION_EVENT_TYPE.ORDER_MANUAL_ASSIGNMENT,
-      title: template.title,
-      body: template.body(change.orderId),
-      payload: { orderId: change.orderId },
-      eventKey: `order_manual_assignment:${change.orderId}:h${statusHistoryId}:u${managerId}`,
-    }));
+  if (change.status === ORDER_STATUS.REJECTED) {
+    return clientId === changedBy
+      ? []
+      : [
+          buildOrderTemplateNotification(
+            clientId,
+            change.orderId,
+            NOTIFICATION_EVENT_TYPE.ORDER_REJECTED,
+            `${NOTIFICATION_EVENT_TYPE.ORDER_REJECTED}:${change.orderId}:h${statusHistoryId}:u${clientId}`,
+          ),
+        ];
   }
   if (change.status === ORDER_STATUS.COURIER_ASSIGNED || change.status === ORDER_STATUS.CANCELLED) {
     return buildAssignedOrCancelledNotifications(entry, clientId, lookup);

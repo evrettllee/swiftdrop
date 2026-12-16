@@ -10,6 +10,7 @@ export type ManagerOrderRow = {
   orderId: number;
   createdAt: Date;
   paidAt: Date | null;
+  confirmedAt: Date | null;
   status: OrderStatus;
   statusChangedAt: Date;
   price: string;
@@ -44,7 +45,7 @@ export function toManagerOrderListItem(
         : { id: row.courierId, name: fullName(row.courier) },
     fragile: row.fragile,
     paymentState: row.paymentState,
-    actions: toActions(row.status, row.paidAt, now),
-    actionsExpireAt: nextActionsChangeAt(row.status, row.paidAt, now),
+    actions: toActions(row.status, row.paidAt, row.confirmedAt, now),
+    actionsExpireAt: nextActionsChangeAt(row.status, row.paidAt, row.confirmedAt, now),
   };
 }

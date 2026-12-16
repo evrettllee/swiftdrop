@@ -14,6 +14,10 @@ import { PaymentRefundSyncService } from './payment-refund-sync.service';
 import { PaymentRefundTrackingService } from './payment-refund-tracking.service';
 import { PaymentRefundService } from './payment-refund.service';
 
+function isRefundableOrderStatus(status: string): boolean {
+  return status === ORDER_STATUS.CANCELLED || status === ORDER_STATUS.REJECTED;
+}
+
 @Injectable()
 export class PaymentRefundWebhookService {
   private readonly logger = new Logger(PaymentRefundWebhookService.name);
@@ -101,29 +105,34 @@ export class PaymentRefundWebhookService {
       return;
     }
 
-    if (row.orderStatus === ORDER_STATUS.CANCELLED) {
-      this.logger.warn(`Payment ${row.paymentId} arrived for a cancelled order, refunding`);
-      await this.refunds.processRefund(row.paymentId, {
-        checkExistingRefunds: true,
-        throwOnTransientFailure: true,
-      });
+    if (isRefundableOrderStatus(row.orderStatus)) {
+      this.logger.warn(
+        `Payment ${row.paymentId} arrived for a ${row.orderStatus} order, refunding`,
+      );
+      await this.refundPaymentSafely(row.paymentId);
       return;
     }
 
+    await this.refundExcessOrderPayments(row.orderId);
+  }
+
+  private async refundPaymentSafely(paymentId: number): Promise<void> {
+    await this.refunds.processRefund(paymentId, {
+      checkExistingRefunds: true,
+      throwOnTransientFailure: true,
+    });
+  }
+
+  private async refundExcessOrderPayments(orderId: number): Promise<void> {
     const paid = await this.db
       .select({ paymentId: payments.paymentId })
       .from(payments)
-      .where(and(eq(payments.orderId, row.orderId), eq(payments.status, PAYMENT_STATUS.PAID)))
+      .where(and(eq(payments.orderId, orderId), eq(payments.status, PAYMENT_STATUS.PAID)))
       .orderBy(asc(payments.paymentId));
 
     for (const { paymentId } of paid.slice(KEPT_PAID_PAYMENTS)) {
-      this.logger.warn(
-        `Payment ${paymentId} is a second payment of order ${row.orderId}, refunding`,
-      );
-      await this.refunds.processRefund(paymentId, {
-        checkExistingRefunds: true,
-        throwOnTransientFailure: true,
-      });
+      this.logger.warn(`Payment ${paymentId} is a second payment of order ${orderId}, refunding`);
+      await this.refundPaymentSafely(paymentId);
     }
   }
 

@@ -2,7 +2,8 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '@/database/database.module';
 import { orders, orderStatusHistory } from '@/database/schema';
 import { ORDER_FINISHED_STATUSES } from '@/common/constants/orders.constants';
-import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
+import type { OrderStatus } from '@/common/enums/order-status.enum';
+import { buildOrderFacts } from './order-status-facts';
 
 const finishedStatuses = new Set<OrderStatus>(ORDER_FINISHED_STATUSES);
 
@@ -13,20 +14,6 @@ const changeColumns = {
   statusChangedAt: orders.statusChangedAt,
   courierId: orders.courierId,
 };
-
-function factsOf({ to, firstAssignmentAuto }: { to: OrderStatus; firstAssignmentAuto?: boolean }) {
-  const paid =
-    to === ORDER_STATUS.CONFIRMED ? { paidAt: sql`coalesce(${orders.paidAt}, now())` } : {};
-  const firstAssignment =
-    to === ORDER_STATUS.COURIER_ASSIGNED && firstAssignmentAuto !== undefined
-      ? {
-          firstAssignedAt: sql`coalesce(${orders.firstAssignedAt}, now())`,
-          firstAssignedAuto: sql`coalesce(${orders.firstAssignedAuto}, ${firstAssignmentAuto})`,
-        }
-      : {};
-
-  return { ...paid, ...firstAssignment };
-}
 
 function statusIn(from: OrderStatus | readonly OrderStatus[]) {
   return typeof from === 'string' ? eq(orders.status, from) : inArray(orders.status, [...from]);
@@ -59,6 +46,8 @@ export type OrderStatusTransition = {
   changes?: OrderTransitionChanges;
   comment?: string | null;
   firstAssignmentAuto?: boolean;
+  paidAt?: Date;
+  now?: Date;
 };
 
 // A status an order got, as it is right after the change.
@@ -106,15 +95,16 @@ export async function transitionOrderStatus(
   orderTx: OrderTransaction,
   transition: OrderStatusTransition,
 ): Promise<{ orderId: number } | undefined> {
-  const { orderId, from, to, changedBy, clientId, courierId, changes, comment } = transition;
-  const finishedAt = finishedStatuses.has(to) ? sql`now()` : undefined;
+  const { orderId, from, to, changedBy, clientId, courierId, changes, comment, now } = transition;
+  const changedAt = now ?? sql`now()`;
+  const finishedAt = finishedStatuses.has(to) ? changedAt : undefined;
   const [updated] = await orderTx.tx
     .update(orders)
     .set({
       ...changes,
-      ...factsOf(transition),
+      ...buildOrderFacts(transition),
       status: to,
-      statusChangedAt: sql`now()`,
+      statusChangedAt: changedAt,
       ...(finishedAt && { finishedAt }),
     })
     .where(
@@ -128,7 +118,13 @@ export async function transitionOrderStatus(
     .returning(changeColumns);
 
   if (updated) {
-    await orderTx.tx.insert(orderStatusHistory).values({ orderId, status: to, changedBy, comment });
+    await orderTx.tx.insert(orderStatusHistory).values({
+      orderId,
+      status: to,
+      changedBy,
+      comment,
+      ...(now && { changedAt: now }),
+    });
     orderTx.statusChanges.push(updated);
   }
 

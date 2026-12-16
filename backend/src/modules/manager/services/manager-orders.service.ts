@@ -82,6 +82,7 @@ export class ManagerOrdersService {
         orderId: orders.orderId,
         createdAt: orders.createdAt,
         paidAt: orders.paidAt,
+        confirmedAt: orders.confirmedAt,
         status: orders.status,
         statusChangedAt: orders.statusChangedAt,
         price: orders.price,

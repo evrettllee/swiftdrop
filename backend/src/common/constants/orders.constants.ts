@@ -1,16 +1,23 @@
 import { MS_PER_MINUTE } from '@/common/constants/time.constants';
 import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
 
+export const PAYMENT_DEADLINE_MINUTES = 30;
+export const PAYMENT_DEADLINE_MS = PAYMENT_DEADLINE_MINUTES * MS_PER_MINUTE;
+export const MODERATION_DEADLINE_MINUTES = 5;
+export const MODERATION_DEADLINE_MS = MODERATION_DEADLINE_MINUTES * MS_PER_MINUTE;
 export const AUTO_SEARCH_TIMEOUT_MINUTES = 10;
 export const AUTO_SEARCH_TIMEOUT_MS = AUTO_SEARCH_TIMEOUT_MINUTES * MS_PER_MINUTE;
 export const MANUAL_ASSIGNMENT_DEADLINE_MINUTES = 20;
 export const MANUAL_ASSIGNMENT_DEADLINE_MS = MANUAL_ASSIGNMENT_DEADLINE_MINUTES * MS_PER_MINUTE;
+export const MODERATION_EXPIRATION_REASON =
+  'Заказ не был подтверждён менеджером за отведённое время.';
 export const PAID_ORDER_EXPIRATION_REASON =
   'Не удалось найти свободного курьера за отведённое время.';
 export const EXTERNAL_REFUND_CANCELLATION_REASON = 'Оплата по заказу возвращена.';
 
 export const CANCELLABLE_STATUSES: readonly OrderStatus[] = [
   ORDER_STATUS.PENDING,
+  ORDER_STATUS.AWAITING_CONFIRMATION,
   ORDER_STATUS.CONFIRMED,
   ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
   ORDER_STATUS.COURIER_ASSIGNED,
@@ -40,6 +47,8 @@ export const COURIER_HISTORY_STATUSES = [ORDER_STATUS.DELIVERED, ORDER_STATUS.CA
 // The chat of an order takes new messages only while the order is with its courier; before and
 // after that its history is still readable.
 export const CHAT_WRITABLE_STATUSES = COURIER_ACTIVE_ORDER_STATUSES;
+
+export const STAFF_MODERATION_STATUSES = [ORDER_STATUS.AWAITING_CONFIRMATION] as const;
 
 export const STAFF_ASSIGNABLE_STATUSES = [
   ORDER_STATUS.CONFIRMED,

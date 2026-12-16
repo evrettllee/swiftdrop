@@ -39,7 +39,12 @@ describe('AssignmentRoundService scheduled clock propagation', () => {
       const dispatcher = new OrderDispatchService(
         dispatchDb.db,
         {
-          load: jest.fn().mockResolvedValue({ ...ORDER, paidAt: almostTimedOut }),
+          load: jest.fn().mockResolvedValue({
+            ...ORDER,
+            status: 'confirmed',
+            paidAt: almostTimedOut,
+            confirmedAt: almostTimedOut,
+          }),
         } as unknown as DispatchOrdersService,
         { findNearest } as unknown as CourierCandidatesService,
         { plan } as unknown as OfferRoutesService,

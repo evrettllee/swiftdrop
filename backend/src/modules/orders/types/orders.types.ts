@@ -72,6 +72,7 @@ export type OrderHistoryView = {
   history: OrderHistoryEntry[];
   cancelledBy: OrderCancelledBy | null;
   cancelReason: string | null;
+  rejectionReason: string | null;
 };
 
 export type OrderPaymentView = {
@@ -94,7 +95,11 @@ export type OrderDetails = {
   estimatedMinutes: number | null;
   estimatedDeliveryAt: Date | null;
   createdAt: Date;
+  paidAt: Date | null;
+  confirmedAt: Date | null;
   serverNow: Date;
+  confirmationExpiresAt: Date | null;
+  autoSearchEndsAt: Date | null;
   assignmentExpiresAt: Date | null;
   recipient: { name: string; phone: string };
   parcel: OrderParcelView;
@@ -103,6 +108,7 @@ export type OrderDetails = {
   history: OrderHistoryEntry[];
   cancelledBy: OrderCancelledBy | null;
   cancelReason: string | null;
+  rejectionReason: string | null;
   payment: OrderPaymentView | null;
   supportTicket: OrderSupportTicket | null;
   review: OrderReviewSummary | null;

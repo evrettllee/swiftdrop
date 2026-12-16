@@ -76,11 +76,13 @@ describe('Courier candidates (e2e)', () => {
   it('should load the points and the package of the order', async () => {
     expect(await dispatchOrders.load(orderId)).toEqual({
       orderId,
+      status: ORDER_STATUS.PENDING,
       pickup: MINSK_PICKUP,
       delivery: MINSK_DELIVERY,
       parcel: SMALL_PACKAGE,
       round: 1,
       paidAt: null,
+      confirmedAt: null,
     });
   });
 

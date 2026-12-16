@@ -97,7 +97,7 @@ describe('Two paid payments of one order (e2e)', () => {
     async (eventOrder) => {
       const { earlierId, laterId } = await payBothAttempts(eventOrder);
 
-      expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
+      expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.AWAITING_CONFIRMATION);
       expect(await readPaymentStatus(db, earlierId)).toBe(PAYMENT_STATUS.PAID);
       expect(await readPaymentStatus(db, laterId)).toBe(PAYMENT_STATUS.REFUNDED);
       expect(gateway.refund).toHaveBeenCalledTimes(1);

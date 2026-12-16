@@ -25,6 +25,8 @@ export type ManagerListBody = {
     statusChangedAt: string;
     paymentState: string;
     actions?: {
+      canConfirm?: boolean;
+      canReject?: boolean;
       canAssign: boolean;
       canReassign: boolean;
       canRestartAutoAssign: boolean;

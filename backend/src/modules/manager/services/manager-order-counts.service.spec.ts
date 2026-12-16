@@ -62,8 +62,8 @@ describe('ManagerOrderCountsService', () => {
       'cancelled',
       'all',
     ]);
-    expect(attention.sql).toBe('count(*) FILTER (WHERE "orders"."status" in ($1))');
-    expect(attention.params).toEqual(['awaiting_manual_assignment']);
+    expect(attention.sql).toBe('count(*) FILTER (WHERE "orders"."status" in ($1, $2))');
+    expect(attention.params).toEqual(['awaiting_confirmation', 'awaiting_manual_assignment']);
     expect(cancelled.params).toEqual(['cancelled', 'rejected']);
   });
 

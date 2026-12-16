@@ -79,6 +79,7 @@ export class ManagerAssignmentRestartService {
       changedBy: managerUserId,
       comment: reason,
       changes: { courierId: null, assignmentRound: order.round + 1 },
+      now,
     });
 
     if (!restarted) {
