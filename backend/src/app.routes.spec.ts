@@ -7,13 +7,17 @@ import { IS_PUBLIC_KEY, ROLES_KEY } from '@/modules/auth/constants/access.consta
 type ControllerClass = { name: string; prototype: object };
 
 const SOURCE_ROOT = __dirname;
-const APP_MODULE_FILE = 'app.module.ts';
+// Bootstrap modules validate the runtime environment on import and declare no controllers.
+const BOOTSTRAP_MODULE_FILES = new Set([
+  'app.module.ts',
+  join('modules', 'payments', 'payments-reconcile.module.ts'),
+]);
 const MODULE_FILE_SUFFIX = '.module.ts';
 const MIN_EXPECTED_CONTROLLERS = 10;
 
 function moduleFiles(): string[] {
   return readdirSync(SOURCE_ROOT, { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith(MODULE_FILE_SUFFIX) && file !== APP_MODULE_FILE)
+    .filter((file) => file.endsWith(MODULE_FILE_SUFFIX) && !BOOTSTRAP_MODULE_FILES.has(file))
     .map((file) => join(SOURCE_ROOT, file));
 }
 
