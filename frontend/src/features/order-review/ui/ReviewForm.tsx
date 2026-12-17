@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { REVIEW_COMMENT_MAX_LENGTH } from '@/shared/api';
 import { countCharacters } from '@/shared/lib/format';
 import { Button } from '@/shared/ui/button';
@@ -7,6 +7,7 @@ import { InlineAlert } from '@/shared/ui/inline-alert';
 import { StarRatingInput } from '@/shared/ui/rating';
 import { TextArea } from '@/shared/ui/textarea';
 import { ORDER_REVIEW_TEXTS } from '../config/texts';
+import { registerVisibleReviewSurface } from '../model/post-delivery-prompt';
 import type { useReviewForm } from '../model/useReviewForm';
 
 type ReviewFormProps = {
@@ -19,6 +20,8 @@ type ReviewFormProps = {
 export function ReviewForm({ formId, model, onCancel, hideActions = false }: ReviewFormProps) {
   const ratingErrorId = useId();
   const submitLabel = model.isEdit ? ORDER_REVIEW_TEXTS.SAVE_CHANGES : ORDER_REVIEW_TEXTS.SUBMIT;
+
+  useEffect(() => registerVisibleReviewSurface(), []);
 
   return (
     <form
@@ -59,7 +62,7 @@ export function ReviewForm({ formId, model, onCancel, hideActions = false }: Rev
         <InlineAlert variant="error">{model.submitError}</InlineAlert>
       )}
       {hideActions ? null : (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-2 *:w-full lg:flex-row-reverse lg:justify-start lg:gap-3 lg:*:w-auto">
           <Button type="submit" loading={model.isSubmitting} disabled={model.isSubmitting}>
             {submitLabel}
           </Button>

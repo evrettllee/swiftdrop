@@ -12,6 +12,7 @@ const PANEL_CLASS = 'rounded-lg bg-surface shadow-md dark:border dark:border-bor
 
 type SeparatorProps = {
   onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
+  onDoubleClick?: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 };
 

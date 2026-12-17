@@ -4,9 +4,11 @@ import {
   ADDRESS_VALIDATION_MESSAGES,
 } from '@/common/schemas/address-fields.schema';
 import {
+  CANCELLABLE_STATUSES as SHARED_CANCELLABLE_STATUSES,
   ORDER_FINISHED_STATUSES,
   ORDER_ID_INVALID_MESSAGE,
   ORDER_NOT_FOUND_MESSAGE,
+  PAYMENT_DEADLINE_MINUTES,
 } from '@/common/constants/orders.constants';
 import {
   NAME_ALLOWED_CHARACTERS,
@@ -17,7 +19,8 @@ import {
   LIST_LIMIT_MAX,
   LIST_VALIDATION_MESSAGES,
 } from '@/common/constants/list.constants';
-import { MS_PER_MINUTE } from '@/common/constants/time.constants';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '@/common/constants/time.constants';
+import { buildThrottleOverride } from '@/common/utils/throttle';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
 import { CronExpression } from '@nestjs/schedule';
@@ -31,14 +34,16 @@ export const ORDERS_ROUTES = {
   CANCEL: `${ORDER_ID_ROUTE_PARAM}/cancel`,
 } as const;
 
+export const ORDER_CREATE_THROTTLE_LIMIT = 30;
+export const ORDER_CREATE_THROTTLE_TTL_MS = MS_PER_MINUTE;
+export const ORDER_CREATE_THROTTLE = buildThrottleOverride(
+  ORDER_CREATE_THROTTLE_LIMIT,
+  ORDER_CREATE_THROTTLE_TTL_MS,
+);
+
 // Statuses
 // The client may cancel an order until the courier picks the parcel up.
-export const CANCELLABLE_STATUSES: readonly OrderStatus[] = [
-  ORDER_STATUS.PENDING,
-  ORDER_STATUS.CONFIRMED,
-  ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
-  ORDER_STATUS.COURIER_ASSIGNED,
-];
+export const CANCELLABLE_STATUSES: readonly OrderStatus[] = SHARED_CANCELLABLE_STATUSES;
 
 // Orders that are not finished yet: the "Active" tab of the list.
 export const ACTIVE_STATUSES: readonly OrderStatus[] = [
@@ -94,10 +99,17 @@ export const ORDER_SEARCH_ADDRESS_ALIAS = 'search_address';
 
 // Payment
 // An unpaid order is cancelled after this time (a Stripe Checkout Session lives 30 minutes at least).
-export const UNPAID_ORDER_TTL_MINUTES = 30;
+export const UNPAID_ORDER_TTL_MINUTES = PAYMENT_DEADLINE_MINUTES;
 export const UNPAID_ORDER_TTL_MS = UNPAID_ORDER_TTL_MINUTES * MS_PER_MINUTE;
 export const UNPAID_ORDERS_CRON = CronExpression.EVERY_MINUTE;
 export const UNPAID_ORDERS_BATCH_SIZE = 50;
+
+export const PAID_ORDER_EXPIRATION_INTERVAL_MS = 30 * MS_PER_SECOND;
+export const PAID_ORDER_EXPIRATION_BATCH_SIZE = 50;
+export const PAID_ORDER_EXPIRABLE_STATUSES: readonly OrderStatus[] = [
+  ORDER_STATUS.CONFIRMED,
+  ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+];
 
 // Table aliases: an order joins the addresses table twice, for the pickup and the delivery.
 export const ORDER_ADDRESS_ALIAS = {

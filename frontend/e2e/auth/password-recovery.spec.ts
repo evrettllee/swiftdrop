@@ -7,10 +7,12 @@ import { API_BASE_PATH, HTTP_STATUS } from '../../src/shared/api/request-config'
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
 import { ROLE } from '../../src/shared/session/auth-user';
 import { PASSWORD_LINK_KIND } from '../../src/shared/session/password-link';
+import { completeRecoveryInUi, registerVerifiedClient } from '../support/password-recovery';
 import { expectNoOverflow, fillPasswords, STAND_PASSWORD } from '../support/set-password';
 
 const PHONE = { width: 375, height: 812 };
 const RECOVERY_TOKEN = 'R'.repeat(43);
+const RECOVERED_CLIENT_PASSWORD = 'Recovered-Client-2026!';
 const GENERIC_MESSAGE =
   'Если аккаунт с таким email существует и может восстановить пароль, мы отправили письмо со ссылкой';
 
@@ -64,31 +66,34 @@ test('should show rate-limit message on forgot-password 429 response', async ({ 
 });
 
 test('should complete self-service recovery and sign into role cabinet', async ({ page }) => {
-  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.PASSWORD_LINKS}/${RECOVERY_TOKEN}`, (route) => {
-    if (route.request().method() === 'GET') {
+  await page.route(
+    `**${API_BASE_PATH}${AUTH_API_PATHS.PASSWORD_LINKS}/${RECOVERY_TOKEN}`,
+    (route) => {
+      if (route.request().method() === 'GET') {
+        return route.fulfill({
+          json: {
+            kind: PASSWORD_LINK_KIND.RECOVERY,
+            firstName: 'Мария',
+            email: 'maria@example.com',
+            role: ROLE.CLIENT,
+          },
+        });
+      }
+
       return route.fulfill({
         json: {
-          kind: PASSWORD_LINK_KIND.RECOVERY,
+          userId: 42,
           firstName: 'Мария',
+          lastName: 'Иванова',
           email: 'maria@example.com',
+          phone: '+375291112233',
           role: ROLE.CLIENT,
+          emailVerified: true,
+          avatarUrl: null,
         },
       });
-    }
-
-    return route.fulfill({
-      json: {
-        userId: 42,
-        firstName: 'Мария',
-        lastName: 'Иванова',
-        email: 'maria@example.com',
-        phone: '+375291112233',
-        role: ROLE.CLIENT,
-        emailVerified: true,
-        avatarUrl: null,
-      },
-    });
-  });
+    },
+  );
 
   await page.goto(`/set-password/${RECOVERY_TOKEN}`);
   await page.setViewportSize(PHONE);
@@ -96,7 +101,9 @@ test('should complete self-service recovery and sign into role cabinet', async (
     page.getByRole('heading', { level: 1, name: SET_PASSWORD_TEXTS.RECOVERY_TITLE }),
   ).toBeVisible();
   await expect(
-    page.getByText('Мария, придумайте новый пароль для входа в SwiftDrop. Ссылка действует 30 минут.'),
+    page.getByText(
+      'Мария, придумайте новый пароль для входа в SwiftDrop. Ссылка действует 30 минут.',
+    ),
   ).toBeVisible();
   await expectNoOverflow(page);
 
@@ -110,13 +117,16 @@ test('should complete self-service recovery and sign into role cabinet', async (
   await expect(page).toHaveURL(APP_ROUTES.ORDERS);
 });
 
-test('should render invalid link with forgot-password shortcut when token is missing', async ({
+test('should complete real self-service recovery for verified client against backend stand', async ({
   page,
+  request,
 }) => {
-  await page.goto('/set-password');
-  await expect(
-    page.getByRole('heading', { level: 1, name: SET_PASSWORD_TEXTS.INVALID_TITLE }),
-  ).toBeVisible();
-  await page.getByRole('link', { name: SET_PASSWORD_TEXTS.REQUEST_NEW_LINK }).click();
-  await expect(page).toHaveURL(APP_ROUTES.FORGOT_PASSWORD);
+  const client = await registerVerifiedClient(request);
+
+  await completeRecoveryInUi(page, {
+    email: client.email,
+    oldPassword: client.password,
+    newPassword: RECOVERED_CLIENT_PASSWORD,
+    expectedHomeUrl: APP_ROUTES.ORDERS,
+  });
 });

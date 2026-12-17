@@ -16,7 +16,7 @@ const shortDayFormat = new Intl.DateTimeFormat(APP_LOCALE, {
 const dayNumberFormat = new Intl.DateTimeFormat(APP_LOCALE, { timeZone: 'UTC', day: 'numeric' });
 
 export function dayTotal(day: AnalyticsDay): number {
-  return day.delivered + day.cancelled + day.inProgress;
+  return day.delivered + day.cancelled + day.rejected + day.inProgress;
 }
 
 export function dayLabel(date: string, isDesktop: boolean): string {
@@ -32,6 +32,10 @@ export function dayText(day: AnalyticsDay): string {
     CHART_TEXTS.delivered(formatCount(day.delivered)),
     CHART_TEXTS.cancelled(formatCount(day.cancelled)),
   ];
+
+  if (day.rejected > 0) {
+    parts.push(CHART_TEXTS.rejected(formatCount(day.rejected)));
+  }
 
   if (day.inProgress > 0) {
     parts.push(CHART_TEXTS.inProgress(formatCount(day.inProgress)));

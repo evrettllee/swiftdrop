@@ -1,6 +1,9 @@
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useParams } from 'react-router';
+import { ORDER_SEARCHING_STATUSES, useExpiredOrderRefresh } from '@/entities/order';
+import { ORDER_STATUS } from '@/shared/api';
 import { APP_ROUTES, ORDER_ID_PARAM } from '@/shared/routes';
+import { earliestDeadlineOf } from '@/shared/lib/clock';
 import { Button, LinkButton } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { InlineAlert } from '@/shared/ui/inline-alert';
@@ -20,6 +23,15 @@ export function ManagerOrderPage() {
   const orderId = parseOrderId(useParams()[ORDER_ID_PARAM]);
   const { load, order, reload } = useManagerOrder(orderId);
   useLiveOrder(orderId, reload);
+  const isModerating = order !== null && order.status === ORDER_STATUS.AWAITING_CONFIRMATION;
+  const isSearching = order !== null && ORDER_SEARCHING_STATUSES.includes(order.status);
+  const expiryDeadline = isModerating
+    ? (order?.confirmationExpiresAt ?? null)
+    : isSearching
+      ? (order?.assignmentExpiresAt ?? null)
+      : null;
+  const refreshDeadline = earliestDeadlineOf([order?.actionsExpireAt, expiryDeadline]);
+  useExpiredOrderRefresh(refreshDeadline, expiryDeadline, isModerating || isSearching, reload);
 
   if (order !== null) {
     return <OrderView order={order} onChanged={reload} />;

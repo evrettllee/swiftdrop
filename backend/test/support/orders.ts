@@ -1,7 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { eq } from 'drizzle-orm';
-import type { OrderStatus } from '@/common/enums/order-status.enum';
+import { eq, sql } from 'drizzle-orm';
+import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
 import type { Database } from '@/database/database.module';
 import { orders } from '@/database/schema';
 import { ORDER_ID_ROUTE_PARAM, ORDERS_ROUTES } from '@/modules/orders/constants/orders.constants';
@@ -61,12 +61,44 @@ export function cancelOrder(
   return postApi(app, path).set(COOKIE_HEADER, cookies);
 }
 
+const PAID_FACT_STATUSES = new Set<OrderStatus>([
+  ORDER_STATUS.AWAITING_CONFIRMATION,
+  ORDER_STATUS.CONFIRMED,
+  ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+  ORDER_STATUS.COURIER_ASSIGNED,
+  ORDER_STATUS.PICKED_UP,
+  ORDER_STATUS.IN_TRANSIT,
+  ORDER_STATUS.DELIVERED,
+]);
+
+const CONFIRMED_FACT_STATUSES = new Set<OrderStatus>([
+  ORDER_STATUS.CONFIRMED,
+  ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+  ORDER_STATUS.COURIER_ASSIGNED,
+  ORDER_STATUS.PICKED_UP,
+  ORDER_STATUS.IN_TRANSIT,
+  ORDER_STATUS.DELIVERED,
+]);
+
 export async function setOrderStatus(
   db: Database,
   orderId: number,
   status: OrderStatus,
 ): Promise<void> {
-  await db.update(orders).set(statusChange(status)).where(eq(orders.orderId, orderId));
+  const now = new Date();
+
+  await db
+    .update(orders)
+    .set({
+      ...statusChange(status, now),
+      ...(PAID_FACT_STATUSES.has(status)
+        ? { paidAt: sql`coalesce(${orders.paidAt}, ${now})` }
+        : {}),
+      ...(CONFIRMED_FACT_STATUSES.has(status)
+        ? { confirmedAt: sql`coalesce(${orders.confirmedAt}, ${now})` }
+        : {}),
+    })
+    .where(eq(orders.orderId, orderId));
 }
 
 export async function readOrderStatus(db: Database, orderId: number): Promise<OrderStatus> {

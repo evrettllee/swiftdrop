@@ -23,6 +23,14 @@ const BASE_CONFIG: Record<string, unknown> = {
   [ENV_KEYS.STRIPE_WEBHOOK_SECRET]: 'whsec_unit',
 };
 
+const PROD_BASE_CONFIG: Record<string, unknown> = {
+  ...BASE_CONFIG,
+  [ENV_KEYS.NODE_ENV]: 'production',
+  [ENV_KEYS.APP_URL]: 'https://swiftdrop.example',
+  [ENV_KEYS.GOOGLE_CALLBACK_URL]: 'https://swiftdrop.example/api/auth/google/callback',
+  [ENV_KEYS.YANDEX_CALLBACK_URL]: 'https://swiftdrop.example/api/auth/yandex/callback',
+};
+
 const MAIL_CONFIG: Record<string, unknown> = {
   [ENV_KEYS.MAIL_HOST]: 'smtp.example.com',
   [ENV_KEYS.MAIL_PORT]: '465',
@@ -70,10 +78,9 @@ describe('validateEnv storage configuration', () => {
 
   it.each(CORE_STORAGE_KEYS)('should refuse production startup when %s is missing', (key) => {
     const config = {
-      ...BASE_CONFIG,
+      ...PROD_BASE_CONFIG,
       ...MAIL_CONFIG,
       ...PROD_STORAGE_CONFIG,
-      [ENV_KEYS.NODE_ENV]: 'production',
     };
 
     expect(() => validateEnv(without(config, key))).toThrow(key);
@@ -81,10 +88,9 @@ describe('validateEnv storage configuration', () => {
 
   it('should require https endpoint in production', () => {
     const config = {
-      ...BASE_CONFIG,
+      ...PROD_BASE_CONFIG,
       ...MAIL_CONFIG,
       ...PROD_STORAGE_CONFIG,
-      [ENV_KEYS.NODE_ENV]: 'production',
       [ENV_KEYS.S3_ENDPOINT]: 'http://storage.swiftdrop.example',
     };
 
@@ -98,10 +104,9 @@ describe('validateEnv storage configuration', () => {
     [ENV_KEYS.S3_SECRET_KEY, 'swiftdrop123'],
   ])('should reject known development credential %s=%s in production', (key, value) => {
     const config = {
-      ...BASE_CONFIG,
+      ...PROD_BASE_CONFIG,
       ...MAIL_CONFIG,
       ...PROD_STORAGE_CONFIG,
-      [ENV_KEYS.NODE_ENV]: 'production',
       [key]: value,
     };
 

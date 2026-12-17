@@ -1,4 +1,4 @@
-import { LANDING_SECTION_ID } from '../config/navigation';
+import { LANDING_SECTION_ID } from '@/shared/routes';
 import { HOW_IT_WORKS } from '../config/sections';
 import { LandingSection } from './LandingSection';
 import { ResponsiveText } from './ResponsiveText';

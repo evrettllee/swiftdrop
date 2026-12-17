@@ -7,7 +7,6 @@ import {
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 import { SERVICE_FAILURE_CODE } from '@/common/constants/service-failure-codes.constants';
-import { MS_PER_SECOND } from '@/common/constants/time.constants';
 import { SERVICE_NAME } from '@/common/enums/service-name.enum';
 import { describeError } from '@/common/utils/describe-error';
 import { ENV_KEYS } from '@/config/env.constants';
@@ -20,20 +19,22 @@ import type {
   CheckoutSession,
   CheckoutSessionInput,
   CheckoutSessionState,
+  GatewayRefund,
   PaymentEvent,
   SessionExpireResult,
 } from '@/modules/payments/types/payments.types';
 import { FAILURE_MESSAGES } from '@/modules/service-failures/constants/service-failures.constants';
 import { ServiceFailuresService } from '@/modules/service-failures/services/service-failures.service';
-import { mapStripeEvent, mapStripeSession } from '../mappers/stripe-event.mapper';
-import { isNotOpenSessionError, stripeFailureOf } from '../utils/stripe-failure';
-import {
-  SINGLE_ITEM_QUANTITY,
-  STRIPE_CHECKOUT_MODE,
-  STRIPE_METADATA_ORDER_ID_KEY,
-  STRIPE_REFUND_IDEMPOTENCY_PREFIX,
-} from '../constants/stripe.constants';
+import { STRIPE_REFUND_IDEMPOTENCY_PREFIX } from '../constants/stripe.constants';
 import { StripeCheckoutApi } from '../contracts/stripe-checkout.contract';
+import { mapStripeEvent, mapStripeSession } from '../mappers/stripe-event.mapper';
+import { mapStripeRefund } from '../mappers/stripe-refund.mapper';
+import {
+  isAlreadyRefundedError,
+  isNotOpenSessionError,
+  stripeFailureOf,
+} from '../utils/stripe-failure';
+import { buildCheckoutSessionParams } from '../utils/stripe-session-params';
 
 @Injectable()
 export class StripePaymentAdapter extends PaymentGateway {
@@ -51,24 +52,7 @@ export class StripePaymentAdapter extends PaymentGateway {
 
   async createCheckoutSession(input: CheckoutSessionInput): Promise<CheckoutSession> {
     const session = await this.call(() =>
-      this.client.createSession({
-        mode: STRIPE_CHECKOUT_MODE,
-        line_items: [
-          {
-            quantity: SINGLE_ITEM_QUANTITY,
-            price_data: {
-              currency: input.currency,
-              unit_amount: input.amountMinor,
-              product_data: { name: input.description },
-            },
-          },
-        ],
-        success_url: input.successUrl,
-        cancel_url: input.cancelUrl,
-        expires_at: Math.floor(input.expiresAt.getTime() / MS_PER_SECOND),
-        client_reference_id: String(input.orderId),
-        metadata: { [STRIPE_METADATA_ORDER_ID_KEY]: String(input.orderId) },
-      }),
+      this.client.createSession(buildCheckoutSessionParams(input)),
     );
 
     if (!session.url) {
@@ -106,10 +90,37 @@ export class StripePaymentAdapter extends PaymentGateway {
     return mapStripeSession(session);
   }
 
-  async refund(paymentRef: string): Promise<void> {
-    await this.call(() =>
-      this.client.createRefund(paymentRef, `${STRIPE_REFUND_IDEMPOTENCY_PREFIX}${paymentRef}`),
-    );
+  async refund(paymentRef: string): Promise<GatewayRefund> {
+    try {
+      const created = await this.client.createRefund(
+        paymentRef,
+        `${STRIPE_REFUND_IDEMPOTENCY_PREFIX}${paymentRef}`,
+      );
+
+      return mapStripeRefund(created);
+    } catch (error) {
+      if (isAlreadyRefundedError(error)) {
+        const existing = await this.findSingleExistingRefund(paymentRef);
+
+        if (existing) {
+          return existing;
+        }
+      }
+
+      throw this.unavailable(error);
+    }
+  }
+
+  async getRefund(refundId: string): Promise<GatewayRefund> {
+    const retrieved = await this.call(() => this.client.retrieveRefund(refundId));
+
+    return mapStripeRefund(retrieved);
+  }
+
+  async listRefunds(paymentRef: string): Promise<GatewayRefund[]> {
+    const refunds = await this.call(() => this.client.listRefunds(paymentRef));
+
+    return refunds.map(mapStripeRefund);
   }
 
   parseWebhook(rawBody: Buffer, signature: string): PaymentEvent | null {
@@ -130,6 +141,12 @@ export class StripePaymentAdapter extends PaymentGateway {
     return mapStripeEvent(event);
   }
 
+  private async findSingleExistingRefund(paymentRef: string): Promise<GatewayRefund | null> {
+    const existing = await this.listRefunds(paymentRef);
+
+    return existing.length === 1 ? existing[0] : null;
+  }
+
   private async call<T>(request: () => Promise<T>): Promise<T> {
     try {
       return await request();
@@ -138,7 +155,6 @@ export class StripePaymentAdapter extends PaymentGateway {
     }
   }
 
-  // Any unexpected failure of Stripe becomes one clear answer for the client, details go to the log.
   private unavailable(error: unknown): ServiceUnavailableException {
     this.logger.error(`Stripe request failed: ${describeError(error)}`);
     const failure = stripeFailureOf(error);

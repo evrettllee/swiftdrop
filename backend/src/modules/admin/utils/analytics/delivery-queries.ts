@@ -16,7 +16,8 @@ export function deliveryKpiSql({ current, previous }: AnalyticsPeriod): SQL {
       select ${orders.finishedAt} >= ${current.start} as is_current,
         (count(*) filter (where ${orders.promisedDeliveryAt} is not null))::int as total,
         (count(*) filter (where ${orders.finishedAt} <= ${orders.promisedDeliveryAt}))::int as on_time,
-        avg(extract(epoch from ${orders.finishedAt} - ${orders.paidAt}) / ${MINUTE_SECONDS}) as minutes
+        avg(case when ${orders.paidAt} is not null and ${orders.finishedAt} >= ${orders.paidAt}
+          then extract(epoch from ${orders.finishedAt} - ${orders.paidAt}) / ${MINUTE_SECONDS} end) as minutes
       from ${orders}
       where ${orders.status} = ${STATUS_SQL.DELIVERED}
         and ${orders.finishedAt} >= ${previous.start} and ${orders.finishedAt} < ${current.end}
@@ -26,7 +27,8 @@ export function deliveryKpiSql({ current, previous }: AnalyticsPeriod): SQL {
       select ${orders.firstAssignedAt} >= ${current.start} as is_current,
         (count(*) filter (where ${orders.firstAssignedAuto}))::int as auto,
         count(*)::int as total,
-        avg(extract(epoch from ${orders.firstAssignedAt} - ${orders.paidAt})) as search_seconds
+        avg(case when ${orders.confirmedAt} is not null and ${orders.firstAssignedAt} >= ${orders.confirmedAt}
+          then extract(epoch from ${orders.firstAssignedAt} - ${orders.confirmedAt}) end) as search_seconds
       from ${orders}
       where ${orders.firstAssignedAt} >= ${previous.start} and ${orders.firstAssignedAt} < ${current.end}
       group by 1

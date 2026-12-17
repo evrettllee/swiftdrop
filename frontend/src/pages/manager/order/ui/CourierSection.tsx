@@ -1,23 +1,21 @@
-import { ArrowsLeftRightIcon, PhoneIcon } from '@phosphor-icons/react';
+import { PhoneIcon } from '@phosphor-icons/react';
 import { formatCourierVehicle, formatCourierVehicleShort } from '@/entities/courier';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { buildTelHref, formatPhone, getNameInitials } from '@/shared/lib/format';
 import type { ManagerOrderCourier } from '@/shared/staff-api';
 import { Avatar } from '@/shared/ui/avatar';
-import { Button } from '@/shared/ui/button';
 import { OutlineIconLink } from '@/shared/ui/icon-button';
 import { Section } from '@/shared/ui/section';
-import { ACTION_TEXTS, MANAGER_ORDER_TEXTS } from '../config/texts';
+import { MANAGER_ORDER_TEXTS } from '../config/texts';
 import { toCourierVehicle } from '../lib/order-facts';
 
 const DETAILS_SEPARATOR = ', ';
 
 type CourierSectionProps = {
   courier: ManagerOrderCourier;
-  onReassign: (() => void) | null;
 };
 
-export function CourierSection({ courier, onReassign }: CourierSectionProps) {
+export function CourierSection({ courier }: CourierSectionProps) {
   const vehicle = courier.vehicle === null ? null : toCourierVehicle(courier.vehicle);
   const phone = courier.phone === null ? null : formatPhone(courier.phone);
   const telHref = courier.phone === null ? null : buildTelHref(courier.phone);
@@ -45,23 +43,6 @@ export function CourierSection({ courier, onReassign }: CourierSectionProps) {
           <OutlineIconLink href={telHref} aria-label={MANAGER_ORDER_TEXTS.CALL_COURIER}>
             <PhoneIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />
           </OutlineIconLink>
-        )}
-        {onReassign === null ? null : (
-          <span className="hidden lg:contents">
-            <Button
-              variant="secondary"
-              icon={
-                <ArrowsLeftRightIcon
-                  size={ICON_SIZE.MEDIUM}
-                  weight={ICON_WEIGHT}
-                  aria-hidden="true"
-                />
-              }
-              onClick={onReassign}
-            >
-              {ACTION_TEXTS.REASSIGN_SHORT}
-            </Button>
-          </span>
         )}
       </div>
     </Section>

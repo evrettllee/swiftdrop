@@ -77,8 +77,14 @@ describe('Persistent support ticket notifications (e2e)', () => {
     );
     expect(pmTypes).toContain(NOTIFICATION_EVENT_TYPE.SUPPORT_TICKET_REPLY);
     expect(pmTypes).toContain(NOTIFICATION_EVENT_TYPE.SUPPORT_TICKET_CLOSED);
-    expect(pmTypes).not.toContain(NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE);
-    expect(pmAfterCreate.every((row) => row.category === NOTIFICATION_CATEGORY.SUPPORT)).toBe(true);
+    expect(
+      pmAfterCreate.every(
+        (row) =>
+          row.category === NOTIFICATION_CATEGORY.SUPPORT &&
+          row.body.includes('№') &&
+          !/#\d+/.test(row.body),
+      ),
+    ).toBe(true);
     expect(await listDbUserNotifications(db, uninvolvedManager.userId)).toHaveLength(1);
 
     const authorTypes = (await listDbUserNotifications(db, author.userId)).map(

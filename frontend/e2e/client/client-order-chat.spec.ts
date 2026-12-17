@@ -90,10 +90,41 @@ test('should load the older messages at the top and keep the shown ones in place
   ).not.toBeInViewport();
 });
 
+test('should keep shown messages in place while older history is still loading', async ({
+  page,
+}) => {
+  await openClientChatOrder(page, courierMessages(45));
+  await clientChat.button(page).click();
+  const log = clientChat.log(page);
+  await expect(log.getByText('Сообщение курьера 45')).toBeVisible();
+
+  const { promise: olderGate, resolve: releaseOlder } = Promise.withResolvers<void>();
+  await page.route('**/messages*beforeId=*', async (route) => {
+    await olderGate;
+    await route.fallback();
+  });
+
+  await log.evaluate((element) => element.scrollTo({ top: 0 }));
+  const initialTop = await messageTop(page, 'Сообщение курьера 16');
+
+  await expect(log).toHaveAttribute('aria-busy', 'true');
+  const statusBar = clientChat.panel(page).getByRole('status');
+  await expect(statusBar).toBeVisible();
+  const [statusBox, dayBox] = await Promise.all([
+    statusBar.boundingBox(),
+    log.getByRole('heading', { level: 3 }).first().boundingBox(),
+  ]);
+  expect((statusBox?.y ?? 0) + (statusBox?.height ?? 0)).toBeLessThanOrEqual(dayBox?.y ?? 0);
+  expect(await messageTop(page, 'Сообщение курьера 16')).toBeCloseTo(initialTop, 0);
+
+  releaseOlder();
+  await expect(log.getByText('Сообщение курьера 1', { exact: true })).toBeAttached();
+  await expect(log).toHaveAttribute('aria-busy', 'false');
+  await expect.poll(() => messageTop(page, 'Сообщение курьера 16')).toBeCloseTo(initialTop, 0);
+});
+
 test('should close the chat for writing once the order is delivered', async ({ page }) => {
-  const { chat } = await openClientChatOrder(page, courierMessages(1), ORDER_STATUS.DELIVERED);
-  chat.canSend = false;
-  await page.reload();
+  await openClientChatOrder(page, courierMessages(1), ORDER_STATUS.DELIVERED);
 
   await clientChat.button(page).click();
 

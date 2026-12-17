@@ -32,8 +32,31 @@ test('should count the couriers the order was offered to while it waits for a ma
 
   expect(getStatusLine({ order, pickupEtaAt: null, nowMs: START_MS + 41 * MINUTE })).toEqual({
     tone: STATUS_LINE_TONE.WARNING,
-    title: 'Автоназначение не нашло курьера',
+    title: 'Требуется назначить курьера',
     text: 'Заказ предлагали 3 курьерам, никто не принял. Ждёт назначения 35 мин.',
+  });
+});
+
+test('should show pending courier offer info and expired awaiting state for manager searching statuses', () => {
+  const confirmedWithOffer = managerOrder({
+    status: ORDER_STATUS.CONFIRMED,
+    offers: [offer(1, 'expired'), offer(2, 'pending')],
+    assignmentExpiresAt: at(21),
+  });
+
+  expect(
+    getStatusLine({ order: confirmedWithOffer, pickupEtaAt: null, nowMs: START_MS + 12 * MINUTE }),
+  ).toEqual({
+    tone: STATUS_LINE_TONE.NONE,
+    title: 'Автоматический поиск курьера',
+    text: 'Заказ предложен 2 курьерам. Ждём ответ: Курьер 2.',
+  });
+  expect(
+    getStatusLine({ order: confirmedWithOffer, pickupEtaAt: null, nowMs: START_MS + 21 * MINUTE }),
+  ).toEqual({
+    tone: STATUS_LINE_TONE.WARNING,
+    title: 'Время поиска истекло',
+    text: 'Обновляем статус заказа.',
   });
 });
 
@@ -82,6 +105,27 @@ test('should give the reason of a cancel by the staff', () => {
     tone: STATUS_LINE_TONE.DANGER,
     title: 'Заказ отменён',
     text: 'Отменён сотрудником в 15:00, Ольга М. Причина: Адрес вне зоны',
+  });
+});
+
+test('should show the reason when cancelled automatically after search timeout', () => {
+  const order = managerOrder({
+    status: ORDER_STATUS.CANCELLED,
+    history: [
+      {
+        status: ORDER_STATUS.CANCELLED,
+        changedAt: at(20),
+        actor: 'system',
+        actorName: null,
+        comment: 'Не удалось найти свободного курьера за отведённое время.',
+      },
+    ],
+  });
+
+  expect(getStatusLine({ order, pickupEtaAt: null, nowMs: START_MS })).toEqual({
+    tone: STATUS_LINE_TONE.DANGER,
+    title: 'Заказ отменён',
+    text: 'Отменён автоматически в 15:07. Причина: Не удалось найти свободного курьера за отведённое время.',
   });
 });
 

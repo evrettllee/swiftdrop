@@ -10,7 +10,7 @@ import {
   COURIER_OFFERS_ROUTES,
   OFFER_ID_ROUTE_PARAM,
 } from '@/modules/assignment/constants/assignment.constants';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
 import { createTestApp } from '@test/support/app';
 import { addCourierSession, insertOffer } from '@test/support/assignment';
@@ -19,7 +19,12 @@ import { CAR, COURIER_ACCOUNT, SECOND_COURIER_ACCOUNT } from '@test/support/cour
 import { MINSK_PICKUP } from '@test/support/fixtures';
 import { postApi } from '@test/support/http';
 import { createManager } from '@test/support/manager';
-import { postAssign, postReassign, postRestartAssignment } from '@test/support/manager-assignment';
+import {
+  postAssign,
+  postConfirm,
+  postReassign,
+  postRestartAssignment,
+} from '@test/support/manager-assignment';
 import { placeOrders, setOrderStatus } from '@test/support/orders';
 import {
   CHECKOUT_SESSION,
@@ -28,6 +33,7 @@ import {
   PAYMENT_REF,
   postWebhook,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -85,17 +91,26 @@ describe('Order facts for analytics (e2e)', () => {
       orderId,
       sessionId: CHECKOUT_SESSION.sessionId,
       paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
     const paidAt = (await readOrder()).paidAt;
+    await postConfirm(app, manager, orderId).expect(HttpStatus.OK);
+    const confirmedAt = (await readOrder()).confirmedAt;
     await setOrderStatus(db, orderId, ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT);
     await postRestartAssignment(app, manager, orderId, { expectedCourierId: null }).expect(
       HttpStatus.OK,
     );
 
-    expect(paidAt).toEqual(await firstHistoryAt(ORDER_STATUS.CONFIRMED));
-    expect(await readOrder()).toMatchObject({ status: ORDER_STATUS.CONFIRMED, paidAt });
+    expect(paidAt).toEqual(await firstHistoryAt(ORDER_STATUS.AWAITING_CONFIRMATION));
+    expect(confirmedAt).toEqual(await firstHistoryAt(ORDER_STATUS.CONFIRMED));
+    expect(await readOrder()).toMatchObject({
+      status: ORDER_STATUS.CONFIRMED,
+      paidAt,
+      confirmedAt,
+    });
   });
 
   it('should mark an accepted offer as an automatic first assignment', async () => {

@@ -10,6 +10,7 @@ import {
 } from '../../../src/shared/api/request-config';
 import { APP_ROUTES } from '../../../src/shared/routes/app-routes';
 import { paceStandLogin } from '../admin/admin-pace';
+import { COURIER_STORAGE_STATE_PATH, readSavedCookies } from '../stand';
 
 // Couriers are not registered through the API: the account comes from the seed of the backend,
 // and its email and password are given to the tests through these variables.
@@ -68,7 +69,12 @@ export async function signInCourierByApi(request: APIRequestContext): Promise<vo
 }
 
 export async function signInAsCourier(page: Page): Promise<void> {
-  await signInCourierByApi(page.request);
+  const cookies = readSavedCookies(COURIER_STORAGE_STATE_PATH);
+  if (cookies !== null) {
+    await page.context().addCookies(cookies);
+  } else {
+    await signInCourierByApi(page.request);
+  }
   await page.goto(APP_ROUTES.COURIER_WORK);
 }
 

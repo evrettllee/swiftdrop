@@ -73,7 +73,10 @@ export const OrderRow = memo(function OrderRow({
       </TableCell>
       {isAttention ? (
         <TableCell>
-          <WaitingTime order={order} now={now} />
+          <div className="flex flex-col gap-0.5">
+            <OrderStatusBadge status={order.status} audience={STATUS_AUDIENCE.STAFF} />
+            <WaitingTime order={order} now={now} />
+          </div>
         </TableCell>
       ) : (
         <CourierAndStatus order={order} now={now} />

@@ -30,6 +30,7 @@ import {
   title,
 } from '../support/courier/delivery-steps';
 import { stubMapbox } from '../support/mapbox';
+import { confirmOrderAndAwaitSearch } from '../support/manager/stand-manager';
 import { payOrder } from '../support/stripe-webhook';
 
 // The whole slice on the real backend: only Mapbox, Stripe and the position of the device are
@@ -45,12 +46,14 @@ let clientContext: BrowserContext | undefined;
 let courier: Page;
 let client: Page;
 let vehicleToRestore: CourierMe['vehicle'] | undefined;
+let courierSignedIn = false;
 
 function clientStatus(label: string) {
   return client.getByRole('status').filter({ hasText: label });
 }
 
-test.beforeAll(async ({ browser }) => {
+test.beforeAll(async ({ browser }, testInfo) => {
+  testInfo.setTimeout(TEST_TIMEOUT_MS);
   requireDeliveryFlow();
   courierContext = await browser.newContext({
     geolocation: PICKUP_POSITION,
@@ -59,6 +62,7 @@ test.beforeAll(async ({ browser }) => {
   courier = await courierContext.newPage();
   await stubMapbox(courier);
   await signInAsCourier(courier);
+  courierSignedIn = true;
   await courier.waitForURL((url) => url.pathname.startsWith('/courier'));
   vehicleToRestore = await prepareCourier(courier.request);
   await courier.goto(APP_ROUTES.COURIER_WORK);
@@ -71,14 +75,16 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test.afterAll(async () => {
-  if (courierContext !== undefined) {
+  if (courierSignedIn) {
     await releaseCourier(courier.request, vehicleToRestore);
   }
   await courierContext?.close();
   await clientContext?.close();
 });
 
-test('should deliver an order from the payment to the history of the courier', async () => {
+test('should deliver an order from the payment to the history of the courier', async ({
+  browser,
+}) => {
   test.setTimeout(TEST_TIMEOUT_MS);
   const deliveredBefore = await getDeliveredToday(courier.request);
   let orderId = 0;
@@ -95,8 +101,10 @@ test('should deliver an order from the payment to the history of the courier', a
     orderId = placed.orderId;
     await payOrder(client.request, placed.orderId, placed.sessionId);
     await client.goto(getOrderPath(orderId));
-    await expect(client.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toBeVisible();
   });
+
+  await test.step('manager confirms the paid order and courier search starts', () =>
+    confirmOrderAndAwaitSearch(browser, client, orderId, POLL_TIMEOUT_MS));
 
   await test.step('courier sees the offer and accepts it', () => acceptOffer(courier));
 
@@ -107,7 +115,7 @@ test('should deliver an order from the payment to the history of the courier', a
     await expect(
       client.getByText(VEHICLE_TYPE_META[vehicle?.type ?? 'car'].label).first(),
     ).toBeVisible();
-    await expect(client.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toHaveCount(0);
+    await expect(client.getByRole('heading', { name: 'Ищем курьера' })).toHaveCount(0);
   });
 
   await test.step('courier picks the parcel up and departs', () => pickUpAndDepart(courier));

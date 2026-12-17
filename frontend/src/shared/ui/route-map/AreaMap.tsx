@@ -7,6 +7,7 @@ import { usePrefersReducedMotion } from '@/shared/lib/dom';
 import type { GeoPoint } from '@/shared/lib/geo';
 import type { MapRoute } from '@/shared/lib/route-lines';
 import { toLatLng } from './lat-lng';
+import { isMapAttached } from './map-lifecycle';
 import {
   MAP_ATTRIBUTION_POSITION,
   MAP_CLASS,
@@ -106,16 +107,16 @@ export function AreaMap({
   useFitArea(map, pickup, areaCenter, areaRadiusM, courierPoint, route.lines);
 
   useEffect(() => {
-    if (isFullscreen) {
-      map?.scrollWheelZoom.enable();
-    } else {
-      map?.scrollWheelZoom.disable();
+    if (isMapAttached(map)) {
+      map.scrollWheelZoom[isFullscreen ? 'enable' : 'disable']();
     }
   }, [map, isFullscreen]);
 
   // The zoom of the map of the position on the work page.
   function handleLocate(point: GeoPoint): void {
-    map?.setView(toLatLng(point), MAP_ZOOM.FOCUS, { animate: !prefersReducedMotion });
+    if (isMapAttached(map)) {
+      map.setView(toLatLng(point), MAP_ZOOM.FOCUS, { animate: !prefersReducedMotion });
+    }
   }
 
   if (!IS_MAPBOX_CONFIGURED) {

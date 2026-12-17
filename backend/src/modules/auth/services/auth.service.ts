@@ -5,17 +5,19 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import { ROLE, type RoleName } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { RealtimeEventsService } from '@/modules/realtime/services/realtime-events.service';
 import { UsersService } from '@/modules/users/services/users.service';
 import type { UserWithAvatar, UserWithRole } from '@/modules/users/types/users.types';
-import { AUTH_ERROR_MESSAGES } from '../constants/access.constants';
+import { AUTH_ERROR_MESSAGES, LOGIN_EMAIL_THROTTLE } from '../constants/access.constants';
 import { PASSWORD_LINK_INVALID_MESSAGE } from '../constants/password-links.constants';
 import type { AuthResult, OAuthProfile } from '../types/auth.types';
 import type { LoginDto } from '../dto/login.dto';
 import type { RegisterDto } from '../dto/register.dto';
+import { enforceEmailThrottle } from '../utils/email-throttle';
 import { EmailVerificationService } from './email-verification.service';
 import { OAuthService } from './oauth.service';
 import { isWellFormedLinkToken, PasswordLinksService } from './password-links.service';
@@ -26,6 +28,7 @@ import { TokensService } from './tokens.service';
 export class AuthService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
+    @Inject(ThrottlerStorage) private readonly throttlerStorage: ThrottlerStorage,
     private readonly usersService: UsersService,
     private readonly passwordService: PasswordService,
     private readonly tokensService: TokensService,
@@ -67,6 +70,8 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<AuthResult> {
+    await enforceEmailThrottle(this.throttlerStorage, dto.email, LOGIN_EMAIL_THROTTLE);
+
     const user = await this.usersService.findByEmail(dto.email);
     const isPasswordValid = await this.passwordService.verify(
       user?.passwordHash ?? null,

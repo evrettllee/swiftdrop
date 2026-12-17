@@ -9,7 +9,7 @@ import { MAX_OFFERS_PER_ORDER } from '@/modules/assignment/constants/assignment.
 import { OrderDispatchService } from '@/modules/assignment/services/order-dispatch.service';
 import { UNPAID_ORDER_TTL_MS } from '@/modules/orders/constants/orders.constants';
 import { UnpaidOrdersService } from '@/modules/orders/services/unpaid-orders.service';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
 import { createTestApp } from '@test/support/app';
 import { insertBareCouriers, insertOffer } from '@test/support/assignment';
@@ -29,6 +29,7 @@ import {
   PAYMENT_REF,
   postWebhook,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -76,20 +77,22 @@ describe('Order status events of the client and the system (e2e)', () => {
     await app.close();
   });
 
-  it('should send confirmed when the payment webhook arrives', async () => {
+  it('should send awaiting_confirmation when the payment webhook arrives', async () => {
     await insertPayment(db, orderId, { checkoutSessionId: CHECKOUT_SESSION.sessionId });
     gateway.parseWebhook.mockReturnValue({
       type: PAYMENT_EVENT.PAID,
       orderId,
       sessionId: CHECKOUT_SESSION.sessionId,
       paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
     const client = await watchOrderStatus(sockets, baseUrl, clientCookies, orderId);
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
 
     await settle(client);
-    expect(client.events).toEqual([statusEvent(ORDER_STATUS.CONFIRMED)]);
+    expect(client.events).toEqual([statusEvent(ORDER_STATUS.AWAITING_CONFIRMATION)]);
   });
 
   it('should send cancelled when the client cancels, and nothing to an outsider', async () => {

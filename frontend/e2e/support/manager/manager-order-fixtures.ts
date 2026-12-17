@@ -1,58 +1,39 @@
 import { ORDER_STATUS, type OrderStatus } from '../../../src/shared/api/endpoints/order';
-import type { ManagerOrderActions } from '../../../src/shared/staff-api/manager-order';
-import { fromFixedNow } from '../clock';
+import {
+  BASE_PAYMENT,
+  COURIER_ID,
+  entry,
+  INITIAL_HISTORY,
+  INITIAL_OFFERS,
+  minutesAgo,
+  minutesAhead,
+  NO_ACTIONS,
+  POINT,
+} from './manager-order-base';
 
+export { COURIER_ID, minutesAhead };
 export const MANAGER_ORDER_ID = 48231;
-export const COURIER_ID = 12;
 export const COURIER_POINT = { latitude: 53.905, longitude: 27.54 };
 
-const MINUTE = 60_000;
-
-function minutesAgo(minutes: number): string {
-  return fromFixedNow(-minutes * MINUTE).toISOString();
-}
-
-export function minutesAhead(minutes: number): string {
-  return fromFixedNow(minutes * MINUTE).toISOString();
-}
-
-const POINT = { city: 'Минск', house: '120', apartment: null };
-
-type HistoryEntry = {
-  status: OrderStatus;
-  changedAt: string;
-  actor: string;
-  actorName: string | null;
-  comment: string | null;
-};
-
-function entry(status: OrderStatus, minutes: number, actor = 'system'): HistoryEntry {
-  return { status, changedAt: minutesAgo(minutes), actor, actorName: null, comment: null };
-}
-
-function offer(courierId: number, name: string, status: string, minutes: number) {
-  return {
-    round: 1,
-    courier: { id: courierId, name, vehicleType: 'car' },
-    status,
-    pickupEtaSec: 6 * 60,
-    offeredAt: minutesAgo(minutes),
-    respondedAt: null,
-  };
-}
-
-const NO_ACTIONS: ManagerOrderActions = {
-  canAssign: false,
-  canReassign: false,
-  canRestartAutoAssign: false,
-  canCancel: false,
-};
+const TICKETS = [
+  {
+    id: 91,
+    topic: 'order_problem',
+    subject: 'Курьер не может найти подъезд',
+    status: 'open',
+    awaitingStaff: true,
+    lastMessageAt: minutesAgo(4),
+    author: 'client',
+  },
+];
 
 export function awaitingOrder() {
   return {
     id: MANAGER_ORDER_ID,
     status: ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT as OrderStatus,
     createdAt: minutesAgo(41),
+    paidAt: minutesAgo(40) as string | null,
+    confirmedAt: minutesAgo(40) as string | null,
     statusChangedAt: minutesAgo(35),
     finishedAt: null as string | null,
     estimatedDeliveryAt: null as string | null,
@@ -72,22 +53,40 @@ export function awaitingOrder() {
       tariffName: 'Минск, стандарт',
     },
     payment: {
+      ...BASE_PAYMENT,
       state: 'paid',
       paidAt: minutesAgo(40) as string | null,
       refundedAt: null as string | null,
     },
-    history: [
-      entry(ORDER_STATUS.PENDING, 41, 'client'),
-      entry(ORDER_STATUS.CONFIRMED, 40),
-      entry(ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT, 35),
-    ],
-    offers: [
-      offer(1, 'Дмитрий Соколов', 'expired', 40),
-      offer(2, 'Алина Гордей', 'declined', 39),
-      offer(3, 'Никита Волчек', 'revoked', 38),
-    ],
+    history: INITIAL_HISTORY,
+    offers: INITIAL_OFFERS,
     tickets: [] as object[],
+    review: null as object | null,
     actions: { ...NO_ACTIONS, canAssign: true, canRestartAutoAssign: true, canCancel: true },
+    serverNow: minutesAgo(0),
+    confirmationExpiresAt: null as string | null,
+    autoSearchEndsAt: null as string | null,
+    assignmentExpiresAt: null as string | null,
+    actionsExpireAt: null as string | null,
+    rejectionReason: null as string | null,
+  };
+}
+
+export function moderationOrder(): RawManagerOrder {
+  const order = awaitingOrder();
+  return {
+    ...order,
+    status: ORDER_STATUS.AWAITING_CONFIRMATION,
+    confirmedAt: null,
+    statusChangedAt: minutesAgo(1),
+    history: [
+      entry(ORDER_STATUS.PENDING, 2, 'client'),
+      entry(ORDER_STATUS.AWAITING_CONFIRMATION, 1),
+    ],
+    offers: [],
+    actions: { ...NO_ACTIONS, canConfirm: true, canReject: true },
+    confirmationExpiresAt: minutesAhead(4),
+    actionsExpireAt: minutesAhead(4),
   };
 }
 
@@ -95,7 +94,6 @@ export type RawManagerOrder = ReturnType<typeof awaitingOrder>;
 
 export function assignedOrder(): RawManagerOrder {
   const order = awaitingOrder();
-
   return {
     ...order,
     status: ORDER_STATUS.COURIER_ASSIGNED,
@@ -106,29 +104,20 @@ export function assignedOrder(): RawManagerOrder {
       name: 'Андрей Король',
       phone: '+375293771290',
       vehicle: { type: 'car', brand: 'Renault', model: 'Logan', plate: '4521 KE-7' },
+      ratingAverage: null as number | null,
+      ratingCount: 0,
     },
     history: [
       ...order.history,
       { ...entry(ORDER_STATUS.COURIER_ASSIGNED, 3, 'staff'), actorName: 'Ольга М.' },
     ],
-    tickets: [
-      {
-        id: 91,
-        topic: 'order_problem',
-        subject: 'Курьер не может найти подъезд',
-        status: 'open',
-        awaitingStaff: true,
-        lastMessageAt: minutesAgo(4),
-        author: 'client',
-      },
-    ],
+    tickets: TICKETS,
     actions: { ...NO_ACTIONS, canReassign: true, canRestartAutoAssign: true, canCancel: true },
   };
 }
 
 export function deliveredOrder(): RawManagerOrder {
   const order = assignedOrder();
-
   return {
     ...order,
     status: ORDER_STATUS.DELIVERED,
@@ -142,12 +131,17 @@ export function deliveredOrder(): RawManagerOrder {
 
 export function cancelledOrder(): RawManagerOrder {
   const order = awaitingOrder();
-
   return {
     ...order,
     status: ORDER_STATUS.CANCELLED,
     statusChangedAt: minutesAgo(2),
-    payment: { state: 'refunded', paidAt: minutesAgo(40), refundedAt: minutesAgo(2) },
+    payment: {
+      ...BASE_PAYMENT,
+      state: 'refunded',
+      paidAt: minutesAgo(40),
+      refundedAt: minutesAgo(2),
+      refundStatus: 'succeeded',
+    },
     history: [
       ...order.history,
       {

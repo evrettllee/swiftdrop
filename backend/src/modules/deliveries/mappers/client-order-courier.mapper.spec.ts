@@ -21,6 +21,7 @@ const ROW: ClientOrderCourierRow = {
 // Whether the client gets the phone in each status, when the database gave it.
 const PHONE_BY_STATUS = {
   pending: false,
+  awaiting_confirmation: false,
   confirmed: false,
   awaiting_manual_assignment: false,
   courier_assigned: true,

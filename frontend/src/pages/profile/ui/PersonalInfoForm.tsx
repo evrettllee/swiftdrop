@@ -90,7 +90,7 @@ export function PersonalInfoForm({ profile, onProfileUpdated }: PersonalInfoForm
         {...field(PROFILE_FIELD.PHONE)}
       />
       {formError === null ? null : <InlineAlert variant="error">{formError}</InlineAlert>}
-      <div>
+      <div className="flex flex-col gap-2 *:w-full lg:flex-row-reverse lg:justify-start lg:gap-3 lg:*:w-auto">
         <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
           {isSubmitting ? PROFILE_TEXTS.SAVING_CHANGES : PROFILE_TEXTS.SAVE_CHANGES}
         </Button>

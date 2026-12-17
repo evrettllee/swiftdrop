@@ -1,4 +1,18 @@
+import { z } from 'zod';
 import { ORDER_STATUS, type OrderStatus } from '@/shared/api';
+
+export const managerOrderActionsSchema = z.object({
+  canConfirm: z.boolean(),
+  canReject: z.boolean(),
+  canAssign: z.boolean(),
+  canReassign: z.boolean(),
+  canRestartAutoAssign: z.boolean(),
+  canCancel: z.boolean(),
+});
+
+export const STAFF_MODERATION_STATUSES: readonly OrderStatus[] = [
+  ORDER_STATUS.AWAITING_CONFIRMATION,
+];
 
 export const STAFF_ASSIGNABLE_STATUSES: readonly OrderStatus[] = [
   ORDER_STATUS.CONFIRMED,
@@ -32,12 +46,17 @@ export type UnsuitableReason = (typeof UNSUITABLE_REASON)[keyof typeof UNSUITABL
 export const ORDER_REFUND = {
   NONE: 'none',
   PENDING: 'pending',
+  REQUIRES_ACTION: 'requires_action',
+  FAILED: 'failed',
   REFUNDED: 'refunded',
 } as const;
 
 export type OrderRefund = (typeof ORDER_REFUND)[keyof typeof ORDER_REFUND];
 
 export const ACTION_CONFLICT = {
+  ORDER_NOT_CONFIRMABLE: 'ORDER_NOT_CONFIRMABLE',
+  ORDER_NOT_REJECTABLE: 'ORDER_NOT_REJECTABLE',
+  MODERATION_DEADLINE_EXPIRED: 'MODERATION_DEADLINE_EXPIRED',
   ORDER_NOT_ASSIGNABLE: 'ORDER_NOT_ASSIGNABLE',
   ORDER_NOT_REASSIGNABLE: 'ORDER_NOT_REASSIGNABLE',
   ORDER_NOT_RESTARTABLE: 'ORDER_NOT_RESTARTABLE',

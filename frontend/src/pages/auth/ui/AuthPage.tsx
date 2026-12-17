@@ -94,12 +94,12 @@ export function AuthPage() {
       />
       <div className="mt-6">
         <TabPanel idPrefix={AUTH_ID_PREFIX} id={AUTH_TAB.LOGIN} activeId={tab}>
-          <AuthPanel title={AUTH_TEXTS.TITLE_LOGIN} showConsent={false}>
+          <AuthPanel title={AUTH_TEXTS.TITLE_LOGIN} showConsent>
             <LoginForm />
           </AuthPanel>
         </TabPanel>
         <TabPanel idPrefix={AUTH_ID_PREFIX} id={AUTH_TAB.REGISTER} activeId={tab}>
-          <AuthPanel title={AUTH_TEXTS.TITLE_REGISTER} showConsent>
+          <AuthPanel title={AUTH_TEXTS.TITLE_REGISTER} showConsent={false}>
             <RegisterForm />
           </AuthPanel>
         </TabPanel>

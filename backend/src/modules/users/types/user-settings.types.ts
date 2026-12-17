@@ -6,14 +6,12 @@ export type StoredNotificationCategories = Record<string, unknown>;
 export type ClientNotificationPreferences = {
   orders: boolean;
   payments: boolean;
-  chat: boolean;
   support: boolean;
   security: true;
 };
 
 export type CourierNotificationPreferences = {
   orders: boolean;
-  chat: boolean;
   support: boolean;
   reviews: boolean;
   security: true;

@@ -5,11 +5,11 @@ import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { payments } from '@/database/schema';
+import { orders, payments } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
 import { ORDERS_ROUTES } from '@/modules/orders/constants/orders.constants';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { createTestApp } from '@test/support/app';
 import { COOKIE_HEADER, registerUser } from '@test/support/auth';
 import { getApi } from '@test/support/http';
@@ -20,6 +20,7 @@ import {
   postWebhook,
   readPaymentStatus,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -78,24 +79,49 @@ describe('Two paid payments of one order (e2e)', () => {
     }
 
     for (const event of events) {
-      gateway.parseWebhook.mockReturnValueOnce({ type: PAYMENT_EVENT.PAID, orderId, ...event });
+      gateway.parseWebhook.mockReturnValueOnce({
+        type: PAYMENT_EVENT.PAID,
+        orderId,
+        amountMinor: VALID_ORDER_AMOUNT_MINOR,
+        currency: PAYMENT_CURRENCY,
+        ...event,
+      });
       await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
     }
 
     return { earlierId, laterId };
   }
 
-  it.each(['earlier-first', 'later-first'] as const)(
-    'should keep the earliest payment and refund the other one when both are paid (%s)',
-    async (eventOrder) => {
+  const CASES = [
+    {
+      eventOrder: 'earlier-first' as const,
+      kept: 'earlier' as const,
+      refundedRef: LATER_PAYMENT_REF,
+    },
+    {
+      eventOrder: 'later-first' as const,
+      kept: 'later' as const,
+      refundedRef: EARLIER_PAYMENT_REF,
+    },
+  ];
+
+  it.each(CASES)(
+    'should keep settled payment and refund duplicate when both are paid ($eventOrder)',
+    async ({ eventOrder, kept, refundedRef }) => {
       const { earlierId, laterId } = await payBothAttempts(eventOrder);
+      const expectedSettled = kept === 'earlier' ? earlierId : laterId;
+      const expectedRefunded = kept === 'earlier' ? laterId : earlierId;
+      const [order] = await db
+        .select({ settledPaymentId: orders.settledPaymentId })
+        .from(orders)
+        .where(eq(orders.orderId, orderId));
 
-      expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
-      expect(await readPaymentStatus(db, earlierId)).toBe(PAYMENT_STATUS.PAID);
-      expect(await readPaymentStatus(db, laterId)).toBe(PAYMENT_STATUS.REFUNDED);
+      expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.AWAITING_CONFIRMATION);
+      expect(order.settledPaymentId).toBe(expectedSettled);
+      expect(await readPaymentStatus(db, expectedSettled)).toBe(PAYMENT_STATUS.PAID);
+      expect(await readPaymentStatus(db, expectedRefunded)).toBe(PAYMENT_STATUS.REFUNDED);
       expect(gateway.refund).toHaveBeenCalledTimes(1);
-      expect(gateway.refund).toHaveBeenCalledWith(LATER_PAYMENT_REF);
-
+      expect(gateway.refund).toHaveBeenCalledWith(refundedRef);
       const details = await getApi(app, `${ORDERS_ROUTES.BASE}/${orderId}`)
         .set(COOKIE_HEADER, clientCookies)
         .expect(HttpStatus.OK);
@@ -114,6 +140,8 @@ describe('Two paid payments of one order (e2e)', () => {
       orderId,
       sessionId: later.sessionId,
       paymentRef: LATER_PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);

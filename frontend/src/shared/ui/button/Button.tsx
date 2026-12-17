@@ -11,7 +11,7 @@ const BASE_CLASS = `relative inline-flex items-center justify-center gap-1 white
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   default: 'min-h-11 px-4 py-2 text-body font-semibold',
-  compact: 'min-h-10 px-3 py-1.5 text-small font-semibold lg:min-h-9',
+  compact: 'min-h-11 px-3 py-1.5 text-small font-semibold lg:min-h-9',
 };
 
 // A loading button is disabled too, but keeps the look of its variant (design system §8): the
@@ -53,6 +53,7 @@ function buildClassName(
   fullWidth: boolean,
   isLoading: boolean,
   align: ButtonAlign = 'center',
+  extraClassName = '',
 ): string {
   return joinClassNames(
     BASE_CLASS,
@@ -62,6 +63,7 @@ function buildClassName(
     fullWidth ? 'w-full' : '',
     // A disabled button still takes the hover of its variant: none while it is busy.
     isLoading ? 'pointer-events-none' : '',
+    extraClassName,
   );
 }
 
@@ -84,6 +86,7 @@ export function Button({
   icon,
   children,
   type = 'button',
+  className = '',
   ...rest
 }: ButtonProps) {
   return (
@@ -91,7 +94,7 @@ export function Button({
       type={type}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
-      className={buildClassName(variant, size, fullWidth, loading, align)}
+      className={buildClassName(variant, size, fullWidth, loading, align, className)}
       {...rest}
     >
       <span

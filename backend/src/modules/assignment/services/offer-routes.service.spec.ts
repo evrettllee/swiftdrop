@@ -10,10 +10,13 @@ const DELIVERY = { latitude: 53.9075, longitude: 27.457 };
 
 const ORDER: DispatchOrder = {
   orderId: 1,
+  status: 'confirmed',
   pickup: PICKUP,
   delivery: DELIVERY,
   parcel: { weightKg: 1, lengthCm: 20, widthCm: 15, heightCm: 10, isFragile: false },
   round: 1,
+  paidAt: new Date('2026-10-30T11:55:00Z'),
+  confirmedAt: new Date('2026-10-30T11:56:00Z'),
 };
 
 const BY_CAR: CourierCandidate = {

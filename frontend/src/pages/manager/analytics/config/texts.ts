@@ -30,7 +30,7 @@ export const PERIOD_TEXTS = {
   TO: 'По',
   REQUIRED: 'Укажите обе даты периода',
   REVERSED: 'Начало периода позже его конца',
-  TOO_LONG: 'Период — не больше 92 дней',
+  TOO_LONG: 'Период не больше 92 дней',
 } as const;
 
 export const KPI_TEXTS = {
@@ -39,6 +39,7 @@ export const KPI_TEXTS = {
   DELIVERY_TIME: 'Среднее время доставки',
   DELIVERY_TIME_SHORT: 'Время доставки',
   CANCELLED: 'Отменено',
+  REJECTED: 'Отклонено',
   REVENUE: 'Выручка',
   SEARCH: 'Поиск курьера',
   NO_PREVIOUS: 'нет данных за прошлый период',
@@ -68,10 +69,12 @@ export const CHART_TEXTS = {
   HOURS_NOTE: 'Заказов в час в среднем за период',
   DELIVERED: 'Доставлены',
   CANCELLED: 'Отменены',
+  REJECTED: 'Отклонены',
   IN_PROGRESS: 'В работе',
   NO_HOURS: 'заказов не было',
   delivered: (count: string) => `доставлено ${count}`,
   cancelled: (count: string) => `отменено ${count}`,
+  rejected: (count: string) => `отклонено ${count}`,
   inProgress: (count: string) => `в работе ${count}`,
   hourAt: (hour: number, word: string) => `в ${hour} ${word}`,
   hourOf: (hour: number) => `${hour}:00`,

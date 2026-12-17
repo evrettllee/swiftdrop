@@ -6,6 +6,7 @@ export type CancelOrderRequest = {
   changedBy: number;
   clientId?: number;
   comment: string | null;
+  allowedStatuses?: readonly OrderStatus[];
 };
 
 export type CancelOrderOutcome =

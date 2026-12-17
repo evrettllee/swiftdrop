@@ -32,15 +32,12 @@ export class AssignmentRoundService {
   // the same courier at once get one offer: the other order tries again in the next round. While
   // the routing service is paused after failures, no offer can be planned, so the search waits for
   // a later round.
-  async run(now: Date = new Date()): Promise<void> {
+  async run(now?: Date): Promise<void> {
     await this.staleOffers.close(now);
-
-    if (this.osrm.isAvailable()) {
-      await this.dispatchWaiting(now);
-    }
+    await this.dispatchWaiting(now, this.osrm.isAvailable());
   }
 
-  private async dispatchWaiting(now: Date): Promise<void> {
+  private async dispatchWaiting(now: Date | undefined, allowOffers: boolean): Promise<void> {
     const waiting = await this.db
       .select({ orderId: orders.orderId })
       .from(orders)
@@ -49,7 +46,7 @@ export class AssignmentRoundService {
       .limit(ASSIGNMENT_BATCH_SIZE);
 
     await runWithConcurrency(waiting, ASSIGNMENT_ROUND_CONCURRENCY, ({ orderId }) =>
-      this.dispatchSafely(orderId, now),
+      this.dispatchSafely(orderId, now, allowOffers),
     );
   }
 
@@ -67,9 +64,13 @@ export class AssignmentRoundService {
   }
 
   // One failing order must not stop the others, so its error only goes to the log.
-  private async dispatchSafely(orderId: number, now: Date): Promise<void> {
+  private async dispatchSafely(
+    orderId: number,
+    now: Date | undefined,
+    allowOffers: boolean,
+  ): Promise<void> {
     try {
-      await this.dispatcher.dispatch(orderId, now);
+      await this.dispatcher.dispatch(orderId, now, allowOffers);
     } catch (error) {
       this.logger.error(`Dispatch of order ${orderId} failed: ${describeError(error)}`);
     }

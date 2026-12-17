@@ -70,12 +70,30 @@ export const RESTART_TEXTS = {
   CANCEL: 'Не запускать',
 } as const;
 
+export const CONFIRM_TEXTS = {
+  title: (orderNumber: string) => `Подтвердить заказ ${orderNumber}?`,
+  DESCRIPTION: 'После подтверждения начнётся автоматический поиск курьера.',
+  SUBMIT: 'Подтвердить заказ',
+  CANCEL: 'Отмена',
+} as const;
+
+export const REJECT_TEXTS = {
+  title: (orderNumber: string) => `Отклонить заказ ${orderNumber}?`,
+  REASON_LABEL: 'Причина отклонения',
+  REASON_HINT: 'Клиент увидит причину отклонения на странице заказа.',
+  REASON_REQUIRED: 'Укажите причину отклонения',
+  refundTitle: (amount: string) => `Клиенту вернётся ${amount}`,
+  REFUND_TEXT: 'После отклонения будет оформлен полный возврат средств через Stripe.',
+  SUBMIT: 'Отклонить заказ',
+  CANCEL: 'Отмена',
+} as const;
+
 export const CANCEL_TEXTS = {
   title: (orderNumber: string) => `Отменить заказ ${orderNumber}?`,
   REASON_HINT: 'Клиент увидит причину на странице заказа.',
   REASON_REQUIRED: 'Укажите причину отмены',
   refundTitle: (amount: string) => `Клиенту вернётся ${amount}`,
-  REFUND_TEXT: 'Возврат через Stripe, на карту клиента деньги придут за 5–10 дней.',
+  REFUND_TEXT: 'После отмены будет оформлен возврат средств через Stripe.',
   SUBMIT: 'Отменить заказ',
   KEEP: 'Не отменять',
 } as const;
@@ -83,23 +101,36 @@ export const CANCEL_TEXTS = {
 export const counterLabel = (length: number, maxLength: number) => `${length} / ${maxLength}`;
 
 export const DONE_TEXTS = {
+  CONFIRMED: 'Заказ подтверждён',
   ASSIGNED: 'Курьер назначен',
   REASSIGNED: 'Курьер переназначен',
   RESTARTED: 'Автоназначение запущено',
+  confirmed: (orderNumber: string) => `Заказ ${orderNumber} передан в поиск курьера`,
   orderCourier: (orderNumber: string, name: string) => `Заказ ${orderNumber}: ${name}`,
   restarted: (orderNumber: string) => `Заказ ${orderNumber} снова предлагают курьерам`,
   order: (orderNumber: string) => `Заказ ${orderNumber}`,
 } as const;
 
+export const REJECT_DONE_TITLES: Record<OrderRefund, string> = {
+  [ORDER_REFUND.REFUNDED]: 'Заказ отклонён, возврат средств выполнен',
+  [ORDER_REFUND.PENDING]: 'Заказ отклонён, возврат в обработке',
+  [ORDER_REFUND.REQUIRES_ACTION]: 'Заказ отклонён, требуется действие по возврату',
+  [ORDER_REFUND.FAILED]: 'Заказ отклонён, не удалось выполнить возврат',
+  [ORDER_REFUND.NONE]: 'Заказ отклонён',
+};
+
 export const CANCEL_DONE_TITLES: Record<OrderRefund, string> = {
-  [ORDER_REFUND.REFUNDED]: 'Заказ отменён, деньги возвращены',
+  [ORDER_REFUND.REFUNDED]: 'Заказ отменён, возврат средств выполнен',
   [ORDER_REFUND.PENDING]: 'Заказ отменён, возврат в обработке',
+  [ORDER_REFUND.REQUIRES_ACTION]: 'Заказ отменён, требуется действие по возврату',
+  [ORDER_REFUND.FAILED]: 'Заказ отменён, не удалось выполнить возврат',
   [ORDER_REFUND.NONE]: 'Заказ отменён',
 };
 
 export const ERROR_TEXTS = {
   STALE_TITLE: 'Заказ уже изменился',
   STALE_TEXT: 'Обновите страницу, чтобы увидеть, что с заказом сейчас.',
+  MODERATION_EXPIRED_TITLE: 'Время на подтверждение заказа истекло',
   REFRESH: 'Обновить',
   NOT_FOUND_TITLE: 'Заказ или курьер не найден',
   COURIER_UNAVAILABLE_TITLE: 'Курьер не может взять заказ',

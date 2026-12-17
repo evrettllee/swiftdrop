@@ -9,6 +9,13 @@ export const NAV_VARIANT = {
 
 export type NavVariant = (typeof NAV_VARIANT)[keyof typeof NAV_VARIANT];
 
+export const NAV_BADGE_VARIANT = {
+  COUNT: 'count',
+  DOT: 'dot',
+} as const;
+
+export type NavBadgeVariant = (typeof NAV_BADGE_VARIANT)[keyof typeof NAV_BADGE_VARIANT];
+
 export type NavBadge = {
   count: number;
   label: string;
@@ -21,6 +28,7 @@ export type NavItem = {
   isExact: boolean;
   alsoActiveOn?: readonly string[];
   badge?: NavBadge;
+  badgeVariant?: NavBadgeVariant;
 };
 
 const VARIANT_CLASSES: Record<NavVariant, string> = {

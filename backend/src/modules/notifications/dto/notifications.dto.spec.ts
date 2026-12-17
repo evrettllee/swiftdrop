@@ -29,7 +29,7 @@ describe('Notifications DTO schemas', () => {
       limit: '50',
       sort: 'createdAt:asc',
       status: NOTIFICATIONS_READ_STATUS.UNREAD,
-      category: `${NOTIFICATION_CATEGORY.ORDERS},${NOTIFICATION_CATEGORY.CHAT}`,
+      category: `${NOTIFICATION_CATEGORY.ORDERS},${NOTIFICATION_CATEGORY.PAYMENTS}`,
       period: NOTIFICATIONS_PERIOD.DAYS_7,
       q: '  заказ 48213  ',
     });
@@ -39,7 +39,10 @@ describe('Notifications DTO schemas', () => {
       direction: SORT_DIRECTION.ASC,
     });
     expect(filtered.status).toBe(NOTIFICATIONS_READ_STATUS.UNREAD);
-    expect(filtered.categories).toEqual([NOTIFICATION_CATEGORY.ORDERS, NOTIFICATION_CATEGORY.CHAT]);
+    expect(filtered.categories).toEqual([
+      NOTIFICATION_CATEGORY.ORDERS,
+      NOTIFICATION_CATEGORY.PAYMENTS,
+    ]);
     expect(filtered.periodPreset).toBe(NOTIFICATIONS_PERIOD.DAYS_7);
     expect(filtered.search).toBe('заказ 48213');
 
@@ -51,6 +54,7 @@ describe('Notifications DTO schemas', () => {
     expect(listNotificationsSchema.safeParse({ status: 'archived' }).success).toBe(false);
     expect(listNotificationsSchema.safeParse({ period: 'year' }).success).toBe(false);
     expect(listNotificationsSchema.safeParse({ category: 'unknown' }).success).toBe(false);
+    expect(listNotificationsSchema.safeParse({ category: 'chat' }).success).toBe(false);
     expect(listNotificationsSchema.safeParse({ q: '   ' }).success).toBe(false);
     expect(listNotificationsSchema.safeParse({ userId: '2' }).success).toBe(false);
   });

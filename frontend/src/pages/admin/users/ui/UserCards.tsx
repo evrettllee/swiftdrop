@@ -92,16 +92,14 @@ export function UserCards({ role, items, listSearch, isBusy, paging }: UserCards
           </li>
         ))}
       </ul>
-      <div className="[&>nav]:flex-col [&>nav]:justify-center">
-        <Pagination
-          page={paging.page}
-          totalPages={paging.totalPages}
-          total={paging.total}
-          pageSize={paging.pageSize}
-          onChange={paging.onPage}
-          start={<PageSizeSelect value={paging.pageSize} onChange={paging.onLimit} />}
-        />
-      </div>
+      <Pagination
+        page={paging.page}
+        totalPages={paging.totalPages}
+        total={paging.total}
+        pageSize={paging.pageSize}
+        onChange={paging.onPage}
+        start={<PageSizeSelect value={paging.pageSize} onChange={paging.onLimit} />}
+      />
     </div>
   );
 }

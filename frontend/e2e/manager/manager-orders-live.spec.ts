@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { ORDER_STATUS } from '../../src/shared/api/endpoints/order';
 import { MANAGER_ORDERS_TEXTS } from '../../src/pages/manager/orders/config/texts';
+import { SOCKET_EVENTS } from '../../src/shared/realtime/socket-events';
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
 import {
+  buildOrder,
+  FIRST_ORDER_ID,
   LIST_UNTIL,
   lastList,
   pushStaffOrder,
@@ -85,4 +89,33 @@ test('should keep the second page in place and go back to the first one on deman
   await expect(page).not.toHaveURL(/page=/);
   await expect.poll(() => lastList(stub).get('page')).toBe('1');
   expect(lastList(stub).get('until')).toBeNull();
+});
+
+test('should update attention queue and counts when order transitions from pending to awaiting_confirmation', async ({
+  page,
+}) => {
+  const stub = await stubManagerOrders(page);
+  stub.status = ORDER_STATUS.AWAITING_CONFIRMATION;
+  stub.countsStub.attention = 0;
+  stub.isEmpty = true;
+  await page.goto(`${APP_ROUTES.MANAGER_ORDERS}?status=attention`);
+  await settleRequests(page);
+  const countsBefore = stub.counts.length;
+
+  stub.isEmpty = false;
+  stub.total = 1;
+  stub.countsStub.attention = 1;
+  const newlyPaid = buildOrder(0, ORDER_STATUS.AWAITING_CONFIRMATION);
+  stub.socket.push(SOCKET_EVENTS.STAFF_ORDER, {
+    orderId: newlyPaid.id,
+    kind: 'status',
+    status: ORDER_STATUS.AWAITING_CONFIRMATION,
+    statusChangedAt: newlyPaid.statusChangedAt,
+    courierId: null,
+  });
+
+  await expect.poll(() => stub.counts.length).toBeGreaterThan(countsBefore);
+  await expect(page.getByText('Требуют внимания1')).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: `№${FIRST_ORDER_ID}` });
+  await expect(row.getByRole('button', { name: 'Подтвердить' })).toBeVisible();
 });

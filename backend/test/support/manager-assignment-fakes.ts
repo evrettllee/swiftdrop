@@ -32,12 +32,20 @@ export const FAKE_COURIER_ROW = {
   ...FAKE_CHECKS,
 };
 
-export function fakeOrderRow(status: string, courierId: number | null = null, round = 1) {
+export function fakeOrderRow(
+  status: string,
+  courierId: number | null = null,
+  round = 1,
+  paidAt: Date | null = new Date(),
+  confirmedAt: Date | null = paidAt,
+) {
   return {
     orderId: 42,
     status,
     courierId,
     round,
+    paidAt,
+    confirmedAt,
     pickup: { latitude: 53.9, longitude: 27.55 },
     parcel: FAKE_PARCEL,
   };
@@ -74,15 +82,17 @@ export function fakeAssignment(results: unknown[][], failure?: Error) {
 
     return Promise.resolve(true);
   });
+  const orderTransactions = { run } as unknown as OrderTransactionsService;
   const locks = new ManagerCourierLockService(
     fake.db,
-    { run } as unknown as OrderTransactionsService,
+    orderTransactions,
     { lockIsAvailable } as unknown as CourierProfilesService,
     notifier as unknown as OfferNotifierService,
   );
 
   return {
     locks,
+    orderTransactions,
     notifier,
     notifierService: notifier as unknown as OfferNotifierService,
     log,

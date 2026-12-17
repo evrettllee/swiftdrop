@@ -15,6 +15,7 @@ export { ChatAttachmentPreview, type ChatAttachmentPreviewTexts } from './ChatAt
 export { ChatBubble } from './ChatBubble';
 export { ChatComposerField } from './ChatComposerField';
 export { ChatDaySection } from './ChatDaySection';
+export { ChatScrollLog } from './ChatScrollLog';
 export {
   ChatMessageAttachments,
   type ChatMessageAttachmentsTexts,

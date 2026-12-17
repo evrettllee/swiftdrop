@@ -2,7 +2,6 @@ import { ConflictException, Inject, Injectable, Logger, NotFoundException } from
 import { and, eq } from 'drizzle-orm';
 import {
   ORDERS_ONE_ACTIVE_PER_COURIER_INDEX,
-  ROW_LOCK_NO_KEY_UPDATE,
   SINGLE_ROW_LIMIT,
 } from '@/common/constants/database.constants';
 import { withLockConflict } from '@/common/database/lock-conflict';
@@ -15,13 +14,13 @@ import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { orderOffers, orders } from '@/database/schema';
+import { orderOffers } from '@/database/schema';
 import { CourierProfilesService } from '@/modules/couriers/services/courier-profiles.service';
 import { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
 import { ASSIGNMENT_ERROR_MESSAGES } from '../constants/assignment.constants';
 import { firstPromiseChanges } from '../utils/delivery-promise';
 import { courierVehicleFitsOrder } from '../utils/offer-vehicle-check';
-import { openOfferOf } from '../utils/open-offer';
+import { lockNonExpiredOfferOrder, openOfferOf } from '../utils/open-offer';
 import { OfferNotifierService } from './offer-notifier.service';
 
 @Injectable()
@@ -40,7 +39,7 @@ export class OfferResponsesService {
     userId: number,
     courierProfileId: number,
     offerId: number,
-    now: Date = new Date(),
+    now?: Date,
   ): Promise<{ orderId: number }> {
     let accepted: { orderId: number };
 
@@ -92,17 +91,11 @@ export class OfferResponsesService {
     userId: number,
     courierProfileId: number,
     offerId: number,
-    now: Date,
+    explicitNow?: Date,
   ): Promise<{ orderId: number }> {
     const { tx } = orderTx;
     const offerOrderId = await this.findOfferOrder(tx, courierProfileId, offerId);
-
-    await tx
-      .select({ orderId: orders.orderId })
-      .from(orders)
-      .where(eq(orders.orderId, offerOrderId))
-      .limit(SINGLE_ROW_LIMIT)
-      .for(ROW_LOCK_NO_KEY_UPDATE);
+    const checkNow = await lockNonExpiredOfferOrder(tx, offerOrderId, explicitNow);
 
     const isAvailable = await this.profiles.lockIsAvailable(tx, courierProfileId);
     if (!isAvailable || !(await courierVehicleFitsOrder(tx, offerOrderId, courierProfileId))) {
@@ -111,15 +104,15 @@ export class OfferResponsesService {
 
     const [offer] = await tx
       .update(orderOffers)
-      .set({ status: ORDER_OFFER_STATUS.ACCEPTED, respondedAt: now })
-      .where(this.openOffer(courierProfileId, offerId, now))
+      .set({ status: ORDER_OFFER_STATUS.ACCEPTED, respondedAt: checkNow })
+      .where(this.openOffer(courierProfileId, offerId, checkNow))
       .returning({ orderId: orderOffers.orderId });
 
     if (!offer) {
       return this.rejectClosed(tx, courierProfileId, offerId);
     }
 
-    const promise = await firstPromiseChanges(tx, offer.orderId, now);
+    const promise = await firstPromiseChanges(tx, offer.orderId, checkNow);
     const assigned = await transitionOrderStatus(orderTx, {
       orderId: offer.orderId,
       from: ORDER_STATUS.CONFIRMED,

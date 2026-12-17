@@ -13,12 +13,13 @@ import {
 import type { GeoPoint } from '@/shared/lib/geo';
 import { RoutePointMark } from '@/shared/ui/route-point-mark';
 import { fromLatLng, toLatLng } from './lat-lng';
-import { MAP_CLASS, MAP_TEXTS } from './map';
+import { MAP_CLASS, MAP_MARKER_TAG_OFFSET, MAP_TEXTS } from './map';
 import { MARKER_ICONS } from './marker-icons';
+import type { MarkerTagDirection } from './route-bounds';
 
 // The wrapper covers the padding of the tag, the button is larger than its icon for a finger and
 // does not make the tag taller (the negative margins).
-const TAG_CONTENT_CLASS = '-mx-4 -my-1 flex items-center gap-1 px-4 py-1';
+const TAG_CONTENT_CLASS = '-mx-3 -my-1 flex items-center gap-1 px-3 py-1 lg:-mx-4 lg:px-4';
 // The tag of a point is outlined and written in the color of its mark (route-map.css).
 const TAG_KIND_CLASS: Record<RoutePointKind, string> = {
   [ROUTE_POINT.PICKUP]: MAP_CLASS.TAG_PICKUP,
@@ -36,12 +37,19 @@ function disableMapClicks(element: HTMLElement | null): void {
 type RouteMarkerProps = {
   kind: RoutePointKind;
   point: GeoPoint;
+  direction?: MarkerTagDirection;
   onMove: (kind: RoutePointKind, point: GeoPoint) => void;
   onRemove: (kind: RoutePointKind) => void;
 };
 
 // A point can be dragged to fine-tune it after the click, and removed with the cross in its tag.
-export function RouteMarker({ kind, point, onMove, onRemove }: RouteMarkerProps) {
+export function RouteMarker({
+  kind,
+  point,
+  direction = 'top',
+  onMove,
+  onRemove,
+}: RouteMarkerProps) {
   const eventHandlers = useMemo(
     () => ({
       dragend: (event: LeafletEvent) => {
@@ -51,6 +59,8 @@ export function RouteMarker({ kind, point, onMove, onRemove }: RouteMarkerProps)
     [kind, onMove],
   );
   const removeLabel = MAP_TEXTS.REMOVE_POINT(ROUTE_POINT_LABELS[kind]);
+  const tooltipOffset: [number, number] =
+    direction === 'bottom' ? [0, MAP_MARKER_TAG_OFFSET * 2] : [0, 0];
 
   return (
     <Marker
@@ -63,9 +73,11 @@ export function RouteMarker({ kind, point, onMove, onRemove }: RouteMarkerProps)
       eventHandlers={eventHandlers}
     >
       <Tooltip
+        key={direction}
         permanent
         interactive
-        direction="top"
+        direction={direction}
+        offset={tooltipOffset}
         className={`${MAP_CLASS.TAG} ${TAG_KIND_CLASS[kind]}`}
       >
         <span ref={disableMapClicks} className={TAG_CONTENT_CLASS}>

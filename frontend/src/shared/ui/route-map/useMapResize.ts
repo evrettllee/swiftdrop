@@ -1,5 +1,6 @@
 import type { Map as LeafletMap } from 'leaflet';
 import { type RefObject, useEffect } from 'react';
+import { isMapAttached } from './map-lifecycle';
 
 export function useMapResize(
   containerRef: RefObject<HTMLDivElement | null>,
@@ -20,7 +21,9 @@ export function useMapResize(
 
       frameId = requestAnimationFrame(() => {
         frameId = null;
-        map.invalidateSize({ animate: false });
+        if (isMapAttached(map)) {
+          map.invalidateSize({ animate: false });
+        }
       });
     });
 

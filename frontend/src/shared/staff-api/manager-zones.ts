@@ -40,7 +40,14 @@ export const managerZoneDetailsSchema = managerZoneSchema.extend({ polygon: zone
 
 export type ManagerZoneDetails = z.infer<typeof managerZoneDetailsSchema>;
 
-export const tariffOptionSchema = z.object({ id: z.number(), name: z.string() });
+export const tariffOptionSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  pricePerKm: z.number(),
+  pricePerKg: z.number(),
+  minPrice: z.number(),
+  fragileFee: z.number(),
+});
 
 export type TariffOption = z.infer<typeof tariffOptionSchema>;
 

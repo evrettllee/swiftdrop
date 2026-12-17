@@ -65,11 +65,18 @@ describe('Admin analytics business (e2e)', () => {
   it('should build the funnel and the losses of the orders created in the period', async () => {
     const { body } = await getAdminAnalytics(app, admin, 'business', PERIOD).expect(HttpStatus.OK);
 
-    expect(body.funnel).toEqual({ created: 10, paid: 7, courierAssigned: 4, delivered: 3 });
+    expect(body.funnel).toEqual({
+      created: 10,
+      paid: 7,
+      confirmed: 7,
+      courierAssigned: 4,
+      delivered: 3,
+    });
     expect(body.losses).toEqual({
       unpaidExpired: 1,
       cancelledBeforePayment: 1,
       cancelledAfterPayment: { client: 1, system: 1, staff: 1 },
+      rejected: 0,
       inProgress: 2,
     });
   });

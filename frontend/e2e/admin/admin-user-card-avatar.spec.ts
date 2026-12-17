@@ -23,6 +23,8 @@ function buildAdminUserCardPayload(userId: number, avatarUrl: string | null) {
       cancelledCount: 3,
       isAvailable: false,
       activeOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
     },
     orders: { total: 151, delivered: 148, cancelled: 3, recent: [] },
     history: [],

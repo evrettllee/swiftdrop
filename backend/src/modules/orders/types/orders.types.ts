@@ -2,6 +2,7 @@ import type { OrderReviewSummary } from '@/common/database/order-review';
 import type { OrderSupportTicket } from '@/common/database/order-support-ticket';
 import type { ListPage } from '@/common/types/page.types';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
+import type { PaymentRefundStatus } from '@/common/enums/payment-refund-status.enum';
 import type { PaymentStatus } from '@/common/enums/payment-status.enum';
 import type { ORDER_CANCELLED_BY } from '../constants/orders.constants';
 
@@ -71,11 +72,15 @@ export type OrderHistoryView = {
   history: OrderHistoryEntry[];
   cancelledBy: OrderCancelledBy | null;
   cancelReason: string | null;
+  rejectionReason: string | null;
 };
 
 export type OrderPaymentView = {
   status: PaymentStatus;
   amountUsd: number;
+  refundStatus: PaymentRefundStatus | null;
+  refundRequiresReview: boolean;
+  refundedAt: Date | null;
 };
 
 export type OrderDetails = {
@@ -90,6 +95,12 @@ export type OrderDetails = {
   estimatedMinutes: number | null;
   estimatedDeliveryAt: Date | null;
   createdAt: Date;
+  paidAt: Date | null;
+  confirmedAt: Date | null;
+  serverNow: Date;
+  confirmationExpiresAt: Date | null;
+  autoSearchEndsAt: Date | null;
+  assignmentExpiresAt: Date | null;
   recipient: { name: string; phone: string };
   parcel: OrderParcelView;
   pickup: OrderPointView;
@@ -97,6 +108,7 @@ export type OrderDetails = {
   history: OrderHistoryEntry[];
   cancelledBy: OrderCancelledBy | null;
   cancelReason: string | null;
+  rejectionReason: string | null;
   payment: OrderPaymentView | null;
   supportTicket: OrderSupportTicket | null;
   review: OrderReviewSummary | null;

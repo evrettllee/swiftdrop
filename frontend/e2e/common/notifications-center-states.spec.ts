@@ -14,7 +14,7 @@ test('should cap preview to 5 items, paginate cursor pages, and filter categorie
   const many = Array.from({ length: 24 }, (_, idx) =>
     makeRawNotification(100 - idx, {
       category: idx % 2 === 0 ? 'orders' : 'support',
-      title: `Событие списка #${100 - idx}`,
+      title: `Событие списка №${100 - idx}`,
       payload: idx % 2 === 0 ? { orderId: 400 + idx } : { ticketId: 50 + idx },
       createdAt: new Date(Date.now() - idx * 60_000).toISOString(),
     }),

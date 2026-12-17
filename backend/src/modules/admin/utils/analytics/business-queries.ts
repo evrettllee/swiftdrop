@@ -1,6 +1,7 @@
 import { type SQL, sql } from 'drizzle-orm';
 import { ORDER_FINISHED_STATUSES } from '@/common/constants/orders.constants';
-import { sqlLiteralList } from '@/database/sql-literal';
+import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
+import { sqlLiteral, sqlLiteralList } from '@/database/sql-literal';
 import { cancelledByJoin } from '@/common/database/order-cancelled-by';
 import { orders, payments } from '@/database/schema';
 import type {
@@ -31,7 +32,8 @@ export function businessKpiSql({ current, previous }: AnalyticsPeriod): SQL {
       select ${payments.refundedAt} >= ${current.start} as is_current,
         sum(${payments.amount}) as amount, count(distinct ${payments.orderId})::int as total
       from ${payments}
-      where ${payments.refundedAt} >= ${previous.start} and ${payments.refundedAt} < ${current.end}
+      where ${payments.status} = ${sqlLiteral(PAYMENT_STATUS.REFUNDED)}
+        and ${payments.refundedAt} >= ${previous.start} and ${payments.refundedAt} < ${current.end}
       group by 1
     )
     select periods.is_current as "isCurrent",
@@ -51,6 +53,7 @@ export function businessFunnelSql({ start, end }: AnalyticsRange): SQL {
   return sql`with facts as (
       select ${orders.status} as status, ${orders.clientId} as client_id,
         ${orders.paidAt} is not null as paid,
+        ${orders.confirmedAt} is not null as confirmed,
         ${orders.firstAssignedAt} is not null as assigned,
         cancelled.changed_by as cancelled_by
       from ${orders}
@@ -59,6 +62,7 @@ export function businessFunnelSql({ start, end }: AnalyticsRange): SQL {
     )
     select count(*)::int as "created",
       (count(*) filter (where paid))::int as "paid",
+      (count(*) filter (where confirmed))::int as "confirmed",
       (count(*) filter (where assigned))::int as "courierAssigned",
       (count(*) filter (where status = ${STATUS_SQL.DELIVERED}))::int as "delivered",
       (count(*) filter (where status = ${STATUS_SQL.CANCELLED} and not paid and cancelled_by is null))::int as "unpaidExpired",
@@ -66,6 +70,7 @@ export function businessFunnelSql({ start, end }: AnalyticsRange): SQL {
       (count(*) filter (where status = ${STATUS_SQL.CANCELLED} and paid and cancelled_by = client_id))::int as "cancelledByClient",
       (count(*) filter (where status = ${STATUS_SQL.CANCELLED} and paid and cancelled_by is null))::int as "cancelledBySystem",
       (count(*) filter (where status = ${STATUS_SQL.CANCELLED} and paid and cancelled_by <> client_id))::int as "cancelledByStaff",
+      (count(*) filter (where status = ${STATUS_SQL.REJECTED}))::int as "rejected",
       (count(*) filter (where status not in (${FINISHED})))::int as "inProgress"
     from facts`;
 }

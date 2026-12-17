@@ -14,9 +14,12 @@ export function CourierStatusIndicator() {
     COURIER_STATUS_META[getCourierStatus(profile.isAvailable, profile.activeOrderId !== null)];
 
   return (
-    <p role="status" className="inline-flex items-center gap-2 text-small whitespace-nowrap">
+    <p
+      role="status"
+      className="inline-flex min-w-0 items-center gap-1.5 text-caption whitespace-nowrap min-[360px]:gap-2 min-[360px]:text-small"
+    >
       <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${dotClass}`} />
-      {label}
+      <span className="truncate">{label}</span>
     </p>
   );
 }

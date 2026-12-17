@@ -1,5 +1,7 @@
 export const NOTIFICATION_EVENT_TYPE = {
+  ORDER_AWAITING_CONFIRMATION: 'order_awaiting_confirmation',
   ORDER_CONFIRMED: 'order_confirmed',
+  ORDER_REJECTED: 'order_rejected',
   ORDER_OFFER_RECEIVED: 'order_offer_received',
   ORDER_COURIER_ASSIGNED: 'order_courier_assigned',
   ORDER_ASSIGNED: 'order_assigned',
@@ -11,7 +13,6 @@ export const NOTIFICATION_EVENT_TYPE = {
   ORDER_MANUAL_ASSIGNMENT: 'order_manual_assignment',
   PAYMENT_SUCCEEDED: 'payment_succeeded',
   PAYMENT_REFUNDED: 'payment_refunded',
-  ORDER_CHAT_MESSAGE: 'order_chat_message',
   SUPPORT_TICKET_CREATED: 'support_ticket_created',
   SUPPORT_TICKET_REPLY: 'support_ticket_reply',
   SUPPORT_TICKET_CLOSED: 'support_ticket_closed',
@@ -27,7 +28,6 @@ export const NOTIFICATION_EVENT_TYPE = {
   SECURITY_ADMIN_SESSIONS_REVOKED: 'security_admin_sessions_revoked',
   LEGACY_ORDER: 'legacy_order',
   LEGACY_PAYMENT: 'legacy_payment',
-  LEGACY_CHAT: 'legacy_chat',
 } as const;
 
 export type NotificationEventType =

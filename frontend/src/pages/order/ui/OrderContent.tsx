@@ -1,7 +1,13 @@
-import { useCallback, useState } from 'react';
-import { OrderHeader } from '@/entities/order';
+import { useCallback, useEffect, useState } from 'react';
+import { OrderHeader, type OrderPriceChangeNotice } from '@/entities/order';
 import { useIncomingMessageToast, useOrderChatView } from '@/features/order-chat';
-import { CHAT_SENDER_ROLE, type ClientOrderCourier, type OrderDetails } from '@/shared/api';
+import { setOrderPagePromptContext } from '@/features/order-review';
+import {
+  CHAT_SENDER_ROLE,
+  type ClientOrderCourier,
+  ORDER_STATUS,
+  type OrderDetails,
+} from '@/shared/api';
 import { MAIN_COLUMN_CLASS, SIDE_COLUMN_CLASS, SIDE_COLUMN_LAYOUT_CLASS } from '@/shared/config';
 import { getOrderPath } from '@/shared/routes';
 import { Divider } from '@/shared/ui/divider';
@@ -22,21 +28,54 @@ type OrderContentProps = {
   courier: ClientOrderCourier['courier'];
   deliveryCode: string | null;
   paymentReturn: { isChecking: boolean; isFailed: boolean };
+  priceChange: OrderPriceChangeNotice | null;
   live: OrderLive;
   onReload: () => void;
   onReviewSubmitted: () => void;
 };
+
+function useOrderPagePromptContext(
+  order: OrderDetails,
+  courier: ClientOrderCourier['courier'],
+  isChatScreenOpen: boolean,
+): void {
+  useEffect(() => {
+    setOrderPagePromptContext({
+      orderId: order.orderId,
+      isDelivered: order.status === ORDER_STATUS.DELIVERED,
+      hasReview: order.review !== null,
+      isChatScreenOpen: courier !== null && isChatScreenOpen,
+    });
+
+    return () => {
+      setOrderPagePromptContext(null);
+    };
+  }, [order.orderId, order.status, order.review, courier, isChatScreenOpen]);
+}
+
+function useOrderCancelModal(onReload: () => void) {
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const openCancel = useCallback(() => setIsCancelOpen(true), []);
+  const closeCancel = useCallback(() => setIsCancelOpen(false), []);
+  const handleCancelled = useCallback(() => {
+    setIsCancelOpen(false);
+    onReload();
+  }, [onReload]);
+
+  return { isCancelOpen, openCancel, closeCancel, handleCancelled };
+}
 
 export function OrderContent({
   order,
   courier,
   deliveryCode,
   paymentReturn,
+  priceChange,
   live,
   onReload,
   onReviewSubmitted,
 }: OrderContentProps) {
-  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const { isCancelOpen, openCancel, closeCancel, handleCancelled } = useOrderCancelModal(onReload);
   const chatView = useOrderChatView(courier !== null);
   useIncomingMessageToast({
     orderId: courier === null ? null : order.orderId,
@@ -45,15 +84,8 @@ export function OrderContent({
     chatPath: getOrderPath(order.orderId),
   });
 
-  const { chat, isCourierChanging } = live;
-  const chatProps = { chat, view: chatView, isCourierChanging };
-  const openCancel = useCallback(() => setIsCancelOpen(true), []);
-  const closeCancel = useCallback(() => setIsCancelOpen(false), []);
-  const handleCancelled = useCallback(() => {
-    setIsCancelOpen(false);
-    onReload();
-  }, [onReload]);
-
+  const chatProps = { chat: live.chat, view: chatView, isCourierChanging: live.isCourierChanging };
+  useOrderPagePromptContext(order, courier, chatView.isScreenOpen);
   if (courier !== null && chatView.isScreenOpen) {
     return <OrderChat {...chatProps} courier={courier} />;
   }
@@ -94,6 +126,7 @@ export function OrderContent({
           <OrderPaymentPanel
             order={order}
             isPayFailed={paymentReturn.isFailed}
+            priceChange={priceChange}
             onCancel={openCancel}
           />
         </div>

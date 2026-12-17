@@ -39,7 +39,7 @@ export function VehicleForm({ vehicle, returnTo, saveTo }: VehicleFormProps) {
       )}
       <div className="flex flex-col gap-4">
         {formError === null ? null : <InlineAlert variant="error">{formError}</InlineAlert>}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex flex-col gap-2 *:w-full lg:flex-row-reverse lg:justify-start lg:gap-3 lg:*:w-auto">
           <Button type="submit" loading={isSubmitting}>
             {COURIER_VEHICLE_TEXTS.SUBMIT}
           </Button>

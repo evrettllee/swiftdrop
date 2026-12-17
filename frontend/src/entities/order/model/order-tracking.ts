@@ -18,6 +18,7 @@ export class OrderTracking {
   private state: OrderTrackingState = NO_TRACKING;
   private readonly listeners = new Set<() => void>();
   private staleTimer: number | null = null;
+  private etaVersion = 0;
   private readonly clock: Clock;
 
   constructor(clock: Clock = PAGE_CLOCK) {
@@ -25,6 +26,8 @@ export class OrderTracking {
   }
 
   getState = (): OrderTrackingState => this.state;
+
+  getEtaVersion = (): number => this.etaVersion;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -40,24 +43,28 @@ export class OrderTracking {
       return;
     }
 
-    this.set(withStatus(this.state, status, estimatedDeliveryAt));
+    const next = withStatus(this.state, status, estimatedDeliveryAt);
+    if (next.pickupEtaAt !== this.state.pickupEtaAt || next.courierLeg !== this.state.courierLeg) {
+      this.etaVersion += 1;
+    }
+    this.set(next);
 
     if (this.isFinished()) {
       this.stopStaleTimer();
     }
   }
 
-  // GET /orders/:id/route: the line, the arrival at the pickup point and the position, which is
-  // already a minute old when the backend says it is stale.
-  applyRoute(route: ClientOrderRoute): void {
+  applyRoute(route: ClientOrderRoute, expectedEtaVersion?: number): void {
     if (this.isFinished()) {
       return;
     }
 
+    const isEtaCurrent = expectedEtaVersion === undefined || expectedEtaVersion === this.etaVersion;
     this.set({
       ...this.state,
-      courierLeg: courierLegOfRoute(route),
-      pickupEtaAt: route.pickupEtaAt,
+      ...(isEtaCurrent
+        ? { courierLeg: courierLegOfRoute(route), pickupEtaAt: route.pickupEtaAt }
+        : {}),
     });
 
     if (route.courierPosition !== null) {
@@ -77,6 +84,7 @@ export class OrderTracking {
     pickupEtaAt: Date | null,
   ): void {
     if (!this.isFinished()) {
+      this.etaVersion += 1;
       this.set({ ...this.state, estimatedDeliveryAt, courierLeg, pickupEtaAt });
     }
   }
@@ -93,6 +101,7 @@ export class OrderTracking {
       return;
     }
 
+    this.etaVersion += 1;
     this.stopStaleTimer();
     this.set({
       ...this.state,

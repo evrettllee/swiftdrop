@@ -21,7 +21,7 @@ import {
 } from '@test/support/couriers';
 import { VALID_ORDER, VALID_ORDER_PRICE } from '@test/support/fixtures';
 import { createManager, getManagerOrder, insertOrderTicket } from '@test/support/manager';
-import { placeOrders } from '@test/support/orders';
+import { placeOrders, setOrderStatus } from '@test/support/orders';
 import { insertPayment } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
 
@@ -129,6 +129,8 @@ describe('Manager order details (e2e)', () => {
       ],
       tickets: [{ id: ticketId, topic: 'order_problem', status: 'open', author: 'client' }],
       actions: {
+        canConfirm: false,
+        canReject: false,
         canAssign: false,
         canReassign: true,
         canRestartAutoAssign: true,
@@ -141,10 +143,7 @@ describe('Manager order details (e2e)', () => {
   });
 
   it('should allow assignment and a restart while the order waits for a manager', async () => {
-    await db
-      .update(orders)
-      .set({ status: ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT })
-      .where(eq(orders.orderId, orderId));
+    await setOrderStatus(db, orderId, ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT);
 
     const response = await getManagerOrder(app, manager, orderId).expect(HttpStatus.OK);
 

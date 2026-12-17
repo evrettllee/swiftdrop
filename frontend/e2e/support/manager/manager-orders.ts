@@ -1,6 +1,11 @@
 import type { Page, Route } from '@playwright/test';
 import { ORDER_STATUS, type OrderStatus } from '../../../src/shared/api/endpoints/order';
 import type { ManagerOrderListItem } from '../../../src/shared/staff-api/manager-orders';
+import {
+  STAFF_ASSIGNABLE_STATUSES,
+  STAFF_CANCELLABLE_STATUSES,
+  STAFF_MODERATION_STATUSES,
+} from '../../../src/shared/staff-api/manager-actions-params';
 import { type AppSocketStub } from '../app-socket';
 import { openAsManager, type CountsStub } from './manager';
 import { fromFixedNow } from '../clock';
@@ -36,6 +41,17 @@ export function buildOrder(index: number, status: OrderStatus = ORDER_STATUS.CON
     courier: index % 2 === 0 ? null : { id: 7, name: 'Павел Новиков' },
     fragile: false,
     paymentState: 'paid',
+    actions: {
+      canConfirm: STAFF_MODERATION_STATUSES.includes(status),
+      canReject: STAFF_MODERATION_STATUSES.includes(status),
+      canAssign: STAFF_ASSIGNABLE_STATUSES.includes(status),
+      canReassign: status === ORDER_STATUS.COURIER_ASSIGNED,
+      canRestartAutoAssign:
+        status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT ||
+        status === ORDER_STATUS.COURIER_ASSIGNED,
+      canCancel: STAFF_CANCELLABLE_STATUSES.includes(status),
+    },
+    actionsExpireAt: null,
   };
 }
 

@@ -1,4 +1,4 @@
-import { fieldError, ZONE_FIELD } from '@/entities/zone';
+import { fieldError, ZONE_FIELD, ZoneTariffDetails } from '@/entities/zone';
 import { OverlapNotes, RadiusField, SaveFailure } from '@/features/zone-draw';
 import { ZONE_NAME_MAX_LENGTH } from '@/shared/staff-api';
 import { Button } from '@/shared/ui/button';
@@ -29,15 +29,25 @@ export function NewZonePanel({ page }: { page: ReturnType<typeof useNewZone> }) 
           onToPoints={draw.toPoints}
         />
       )}
-      {page.tariffId === null ? null : (
-        <Select
-          label={TEXTS.TARIFF}
-          options={options}
-          value={String(page.tariffId)}
-          error={fieldError(saving.failure, ZONE_FIELD.TARIFF)}
-          onChange={(value) => page.change({ tariffId: Number(value) })}
+      <div className="flex flex-col gap-2">
+        {page.tariffId === null ? (
+          <span className="text-small font-medium text-fg">{TEXTS.TARIFF}</span>
+        ) : (
+          <Select
+            label={TEXTS.TARIFF}
+            options={options}
+            value={String(page.tariffId)}
+            error={fieldError(saving.failure, ZONE_FIELD.TARIFF)}
+            onChange={(value) => page.change({ tariffId: Number(value) })}
+          />
+        )}
+        <ZoneTariffDetails
+          tariffs={page.tariffs}
+          status={page.tariffsStatus}
+          selectedTariffId={page.tariffId}
+          onRetry={page.reloadTariffs}
         />
-      )}
+      </div>
       <Input
         label={TEXTS.PRIORITY}
         value={params.priority}

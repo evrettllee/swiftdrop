@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LANDING_SECTION_ID } from '../config/navigation';
+import { LANDING_SECTION_ID } from '@/shared/routes';
 import { FAQ } from '../config/sections';
 import { FaqItem } from './FaqItem';
 import { LandingSection } from './LandingSection';

@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { DatabaseError } from 'pg';
+import { STAFF_CANCELLABLE_STATUSES } from '@/common/constants/orders.constants';
 import type { OrderTransaction } from '@/common/database/order-status-transition';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import type { PaymentCancellationService } from '@/modules/payments/services/payment-cancellation.service';
@@ -132,6 +133,18 @@ describe('CancelOrderService', () => {
     const { service, fake, events } = setUp([[{ status, courierId: 5 }]]);
 
     await expect(service.cancel(STAFF_REQUEST)).resolves.toEqual({ cancelled: false, status });
+    expect(argsOf(fake, 'set')).toEqual([]);
+    expect(events.toCourier).not.toHaveBeenCalled();
+  });
+
+  it('should refuse an order outside custom allowedStatuses such as awaiting_confirmation for staff', async () => {
+    const { service, fake, events } = setUp([
+      [{ status: ORDER_STATUS.AWAITING_CONFIRMATION, courierId: null }],
+    ]);
+
+    await expect(
+      service.cancel({ ...STAFF_REQUEST, allowedStatuses: STAFF_CANCELLABLE_STATUSES }),
+    ).resolves.toEqual({ cancelled: false, status: ORDER_STATUS.AWAITING_CONFIRMATION });
     expect(argsOf(fake, 'set')).toEqual([]);
     expect(events.toCourier).not.toHaveBeenCalled();
   });

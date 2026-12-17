@@ -27,6 +27,25 @@ export function cancelledLine(
   }
 }
 
+export function rejectedLine(entry: CancelEntry | null, fallback: Date, staffName: string): string {
+  if (entry === null) {
+    return TEXTS.rejectedAt(formatTime(fallback));
+  }
+
+  const time = formatTime(entry.changedAt);
+
+  switch (entry.actor) {
+    case ORDER_ACTOR.STAFF:
+      return TEXTS.rejectedByStaff(time, staffName);
+    case ORDER_ACTOR.CLIENT:
+      return TEXTS.rejectedByClient(time);
+    case ORDER_ACTOR.SYSTEM:
+      return TEXTS.rejectedBySystem(time);
+    default:
+      return TEXTS.rejectedAt(time);
+  }
+}
+
 export function deliveredLine(at: Date): string {
   return TEXTS.deliveredAt(formatTime(at));
 }

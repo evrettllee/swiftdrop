@@ -54,7 +54,7 @@ describe('Mandatory security notifications across auth, profile, and admin (e2e)
       .expect(HttpStatus.OK);
 
     await patchMySettings(app, reg.cookies)
-      .send({ notifications: { orders: false, payments: false, chat: false, support: false } })
+      .send({ notifications: { orders: false, payments: false, support: false } })
       .expect(HttpStatus.OK);
 
     const changePwdRes = await postProfile(app, PROFILE_ROUTES.PASSWORD_CHANGE, reg.cookies)

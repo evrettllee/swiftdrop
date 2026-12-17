@@ -19,6 +19,7 @@ export const CHECKOUT_TEXTS = {
   ADDRESS_REQUIRED: 'Выберите адрес из подсказок или отметьте точку на карте',
   HOUSE_REQUIRED: 'Выберите адрес с номером дома',
   PACKAGE_INVALID: 'Проверьте вес и размеры посылки',
+  WAIT_FOR_ESTIMATE: 'Стоимость ещё рассчитывается. Подождите секунду и повторите',
 } as const;
 
 export const CHECKOUT_SAVED_ADDRESS_TEXTS = {

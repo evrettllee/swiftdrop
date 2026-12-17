@@ -1,4 +1,4 @@
-import { ORDER_BUSY_MESSAGE } from '@/common/constants/orders.constants';
+import { AUTO_SEARCH_TIMEOUT_MS, ORDER_BUSY_MESSAGE } from '@/common/constants/orders.constants';
 import { MS_PER_MINUTE, MS_PER_SECOND } from '@/common/constants/time.constants';
 import type { VehicleType } from '@/common/enums/vehicle-type.enum';
 import { OSRM_PROFILE } from '@/integrations/osrm/constants/osrm.constants';
@@ -55,7 +55,7 @@ export const ASSIGNMENT_ROUND_CONCURRENCY = 5;
 // After this many offers nobody accepted, a manager assigns the order by hand.
 export const MAX_OFFERS_PER_ORDER = 5;
 // An order with no courier near for this long after the payment goes to a manager too.
-export const CANDIDATE_SEARCH_TIMEOUT_MS = 5 * MS_PER_MINUTE;
+export const CANDIDATE_SEARCH_TIMEOUT_MS = AUTO_SEARCH_TIMEOUT_MS;
 
 // Validation
 export const ASSIGNMENT_VALIDATION_MESSAGES = {

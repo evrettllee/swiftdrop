@@ -35,6 +35,7 @@ test('should show the cards of the last 7 days with their notes', async ({ page 
     '4,2%',
     '13 заказов: 9 клиентом, 3 системой, 1 сотрудником',
   ]);
+  await lines('rejected').toEqual(['Отклонено', '0,6%', '2 заказа']);
   await lines('revenue').toEqual([
     'Выручка',
     `3${NBSP}184 BYN`,
@@ -67,7 +68,7 @@ test('should draw the stacked days and the hours with a summary and a tip', asyn
 
   await bars.nth(4).hover();
   const tip = days.locator('[data-chart-tip]');
-  await expect(tip).toHaveText('24 октябряДоставлены: 55Отменены: 3В работе: 0');
+  await expect(tip).toHaveText('24 октябряДоставлены: 55Отменены: 3Отклонены: 0В работе: 0');
   await page.mouse.move(0, 0);
   await expect(tip).toHaveCount(0);
 
@@ -75,7 +76,7 @@ test('should draw the stacked days and the hours with a summary and a tip', asyn
   await expect(tip).toContainText('20 октября');
   await page.keyboard.press('End');
   await expect(bars.nth(6)).toBeFocused();
-  await expect(tip).toHaveText('26 октябряДоставлены: 22Отменены: 0В работе: 10');
+  await expect(tip).toHaveText('26 октябряДоставлены: 22Отменены: 0Отклонены: 0В работе: 10');
 
   const hours = page.getByRole('figure', { name: /^Нагрузка по часам:/ });
   await expect(hours).toHaveAccessibleName(

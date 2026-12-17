@@ -7,8 +7,8 @@ type PriceRowProps = {
 export function PriceRow({ label, value }: PriceRowProps) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-fg-secondary">{label}</dt>
-      <dd className="text-end font-semibold tabular-nums">{value}</dd>
+      <dt className="min-w-0 text-fg-secondary">{label}</dt>
+      <dd className="shrink-0 whitespace-nowrap text-end font-semibold tabular-nums">{value}</dd>
     </div>
   );
 }

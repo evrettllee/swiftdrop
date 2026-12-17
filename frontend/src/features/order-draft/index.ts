@@ -7,3 +7,4 @@ export {
   saveOrderDraft,
   usePendingCheckout,
 } from './model/order-draft-store';
+export { useOrderLink } from './model/useOrderLink';

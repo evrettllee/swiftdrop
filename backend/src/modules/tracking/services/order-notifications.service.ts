@@ -36,12 +36,13 @@ export class OrderNotificationsService {
     const inputs: CreateNotificationInput[] = [...extraNotifications];
 
     if (orderIds.length > 0) {
+      const historyByOrderId = await loadHistoryByOrderId(orderTx.tx, orderTx);
       const lookup = await buildOrderNotificationLookup(
         orderTx,
         orderIds,
         restartedCourierByOrderId,
+        historyByOrderId,
       );
-      const historyByOrderId = await loadHistoryByOrderId(orderTx.tx, orderTx);
 
       for (const change of orderTx.statusChanges) {
         const entry = historyByOrderId.get(change.orderId)?.shift();

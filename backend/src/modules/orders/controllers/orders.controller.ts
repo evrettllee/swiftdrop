@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { AuthUser } from '@/modules/auth/types/auth.types';
 import { CurrentUser } from '@/modules/auth/decorators/current-user.decorator';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
@@ -11,7 +12,7 @@ import { OrderCancellationService } from '../services/order-cancellation.service
 import { OrderDetailsService } from '../services/order-details.service';
 import { OrderPlacementService } from '../services/order-placement.service';
 import { OrdersQueryService } from '../services/orders-query.service';
-import { ORDERS_ROUTES } from '../constants/orders.constants';
+import { ORDER_CREATE_THROTTLE, ORDERS_ROUTES } from '../constants/orders.constants';
 import type { CancelledOrder, CreatedOrder, OrderDetails, OrdersPage } from '../types/orders.types';
 
 @Controller(ORDERS_ROUTES.BASE)
@@ -25,6 +26,7 @@ export class OrdersController {
   ) {}
 
   @Post()
+  @Throttle(ORDER_CREATE_THROTTLE)
   create(
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(createOrderSchema)) dto: CreateOrderDto,

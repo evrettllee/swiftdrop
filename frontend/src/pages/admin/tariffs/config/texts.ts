@@ -1,6 +1,7 @@
 export const ADMIN_TARIFFS_TEXTS = {
   TITLE: 'Тарифы',
-  SUBTITLE: 'Изменения действуют для новых расчётов, цена оформленных заказов не меняется.',
+  SUBTITLE:
+    'Менеджеры назначают тарифы зонам обслуживания. Стоимость заказа определяется по зоне забора. Изменения действуют для новых расчётов и не влияют на уже созданные заказы.',
   NEW: 'Новый тариф',
   TABLE_LABEL: 'Тарифы',
   COLUMN_NAME: 'Тариф',
@@ -16,11 +17,9 @@ export const ADMIN_TARIFFS_TEXTS = {
   ON: 'Включён',
   OFF: 'Выключен',
   NO_ZONES: 'Нет зон',
-  NO_ACTIVE_ZONES: 'Нет активных зон',
   ZONE_OFF: '(выкл.)',
   ZONES_PHONE: 'Зоны: ',
   ZONES_PHONE_NONE: 'Зоны: нет',
-  ZONES_PHONE_NO_ACTIVE: 'Зоны: нет активных',
   LABEL_KM: 'За км',
   LABEL_KG: 'За кг',
   LABEL_MIN: 'Минимум',

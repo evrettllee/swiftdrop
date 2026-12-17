@@ -103,7 +103,11 @@ export const CourierRow = memo(function CourierRow({
           </span>
         </div>
         {onShowOnMap === undefined ? null : (
-          <Tooltip content={WORKSPACE_TEXTS.NO_LOCATION_HINT} enabled={point === null}>
+          <Tooltip
+            content={WORKSPACE_TEXTS.NO_LOCATION_HINT}
+            enabled={point === null}
+            className="ms-auto"
+          >
             <span>
               <Button
                 variant="text"

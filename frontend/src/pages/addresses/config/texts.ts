@@ -30,7 +30,7 @@ export const ADDRESSES_TEXTS = {
   updatedAt: (date: string): string => `Обновлён ${date}`,
   RETRY: 'Повторить',
   SAVE: 'Сохранить',
-  SAVING: 'Сохраняем...',
+  SAVING: 'Сохраняем…',
   CANCEL: 'Отмена',
   LIMIT_TITLE: 'Достигнут лимит сохранённых адресов',
   LIMIT_TEXT: `Можно сохранить не более ${SAVED_ADDRESSES_MAX_COUNT} адресов. Удалите лишний адрес, чтобы добавить новый.`,
@@ -42,7 +42,7 @@ export const ADDRESSES_TEXTS = {
   deleteDialogText: (addressLine: string): string =>
     `Адрес «${addressLine}» будет удалён из списка. Данные уже оформленных заказов останутся без изменений.`,
   DELETE_CONFIRM: 'Удалить',
-  DELETING: 'Удаляем...',
+  DELETING: 'Удаляем…',
   FIELD_LABEL: 'Метка (необязательно)',
   OTHER_LABEL: 'Другое',
   FIELD_CUSTOM_LABEL: 'Своя метка',

@@ -52,6 +52,7 @@ const kpisSchema = z.object({
       by: z.object({ client: z.number(), system: z.number(), staff: z.number() }),
     }),
   ),
+  rejected: compared(z.object({ pct: z.number().nullable(), count: z.number() })),
   revenue: compared(
     z.object({ total: z.string(), avgCheck: z.string().nullable(), orders: z.number() }),
   ),
@@ -71,6 +72,7 @@ export const analyticsSummarySchema = z.object({
       date: z.string(),
       delivered: z.number(),
       cancelled: z.number(),
+      rejected: z.number(),
       inProgress: z.number(),
     }),
   ),

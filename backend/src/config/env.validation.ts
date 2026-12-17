@@ -1,4 +1,5 @@
 import {
+  ALLOWED_PUBLIC_PROTOCOLS,
   DEFAULT_PORT,
   ENV_KEYS,
   JWT_SECRET_MIN_LENGTH,
@@ -58,6 +59,12 @@ function requireUrl(config: Record<string, unknown>, name: string): string {
 
   if (!URL.canParse(value)) {
     throw new Error(`${name} must be a full address, for example http://localhost:5173`);
+  }
+
+  const parsed = new URL(value);
+
+  if (!ALLOWED_PUBLIC_PROTOCOLS.includes(parsed.protocol)) {
+    throw new Error(`${name} must use ${ALLOWED_PUBLIC_PROTOCOLS.join(' or ')} protocol`);
   }
 
   return value;
@@ -126,15 +133,15 @@ export function validateEnv(config: Record<string, unknown>) {
   const nodeEnv = requireOneOf(config, ENV_KEYS.NODE_ENV, NODE_ENV_VALUES);
   requireUrl(config, ENV_KEYS.APP_URL);
   requireString(config, ENV_KEYS.DATABASE_URL);
-  requireString(config, ENV_KEYS.OSRM_URL);
+  requireUrl(config, ENV_KEYS.OSRM_URL);
   requireSecret(config, ENV_KEYS.JWT_ACCESS_SECRET, JWT_SECRET_MIN_LENGTH);
   requireSecret(config, ENV_KEYS.OTP_HMAC_SECRET, OTP_HMAC_SECRET_MIN_LENGTH);
   requireString(config, ENV_KEYS.GOOGLE_CLIENT_ID);
   requireString(config, ENV_KEYS.GOOGLE_CLIENT_SECRET);
-  requireString(config, ENV_KEYS.GOOGLE_CALLBACK_URL);
+  requireUrl(config, ENV_KEYS.GOOGLE_CALLBACK_URL);
   requireString(config, ENV_KEYS.YANDEX_CLIENT_ID);
   requireString(config, ENV_KEYS.YANDEX_CLIENT_SECRET);
-  requireString(config, ENV_KEYS.YANDEX_CALLBACK_URL);
+  requireUrl(config, ENV_KEYS.YANDEX_CALLBACK_URL);
   requireWithPrefix(config, ENV_KEYS.STRIPE_SECRET_KEY, STRIPE_SECRET_KEY_PREFIX);
   requireWithPrefix(config, ENV_KEYS.STRIPE_WEBHOOK_SECRET, STRIPE_WEBHOOK_SECRET_PREFIX);
   const mail = validateMail(config, nodeEnv);

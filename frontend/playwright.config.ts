@@ -10,7 +10,7 @@ const SERVER_START_TIMEOUT_MS = 180_000;
 // cannot run at the same time, so they make a project of their own with one worker. The other
 // specs run in parallel with them; the courier of those is a stub.
 const SEEDED_COURIER_SPECS =
-  /(?:^|[\\/])courier[\\/](courier-(cabinet|delivery-code|history-order|history-url|history|offer-route|offer|order-map|order|shift|vehicle)|delivery-flow)\.spec\.ts$/;
+  /(?:^|[\\/])(courier[\\/](courier-(cabinet|delivery-code|history-order|history-url|history|offer-route|offer|order-map|order|shift|vehicle)|delivery-flow)|client[\\/]order-review)\.spec\.ts$/;
 
 const STAND_ADMIN_SPECS =
   /(?:^|[\\/])(admin[\\/]admin-(users?|tariffs)-[a-z-]+|auth[\\/]set-password)\.spec\.ts$/;

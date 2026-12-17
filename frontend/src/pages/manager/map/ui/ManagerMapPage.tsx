@@ -7,6 +7,7 @@ import { CARD_TEXTS, MANAGER_MAP_TEXTS as TEXTS } from '../config/texts';
 import { WORKSPACE_TEXTS } from '../config/workspace-texts';
 import { useCourierMapWorkspace } from '../model/useCourierMapWorkspace';
 import { useSelectedOrder } from '../model/useSelectedOrder';
+import { useServiceZoneOverlay } from '../model/useServiceZoneOverlay';
 import { CourierCard } from './CourierCard';
 import { CouriersMapView } from './CouriersMapView';
 import { ManagerCollectionView } from './ManagerCollectionView';
@@ -44,6 +45,7 @@ function renderToolbar(
 export function ManagerMapPage() {
   const isDesktop = useMediaQuery(DESKTOP_MEDIA_QUERY);
   const ws = useCourierMapWorkspace(isDesktop);
+  const zonesOverlay = useServiceZoneOverlay();
   const { page, prefs, resizable } = ws;
   const { selected, select } = page;
   const order = useSelectedOrder(selected?.activeOrder?.orderId ?? null, page.selectedPoint);
@@ -92,6 +94,7 @@ export function ManagerMapPage() {
             fitPoints={page.fitPoints}
             selected={selected}
             card={isDesktop ? card : null}
+            zonesOverlay={zonesOverlay}
             initialCamera={prefs.camera}
             focusTarget={ws.focusTarget}
             onCameraChange={ws.setCamera}

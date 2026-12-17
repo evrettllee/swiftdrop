@@ -89,7 +89,10 @@ test('should navigate via courier sidebar link, filter by rating, show distribut
   await expect(
     page.getByRole('heading', { name: COURIER_REVIEWS_TEXTS.FILTERED_EMPTY_TITLE }),
   ).toBeVisible();
-  await page.getByRole('button', { name: COURIER_REVIEWS_TEXTS.RESET_FILTER }).click();
+  await page
+    .getByRole('group', { name: COURIER_REVIEWS_TEXTS.FILTER_GROUP_LABEL })
+    .getByRole('button', { name: COURIER_REVIEWS_TEXTS.FILTER_ALL })
+    .click();
 
   const sortSelect = page.getByLabel(COURIER_REVIEWS_TEXTS.SORT_LABEL);
   await sortSelect.selectOption(COURIER_REVIEWS_SORT.RATING_LOW);

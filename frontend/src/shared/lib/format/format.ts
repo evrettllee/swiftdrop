@@ -1,6 +1,7 @@
 import { APP_LOCALE } from '@/shared/config';
 
 const MONEY_FRACTION_DIGITS = 2;
+const MONEY_MINOR_FACTOR = 100;
 const SHORT_MONTHS = [
   'янв',
   'фев',
@@ -64,6 +65,10 @@ export function formatTime(date: Date): string {
 
 export function formatShortDay(date: Date): string {
   return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]}`;
+}
+
+export function isSameMoneyAmount(first: number, second: number): boolean {
+  return Math.round(first * MONEY_MINOR_FACTOR) === Math.round(second * MONEY_MINOR_FACTOR);
 }
 
 export function formatShortDate(date: Date): string {

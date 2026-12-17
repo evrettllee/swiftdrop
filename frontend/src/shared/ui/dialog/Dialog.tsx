@@ -17,7 +17,7 @@ const WIDTH_CLASSES = {
 
 const SCROLL_CLASSES = {
   dialog: 'overflow-hidden',
-  whole: 'overflow-y-auto',
+  whole: 'overflow-y-auto overscroll-contain',
   frame: 'h-full max-h-[90dvh]',
   body: 'min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain',
 } as const;
@@ -78,7 +78,7 @@ export function Dialog({
       className={`${DIALOG_CLASS} ${WIDTH_CLASSES[width]} ${isBodyScrolling ? SCROLL_CLASSES.dialog : SCROLL_CLASSES.whole}`}
     >
       <div
-        className={`flex flex-col px-4 pt-2 pb-6 lg:p-0 ${isBodyScrolling ? SCROLL_CLASSES.frame : ''}`}
+        className={`flex flex-col px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:p-0 ${isBodyScrolling ? SCROLL_CLASSES.frame : ''}`}
       >
         <div
           aria-hidden="true"

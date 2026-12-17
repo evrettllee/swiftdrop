@@ -25,16 +25,24 @@ export type RawZone = {
 };
 
 export const TARIFFS = [
-  { id: 1, name: 'Минск, повышенный' },
-  { id: 2, name: 'Минск, стандарт' },
-  { id: 3, name: 'Пригород' },
+  {
+    id: 1,
+    name: 'Минск, повышенный',
+    pricePerKm: 1.5,
+    pricePerKg: 0.75,
+    minPrice: 8,
+    fragileFee: 3,
+  },
+  { id: 2, name: 'Минск, стандарт', pricePerKm: 1, pricePerKg: 0.5, minPrice: 5, fragileFee: 2 },
+  { id: 3, name: 'Пригород', pricePerKm: 1.25, pricePerKg: 0.6, minPrice: 6.5, fragileFee: 2.5 },
 ];
 
 function zone(id: number, name: string, tariff: number, patch: Partial<RawZone>): RawZone {
+  const { id: tariffId, name: tariffName } = TARIFFS[tariff - 1];
   return {
     id,
     name,
-    tariff: TARIFFS[tariff - 1],
+    tariff: { id: tariffId, name: tariffName },
     priority: 0,
     isActive: true,
     vertexCount: 5,
@@ -106,9 +114,7 @@ function listItem({ ring: _ring, ...item }: RawZone) {
 }
 
 function details(item: RawZone) {
-  const ring = [...item.ring, item.ring[0]];
-
-  return { ...listItem(item), polygon: [ring] };
+  return { ...listItem(item), polygon: [[...item.ring, item.ring[0]]] };
 }
 
 export async function stubZones(page: Page): Promise<ZonesStub> {
@@ -125,7 +131,6 @@ export async function stubZones(page: Page): Promise<ZonesStub> {
 
   await page.route(LIST_URL, (route) => {
     stub.listRequests += 1;
-
     return route.fulfill({ json: stub.zones.map(listItem) });
   });
   await page.route(TARIFFS_URL, (route) => route.fulfill({ json: TARIFFS }));

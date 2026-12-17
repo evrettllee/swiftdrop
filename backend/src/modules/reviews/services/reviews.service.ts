@@ -1,6 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { ORDER_BUSY_MESSAGE } from '@/common/constants/orders.constants';
+import { withLockConflict } from '@/common/database/lock-conflict';
 import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { DRIZZLE } from '@/database/database.constants';
@@ -29,13 +31,17 @@ export class ReviewsService {
   ) {}
 
   async submit(clientId: number, orderId: number, dto: CreateReviewDto): Promise<OrderReviewItem> {
-    const { created, pendingNotifications } = await this.db.transaction(async (tx) => {
-      const target = await lockEligibleOrderForReview(tx, clientId, orderId);
-      const inserted = await insertOrderReview(tx, target, clientId, dto);
-      const notifications = await this.recordReviewNotification(tx, target.courierId, inserted);
+    const { created, pendingNotifications } = await withLockConflict(
+      () =>
+        this.db.transaction(async (tx) => {
+          const target = await lockEligibleOrderForReview(tx, clientId, orderId);
+          const inserted = await insertOrderReview(tx, target, clientId, dto);
+          const notifications = await this.recordReviewNotification(tx, target.courierId, inserted);
 
-      return { created: inserted, pendingNotifications: notifications };
-    });
+          return { created: inserted, pendingNotifications: notifications };
+        }),
+      ORDER_BUSY_MESSAGE,
+    );
 
     this.notifications.publish(pendingNotifications);
     this.logger.log(
@@ -51,12 +57,16 @@ export class ReviewsService {
     dto: CreateReviewDto,
     now: Date = new Date(),
   ): Promise<OrderReviewItem> {
-    const updated = await this.db.transaction(async (tx) => {
-      await lockEligibleOrderForReview(tx, clientId, orderId);
-      const existing = await lockEditableReview(tx, clientId, orderId, now);
+    const updated = await withLockConflict(
+      () =>
+        this.db.transaction(async (tx) => {
+          await lockEligibleOrderForReview(tx, clientId, orderId);
+          const existing = await lockEditableReview(tx, clientId, orderId, now);
 
-      return updateOrderReviewRow(tx, existing.reviewId, dto);
-    });
+          return updateOrderReviewRow(tx, existing.reviewId, dto);
+        }),
+      ORDER_BUSY_MESSAGE,
+    );
 
     this.logger.log(
       `Order ${orderId} review updated by client ${clientId} to rating ${updated.rating}`,
@@ -66,12 +76,16 @@ export class ReviewsService {
   }
 
   async remove(clientId: number, orderId: number, now: Date = new Date()): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await lockEligibleOrderForReview(tx, clientId, orderId);
-      const existing = await lockEditableReview(tx, clientId, orderId, now);
+    await withLockConflict(
+      () =>
+        this.db.transaction(async (tx) => {
+          await lockEligibleOrderForReview(tx, clientId, orderId);
+          const existing = await lockEditableReview(tx, clientId, orderId, now);
 
-      await deleteOrderReviewRow(tx, existing.reviewId);
-    });
+          await deleteOrderReviewRow(tx, existing.reviewId);
+        }),
+      ORDER_BUSY_MESSAGE,
+    );
 
     this.logger.log(`Order ${orderId} review deleted by client ${clientId}`);
   }

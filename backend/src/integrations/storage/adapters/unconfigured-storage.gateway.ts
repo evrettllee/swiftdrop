@@ -24,6 +24,10 @@ export class UnconfiguredStorageGateway extends StorageGateway {
     return Promise.reject(unconfiguredError());
   }
 
+  checkHealth(_timeoutMs: number): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
   uploadStream(_input: StorageUploadInput): Promise<StoredObjectMetadata> {
     return Promise.reject(unconfiguredError());
   }

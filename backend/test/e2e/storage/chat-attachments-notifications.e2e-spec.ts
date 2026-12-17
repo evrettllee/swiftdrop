@@ -1,9 +1,7 @@
 import './setup-storage-env';
 import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { and, eq } from 'drizzle-orm';
-import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
-import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
+import { eq } from 'drizzle-orm';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { notifications } from '@/database/schema';
@@ -26,7 +24,7 @@ import { resetServiceArea } from '@test/support/pricing';
 import { collectEvents, joinOrderRoom, listenTestApp, roundTrip } from '@test/support/sockets';
 import { patchMySettings } from '@test/support/user-settings';
 
-describe('Chat photo attachments persistent notifications integration (e2e)', () => {
+describe('Chat photo attachments without persistent notifications integration (e2e)', () => {
   let app: NestExpressApplication;
   let db: Database;
   let storage: StorageService;
@@ -64,10 +62,14 @@ describe('Chat photo attachments persistent notifications integration (e2e)', ()
     await app.close();
   });
 
-  it('should emit one chat notification per image, notify counterpart only, and omit keys', async () => {
+  it('should persist and stream chat attachment messages without creating persistent notifications', async () => {
     const clientSocket = await sockets.connect(baseUrl, clientCookies);
     const courierSocket = await sockets.connect(baseUrl, courierCookies);
     await Promise.all([clientSocket, courierSocket].map((s) => joinOrderRoom(s, { orderId })));
+    const courierMessages = collectEvents<{ orderId: number; message: SentChatMessage['message'] }>(
+      courierSocket,
+      SOCKET_EVENTS.MESSAGE_NEW,
+    );
     const courierNotifs = collectEvents<NotificationNewEvent>(
       courierSocket,
       SOCKET_EVENTS.NOTIFICATION_NEW,
@@ -88,20 +90,16 @@ describe('Chat photo attachments persistent notifications integration (e2e)', ()
     createdKeys.push(...row.attachments.map((item) => item.objectKey));
 
     await Promise.all([clientSocket, courierSocket].map((s) => roundTrip(s)));
-    expect(courierNotifs).toHaveLength(1);
+    expect(courierMessages).toHaveLength(1);
+    expect(courierNotifs).toHaveLength(0);
     expect(clientNotifs).toHaveLength(0);
-    expect(JSON.stringify(courierNotifs[0])).not.toContain(row.attachments[0].objectKey);
 
-    const [notif] = await db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.eventKey, `chat_message:${clientMsg.messageId}`));
-    expect(notif).toMatchObject({
-      userId: row.receiverId,
-      category: NOTIFICATION_CATEGORY.CHAT,
-      eventType: NOTIFICATION_EVENT_TYPE.ORDER_CHAT_MESSAGE,
-      title: 'Новое сообщение',
-    });
+    expect(
+      await db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.eventKey, `chat_message:${clientMsg.messageId}`)),
+    ).toHaveLength(0);
 
     const courierRes = await uploadChatAttachment(
       app,
@@ -115,22 +113,14 @@ describe('Chat photo attachments persistent notifications integration (e2e)', ()
       ...(await findStoredMessageRow(db, courierMsg.messageId)).attachments.map((i) => i.objectKey),
     );
     expect(
-      await db
-        .select()
-        .from(notifications)
-        .where(
-          and(
-            eq(notifications.userId, clientUserId),
-            eq(notifications.eventKey, `chat_message:${courierMsg.messageId}`),
-          ),
-        ),
-    ).toHaveLength(1);
+      await db.select().from(notifications).where(eq(notifications.userId, clientUserId)),
+    ).toHaveLength(0);
   });
 
-  it('should suppress persistent notification when chat notifications are disabled', async () => {
+  it('should reject chat notification preference updates cleanly and never create persistent notifications', async () => {
     await patchMySettings(app, clientCookies)
       .send({ notifications: { chat: false } })
-      .expect(HttpStatus.OK);
+      .expect(HttpStatus.BAD_REQUEST);
     const res = await uploadChatAttachment(
       app,
       courierCookies,

@@ -15,7 +15,7 @@ export const AUTH_TEXTS = {
   OR: 'или',
   OAUTH_GOOGLE: 'Продолжить через Google',
   OAUTH_YANDEX: 'Продолжить через Яндекс',
-  OAUTH_CONSENT: 'Продолжая через сервис, вы принимаете',
+  OAUTH_CONSENT: 'Продолжая через Google или Яндекс, вы принимаете',
   LABEL_EMAIL: UI_TEXTS.EMAIL,
   LABEL_PASSWORD: 'Пароль',
   LABEL_CONFIRM_PASSWORD: 'Повторите пароль',

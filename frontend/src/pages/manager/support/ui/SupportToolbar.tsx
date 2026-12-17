@@ -1,5 +1,6 @@
-import { ArrowsDownUpIcon } from '@phosphor-icons/react';
+import { ArrowsDownUpIcon, QuestionIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
+import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { isSearchTooShort, MANAGER_SEARCH_MAX_LENGTH } from '@/shared/staff-api';
 import {
   SUPPORT_AUTHOR_ROLE,
@@ -10,6 +11,7 @@ import {
 import { ToggleChip } from '@/shared/ui/chip';
 import { SearchField } from '@/shared/ui/search-field';
 import { Select, SELECT_LABEL } from '@/shared/ui/select';
+import { Tooltip } from '@/shared/ui/tooltip';
 import { MANAGER_SUPPORT_TEXTS as TEXTS, ROLE_CHIPS, SORT_LABELS } from '../config/texts';
 
 const ROLES = [SUPPORT_AUTHOR_ROLE.CLIENT, SUPPORT_AUTHOR_ROLE.COURIER] as const;
@@ -41,45 +43,56 @@ export function SupportToolbar({
   onSortChange,
 }: SupportToolbarProps) {
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-      <SearchField
-        value={searchText}
-        label={TEXTS.SEARCH_LABEL}
-        clearLabel={TEXTS.SEARCH_CLEAR}
-        maxLength={MANAGER_SEARCH_MAX_LENGTH}
-        hint={isSearchTooShort(searchText) ? TEXTS.SEARCH_TOO_SHORT : null}
-        className="lg:max-w-110"
-        placeholder={isDesktop ? TEXTS.SEARCH_PLACEHOLDER : TEXTS.SEARCH_PLACEHOLDER_SHORT}
-        onChange={onSearchChange}
-      />
-      <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap lg:pt-1">
-        <div role="group" aria-label={TEXTS.ROLES} className="flex gap-2">
-          <ToggleChip
-            label={TEXTS.ALL}
-            isPressed={role === null}
-            onClick={() => onRoleChange(null)}
-          />
-          {ROLES.map((item) => (
-            <ToggleChip
-              key={item}
-              label={ROLE_CHIPS[item]}
-              isPressed={role === item}
-              onClick={() => onRoleChange(item)}
-            />
-          ))}
-        </div>
-        <div className="ms-auto lg:ms-2 lg:-mt-1">{filters}</div>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-start gap-1.5">
+        <SearchField
+          value={searchText}
+          label={TEXTS.SEARCH_LABEL}
+          clearLabel={TEXTS.SEARCH_CLEAR}
+          maxLength={MANAGER_SEARCH_MAX_LENGTH}
+          hint={isSearchTooShort(searchText) ? TEXTS.SEARCH_TOO_SHORT : null}
+          className="min-w-0 flex-1"
+          placeholder={TEXTS.SEARCH_PLACEHOLDER}
+          onChange={onSearchChange}
+        />
+        <Tooltip content={TEXTS.SEARCH_HINT}>
+          <button
+            type="button"
+            aria-label={TEXTS.SEARCH_HINT}
+            className={`grid size-11 shrink-0 place-items-center rounded-sm border border-border bg-surface text-fg-secondary hover:bg-surface-muted hover:text-fg ${COLOR_TRANSITION_CLASS}`}
+          >
+            <QuestionIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />
+          </button>
+        </Tooltip>
       </div>
-      <Select<SupportSort>
-        label={TEXTS.SORT}
-        labelMode={SELECT_LABEL.HIDDEN}
-        icon={isDesktop ? ArrowsDownUpIcon : undefined}
-        options={SORT_OPTIONS}
-        value={sort}
-        onChange={onSortChange}
-        className="min-w-0 lg:ms-auto lg:shrink-0"
-        selectClassName="lg:w-auto lg:field-sizing-content"
-      />
+      <div role="group" aria-label={TEXTS.ROLES} className="flex flex-wrap gap-1.5">
+        <ToggleChip
+          label={TEXTS.ALL}
+          isPressed={role === null}
+          onClick={() => onRoleChange(null)}
+        />
+        {ROLES.map((item) => (
+          <ToggleChip
+            key={item}
+            label={ROLE_CHIPS[item]}
+            isPressed={role === item}
+            onClick={() => onRoleChange(item)}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="shrink-0">{filters}</div>
+        <Select<SupportSort>
+          label={TEXTS.SORT}
+          labelMode={SELECT_LABEL.HIDDEN}
+          icon={isDesktop ? ArrowsDownUpIcon : undefined}
+          options={SORT_OPTIONS}
+          value={sort}
+          onChange={onSortChange}
+          className="min-w-0 max-w-full"
+          selectClassName="w-full lg:w-auto lg:field-sizing-content"
+        />
+      </div>
     </div>
   );
 }

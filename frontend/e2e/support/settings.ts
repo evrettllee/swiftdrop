@@ -72,15 +72,14 @@ export async function stubRoleSettings(page: Page, role: Role): Promise<StubSett
 export const ALL_CATEGORY_LABELS = [
   'Заказы и доставки',
   'Оплата и возвраты',
-  'Сообщения в чате',
   'Поддержка',
   'Отзывы и рейтинг',
   'Операционные события',
 ] as const;
 
 export const EXPECTED_ROLE_LABELS: Record<Role, readonly string[]> = {
-  client: ['Заказы и доставки', 'Оплата и возвраты', 'Сообщения в чате', 'Поддержка'],
-  courier: ['Заказы и доставки', 'Сообщения в чате', 'Поддержка', 'Отзывы и рейтинг'],
+  client: ['Заказы и доставки', 'Оплата и возвраты', 'Поддержка'],
+  courier: ['Заказы и доставки', 'Поддержка', 'Отзывы и рейтинг'],
   manager: ['Заказы и доставки', 'Поддержка', 'Операционные события'],
   admin: [],
 };

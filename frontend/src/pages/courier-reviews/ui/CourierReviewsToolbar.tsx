@@ -1,7 +1,8 @@
-import { ArrowsDownUpIcon, StarIcon } from '@phosphor-icons/react';
+import { ArrowsDownUpIcon } from '@phosphor-icons/react';
 import { type CourierReviewsSort, RATING_DISTRIBUTION_KEYS } from '@/shared/api';
-import { COLOR_TRANSITION_CLASS } from '@/shared/config';
+import { COLOR_TRANSITION_CLASS, ICON_SIZE } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
+import { StarGlyph } from '@/shared/ui/rating';
 import { Select, SELECT_LABEL } from '@/shared/ui/select';
 import {
   COURIER_REVIEWS_SORT_LABELS,
@@ -39,7 +40,7 @@ export function CourierReviewsToolbar({
           aria-pressed={ratingFilter === null}
           onClick={() => onRatingFilterChange(null)}
           className={joinClassNames(
-            'inline-flex min-h-10 items-center rounded-md border px-3 text-small whitespace-nowrap',
+            'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-3 text-small whitespace-nowrap',
             COLOR_TRANSITION_CLASS,
             ratingFilter === null
               ? 'border-accent bg-selected font-semibold text-accent'
@@ -59,7 +60,7 @@ export function CourierReviewsToolbar({
               aria-pressed={isActive}
               onClick={() => onRatingFilterChange(isActive ? null : stars)}
               className={joinClassNames(
-                'inline-flex min-h-10 items-center gap-1 rounded-md border px-3 text-small tabular-nums',
+                'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md border px-3 text-small tabular-nums',
                 COLOR_TRANSITION_CLASS,
                 isActive
                   ? 'border-accent bg-selected font-semibold text-accent'
@@ -67,7 +68,7 @@ export function CourierReviewsToolbar({
               )}
             >
               <span>{stars}</span>
-              <StarIcon size={14} weight="fill" aria-hidden="true" className="text-star" />
+              <StarGlyph size={ICON_SIZE.SMALL} fillRatio={1} />
             </button>
           );
         })}

@@ -14,7 +14,12 @@ import type { AssignedOrder, RevokedOffer } from '../types/manager-assignment.ty
 import { courierNotAvailable, loadAssignableOrder } from '../utils/assignable-order';
 import { ManagerCourierLockService } from './manager-courier-lock.service';
 
-type AssignRequest = { managerUserId: number; orderId: number; courierId: number; now: Date };
+type AssignRequest = {
+  managerUserId: number;
+  orderId: number;
+  courierId: number;
+  now?: Date;
+};
 
 @Injectable()
 export class ManagerOrderAssignmentService {
@@ -29,7 +34,7 @@ export class ManagerOrderAssignmentService {
     managerUserId: number,
     orderId: number,
     courierId: number,
-    now: Date = new Date(),
+    now?: Date,
   ): Promise<AssignedOrder> {
     const request = { managerUserId, orderId, courierId, now };
     const revoked = await this.locks.run((orderTx) => this.assignInTransaction(orderTx, request));
@@ -46,16 +51,17 @@ export class ManagerOrderAssignmentService {
     { managerUserId, orderId, courierId, now }: AssignRequest,
   ): Promise<RevokedOffer[]> {
     const { tx } = orderTx;
-    const order = await loadAssignableOrder(tx, orderId, true);
+    const order = await loadAssignableOrder(tx, orderId, true, now);
+    const checkNow = now ?? new Date();
 
-    await this.locks.lockAvailableCourier(tx, order, courierId, now);
+    await this.locks.lockAvailableCourier(tx, order, courierId, checkNow);
 
     const revoked = [
       ...(await this.locks.revokeOpenOffers(tx, eq(orderOffers.orderId, orderId))),
       ...(await this.locks.revokeOpenOffers(tx, eq(orderOffers.courierId, courierId))),
     ];
 
-    const promise = await firstPromiseChanges(tx, orderId, now);
+    const promise = await firstPromiseChanges(tx, orderId, checkNow);
     const assigned = await transitionOrderStatus(orderTx, {
       orderId,
       from: STAFF_ASSIGNABLE_STATUSES,

@@ -62,9 +62,7 @@ test('should pulse manager order pickup marker while searching and clear pulse o
 
   stub.order = awaitingOrder();
   pushOrderEvent(stub, MANAGER_ORDER_ID);
-  await expect(
-    page.getByRole('heading', { name: 'Автоназначение не нашло курьера' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Требуется назначить курьера' })).toBeVisible();
   await expect(map.locator(`.${MAP_CLASS.POSITION_PULSE}`)).toHaveCount(2);
   await expectDelayedPulseBehavior(map);
 

@@ -3,6 +3,8 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { APP_TIME_ZONE } from '@/common/constants/time.constants';
 import { resolveAnalyticsPeriod } from '@/modules/manager/utils/analytics-period';
 import { medianSql, minutesBetweenSql } from './analytics-sql';
+import { businessFunnelSql } from './business-queries';
+import { deliveryKpiSql } from './delivery-queries';
 import { recentFailuresSql, serviceKpiSql, servicesSql } from './service-queries';
 import { firstResponseByDaySql, supportKpiSql } from './support-queries';
 import { usersKpiSql } from './users-queries';
@@ -67,5 +69,17 @@ describe('admin analytics block queries', () => {
     expect(text).toContain(
       'not "users"."is_blocked" and "users"."deleted_at" is null and "users"."password_hash" is not null',
     );
+  });
+
+  it('should expose confirmed and rejected separately in business funnel and start search from confirmed_at', () => {
+    const funnel = flat(businessFunnelSql(period.current));
+    const delivery = flat(deliveryKpiSql(period));
+
+    expect(funnel).toContain(`"orders"."confirmed_at" is not null as confirmed`);
+    expect(funnel).toContain(`status = 'rejected'`);
+    expect(delivery).toContain(
+      `case when "orders"."confirmed_at" is not null and "orders"."first_assigned_at" >= "orders"."confirmed_at"`,
+    );
+    expect(delivery).toContain(`"orders"."promised_delivery_at"`);
   });
 });

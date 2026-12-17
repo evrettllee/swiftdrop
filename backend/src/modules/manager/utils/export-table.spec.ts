@@ -76,6 +76,21 @@ describe('buildExportTable', () => {
       null,
     ]);
   });
+
+  it('should label awaiting_confirmation and rejected statuses distinctly', () => {
+    const table = buildExportTable(
+      [
+        { ...ROW, orderId: 1, status: 'awaiting_confirmation' },
+        { ...ROW, orderId: 2, status: 'rejected' },
+      ],
+      false,
+    );
+
+    expect(table.rows.map((r) => [r[0], r[2]])).toEqual([
+      [1, 'Ожидает подтверждения'],
+      [2, 'Отклонён'],
+    ]);
+  });
 });
 
 describe('exportHeaders', () => {

@@ -62,6 +62,8 @@ export const adminUserCardSchema = z.object({
       cancelledCount: z.number(),
       isAvailable: z.boolean(),
       activeOrderId: z.number().nullable(),
+      ratingAverage: z.number().nullable(),
+      ratingCount: z.number(),
     })
     .nullable(),
   orders: z.object({

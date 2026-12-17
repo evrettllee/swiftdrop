@@ -2,6 +2,7 @@ import type { OrderStatus } from '@/common/enums/order-status.enum';
 import type { ListPage } from '@/common/types/page.types';
 import type { DateRange } from '@/common/utils/date-range';
 import type { ManagerStatusGroup, PaymentState } from '../constants/manager-orders.constants';
+import type { ManagerOrderActions } from '../dto/manager-order-details.dto';
 
 export type OrderSearch =
   | { kind: 'number'; orderId: number | null; phone: string | null }
@@ -29,6 +30,8 @@ export type ManagerOrderListItem = {
   courier: { id: number; name: string } | null;
   fragile: boolean;
   paymentState: PaymentState;
+  actions: ManagerOrderActions;
+  actionsExpireAt: Date | null;
 };
 
 export type ManagerOrdersPage = ListPage<ManagerOrderListItem>;

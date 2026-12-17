@@ -23,7 +23,8 @@ export const CancelOrderDialog = memo(function CancelOrderDialog({
   onCancelled,
 }: CancelOrderDialogProps) {
   const cancellation = useCancelOrder(order.orderId, onCancelled);
-  const isPaid = getPaymentView(order) === PAYMENT_VIEW.PAID;
+  const view = getPaymentView(order);
+  const isPaid = view === PAYMENT_VIEW.PAID || view === PAYMENT_VIEW.REVIEW_REQUIRED;
 
   function close(): void {
     cancellation.resetMessage();

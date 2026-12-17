@@ -30,6 +30,7 @@ export type CourierCandidate = z.infer<typeof candidateSchema>;
 export type UnsuitableCandidate = CourierCandidates['unsuitable'][number];
 
 const assignedSchema = z.object({ orderId: z.number(), courierId: z.number() });
+const confirmedSchema = z.object({ orderId: z.number(), status: orderStatusSchema });
 const restartedSchema = z.object({ orderId: z.number(), status: orderStatusSchema });
 const cancelledSchema = z.object({
   orderId: z.number(),
@@ -37,7 +38,9 @@ const cancelledSchema = z.object({
   refund: z.enum(ORDER_REFUND),
 });
 
+export type ConfirmedOrder = z.infer<typeof confirmedSchema>;
 export type CancelledOrder = z.infer<typeof cancelledSchema>;
+export type RejectedOrder = z.infer<typeof cancelledSchema>;
 
 const conflictBodySchema = z.object({
   code: z.enum(ACTION_CONFLICT),
@@ -98,6 +101,14 @@ export async function restartAssignment(
   return restartedSchema.parse(
     await http.post(`${managerOrderPath(orderId)}/restart-assignment`, body),
   );
+}
+
+export async function confirmManagerOrder(orderId: number): Promise<ConfirmedOrder> {
+  return confirmedSchema.parse(await http.post(`${managerOrderPath(orderId)}/confirm`));
+}
+
+export async function rejectManagerOrder(orderId: number, reason: string): Promise<RejectedOrder> {
+  return cancelledSchema.parse(await http.post(`${managerOrderPath(orderId)}/reject`, { reason }));
 }
 
 export async function cancelManagerOrder(orderId: number, reason: string): Promise<CancelledOrder> {

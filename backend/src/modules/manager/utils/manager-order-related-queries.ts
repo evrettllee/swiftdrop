@@ -12,9 +12,20 @@ import {
   vehicles,
 } from '@/database/schema';
 
+const SETTLED_PAYMENT_COLUMNS = {
+  paymentId: payments.paymentId,
+  status: payments.status,
+  paidAt: payments.paidAt,
+  refundedAt: payments.refundedAt,
+  refundStatus: payments.refundStatus,
+  refundInitiatedAt: payments.refundInitiatedAt,
+  refundRequiresReview: payments.refundRequiresReview,
+  refundFailureCode: payments.refundFailureCode,
+};
+
 export function findSettledPayments(db: Database, orderId: number) {
   return db
-    .select({ status: payments.status, paidAt: payments.paidAt, refundedAt: payments.refundedAt })
+    .select(SETTLED_PAYMENT_COLUMNS)
     .from(payments)
     .where(
       and(
@@ -23,6 +34,21 @@ export function findSettledPayments(db: Database, orderId: number) {
       ),
     )
     .orderBy(asc(payments.paymentId));
+}
+
+export function findSettledPaymentsByOrderIds(db: Database, orderIds: readonly number[]) {
+  return orderIds.length === 0
+    ? Promise.resolve([])
+    : db
+        .select({ orderId: payments.orderId, ...SETTLED_PAYMENT_COLUMNS })
+        .from(payments)
+        .where(
+          and(
+            inArray(payments.orderId, [...orderIds]),
+            inArray(payments.status, [PAYMENT_STATUS.PAID, PAYMENT_STATUS.REFUNDED]),
+          ),
+        )
+        .orderBy(asc(payments.orderId), asc(payments.paymentId));
 }
 
 export function findHistory(db: Database, orderId: number) {
@@ -84,7 +110,10 @@ export function findTickets(db: Database, orderId: number) {
     );
 }
 
-export type SettledPaymentRow = Awaited<ReturnType<typeof findSettledPayments>>[number];
+export type SettledPaymentRow = Omit<
+  Awaited<ReturnType<typeof findSettledPayments>>[number],
+  'refundInitiatedAt'
+> & { refundInitiatedAt?: Date | null };
 export type HistoryRow = Awaited<ReturnType<typeof findHistory>>[number];
 export type OfferRow = Awaited<ReturnType<typeof findOffers>>[number];
 export type TicketRow = Awaited<ReturnType<typeof findTickets>>[number];

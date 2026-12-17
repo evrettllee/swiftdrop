@@ -95,6 +95,22 @@ function cancelledCard({ cancelled }: AnalyticsKpis): KpiCard {
   };
 }
 
+function rejectedCard({ rejected }: AnalyticsKpis): KpiCard {
+  const { pct, count } = rejected.current;
+  const value = formatPercent(pct);
+  const note = KPI_TEXTS.cancelledCount(formatCount(count), ordersWord(count));
+
+  return {
+    id: 'rejected',
+    title: KPI_TEXTS.REJECTED,
+    shortTitle: KPI_TEXTS.REJECTED,
+    value,
+    shortValue: value,
+    note,
+    shortNote: note,
+  };
+}
+
 function revenueCard({ revenue }: AnalyticsKpis): KpiCard {
   const { total, avgCheck } = revenue.current;
   const value = moneyOf(total, REVENUE_DIGITS);
@@ -112,7 +128,13 @@ function revenueCard({ revenue }: AnalyticsKpis): KpiCard {
 }
 
 export function kpiCards(kpis: AnalyticsKpis): KpiCard[] {
-  return [deliveredCard, onTimeCard, deliveryTimeCard, cancelledCard, revenueCard, searchCard].map(
-    (card) => card(kpis),
-  );
+  return [
+    deliveredCard,
+    onTimeCard,
+    deliveryTimeCard,
+    cancelledCard,
+    rejectedCard,
+    revenueCard,
+    searchCard,
+  ].map((card) => card(kpis));
 }

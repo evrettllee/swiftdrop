@@ -43,12 +43,12 @@ test('should sum the hours up for a screen reader', () => {
 
 test('should sum the days up and thin out the date labels of a long period', () => {
   const days = [
-    { date: '2026-10-25', delivered: 50, cancelled: 2, inProgress: 0 },
-    { date: '2026-10-26', delivered: 22, cancelled: 0, inProgress: 10 },
+    { date: '2026-10-25', delivered: 50, cancelled: 2, rejected: 0, inProgress: 0 },
+    { date: '2026-10-26', delivered: 22, cancelled: 0, rejected: 1, inProgress: 10 },
   ];
 
   expect(daysSummary(days)).toBe(
-    'Заказы по дням: 25 октября доставлено 50, отменено 2; 26 октября доставлено 22, отменено 0, в работе 10',
+    'Заказы по дням: 25 октября доставлено 50, отменено 2; 26 октября доставлено 22, отменено 0, отклонено 1, в работе 10',
   );
   expect(dayBars(days, true).map((bar) => bar.axisLabel)).toEqual(['25 окт', '26 окт']);
   expect(dayBars(days, false).map((bar) => bar.axisLabel)).toEqual(['25', '26']);
@@ -72,7 +72,7 @@ test('should read the period from the address and refuse a custom one longer tha
     query: { from: '2026-08-01', to: '2026-10-31' },
     error: null,
   });
-  expect(custom('2026-07-31', '2026-10-31').error).toBe('Период — не больше 92 дней');
+  expect(custom('2026-07-31', '2026-10-31').error).toBe('Период не больше 92 дней');
   expect(custom('2026-10-27', '2026-10-26').error).toBe('Начало периода позже его конца');
   expect(custom(null, '2026-10-26').error).toBe('Укажите обе даты периода');
 });

@@ -1,4 +1,4 @@
-const MENU_ITEM_SELECTOR = '[role="menuitem"]';
+export const MENU_ITEM_SELECTOR = '[role="menuitem"]:not(:disabled):not([aria-disabled="true"])';
 
 export const MENU_KEY = {
   NEXT: 'ArrowDown',

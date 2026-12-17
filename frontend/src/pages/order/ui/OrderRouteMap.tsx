@@ -28,8 +28,9 @@ export function OrderRouteMap({
   const trackingState = useTrackingState(tracking);
   const routeLines = useRouteLines(
     async (options) => {
+      const etaVersion = tracking.getEtaVersion();
       const route = await getClientOrderRoute(orderId, options);
-      tracking.applyRoute(route);
+      tracking.applyRoute(route, etaVersion);
 
       return route;
     },

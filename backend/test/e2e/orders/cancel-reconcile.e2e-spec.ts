@@ -9,6 +9,7 @@ import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.con
 import { PaymentReconciliationService } from '@/modules/payments/services/payment-reconciliation.service';
 import {
   CHECKOUT_SESSION_STATUS,
+  PAYMENT_CURRENCY,
   PAYMENT_EVENT,
   SESSION_EXPIRE_RESULT,
 } from '@/modules/payments/constants/payments.constants';
@@ -28,6 +29,7 @@ import {
   postWebhook,
   readPaymentStatus,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -66,8 +68,18 @@ describe('Order cancellation with a session that is no longer open (e2e)', () =>
     await app.close();
   });
 
+  const expiredSession = () => ({
+    orderId,
+    amountMinor: VALID_ORDER_AMOUNT_MINOR,
+    currency: PAYMENT_CURRENCY,
+    status: CHECKOUT_SESSION_STATUS.EXPIRED,
+    isPaid: false,
+    paymentRef: null,
+  });
+
   function paySession(): void {
     gateway.getCheckoutSession.mockResolvedValue({
+      ...expiredSession(),
       status: CHECKOUT_SESSION_STATUS.COMPLETE,
       isPaid: true,
       paymentRef: PAYMENT_REF,
@@ -75,11 +87,7 @@ describe('Order cancellation with a session that is no longer open (e2e)', () =>
   }
 
   it('should mark the payment failed without an error in the log when its session has expired', async () => {
-    gateway.getCheckoutSession.mockResolvedValue({
-      status: CHECKOUT_SESSION_STATUS.EXPIRED,
-      isPaid: false,
-      paymentRef: null,
-    });
+    gateway.getCheckoutSession.mockResolvedValue(expiredSession());
     const error = jest.spyOn(Logger.prototype, 'error');
 
     const response = await cancelOrder(app, cookies, orderId);
@@ -113,6 +121,8 @@ describe('Order cancellation with a session that is no longer open (e2e)', () =>
       orderId,
       sessionId: CHECKOUT_SESSION.sessionId,
       paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
@@ -124,11 +134,7 @@ describe('Order cancellation with a session that is no longer open (e2e)', () =>
   });
 
   it('should recover a cancelled order payment left paid after a failed refund and stay idempotent', async () => {
-    gateway.getCheckoutSession.mockResolvedValue({
-      status: CHECKOUT_SESSION_STATUS.EXPIRED,
-      isPaid: false,
-      paymentRef: null,
-    });
+    gateway.getCheckoutSession.mockResolvedValue(expiredSession());
     await setOrderStatus(db, orderId, ORDER_STATUS.CANCELLED);
     const paidId = await insertPayment(db, orderId, {
       status: PAYMENT_STATUS.PAID,

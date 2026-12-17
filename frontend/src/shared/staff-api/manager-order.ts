@@ -5,34 +5,31 @@ import {
   dateSchema,
   http,
   type HttpOptions,
+  orderReviewSummarySchema,
   orderStatusSchema,
-  VEHICLE_TYPE,
 } from '@/shared/api';
+import { syncServerClock } from '@/shared/lib/clock';
+import { managerOrderActionsSchema } from './manager-actions-params';
 import {
+  managerAddressSchema,
+  managerOrderPaymentSchema,
   ORDER_ACTOR,
   ORDER_OFFER_STATUS,
   TICKET_AUTHOR,
   TICKET_TOPIC,
+  vehicleTypeSchema,
 } from './manager-order-params';
 import { MANAGER_ORDERS_API_PATHS } from './manager-orders';
-import { PAYMENT_STATE } from './manager-orders-params';
 import { SUPPORT_TICKET_STATUS } from './support';
 
-const addressSchema = z.object({
-  city: z.string(),
-  street: z.string(),
-  house: z.string(),
-  apartment: z.string().nullable(),
-  latitude: z.number(),
-  longitude: z.number(),
-});
-
-const vehicleTypeSchema = z.enum(VEHICLE_TYPE);
+export { managerOrderActionsSchema };
 
 export const managerOrderDetailsSchema = z.object({
   id: z.number(),
   status: orderStatusSchema,
   createdAt: dateSchema,
+  paidAt: dateSchema.nullable(),
+  confirmedAt: dateSchema.nullable(),
   statusChangedAt: dateSchema,
   finishedAt: dateSchema.nullable(),
   estimatedDeliveryAt: dateSchema.nullable(),
@@ -55,10 +52,12 @@ export const managerOrderDetailsSchema = z.object({
           plate: z.string().nullable(),
         })
         .nullable(),
+      ratingAverage: z.number().nullable(),
+      ratingCount: z.number(),
     })
     .nullable(),
   recipient: z.object({ name: z.string(), phone: z.string() }),
-  route: z.object({ from: addressSchema, to: addressSchema }),
+  route: z.object({ from: managerAddressSchema, to: managerAddressSchema }),
   parcel: z.object({
     weight: z.number(),
     length: z.number(),
@@ -73,11 +72,7 @@ export const managerOrderDetailsSchema = z.object({
     estimatedMinutes: z.number().nullable(),
     tariffName: z.string(),
   }),
-  payment: z.object({
-    state: z.enum(PAYMENT_STATE),
-    paidAt: dateSchema.nullable(),
-    refundedAt: dateSchema.nullable(),
-  }),
+  payment: managerOrderPaymentSchema,
   history: z.array(
     z.object({
       status: orderStatusSchema,
@@ -112,12 +107,14 @@ export const managerOrderDetailsSchema = z.object({
       author: z.enum(TICKET_AUTHOR),
     }),
   ),
-  actions: z.object({
-    canAssign: z.boolean(),
-    canReassign: z.boolean(),
-    canRestartAutoAssign: z.boolean(),
-    canCancel: z.boolean(),
-  }),
+  actions: managerOrderActionsSchema,
+  review: orderReviewSummarySchema.nullable(),
+  serverNow: dateSchema,
+  confirmationExpiresAt: dateSchema.nullable(),
+  autoSearchEndsAt: dateSchema.nullable(),
+  assignmentExpiresAt: dateSchema.nullable(),
+  actionsExpireAt: dateSchema.nullable(),
+  rejectionReason: z.string().nullable(),
 });
 
 export type ManagerOrderDetails = z.infer<typeof managerOrderDetailsSchema>;
@@ -135,7 +132,13 @@ export async function getManagerOrder(
   orderId: number,
   options: HttpOptions = {},
 ): Promise<ManagerOrderDetails> {
-  return managerOrderDetailsSchema.parse(await http.get(managerOrderPath(orderId), options));
+  const startedAt = Date.now();
+  const details = managerOrderDetailsSchema.parse(
+    await http.get(managerOrderPath(orderId), options),
+  );
+  syncServerClock(details.serverNow, Math.round((startedAt + Date.now()) / 2));
+
+  return details;
 }
 
 export async function getManagerOrderRoute(

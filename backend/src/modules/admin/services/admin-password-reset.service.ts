@@ -94,12 +94,13 @@ export class AdminPasswordResetService {
       },
     );
 
-    const result = await this.linkMail.deliver(user, link, (setPasswordUrl) =>
+    const result = await this.linkMail.deliver(user, link, (setPasswordUrl, appUrl) =>
       buildPasswordResetByAdminMail({
         to: user.email,
         firstName: user.firstName,
         link: setPasswordUrl,
         expiresAt: link.expiresAt,
+        appUrl,
       }),
     );
 

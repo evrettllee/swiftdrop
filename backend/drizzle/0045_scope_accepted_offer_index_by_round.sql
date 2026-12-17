@@ -1,0 +1,2 @@
+DROP INDEX "order_offers_one_accepted_per_order_uidx";--> statement-breakpoint
+CREATE UNIQUE INDEX "order_offers_one_accepted_per_order_round_uidx" ON "order_offers" USING btree ("order_id","round") WHERE "order_offers"."status" = 'accepted';

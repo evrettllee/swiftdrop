@@ -62,7 +62,7 @@ test('should name the applied filters for the chips and the export', () => {
   expect(chips.map((chip) => `${chip.name}: ${chip.value}`)).toEqual([
     'Период: 7 дней',
     'Курьер: Курьер №7',
-    'Оплата: оплачен, деньги возвращены',
+    'Оплата: оплачен, возврат средств выполнен',
     'Посылка: только хрупкие',
     'Обращение: открыто',
   ]);

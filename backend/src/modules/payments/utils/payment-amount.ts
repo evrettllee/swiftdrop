@@ -12,7 +12,10 @@ export function convertBynToUsdMinor(amountByn: number, bynPerUsd: number): numb
   return Math.ceil(cents);
 }
 
-// An amount in hundredths as a decimal string, the way numeric columns take it.
 export function formatMinorAmount(minor: number): string {
   return (minor / MINOR_UNITS_PER_MAJOR).toFixed(MONEY_FRACTION_DIGITS);
+}
+
+export function parseMinorAmount(amount: string): number {
+  return Math.round(Number(amount) * MINOR_UNITS_PER_MAJOR);
 }

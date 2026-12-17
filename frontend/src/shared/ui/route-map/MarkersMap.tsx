@@ -17,6 +17,7 @@ type MarkersMapProps = {
   initialCamera?: MapCamera | null;
   focusTarget?: MapFocusTarget | null;
   onCameraChange?: (camera: MapCamera) => void;
+  extraControls?: ReactNode;
   overlay?: ReactNode;
   className: string;
   children: ReactNode;
@@ -29,6 +30,7 @@ export function MarkersMap({
   initialCamera = null,
   focusTarget = null,
   onCameraChange,
+  extraControls,
   overlay,
   className,
   children,
@@ -43,6 +45,7 @@ export function MarkersMap({
       label={label}
       center={initialCamera?.center ?? CITY_POINT}
       zoom={initialCamera?.zoom ?? MAP_ZOOM.DEFAULT}
+      extraControls={extraControls}
       overlay={overlay}
       className={className}
     >

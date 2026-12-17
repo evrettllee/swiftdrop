@@ -36,7 +36,7 @@ export const SECURITY_TEXTS = {
   EMAIL_CONFIRM_BUTTON: 'Подтвердить смену',
   EMAIL_CONFIRMING: 'Проверяем код',
   EMAIL_UNVERIFIED_OAUTH_NOTICE:
-    'Чтобы сменить email или создать пароль без пароля, сначала подтвердите текущий email.',
+    'Чтобы изменить email или создать пароль, сначала подтвердите текущий адрес электронной почты.',
   emailConfirmIntro: (email: string): string =>
     `Мы отправили 6-значный код подтверждения на ${email}. Код действует 10 минут.`,
   EMAIL_CHANGED_TOAST_TITLE: 'Email изменён',

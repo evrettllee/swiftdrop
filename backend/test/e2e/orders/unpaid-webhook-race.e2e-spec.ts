@@ -13,7 +13,7 @@ import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { UNPAID_ORDER_TTL_MS } from '@/modules/orders/constants/orders.constants';
 import { UnpaidOrdersService } from '@/modules/orders/services/unpaid-orders.service';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
-import { PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
+import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
 import { LOCK_TEST_MARGIN_MS } from '@test/support/constants';
@@ -25,6 +25,7 @@ import {
   postWebhook,
   readPaymentStatus,
   resetGatewayMock,
+  VALID_ORDER_AMOUNT_MINOR,
   WEBHOOK_SIGNATURE,
 } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -70,6 +71,8 @@ describe('Unpaid order cancelled while its payment arrives (e2e)', () => {
       orderId,
       sessionId: CHECKOUT_SESSION.sessionId,
       paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
     });
   });
 
@@ -99,13 +102,22 @@ describe('Unpaid order cancelled while its payment arrives (e2e)', () => {
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.REFUNDED);
   });
 
-  it('should leave the order confirmed and the payment kept when the payment arrives before the cancellation', async () => {
+  it('should leave the order awaiting confirmation and the payment kept when the payment arrives before the cancellation', async () => {
+    gateway.parseWebhook.mockReturnValueOnce({
+      type: PAYMENT_EVENT.PAID,
+      orderId,
+      sessionId: CHECKOUT_SESSION.sessionId,
+      paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
+      paidAt: new Date(Date.now() - 2 * MS_PER_MINUTE),
+    });
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
 
     const cancelledCount = await unpaidOrders.cancelExpired();
 
     expect(cancelledCount).toBe(0);
-    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.AWAITING_CONFIRMATION);
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.PAID);
     expect(gateway.refund).not.toHaveBeenCalled();
   });

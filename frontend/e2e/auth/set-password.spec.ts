@@ -3,6 +3,7 @@ import { PASSWORD_MESSAGES } from '../../src/features/password-fields/config/pas
 import { AUTH_ERROR_MESSAGES } from '../../src/pages/auth/config/auth-page';
 import { SET_PASSWORD_TEXTS } from '../../src/pages/set-password/config/texts';
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
+import { completeRecoveryInUi, expectNeutralInvalidLink } from '../support/password-recovery';
 import {
   expectNoOverflow,
   fillPasswords,
@@ -17,6 +18,7 @@ import {
 } from '../support/set-password';
 
 const UNKNOWN_TOKEN = 'A'.repeat(43);
+const RECOVERED_STAFF_PASSWORD = 'Recovered-Staff-2026!';
 const PHONE = { width: 375, height: 812 };
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 });
@@ -84,10 +86,7 @@ test('should show the invalid link screen for a used link and lead to sign-in', 
 
   await openSetPassword(page, token);
 
-  await expect(
-    page.getByRole('heading', { level: 1, name: SET_PASSWORD_TEXTS.INVALID_TITLE }),
-  ).toBeVisible();
-  await expect(page.getByText(SET_PASSWORD_TEXTS.INVALID_TEXT)).toBeVisible();
+  await expectNeutralInvalidLink(page);
   await expectNoOverflow(page);
 
   await page.getByRole('link', { name: SET_PASSWORD_TEXTS.INVALID_ACTION }).click();
@@ -98,9 +97,7 @@ test('should show the invalid link screen for a used link and lead to sign-in', 
 test('should show the invalid link screen for an unknown token', async ({ page }) => {
   await openSetPassword(page, UNKNOWN_TOKEN);
 
-  await expect(
-    page.getByRole('heading', { level: 1, name: SET_PASSWORD_TEXTS.INVALID_TITLE }),
-  ).toBeVisible();
+  await expectNeutralInvalidLink(page);
 });
 
 test('should switch to the invalid screen when the link is used meanwhile', async ({ page }) => {
@@ -143,3 +140,20 @@ test('should tell on the sign-in page that an invited member must create a passw
 
   await expect(page.getByRole('alert')).toHaveText(new RegExp(AUTH_ERROR_MESSAGES.invite_pending));
 });
+
+for (const staff of [
+  { role: 'courier' as const, homeUrl: APP_ROUTES.COURIER_WORK },
+  { role: 'manager' as const, homeUrl: APP_ROUTES.MANAGER_ORDERS },
+]) {
+  test(`should complete integrated recovery flow for verified ${staff.role}`, async ({ page }) => {
+    const invited = await inviteStaff(admin, staff.role);
+    await setPasswordThroughApi(invited.token, STAND_PASSWORD);
+
+    await completeRecoveryInUi(page, {
+      email: invited.email,
+      oldPassword: STAND_PASSWORD,
+      newPassword: RECOVERED_STAFF_PASSWORD,
+      expectedHomeUrl: staff.homeUrl,
+    });
+  });
+}

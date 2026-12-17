@@ -28,7 +28,7 @@ import {
 import { FAKE_CHECKOUT_PAGE_URL, FakeStripeCheckoutClient } from '@test/support/fake-stripe';
 import { rawPostApi } from '@test/support/http';
 import { createManager } from '@test/support/manager';
-import { postManagerCancel } from '@test/support/manager-assignment';
+import { postConfirm, postManagerCancel } from '@test/support/manager-assignment';
 import { placeOrders } from '@test/support/orders';
 import { postPayment, USD_RATE } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -53,6 +53,8 @@ function paidEvent(orderId: number, sessionId: string): string {
         status: 'complete',
         payment_status: 'paid',
         payment_intent: PAYMENT_INTENT,
+        amount_total: 304,
+        currency: 'usd',
         metadata: { orderId: String(orderId) },
       },
     },
@@ -131,6 +133,7 @@ describe('Payments through the fake Stripe client (e2e)', () => {
     const manager = await createManager(app, db);
 
     await postSignedWebhook(paidEvent(orderId, sessionId)).expect(HttpStatus.OK);
+    await postConfirm(app, manager, orderId).expect(HttpStatus.OK);
     const response = await postManagerCancel(app, manager, orderId, CANCEL_BODY).expect(
       HttpStatus.OK,
     );

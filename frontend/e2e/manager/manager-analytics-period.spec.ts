@@ -54,16 +54,16 @@ test('should take a custom period up to 92 days and show the error under the fie
   await expect(from).toHaveValue('2026-10-20');
 
   await from.fill('2026-07-01');
-  await expect(page.getByText('Период — не больше 92 дней')).toBeVisible();
+  await expect(page.getByText('Период не больше 92 дней')).toBeVisible();
   await expect(from).toHaveAttribute('aria-invalid', 'true');
-  await expect(to).toHaveAccessibleDescription('Период — не больше 92 дней');
+  await expect(to).toHaveAccessibleDescription('Период не больше 92 дней');
   await page.waitForTimeout(DEBOUNCE_WAIT_MS);
   expect(stub.summaries.map(periodOf)).not.toContain('2026-07-01..2026-10-26');
   await expect(page.getByText('20–26 октября, сравнение с 13–19 октября')).toBeVisible();
 
   await from.fill('2026-08-01');
   await to.fill('2026-10-31');
-  await expect(page.getByText('Период — не больше 92 дней')).toHaveCount(0);
+  await expect(page.getByText('Период не больше 92 дней')).toHaveCount(0);
   await expect(page).toHaveURL(`${ANALYTICS_PATH}?period=custom&from=2026-08-01&to=2026-10-31`);
   await expect.poll(() => periodOf(stub.summaries.at(-1))).toBe('2026-08-01..2026-10-31');
 

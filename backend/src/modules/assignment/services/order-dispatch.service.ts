@@ -1,16 +1,17 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, count, eq, max, ne } from 'drizzle-orm';
+import { and, count, eq, ne } from 'drizzle-orm';
 import { transitionOrderStatus } from '@/common/database/order-status-transition';
 import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
+import {
+  isAutoSearchExpired,
+  isManualAssignmentExpired,
+} from '@/common/utils/order-assignment-deadline';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { orderOffers, orderStatusHistory } from '@/database/schema';
+import { orderOffers } from '@/database/schema';
 import { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
-import {
-  CANDIDATE_SEARCH_TIMEOUT_MS,
-  MAX_OFFERS_PER_ORDER,
-} from '../constants/assignment.constants';
+import { MAX_OFFERS_PER_ORDER } from '../constants/assignment.constants';
 import type { CourierCandidate, DispatchOrder } from '../types/assignment.types';
 import { CourierCandidatesService } from './courier-candidates.service';
 import { DispatchOrdersService } from './dispatch-orders.service';
@@ -32,32 +33,50 @@ export class OrderDispatchService {
     private readonly orderTransactions: OrderTransactionsService,
   ) {}
 
-  // One step of the search for a courier: an offer to the best candidate, or the manual queue
-  // when the order has had enough offers or has waited too long with nobody near.
-  async dispatch(orderId: number, now: Date = new Date()): Promise<void> {
+  async dispatch(orderId: number, now?: Date, allowOffers: boolean = true): Promise<void> {
     const order = await this.dispatchOrders.load(orderId);
+    const checkNow = now ?? new Date();
 
     if (!order) {
       this.logger.warn(`Order ${orderId} to dispatch is missing`);
-    } else if ((await this.countOffers(order)) >= MAX_OFFERS_PER_ORDER) {
-      await this.moveToManual(orderId, `${MAX_OFFERS_PER_ORDER} offers were not accepted`);
-    } else {
-      await this.offerOrWait(order, now);
-    }
-  }
-
-  private async offerOrWait(order: DispatchOrder, now: Date): Promise<void> {
-    const candidates = await this.candidates.findNearest(order, now);
-
-    if (candidates.length > 0 && (await this.offerToFastest(order, candidates, now))) {
       return;
     }
 
-    if (await this.searchedTooLong(order.orderId, now)) {
-      await this.moveToManual(
-        order.orderId,
-        candidates.length > 0 ? 'no offer opened in time' : 'no courier nearby',
-      );
+    if (
+      order.status !== ORDER_STATUS.CONFIRMED ||
+      order.paidAt === null ||
+      order.confirmedAt === null ||
+      isManualAssignmentExpired(order.paidAt, checkNow)
+    ) {
+      return;
+    }
+
+    if ((await this.countOffers(order)) >= MAX_OFFERS_PER_ORDER) {
+      await this.moveToManual(orderId, `${MAX_OFFERS_PER_ORDER} offers were not accepted`);
+      return;
+    }
+
+    if (isAutoSearchExpired(order.paidAt, order.confirmedAt, checkNow)) {
+      await this.moveToManual(orderId, 'auto search window elapsed');
+      return;
+    }
+
+    if (!allowOffers) {
+      return;
+    }
+
+    await this.offerToAvailableCandidate(order, now, checkNow);
+  }
+
+  private async offerToAvailableCandidate(
+    order: DispatchOrder,
+    explicitNow: Date | undefined,
+    initialNow: Date,
+  ): Promise<void> {
+    const candidates = await this.candidates.findNearest(order, initialNow);
+
+    if (candidates.length > 0) {
+      await this.offerToFastest(order, candidates, explicitNow);
     }
   }
 
@@ -65,10 +84,20 @@ export class OrderDispatchService {
   private async offerToFastest(
     order: DispatchOrder,
     candidates: CourierCandidate[],
-    now: Date,
+    explicitNow: Date | undefined,
   ): Promise<boolean> {
     const plan = await this.routes.plan(order, candidates);
-    const offerId = plan ? await this.offers.create(order.orderId, plan, now) : null;
+    const postRouteNow = explicitNow ?? new Date();
+
+    if (isAutoSearchExpired(order.paidAt, order.confirmedAt, postRouteNow)) {
+      if (!isManualAssignmentExpired(order.paidAt, postRouteNow)) {
+        await this.moveToManual(order.orderId, 'auto search window elapsed');
+      }
+
+      return false;
+    }
+
+    const offerId = plan ? await this.offers.create(order.orderId, plan, explicitNow) : null;
     const offered = plan !== null && offerId !== null;
 
     if (offered) {
@@ -92,24 +121,6 @@ export class OrderDispatchService {
       );
 
     return row?.total ?? 0;
-  }
-
-  // The search time runs from the payment, the moment the order became confirmed.
-  private async searchedTooLong(orderId: number, now: Date): Promise<boolean> {
-    const [row] = await this.db
-      .select({ confirmedAt: max(orderStatusHistory.changedAt) })
-      .from(orderStatusHistory)
-      .where(
-        and(
-          eq(orderStatusHistory.orderId, orderId),
-          eq(orderStatusHistory.status, ORDER_STATUS.CONFIRMED),
-        ),
-      );
-    const confirmedAt = row?.confirmedAt ?? null;
-
-    return (
-      confirmedAt !== null && now.getTime() - confirmedAt.getTime() >= CANDIDATE_SEARCH_TIMEOUT_MS
-    );
   }
 
   private async moveToManual(orderId: number, reason: string): Promise<void> {

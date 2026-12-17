@@ -4,7 +4,7 @@ import { ORDER_DETAILS_TEXTS } from '../config/texts';
 import type { StoredAnswer } from '../model/order-answer';
 
 export function isValidOrderId(orderId: number): boolean {
-  return Number.isInteger(orderId) && orderId > 0;
+  return Number.isSafeInteger(orderId) && orderId > 0;
 }
 
 // The request of an order: a reload asks the same order again under a new key.

@@ -3,6 +3,7 @@ import { AssignmentModule } from '@/modules/assignment/assignment.module';
 import { CouriersModule } from '@/modules/couriers/couriers.module';
 import { DeliveriesModule } from '@/modules/deliveries/deliveries.module';
 import { OrdersModule } from '@/modules/orders/orders.module';
+import { PaymentsModule } from '@/modules/payments/payments.module';
 import { RealtimeModule } from '@/modules/realtime/realtime.module';
 import { TrackingModule } from '@/modules/tracking/tracking.module';
 import { UsersModule } from '@/modules/users/users.module';
@@ -11,6 +12,7 @@ import { ManagerAnalyticsController } from './controllers/manager-analytics.cont
 import { ManagerOrderAssignmentController } from './controllers/manager-order-assignment.controller';
 import { ManagerCouriersController } from './controllers/manager-couriers.controller';
 import { ManagerOrderCancellationController } from './controllers/manager-order-cancellation.controller';
+import { ManagerOrderModerationController } from './controllers/manager-order-moderation.controller';
 import { ManagerOrdersController } from './controllers/manager-orders.controller';
 import { ManagerZonesController } from './controllers/manager-zones.controller';
 import { ManagerAnalyticsExportService } from './services/manager-analytics-export.service';
@@ -27,6 +29,7 @@ import { ManagerCouriersMapService } from './services/manager-couriers-map.servi
 import { ManagerCourierLockService } from './services/manager-courier-lock.service';
 import { ManagerOrderAssignmentService } from './services/manager-order-assignment.service';
 import { ManagerOrderCancellationService } from './services/manager-order-cancellation.service';
+import { ManagerOrderModerationService } from './services/manager-order-moderation.service';
 import { ManagerOrderReassignmentService } from './services/manager-order-reassignment.service';
 import { ManagerOrdersExportService } from './services/manager-orders-export.service';
 import { ManagerOrdersService } from './services/manager-orders.service';
@@ -40,6 +43,7 @@ import { ManagerZonesService } from './services/manager-zones.service';
     CouriersModule,
     TrackingModule,
     OrdersModule,
+    PaymentsModule,
     RealtimeModule,
     UsersModule,
   ],
@@ -47,6 +51,7 @@ import { ManagerZonesService } from './services/manager-zones.service';
     ManagerOrdersController,
     ManagerOrderAssignmentController,
     ManagerOrderCancellationController,
+    ManagerOrderModerationController,
     ManagerCouriersController,
     ManagerZonesController,
     ManagerAnalyticsController,
@@ -66,6 +71,7 @@ import { ManagerZonesService } from './services/manager-zones.service';
     ManagerOrderReassignmentService,
     ManagerAssignmentRestartService,
     ManagerOrderCancellationService,
+    ManagerOrderModerationService,
     ManagerCouriersMapService,
     ManagerCourierLookupService,
     ManagerZonesService,

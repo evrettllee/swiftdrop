@@ -140,6 +140,7 @@ describe('toChatHistoryPage', () => {
 describe('canSendInOrder', () => {
   it.each<[OrderStatus, boolean]>([
     [ORDER_STATUS.PENDING, false],
+    [ORDER_STATUS.AWAITING_CONFIRMATION, false],
     [ORDER_STATUS.CONFIRMED, false],
     [ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT, false],
     [ORDER_STATUS.COURIER_ASSIGNED, true],
@@ -157,6 +158,6 @@ describe('canSendInOrder', () => {
   });
 
   it('should cover every status', () => {
-    expect(Object.values(ORDER_STATUS)).toHaveLength(9);
+    expect(Object.values(ORDER_STATUS)).toHaveLength(10);
   });
 });

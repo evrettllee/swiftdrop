@@ -52,3 +52,18 @@ export async function ensurePrivateBucket(
   await verifyBucketAclPrivate(client, config, logger);
   logger.log(`${STORAGE_LOG_MESSAGES.INIT_READY}: ${config.bucket}`);
 }
+
+export async function checkS3BucketHealth(
+  client: S3Client,
+  config: StorageConfig,
+  timeoutMs: number,
+): Promise<boolean> {
+  try {
+    await client.send(new HeadBucketCommand({ Bucket: config.bucket }), {
+      abortSignal: AbortSignal.timeout(timeoutMs),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

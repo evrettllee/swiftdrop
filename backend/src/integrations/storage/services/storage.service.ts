@@ -23,6 +23,10 @@ export class StorageService {
     await this.gateway.ensureBucket();
   }
 
+  async checkHealth(timeoutMs: number): Promise<boolean> {
+    return this.gateway.checkHealth(timeoutMs);
+  }
+
   async uploadStream(input: StorageUploadInput): Promise<StoredObjectMetadata> {
     return this.gateway.uploadStream(input);
   }

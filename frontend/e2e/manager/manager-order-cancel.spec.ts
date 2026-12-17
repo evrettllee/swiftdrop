@@ -13,7 +13,12 @@ async function openCancel(page: Page, isPaid = true) {
   const order = awaitingOrder();
   const details = await stubManagerOrder(
     page,
-    isPaid ? order : { ...order, payment: { state: 'unpaid', paidAt: null, refundedAt: null } },
+    isPaid
+      ? order
+      : {
+          ...order,
+          payment: { ...order.payment, state: 'unpaid', paidAt: null, refundedAt: null },
+        },
   );
   const actions = await stubOrderActions(page);
   await page.goto(ORDER_PATH);
@@ -31,7 +36,7 @@ test('should ask for the reason before cancelling and show the refund', async ({
   await expect(dialog.getByText('Клиент увидит причину на странице заказа.')).toBeVisible();
   await expect(dialog.getByText('Клиенту вернётся 12,30 BYN')).toBeVisible();
   await expect(
-    dialog.getByText('Возврат через Stripe, на карту клиента деньги придут за 5–10 дней.'),
+    dialog.getByText('После отмены будет оформлен возврат средств через Stripe.'),
   ).toBeVisible();
   await dialog.getByRole('button', { name: 'Отменить заказ' }).click();
   await expect(dialog.getByText('Укажите причину отмены')).toBeVisible();
@@ -47,8 +52,10 @@ test('should not promise a refund for an unpaid order', async ({ page }) => {
 });
 
 const REFUNDS: [ActionsStub['refund'], string][] = [
-  ['refunded', 'Заказ отменён, деньги возвращены'],
+  ['refunded', 'Заказ отменён, возврат средств выполнен'],
   ['pending', 'Заказ отменён, возврат в обработке'],
+  ['requires_action', 'Заказ отменён, требуется действие по возврату'],
+  ['failed', 'Заказ отменён, не удалось выполнить возврат'],
   ['none', 'Заказ отменён'],
 ];
 

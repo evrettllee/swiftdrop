@@ -45,7 +45,7 @@ describe('Notifications large history scaling and cursor pagination (e2e)', () =
           eventType: isTarget
             ? NOTIFICATION_EVENT_TYPE.PAYMENT_SUCCEEDED
             : NOTIFICATION_EVENT_TYPE.ORDER_CONFIRMED,
-          title: isTarget ? `Оплата заказа #${7000 + index}` : `Обновление #${index}`,
+          title: isTarget ? `Оплата заказа №${7000 + index}` : `Обновление №${index}`,
           body: `Массовая проверка истории ${index}`,
           payload: { orderId: 7000 + index },
           createdAt: new Date(baseMs + index * 1000),

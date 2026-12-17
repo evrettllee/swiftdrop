@@ -65,14 +65,14 @@ export function DrawToolbar({
   tools = Object.values(DRAW_TOOL),
 }: DrawToolbarProps) {
   const { controller, state } = draw;
-  const groupClass = isColumn ? 'flex flex-col gap-2' : 'flex gap-2';
+  const groupClass = isColumn ? 'flex flex-col gap-2' : 'flex flex-wrap gap-2';
 
   return (
     <div
       role="toolbar"
       aria-label={DRAW_TEXTS.TOOLBAR}
       aria-orientation={isColumn ? 'vertical' : 'horizontal'}
-      className={isColumn ? 'flex flex-col gap-4' : 'flex gap-4'}
+      className={isColumn ? 'flex flex-col gap-4' : 'flex flex-wrap items-center gap-x-4 gap-y-2'}
     >
       {tools.length === 0 ? null : (
         <div className={groupClass}>

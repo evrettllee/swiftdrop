@@ -7,6 +7,8 @@ const PARCEL = { weightKg: 2.5, lengthCm: 30, widthCm: 20, heightCm: 10, isFragi
 const ORDER = {
   orderId: 42,
   status: 'confirmed',
+  paidAt: new Date(),
+  confirmedAt: new Date(),
   pickup: { latitude: 53.9, longitude: 27.55 },
   parcel: PARCEL,
 };
@@ -65,7 +67,7 @@ describe('ManagerCourierCandidatesService', () => {
     );
   });
 
-  it.each(['pending', 'courier_assigned', 'delivered', 'cancelled'])(
+  it.each(['pending', 'awaiting_confirmation', 'courier_assigned', 'delivered', 'cancelled'])(
     'should answer 409 ORDER_NOT_ASSIGNABLE for an order in %s',
     async (status) => {
       const fake = queueDatabase([[{ ...ORDER, status }]]);

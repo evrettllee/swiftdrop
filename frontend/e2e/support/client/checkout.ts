@@ -139,11 +139,14 @@ export async function expectCheckout(page: Page, order: TestOrder): Promise<void
   await expectPackage(page, order.package);
 }
 
+type CapturedPost = { body: Promise<unknown>; requestBody: Promise<unknown> };
+
 // The body of the next POST to an API path. The browser leaves for Stripe right after the payment
 // answer, so the body is read on the way, before the page gets it. It comes wrapped: an awaited
 // async function would otherwise wait for the body itself, before the request is even sent.
-async function capturePostBody(page: Page, path: string): Promise<{ body: Promise<unknown> }> {
-  const { promise, resolve } = Promise.withResolvers<unknown>();
+export async function capturePostBody(page: Page, path: string): Promise<CapturedPost> {
+  const responseBody = Promise.withResolvers<unknown>();
+  const requestBody = Promise.withResolvers<unknown>();
 
   await page.route(
     (url) => url.pathname === `${API_BASE_PATH}${path}`,
@@ -153,13 +156,14 @@ async function capturePostBody(page: Page, path: string): Promise<{ body: Promis
         return;
       }
 
+      requestBody.resolve(route.request().postDataJSON());
       const response = await route.fetch();
-      resolve(await response.json());
+      responseBody.resolve(await response.json());
       await route.fulfill({ response });
     },
   );
 
-  return { body: promise };
+  return { body: responseBody.promise, requestBody: requestBody.promise };
 }
 
 export type PlacedOrder = { orderId: number; sessionId: string };

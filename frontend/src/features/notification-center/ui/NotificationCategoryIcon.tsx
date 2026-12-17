@@ -1,5 +1,4 @@
 import {
-  ChatCircleIcon,
   CreditCardIcon,
   LifebuoyIcon,
   PackageIcon,
@@ -25,8 +24,6 @@ export function NotificationCategoryIcon({ category }: NotificationCategoryIconP
       return <PackageIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />;
     case NOTIFICATION_CATEGORY.PAYMENTS:
       return <CreditCardIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />;
-    case NOTIFICATION_CATEGORY.CHAT:
-      return <ChatCircleIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />;
     case NOTIFICATION_CATEGORY.SUPPORT:
       return <LifebuoyIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />;
     case NOTIFICATION_CATEGORY.REVIEWS:

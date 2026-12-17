@@ -15,6 +15,7 @@ const MINUTE = 60_000;
 
 const DELIVERY_PATH: readonly OrderStatus[] = [
   ORDER_STATUS.PENDING,
+  ORDER_STATUS.AWAITING_CONFIRMATION,
   ORDER_STATUS.CONFIRMED,
   ORDER_STATUS.COURIER_ASSIGNED,
   ORDER_STATUS.PICKED_UP,
@@ -23,10 +24,20 @@ const DELIVERY_PATH: readonly OrderStatus[] = [
 ];
 
 function buildTestHistory(status: OrderStatus, createdAt: Date): OrderDetails['history'] {
+  if (status === ORDER_STATUS.AWAITING_CONFIRMATION) {
+    return [
+      { status: ORDER_STATUS.PENDING, changedAt: createdAt },
+      {
+        status: ORDER_STATUS.AWAITING_CONFIRMATION,
+        changedAt: new Date(createdAt.getTime() + MINUTE),
+      },
+    ];
+  }
+
   const reached = DELIVERY_PATH.indexOf(status);
   const path =
     reached === -1
-      ? [ORDER_STATUS.PENDING, ORDER_STATUS.CONFIRMED, status]
+      ? [ORDER_STATUS.PENDING, ORDER_STATUS.AWAITING_CONFIRMATION, status]
       : DELIVERY_PATH.slice(0, reached + 1);
 
   return path.map((pathStatus, index) => ({
@@ -35,13 +46,17 @@ function buildTestHistory(status: OrderStatus, createdAt: Date): OrderDetails['h
   }));
 }
 
-// An order of the test addresses, by default with a courier assigned, as GET /api/orders/:orderId
-// answers it.
 export function buildTestOrderDetails(
   orderId: number,
   status: OrderStatus = ORDER_STATUS.COURIER_ASSIGNED,
+  now: Date = new Date(),
 ): OrderDetails {
-  const createdAt = new Date();
+  const isUnpaid = status === ORDER_STATUS.PENDING;
+  const paidAt = isUnpaid ? null : new Date(now.getTime() + MINUTE);
+  const confirmedAt =
+    isUnpaid || status === ORDER_STATUS.AWAITING_CONFIRMATION
+      ? null
+      : new Date(now.getTime() + 2 * MINUTE);
 
   return {
     orderId,
@@ -52,13 +67,21 @@ export function buildTestOrderDetails(
     distanceKm: 7.98,
     estimatedMinutes: null,
     estimatedDeliveryAt: null,
-    createdAt,
+    createdAt: now,
+    paidAt,
+    confirmedAt,
+    serverNow: now,
+    confirmationExpiresAt: null,
+    autoSearchEndsAt: null,
+    assignmentExpiresAt: null,
     recipient: { name: 'Ольга Петрова', phone: '+375291234567' },
     parcel: { weightKg: 2.5, lengthCm: 40, widthCm: 30, heightCm: 20, isFragile: false },
     pickup: { ...SVERDLOVA, city: CITY, apartment: null },
     delivery: { ...PRITYTSKOGO, city: CITY, apartment: '4' },
-    history: buildTestHistory(status, createdAt),
+    history: buildTestHistory(status, now),
     cancelledBy: null,
+    cancelReason: null,
+    rejectionReason: null,
     payment: null,
     supportTicket: null,
     review: null,

@@ -1,3 +1,4 @@
+import { PolygonIcon } from '@phosphor-icons/react';
 import { createElement, memo, type ReactNode, useCallback, useMemo } from 'react';
 import type { VehicleType } from '@/shared/api';
 import type { CourierMapState } from '@/shared/staff-api';
@@ -5,6 +6,7 @@ import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import {
   MapAnchoredPanel,
   type MapCamera,
+  MapControlButton,
   type MapFocusTarget,
   MarkersMap,
   PinMarker,
@@ -14,7 +16,10 @@ import { CARD_TEXTS, MANAGER_MAP_TEXTS as TEXTS, markerLabel } from '../config/t
 import { type LiveCourier, pointOf } from '../lib/courier-state';
 import { pinTone, stateLabel } from '../lib/courier-view';
 import { vehicleIcon } from '../lib/vehicle';
+import type { ServiceZoneOverlay } from '../model/useServiceZoneOverlay';
 import { MapLegend } from './MapLegend';
+import { ServiceZonesLayer } from './ServiceZonesLayer';
+import { ZoneOverlayStatus } from './ZoneOverlayStatus';
 
 const PANEL_CLASS =
   'w-80 rounded-lg border border-transparent bg-surface p-4 text-fg shadow-lg dark:border-border';
@@ -64,6 +69,7 @@ type CouriersMapViewProps = {
   selected: LiveCourier | null;
   card: ReactNode;
   routeLayer: ReactNode;
+  zonesOverlay: ServiceZoneOverlay;
   initialCamera?: MapCamera | null;
   focusTarget?: MapFocusTarget | null;
   onCameraChange?: (camera: MapCamera) => void;
@@ -77,6 +83,7 @@ export function CouriersMapView({
   selected,
   card,
   routeLayer,
+  zonesOverlay,
   initialCamera = null,
   focusTarget = null,
   onCameraChange,
@@ -84,6 +91,7 @@ export function CouriersMapView({
   onSelect,
 }: CouriersMapViewProps) {
   const selectedPoint = pointOf(selected);
+  const isAnchoredPanelShown = card !== null && selected !== null && selectedPoint !== null;
 
   return (
     <MarkersMap
@@ -92,9 +100,25 @@ export function CouriersMapView({
       initialCamera={initialCamera}
       focusTarget={focusTarget}
       onCameraChange={onCameraChange}
-      overlay={<MapLegend />}
+      extraControls={
+        <MapControlButton
+          label={TEXTS.ZONES_LAYER_LABEL}
+          Icon={PolygonIcon}
+          isPressed={zonesOverlay.isEnabled}
+          onClick={zonesOverlay.toggle}
+        />
+      }
+      overlay={
+        <>
+          <ZoneOverlayStatus status={zonesOverlay.status} onRetry={zonesOverlay.retry} />
+          {isAnchoredPanelShown ? null : <MapLegend />}
+        </>
+      }
       className={className}
     >
+      {zonesOverlay.isEnabled && zonesOverlay.rendered.length > 0 ? (
+        <ServiceZonesLayer zones={zonesOverlay.rendered} courierPoints={fitPoints} />
+      ) : null}
       {routeLayer}
       {couriers.map((courier) => {
         const point = pointOf(courier);
@@ -113,7 +137,7 @@ export function CouriersMapView({
           />
         );
       })}
-      {card === null || selected === null || selectedPoint === null ? null : (
+      {isAnchoredPanelShown ? (
         <MapAnchoredPanel
           point={selectedPoint}
           label={CARD_TEXTS.courierLabel(selected.name)}
@@ -121,7 +145,7 @@ export function CouriersMapView({
         >
           {card}
         </MapAnchoredPanel>
-      )}
+      ) : null}
     </MarkersMap>
   );
 }

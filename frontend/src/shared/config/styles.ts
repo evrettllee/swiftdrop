@@ -18,3 +18,7 @@ export const ICON_SIZE = {
 } as const;
 
 export const MAP_FRAME_CLASS = 'h-40.75 lg:h-70.25';
+
+export const PUBLIC_CONTAINER_CLASS = 'mx-auto max-w-7xl px-4 lg:px-12';
+export const PUBLIC_HEADER_HEIGHT_CLASS = 'h-14 lg:h-16';
+export const PUBLIC_SCROLL_OFFSET_CLASS = 'scroll-mt-14 lg:scroll-mt-16';

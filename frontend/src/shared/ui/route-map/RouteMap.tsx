@@ -12,6 +12,7 @@ import type { GeoPoint } from '@/shared/lib/geo';
 import type { MapRoute } from '@/shared/lib/route-lines';
 import { MAP_FULLSCREEN_CLASS, MAP_PLACED_CLASS, MAP_TEXTS, MAP_ZOOM } from './map';
 import { fromLatLng } from './lat-lng';
+import { useMarkerTagDirections } from './useMarkerTagDirections';
 import { usePrefersReducedMotion } from '@/shared/lib/dom';
 import { useFullscreenMap } from './useFullscreenMap';
 import { FitToPoints } from './FitToPoints';
@@ -59,6 +60,7 @@ export function RouteMap({
   const [map, setMap] = useState<LeafletMap | null>(null);
   const { containerRef, isFullscreen, isSupported, toggle } = useFullscreenMap(map);
   const prefersReducedMotion = usePrefersReducedMotion();
+  const tagDirections = useMarkerTagDirections(map, pickup, delivery, route.lines);
 
   if (!IS_MAPBOX_CONFIGURED) {
     return <MapUnavailable className={className} />;
@@ -92,6 +94,7 @@ export function RouteMap({
             <RouteMarker
               kind={ROUTE_POINT.PICKUP}
               point={pickup}
+              direction={tagDirections.pickup}
               onMove={onMove}
               onRemove={onRemove}
             />
@@ -100,6 +103,7 @@ export function RouteMap({
             <RouteMarker
               kind={ROUTE_POINT.DELIVERY}
               point={delivery}
+              direction={tagDirections.delivery}
               onMove={onMove}
               onRemove={onRemove}
             />

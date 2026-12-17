@@ -2,6 +2,7 @@ import { ORDER_STATUS } from '@/shared/api';
 
 export const PROGRESS_STEPS = [
   { status: ORDER_STATUS.PENDING, label: 'Новый' },
+  { status: ORDER_STATUS.AWAITING_CONFIRMATION, label: 'На подтверждении' },
   { status: ORDER_STATUS.CONFIRMED, label: 'Подтверждён' },
   { status: ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT, label: 'Ждёт назначения' },
   { status: ORDER_STATUS.COURIER_ASSIGNED, label: 'Курьер назначен' },

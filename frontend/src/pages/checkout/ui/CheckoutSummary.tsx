@@ -1,13 +1,12 @@
 import { ArrowRightIcon } from '@phosphor-icons/react';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { ESTIMATE_STATUS, ESTIMATE_TEXTS, type EstimateView } from '@/features/estimate-price';
 import {
-  DeliveryPriceRows,
   formatCoefficient,
   formatDistanceKm,
   PRICE_TEXTS,
+  PriceBreakdown,
   PriceTotal,
-  splitPrice,
 } from '@/entities/price';
 import type { PriceEstimate } from '@/shared/api';
 import { ICON_SIZE, ICON_WEIGHT, SIDE_COLUMN_CLASS } from '@/shared/config';
@@ -19,9 +18,15 @@ import { BlockLoader } from '@/shared/ui/page-loader';
 import { PriceRow } from '@/shared/ui/price-row';
 import { CHECKOUT_TEXTS } from '../config/texts';
 
-function ReadyRows({ estimate }: { estimate: PriceEstimate }) {
-  const { surcharge } = splitPrice(estimate.price, estimate.coefficient);
-
+function ReadyRows({
+  estimate,
+  isBreakdownOpen,
+  onToggleBreakdown,
+}: {
+  estimate: PriceEstimate;
+  isBreakdownOpen: boolean;
+  onToggleBreakdown: () => void;
+}) {
   return (
     <>
       <dl className="flex flex-col gap-2 text-small">
@@ -31,24 +36,17 @@ function ReadyRows({ estimate }: { estimate: PriceEstimate }) {
           value={PRICE_TEXTS.travelTime(estimate.estimatedMinutes)}
         />
       </dl>
-      <Divider />
-      <dl className="flex flex-col gap-2 text-small">
-        <DeliveryPriceRows
-          price={estimate.price}
-          coefficient={estimate.coefficient}
-          currency={estimate.currency}
-        />
-      </dl>
-      {surcharge === null ? null : (
+      {estimate.breakdown.demandAmount > 0 ? (
         <InlineAlert
           variant="warning"
           title={CHECKOUT_TEXTS.demandTitle(formatCoefficient(estimate.coefficient))}
         >
           {CHECKOUT_TEXTS.DEMAND_TEXT}
         </InlineAlert>
-      )}
+      ) : null}
       <Divider />
       <PriceTotal value={formatMoney(estimate.price, estimate.currency)} />
+      <PriceBreakdown estimate={estimate} isOpen={isBreakdownOpen} onToggle={onToggleBreakdown} />
     </>
   );
 }
@@ -60,7 +58,6 @@ type CheckoutSummaryProps = {
   formId: string;
 };
 
-// "Стоимость": the price of the route and the package, and the button that places the order.
 export function CheckoutSummary({
   estimate,
   formError,
@@ -68,12 +65,19 @@ export function CheckoutSummary({
   formId,
 }: CheckoutSummaryProps) {
   const headingId = useId();
+  const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
   let body: ReactNode = (
     <p className="text-small text-fg-secondary">{ESTIMATE_TEXTS.NEEDS_ADDRESSES}</p>
   );
 
   if (estimate.status === ESTIMATE_STATUS.READY) {
-    body = <ReadyRows estimate={estimate.estimate} />;
+    body = (
+      <ReadyRows
+        estimate={estimate.estimate}
+        isBreakdownOpen={isBreakdownOpen}
+        onToggleBreakdown={() => setIsBreakdownOpen((current) => !current)}
+      />
+    );
   } else if (estimate.status === ESTIMATE_STATUS.ERROR) {
     body = <InlineAlert variant="error">{estimate.message}</InlineAlert>;
   } else if (estimate.status === ESTIMATE_STATUS.LOADING) {
@@ -85,7 +89,7 @@ export function CheckoutSummary({
   return (
     <aside
       aria-labelledby={headingId}
-      className={`${SIDE_COLUMN_CLASS} flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-md lg:sticky lg:top-12 lg:p-6 dark:border dark:border-border`}
+      className={`${SIDE_COLUMN_CLASS} flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-md lg:sticky lg:top-12 lg:max-h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:p-6 dark:border dark:border-border`}
     >
       <h2 id={headingId} className="text-heading-sm font-semibold text-balance">
         {CHECKOUT_TEXTS.SECTION_SUMMARY}

@@ -32,6 +32,8 @@ const LINES: KpiLine[] = [
   ['Отменено клиентом', 'number', (k) => k.cancelled.by.client],
   ['Отменено системой', 'number', (k) => k.cancelled.by.system],
   ['Отменено сотрудником', 'number', (k) => k.cancelled.by.staff],
+  ['Отклонено', 'percent', (k) => fromPercent(k.rejected.pct)],
+  ['Отклонённых заказов', 'number', (k) => k.rejected.count],
   ['Выручка, BYN', 'money', (k) => moneyOf(k.revenue.total)],
   ['Средний чек, BYN', 'money', (k) => moneyOf(k.revenue.avgCheck)],
   ['Поиск курьера, мин', 'decimal', (k) => k.courierSearch.avgMin],
@@ -44,6 +46,7 @@ function side({ kpis }: AnalyticsSummary, pick: 'current' | 'previous'): Analyti
     onTime: kpis.onTime[pick],
     avgDeliveryMin: kpis.avgDeliveryMin[pick],
     cancelled: kpis.cancelled[pick],
+    rejected: kpis.rejected[pick],
     revenue: kpis.revenue[pick],
     courierSearch: kpis.courierSearch[pick],
   };

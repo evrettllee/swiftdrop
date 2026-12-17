@@ -51,8 +51,8 @@ export const orderOffers = pgTable(
     uniqueIndex('order_offers_one_pending_per_order_uidx')
       .on(table.orderId)
       .where(sql`${table.status} = ${sqlLiteral(ORDER_OFFER_STATUS.PENDING)}`),
-    uniqueIndex('order_offers_one_accepted_per_order_uidx')
-      .on(table.orderId)
+    uniqueIndex('order_offers_one_accepted_per_order_round_uidx')
+      .on(table.orderId, table.round)
       .where(sql`${table.status} = ${sqlLiteral(ORDER_OFFER_STATUS.ACCEPTED)}`),
     uniqueIndex('order_offers_one_pending_per_courier_uidx')
       .on(table.courierId)

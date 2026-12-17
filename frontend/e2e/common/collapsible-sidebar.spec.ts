@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { ROLE } from '../../src/shared/session/auth-user';
 import {
@@ -12,9 +11,6 @@ const DESKTOP_VIEWPORT = { width: 1440, height: 900 };
 const MOBILE_VIEWPORT = { width: 375, height: 844 };
 const EXPANDED_WIDTH = 240;
 const COLLAPSED_WIDTH = 72;
-const SHOT_DIR = path.resolve(
-  'C:/Users/pavel/.gemini/antigravity/brain/19bdd87e-50b5-4b0a-be32-55d69810cc28/scratch',
-);
 
 for (const cfg of ROLE_CASES) {
   test(`should collapse, persist, show tooltips, and navigate to profile for ${cfg.role}`, async ({
@@ -81,7 +77,6 @@ test('should resize map surface and support light and dark themes cleanly on col
   await expect(mapBox).toBeVisible();
   const expandedMapWidth = Math.round((await mapBox.boundingBox())?.width ?? 0);
 
-  await page.screenshot({ path: path.join(SHOT_DIR, 'step352-expanded-light.png') });
   await page.locator('aside').getByRole('button', { name: 'Свернуть меню' }).click();
   await expectSidebarWidth(page, COLLAPSED_WIDTH);
 
@@ -89,16 +84,14 @@ test('should resize map surface and support light and dark themes cleanly on col
     .poll(async () => Math.round((await mapBox.boundingBox())?.width ?? 0))
     .toBeGreaterThan(expandedMapWidth + 100);
   await expectNoOverflow(page, DESKTOP_VIEWPORT.width);
-  await page.screenshot({ path: path.join(SHOT_DIR, 'step352-collapsed-light.png') });
 
   await page.evaluate(() => {
     document.documentElement.dataset.theme = 'dark';
   });
-  await page.screenshot({ path: path.join(SHOT_DIR, 'step352-collapsed-dark.png') });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.locator('aside').getByRole('button', { name: 'Развернуть меню' }).click();
   await expectSidebarWidth(page, EXPANDED_WIDTH);
   await expectNoOverflow(page, DESKTOP_VIEWPORT.width);
-  await page.screenshot({ path: path.join(SHOT_DIR, 'step352-expanded-dark.png') });
 });
 
 for (const cfg of ROLE_CASES) {
@@ -116,10 +109,6 @@ for (const cfg of ROLE_CASES) {
     const bottomNav = page.locator('[data-bottom-nav]');
     await expect(bottomNav).toBeVisible();
     await expectNoOverflow(page, MOBILE_VIEWPORT.width);
-
-    if (cfg.role === ROLE.CLIENT) {
-      await page.screenshot({ path: path.join(SHOT_DIR, 'step352-mobile-client.png') });
-    }
 
     if (cfg.role === ROLE.MANAGER) {
       await bottomNav.getByRole('button', { name: 'Ещё' }).click();

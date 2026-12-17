@@ -13,6 +13,19 @@ export const MAP_ZOOM = {
 // Space between the points and the edge of the map when it is fitted to them: the tags and the
 // controls must not cover the points.
 export const MAP_FIT_PADDING = 64;
+export const MAP_FIT_PADDING_X_MAX = 76;
+export const MAP_FIT_PADDING_X_MIN = 48;
+export const MAP_FIT_PADDING_X_RESERVE = 80;
+export const MAP_FIT_PADDING_TOP_MAX = 72;
+export const MAP_FIT_PADDING_TOP_MIN = 48;
+export const MAP_FIT_PADDING_TOP_RATIO = 0.3;
+export const MAP_FIT_PADDING_BOTTOM_MAX = 44;
+export const MAP_FIT_PADDING_BOTTOM_MIN = 24;
+export const MAP_FIT_PADDING_BOTTOM_RATIO = 0.16;
+export const MAP_ROUTE_LINE_FIT_PADDING = 16;
+export const MAP_TAG_COLLISION_X = 132;
+export const MAP_TAG_COLLISION_Y = 48;
+export const MAP_TAG_BOTTOM_CLEARANCE = 76;
 // The map of an order is small and has no tags or controls, so the points may come closer.
 export const MAP_VIEW_FIT_PADDING = 32;
 // Leaflet zooms around the center instead of the cursor or the fingers with this value.
@@ -96,13 +109,21 @@ export const MAP_CLASS = {
   ZONE_SELECTED: 'map-zone--selected',
   ZONE_OFF: 'map-zone--off',
   ZONE_LABEL: 'map-zone-label',
+  ZONE_LABEL_PASSIVE: 'map-zone-label--passive',
   ZONE_GHOST: 'map-zone--ghost',
+  ZONE_PASSIVE: 'map-zone--passive',
   PIN: 'map-pin',
   PIN_BODY: 'map-pin__body',
   PIN_HALO: 'map-pin__halo',
   PIN_CIRCLE: 'map-pin__circle',
   PIN_SELECTED: 'map-pin__body--selected',
 } as const;
+
+export const MAP_PANE = {
+  SERVICE_ZONES: 'service-zones',
+} as const;
+
+export const SERVICE_ZONE_PANE_Z_INDEX = 350;
 
 // The dot of the position of the courier, 16px across (position-marker in route-map.css).
 export const POSITION_MARKER_SIZE = 16;

@@ -4,6 +4,7 @@ import { usePrefersReducedMotion } from '@/shared/lib/dom';
 import type { GeoPoint } from '@/shared/lib/geo';
 import { toLatLng } from './lat-lng';
 import { MAP_ZOOM } from './map';
+import { isMapAttached } from './map-lifecycle';
 
 export type MapCamera = {
   center: GeoPoint;
@@ -37,6 +38,10 @@ export function useMapCamera(
     }
 
     const notify = () => {
+      if (!isMapAttached(map)) {
+        return;
+      }
+
       const center = map.getCenter();
 
       onChangeRef.current?.({
@@ -55,7 +60,7 @@ export function useMapCamera(
   }, [map]);
 
   useEffect(() => {
-    if (map === null || focusTarget === null || focusTarget.seq === lastFocusSeq.current) {
+    if (!isMapAttached(map) || focusTarget === null || focusTarget.seq === lastFocusSeq.current) {
       return;
     }
 
