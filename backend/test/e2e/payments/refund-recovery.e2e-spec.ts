@@ -1,10 +1,12 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { eq } from 'drizzle-orm';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { PAYMENT_REFUND_STATUS } from '@/common/enums/payment-refund-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
+import { orders } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.contract';
 import { PaymentReconciliationService } from '@/modules/payments/services/payment-reconciliation.service';
@@ -89,6 +91,7 @@ describe('Refund timeout recovery and duplicate active-order payments (e2e)', ()
       stripePaymentId: 'pi_dup',
       refundInitiatedAt: new Date(),
     });
+    await db.update(orders).set({ settledPaymentId: keptId }).where(eq(orders.orderId, orderId));
     gateway.listRefunds.mockResolvedValueOnce([
       buildGatewayRefund({
         refundId: 're_dup_recovered',

@@ -21,6 +21,25 @@ function iconOf(ActionIcon: Icon) {
   return <ActionIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />;
 }
 
+type DestructiveActionButtonProps = {
+  label: string;
+  onClick: () => void;
+};
+
+function DestructiveActionButton({ label, onClick }: DestructiveActionButtonProps) {
+  return (
+    <Button
+      variant="secondary"
+      fullWidth
+      icon={iconOf(XCircleIcon)}
+      className={DESTRUCTIVE_ACTION_CLASS}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  );
+}
+
 type ActionsPanelProps = {
   actions: ManagerOrderActions;
   className?: string;
@@ -84,26 +103,16 @@ export function ActionsPanel({ actions, className = '', onAction }: ActionsPanel
           </div>
         ) : null}
         {actions.canReject ? (
-          <Button
-            variant="secondary"
-            fullWidth
-            icon={iconOf(XCircleIcon)}
-            className={DESTRUCTIVE_ACTION_CLASS}
+          <DestructiveActionButton
+            label={ACTION_TEXTS.REJECT}
             onClick={() => onAction(ORDER_ACTION.REJECT)}
-          >
-            {ACTION_TEXTS.REJECT}
-          </Button>
+          />
         ) : null}
         {actions.canCancel ? (
-          <Button
-            variant="secondary"
-            fullWidth
-            icon={iconOf(XCircleIcon)}
-            className={DESTRUCTIVE_ACTION_CLASS}
+          <DestructiveActionButton
+            label={ACTION_TEXTS.CANCEL}
             onClick={() => onAction(ORDER_ACTION.CANCEL)}
-          >
-            {ACTION_TEXTS.CANCEL}
-          </Button>
+          />
         ) : null}
       </div>
     </Panel>

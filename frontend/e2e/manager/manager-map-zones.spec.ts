@@ -87,6 +87,7 @@ test('should keep selection, camera, route, filters, and markers clickable when 
   await expect(page.getByRole('region', { name: 'Курьер Андрей Король' })).toBeVisible();
 
   const beforeFs = await marker.boundingBox();
+  expect(beforeFs).not.toBeNull();
   const isFullscreen = () => mapRegion(page).evaluate((el) => document.fullscreenElement === el);
   await mapRegion(page).getByRole('button', { name: 'На весь экран' }).click();
   await expect.poll(isFullscreen).toBe(true);
@@ -94,7 +95,7 @@ test('should keep selection, camera, route, filters, and markers clickable when 
   await expect(zoneButton(page)).toHaveAttribute('aria-pressed', 'true');
   await mapRegion(page).getByRole('button', { name: 'Свернуть' }).click();
   await expect.poll(isFullscreen).toBe(false);
-  expect(await marker.boundingBox()).toEqual(beforeFs);
+  await expect.poll(() => marker.boundingBox()).toEqual(beforeFs);
 });
 
 test('should hide legend when anchored courier panel opens and keep attribution visible', async ({
