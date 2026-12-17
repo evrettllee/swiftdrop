@@ -39,12 +39,28 @@ export class ManagerZonesService {
     return toManagerZoneDetails(row);
   }
 
-  tariffs(): Promise<ManagerTariffOption[]> {
-    return this.db
-      .select({ id: tariffs.tariffId, name: tariffs.name })
+  async tariffs(): Promise<ManagerTariffOption[]> {
+    const rows = await this.db
+      .select({
+        id: tariffs.tariffId,
+        name: tariffs.name,
+        pricePerKm: tariffs.pricePerKm,
+        pricePerKg: tariffs.pricePerKg,
+        minPrice: tariffs.minPrice,
+        fragileFee: tariffs.fragileFee,
+      })
       .from(tariffs)
       .where(eq(tariffs.isActive, true))
       .orderBy(asc(tariffs.name), asc(tariffs.tariffId));
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      pricePerKm: Number(row.pricePerKm),
+      pricePerKg: Number(row.pricePerKg),
+      minPrice: Number(row.minPrice),
+      fragileFee: Number(row.fragileFee),
+    }));
   }
 
   private zoneRows() {

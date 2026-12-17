@@ -1,5 +1,5 @@
-import type { PackageSpec } from '@/common/schemas/package-spec.schema';
 import type { VehicleType } from '@/common/enums/vehicle-type.enum';
+import type { PackageSpec } from '@/common/schemas/package-spec.schema';
 
 export type TariffRates = {
   pricePerKm: number;
@@ -11,10 +11,21 @@ export type TariffRates = {
 export type PriceInput = {
   distanceKm: number;
   spec: PackageSpec;
-  // The lightest transport that can carry the package, it defines the class multiplier.
   vehicleType: VehicleType;
   rates: TariffRates;
   coefficient: number;
+};
+
+export type PriceBreakdown = {
+  distanceAmount: number;
+  weightAmount: number;
+  weightKg: number;
+  fragileAmount: number;
+  vehicleType: VehicleType;
+  transportMultiplier: number;
+  transportAmount: number;
+  minimumAdjustmentAmount: number;
+  demandAmount: number;
 };
 
 export type PriceEstimate = {
@@ -23,11 +34,11 @@ export type PriceEstimate = {
   distanceKm: number;
   estimatedMinutes: number;
   coefficient: number;
+  breakdown: PriceBreakdown;
 };
 
 export type PriceQuote = {
   estimate: PriceEstimate;
-  // The tariff of the pickup zone: an order keeps it, so its price stays explainable later.
   tariffId: number;
   zoneId: number;
 };

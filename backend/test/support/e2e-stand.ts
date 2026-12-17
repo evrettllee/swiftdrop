@@ -6,12 +6,15 @@ import { DB_CASING } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import * as schema from '@/database/schema';
 import { seedCourier } from '@/database/seed-courier';
+import { seedManager } from '@/database/seed-manager';
 import { seedRoles, seedTariff, seedZone } from '@/database/seed-steps';
 import { prepareTestDatabase, resetTestData } from './database';
 import { loadTestEnv } from './env';
 
 const STAND_COURIER_EMAIL_ENV = 'E2E_COURIER_EMAIL';
 const STAND_COURIER_PASSWORD_ENV = 'E2E_COURIER_PASSWORD';
+const STAND_MANAGER_EMAIL_ENV = 'E2E_MANAGER_EMAIL';
+const STAND_MANAGER_PASSWORD_ENV = 'E2E_MANAGER_PASSWORD';
 const STAND_VEHICLE = {
   type: VEHICLE_TYPE.CAR,
   brand: 'Skoda',
@@ -58,6 +61,11 @@ export async function seedE2eStand(): Promise<void> {
     const email = requireStandValue(STAND_COURIER_EMAIL_ENV).trim().toLowerCase();
     await seedCourier(db, email, requireStandValue(STAND_COURIER_PASSWORD_ENV));
     await seedCourierVehicle(db, email);
+    const managerEmail = process.env[STAND_MANAGER_EMAIL_ENV]?.trim().toLowerCase();
+    const managerPassword = process.env[STAND_MANAGER_PASSWORD_ENV]?.trim();
+    if (managerEmail && managerPassword) {
+      await seedManager(db, managerEmail, managerPassword);
+    }
   } finally {
     await pool.end();
   }

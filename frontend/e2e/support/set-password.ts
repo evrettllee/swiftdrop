@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect, type Page, request } from '@playwright/test';
+import { type APIRequestContext, expect, type Page, request, test } from '@playwright/test';
 import { AUTH_TEXTS } from '../../src/pages/auth/config/texts';
 import { AUTH_API_PATHS } from '../../src/shared/api/endpoints/auth';
 import {
@@ -6,13 +6,8 @@ import {
   CSRF_HEADER_NAME,
   CSRF_HEADER_VALUE,
 } from '../../src/shared/api/request-config';
-import { paceAdminWrite } from './admin/admin-pace';
+import { paceAdminWrite, paceLinkOpen } from './admin/admin-pace';
 import { ADMIN_STORAGE_STATE_PATH, STAND_FRONTEND_URL } from './stand';
-
-const LINK_WINDOW_MS = 61_000;
-const LINK_GETS_ALLOWED = 8;
-const GETS_PER_OPEN = 2;
-const opened: number[] = [];
 
 export const STAND_PASSWORD = 'Strong-Pass-2026!';
 export const WEAK_PASSWORD = 'abc';
@@ -131,17 +126,10 @@ export async function fillPasswords(
 }
 
 export async function openSetPassword(page: Page, token: string): Promise<void> {
-  const now = Date.now();
-
-  while (opened.length > 0 && now - opened[0] >= LINK_WINDOW_MS) {
-    opened.shift();
-  }
-
-  if ((opened.length + 1) * GETS_PER_OPEN > LINK_GETS_ALLOWED) {
-    await page.waitForTimeout(opened[0] + LINK_WINDOW_MS - now);
-  }
-
-  opened.push(Date.now());
+  await paceLinkOpen((waitMs) => {
+    const info = test.info();
+    info.setTimeout(info.timeout + waitMs);
+  });
   await page.goto(`/set-password/${token}`);
 }
 

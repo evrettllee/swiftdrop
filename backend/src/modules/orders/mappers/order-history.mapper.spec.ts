@@ -1,3 +1,7 @@
+import {
+  MODERATION_EXPIRATION_REASON,
+  PAID_ORDER_EXPIRATION_REASON,
+} from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { ORDER_CANCELLED_BY } from '../constants/orders.constants';
 import { toOrderHistory } from './order-history.mapper';
@@ -37,6 +41,35 @@ describe('order history mapper', () => {
     expect(toOrderHistory([PLACED, cancelled(99, 'Адрес вне зоны')], CLIENT_ID).cancelReason).toBe(
       'Адрес вне зоны',
     );
+  });
+
+  it('should show the reason when the system cancels a paid order after moderation or search timeout', () => {
+    expect(
+      toOrderHistory([PLACED, cancelled(null, PAID_ORDER_EXPIRATION_REASON)], CLIENT_ID)
+        .cancelReason,
+    ).toBe(PAID_ORDER_EXPIRATION_REASON);
+    expect(
+      toOrderHistory([PLACED, cancelled(null, MODERATION_EXPIRATION_REASON)], CLIENT_ID)
+        .cancelReason,
+    ).toBe(MODERATION_EXPIRATION_REASON);
+  });
+
+  it('should expose rejectionReason without polluting cancelReason', () => {
+    const view = toOrderHistory(
+      [
+        PLACED,
+        {
+          status: ORDER_STATUS.REJECTED,
+          changedAt: new Date(2_000),
+          changedBy: 99,
+          comment: 'Адрес вне зоны',
+        },
+      ],
+      CLIENT_ID,
+    );
+
+    expect(view.rejectionReason).toBe('Адрес вне зоны');
+    expect(view.cancelReason).toBeNull();
   });
 
   it.each([[null], [CLIENT_ID]])(

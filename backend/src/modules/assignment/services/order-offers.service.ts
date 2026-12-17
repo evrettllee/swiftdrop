@@ -4,7 +4,8 @@ import { ROW_LOCK_NO_KEY_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/dat
 import { isLockConflict } from '@/common/database/lock-conflict';
 import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
-import { ORDER_STATUS } from '@/common/enums/order-status.enum';
+import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
+import { isAutoSearchExpired } from '@/common/utils/order-assignment-deadline';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
 import { courierProfiles, orderOffers, orders } from '@/database/schema';
@@ -14,6 +15,20 @@ import { NotificationsService } from '@/modules/notifications/services/notificat
 import type { PublishedNotification } from '@/modules/notifications/types/notifications.types';
 import { OFFER_TTL_MS } from '../constants/assignment.constants';
 import type { OfferPlan } from '../types/assignment.types';
+
+function isOrderEligibleForOffer(
+  order: { status: OrderStatus; paidAt: Date | null; confirmedAt: Date | null } | undefined,
+  isOnShift: boolean,
+  checkNow: Date,
+): boolean {
+  return (
+    order?.status === ORDER_STATUS.CONFIRMED &&
+    order.paidAt !== null &&
+    order.confirmedAt !== null &&
+    isOnShift &&
+    !isAutoSearchExpired(order.paidAt, order.confirmedAt, checkNow)
+  );
+}
 
 @Injectable()
 export class OrderOffersService {
@@ -25,7 +40,7 @@ export class OrderOffersService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  async create(orderId: number, plan: OfferPlan, now: Date = new Date()): Promise<number | null> {
+  async create(orderId: number, plan: OfferPlan, now?: Date): Promise<number | null> {
     let result: { offerId: number | null; pendingNotifications: PublishedNotification[] } = {
       offerId: null,
       pendingNotifications: [],
@@ -51,17 +66,23 @@ export class OrderOffersService {
     tx: Transaction,
     orderId: number,
     plan: OfferPlan,
-    now: Date,
+    explicitNow?: Date,
   ): Promise<{ offerId: number | null; pendingNotifications: PublishedNotification[] }> {
     const [order] = await tx
-      .select({ status: orders.status, round: orders.assignmentRound })
+      .select({
+        status: orders.status,
+        round: orders.assignmentRound,
+        paidAt: orders.paidAt,
+        confirmedAt: orders.confirmedAt,
+      })
       .from(orders)
       .where(eq(orders.orderId, orderId))
       .limit(SINGLE_ROW_LIMIT)
       .for(ROW_LOCK_NO_KEY_UPDATE);
     const isOnShift = await this.profiles.lockIsAvailable(tx, plan.courierProfileId);
+    const checkNow = explicitNow ?? new Date();
 
-    if (order?.status !== ORDER_STATUS.CONFIRMED || !isOnShift) {
+    if (!isOrderEligibleForOffer(order, isOnShift, checkNow)) {
       return { offerId: null, pendingNotifications: [] };
     }
 
@@ -70,8 +91,8 @@ export class OrderOffersService {
       .values({
         orderId,
         courierId: plan.courierProfileId,
-        offeredAt: now,
-        expiresAt: new Date(now.getTime() + OFFER_TTL_MS),
+        offeredAt: checkNow,
+        expiresAt: new Date(checkNow.getTime() + OFFER_TTL_MS),
         pickupEtaSec: plan.pickupEtaSec,
         totalEtaSec: plan.totalEtaSec,
         round: order.round,

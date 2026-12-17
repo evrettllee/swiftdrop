@@ -6,7 +6,7 @@ import { OfferContent } from './OfferContent';
 
 // A sheet from the bottom on a phone, a centered window on the desktop (design system §10).
 const WINDOW_CLASS =
-  'fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none overflow-y-auto rounded-t-xl border border-b-0 border-transparent bg-surface px-4 pt-2 pb-6 text-fg shadow-up backdrop:bg-scrim lg:inset-0 lg:m-auto lg:h-fit lg:w-120 lg:rounded-lg lg:border-b lg:p-0 lg:shadow-lg dark:border-border dark:bg-surface-muted ' +
+  'fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-hidden rounded-t-xl border border-b-0 border-transparent bg-surface p-0 text-fg shadow-up backdrop:bg-scrim lg:inset-0 lg:m-auto lg:h-fit lg:w-120 lg:rounded-lg lg:border-b lg:shadow-lg dark:border-border dark:bg-surface-muted ' +
   'transition duration-250 ease-out starting:translate-y-4 starting:opacity-0 lg:starting:translate-y-0 lg:starting:scale-98 motion-reduce:transition-none';
 
 // Only an answer closes an offer: neither Escape nor a click on the dimmed page does.

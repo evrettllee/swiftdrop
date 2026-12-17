@@ -20,8 +20,6 @@ export const UI_TEXTS = {
   // The account area of the courier.
   COURIER_WORK: 'Работа',
   COURIER_HISTORY: 'История',
-  // A page that is not made yet.
-  COMING_LATER: 'Страница появится позже',
 } as const;
 
 export const PAGINATION_TEXTS = {

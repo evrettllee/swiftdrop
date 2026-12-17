@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, Ref } from 'react';
 import { joinClassNames } from '@/shared/lib/class-names';
 
 const BASE_CLASS =
-  'flex size-11 items-center justify-center rounded-md text-fg transition-colors duration-150 hover:bg-selected';
+  'flex size-11 shrink-0 items-center justify-center rounded-md text-fg transition-colors duration-150 hover:bg-selected';
 
 type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>;

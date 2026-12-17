@@ -48,7 +48,7 @@ function daysOf(from: string, to: string) {
     const [delivered, cancelled, inProgress] =
       count === WEEK.length ? WEEK[index] : [20 + ((index * 7) % 30), index % 3, 0];
 
-    return { date: shift(from, index), delivered, cancelled, inProgress };
+    return { date: shift(from, index), delivered, cancelled, rejected: 0, inProgress };
   });
 }
 
@@ -75,6 +75,7 @@ function summaryOf(search: URLSearchParams, stub: AnalyticsStub) {
         current: { pct: 4.2, count: 13, by: { client: 9, system: 3, staff: 1 } },
         previous: { pct: 3.1, count: 9, by: { client: 6, system: 3, staff: 0 } },
       },
+      rejected: { current: { pct: 0.6, count: 2 }, previous: { pct: 0.3, count: 1 } },
       revenue: {
         current: { total: '3184.40', avgCheck: '11.02', orders: 289 },
         previous: { total: '2950.00', avgCheck: '11.01', orders: 268 },

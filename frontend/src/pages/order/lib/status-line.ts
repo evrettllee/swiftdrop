@@ -1,17 +1,11 @@
-import { type OrderTrackingState, PAYMENT_VIEW } from '@/entities/order';
-import {
-  ORDER_CANCELLED_BY,
-  ORDER_STATUS,
-  type OrderDetails,
-  type OrderStatus,
-} from '@/shared/api';
+import { type OrderTrackingState } from '@/entities/order';
+import { ORDER_STATUS, type OrderDetails, type OrderStatus, PAYMENT_STATUS } from '@/shared/api';
 import { MS_PER_MINUTE } from '@/shared/config';
 import { formatElapsedFromMs, formatTime } from '@/shared/lib/format';
 import { UNPAID_ORDER_TTL_MINUTES } from '../config/payment-return';
 import { STATUS_LINE_TEXTS } from '../config/texts';
-import { ORDER_COURIER_TEXTS } from '../config/tracking';
+import { cancellationPaymentNote } from './cancellation-note';
 import { minutesUntil } from './minutes';
-import { getPaymentView } from './payment';
 
 export const STATUS_LINE_ICON = {
   CLOCK: 'clock',
@@ -92,13 +86,11 @@ function courierLine({ order, tracking, nowMs }: StatusLineSource): StatusLine {
 }
 
 function cancelledLine(order: OrderDetails): StatusLine {
-  let text: string = T.UNPAID_CANCELLED;
-
-  if (getPaymentView(order) !== PAYMENT_VIEW.UNPAID) {
-    text = T.REFUNDED;
-  } else if (order.cancelledBy === ORDER_CANCELLED_BY.SYSTEM) {
-    text = T.UNPAID_EXPIRED(UNPAID_ORDER_TTL_MINUTES);
-  }
+  const paymentNote = cancellationPaymentNote(order);
+  const text =
+    order.cancelReason !== null && order.cancelReason !== ''
+      ? `${order.cancelReason} ${paymentNote}`
+      : paymentNote;
 
   return { icon: STATUS_LINE_ICON.FAILURE, title: T.CANCELLED_TITLE, text };
 }
@@ -118,12 +110,51 @@ function finishedLine(order: OrderDetails): StatusLine {
     return cancelledLine(order);
   }
 
-  const isPaid = getPaymentView(order) !== PAYMENT_VIEW.UNPAID;
+  const hasPaidOrRefunded =
+    order.payment?.status === PAYMENT_STATUS.PAID ||
+    order.payment?.status === PAYMENT_STATUS.REFUNDED;
+  const paymentNote = hasPaidOrRefunded ? cancellationPaymentNote(order) : null;
+  const reasonText =
+    order.rejectionReason !== null && order.rejectionReason !== '' ? order.rejectionReason : null;
+  const text = [reasonText, paymentNote].filter((part) => part !== null).join(' ');
 
   return {
     icon: STATUS_LINE_ICON.FAILURE,
     title: T.REJECTED_TITLE,
-    text: isPaid ? T.REJECTED_REFUND : null,
+    text: text === '' ? null : text,
+  };
+}
+
+export function moderationStatusLine(order: OrderDetails, nowMs: number): StatusLine {
+  if (order.confirmationExpiresAt === null) {
+    return { icon: null, title: T.MODERATION_TITLE, text: T.MODERATION_TEXT };
+  }
+
+  if (nowMs >= order.confirmationExpiresAt.getTime()) {
+    return { icon: null, title: T.MODERATION_EXPIRED_TITLE, text: T.MODERATION_EXPIRED_TEXT };
+  }
+
+  return { icon: null, title: T.MODERATION_TITLE, text: T.MODERATION_EXPIRING };
+}
+
+export function searchingStatusLine(order: OrderDetails, nowMs: number): StatusLine {
+  const isManualPhase =
+    order.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT ||
+    (order.autoSearchEndsAt !== null && nowMs >= order.autoSearchEndsAt.getTime());
+  const activeTitle = isManualPhase ? T.MANUAL_TITLE : T.CONFIRMED_TITLE;
+
+  if (order.assignmentExpiresAt === null) {
+    return { icon: null, title: activeTitle, text: T.SEARCHING };
+  }
+
+  if (nowMs >= order.assignmentExpiresAt.getTime()) {
+    return { icon: null, title: T.SEARCH_EXPIRED_TITLE, text: T.SEARCH_EXPIRED_TEXT };
+  }
+
+  return {
+    icon: null,
+    title: activeTitle,
+    text: isManualPhase ? T.MANUAL_EXPIRING : T.SEARCH_EXPIRING,
   };
 }
 
@@ -131,9 +162,11 @@ export function getStatusLine(source: StatusLineSource): StatusLine {
   switch (source.order.status) {
     case ORDER_STATUS.PENDING:
       return paymentLine(source);
+    case ORDER_STATUS.AWAITING_CONFIRMATION:
+      return moderationStatusLine(source.order, source.nowMs);
     case ORDER_STATUS.CONFIRMED:
     case ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT:
-      return { icon: null, title: ORDER_COURIER_TEXTS.SEARCHING, text: T.SEARCHING };
+      return searchingStatusLine(source.order, source.nowMs);
     case ORDER_STATUS.COURIER_ASSIGNED:
     case ORDER_STATUS.PICKED_UP:
     case ORDER_STATUS.IN_TRANSIT:

@@ -22,7 +22,7 @@ test('should leave out the events of another order and the broken ones', async (
 
   await page.waitForTimeout(EVENT_WAIT_MS);
   expect(order.requests).toBe(asked);
-  await expect(page.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ищем курьера' })).toBeVisible();
 });
 
 test('should join the room again and load the order after a lost connection', async ({ page }) => {

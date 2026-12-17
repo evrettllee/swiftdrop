@@ -8,7 +8,13 @@ import {
   CSRF_HEADER_NAME,
   CSRF_HEADER_VALUE,
 } from '../src/shared/api/request-config';
-import { ADMIN_STORAGE_STATE_PATH, STAND, STAND_ENV } from './support/stand';
+import {
+  ADMIN_STORAGE_STATE_PATH,
+  COURIER_STORAGE_STATE_PATH,
+  MANAGER_STORAGE_STATE_PATH,
+  STAND,
+  STAND_ENV,
+} from './support/stand';
 import { paceStandLogin, resetPaceState } from './support/admin/admin-pace';
 import { seedStandAdmin } from './support/stand-admin';
 import { warmUpPages } from './support/stand-warmup';
@@ -52,7 +58,9 @@ async function signInStandAccount(
     });
 
     if (!response.ok()) {
-      throw new Error(`The ${roleLabel} of the stand did not sign in (status ${response.status()})`);
+      throw new Error(
+        `The ${roleLabel} of the stand did not sign in (status ${response.status()})`,
+      );
     }
 
     if (storageStatePath !== undefined) {
@@ -74,13 +82,26 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   seedStand();
   seedStandAdmin();
   await resetPaceState();
-  await signInStandAccount(baseURL, STAND.COURIER_EMAIL, STAND.COURIER_PASSWORD, 'courier');
+  await signInStandAccount(
+    baseURL,
+    STAND.COURIER_EMAIL,
+    STAND.COURIER_PASSWORD,
+    'courier',
+    COURIER_STORAGE_STATE_PATH,
+  );
   await signInStandAccount(
     baseURL,
     STAND.ADMIN_EMAIL,
     STAND.ADMIN_PASSWORD,
     'admin',
     ADMIN_STORAGE_STATE_PATH,
+  );
+  await signInStandAccount(
+    baseURL,
+    STAND.MANAGER_EMAIL,
+    STAND.MANAGER_PASSWORD,
+    'manager',
+    MANAGER_STORAGE_STATE_PATH,
   );
   await warmUpPages(baseURL);
 }

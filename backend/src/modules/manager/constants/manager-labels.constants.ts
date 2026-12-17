@@ -4,6 +4,7 @@ import type { PaymentState } from './manager-orders.constants';
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'Ожидает оплаты',
+  awaiting_confirmation: 'Ожидает подтверждения',
   confirmed: 'Подтверждён',
   awaiting_manual_assignment: 'Ждёт назначения',
   courier_assigned: 'Курьер назначен',

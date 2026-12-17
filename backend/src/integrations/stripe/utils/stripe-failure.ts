@@ -7,6 +7,7 @@ import {
   isTimeoutError,
   safeCode,
 } from '@/modules/service-failures/utils/failure-message';
+import { STRIPE_CHARGE_ALREADY_REFUNDED_CODE } from '../constants/stripe.constants';
 
 type StripeApiFailureCode = Exclude<ServiceFailureCode<'stripe'>, 'webhook_bad_signature'>;
 
@@ -29,5 +30,12 @@ export function isNotOpenSessionError(error: unknown): boolean {
   return (
     error instanceof Stripe.errors.StripeInvalidRequestError &&
     error.statusCode === HttpStatus.BAD_REQUEST
+  );
+}
+
+export function isAlreadyRefundedError(error: unknown): boolean {
+  return (
+    error instanceof Stripe.errors.StripeInvalidRequestError &&
+    error.code === STRIPE_CHARGE_ALREADY_REFUNDED_CODE
   );
 }

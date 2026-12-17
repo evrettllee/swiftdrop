@@ -7,7 +7,7 @@ import { perHourText } from './hours';
 import { formatDayMonth } from './period';
 import { labelStep } from './scale';
 
-export type BarSegmentKind = 'delivered' | 'cancelled' | 'progress';
+export type BarSegmentKind = 'delivered' | 'cancelled' | 'rejected' | 'progress';
 
 export type BarData = {
   key: string;
@@ -33,6 +33,7 @@ export function dayBars(days: readonly AnalyticsDay[], isDesktop: boolean): BarD
       lines: [
         `${CHART_TEXTS.DELIVERED}: ${formatCount(day.delivered)}`,
         `${CHART_TEXTS.CANCELLED}: ${formatCount(day.cancelled)}`,
+        `${CHART_TEXTS.REJECTED}: ${formatCount(day.rejected)}`,
         `${CHART_TEXTS.IN_PROGRESS}: ${formatCount(day.inProgress)}`,
       ],
     },
@@ -40,6 +41,7 @@ export function dayBars(days: readonly AnalyticsDay[], isDesktop: boolean): BarD
     segments: [
       { kind: 'delivered', value: day.delivered },
       { kind: 'cancelled', value: day.cancelled },
+      { kind: 'rejected', value: day.rejected },
       { kind: 'progress', value: day.inProgress },
     ],
   }));

@@ -64,6 +64,7 @@ describe('Manager analytics summary (e2e)', () => {
         current: { pct: 25, count: 1, by: { client: 1, system: 0, staff: 0 } },
         previous: { pct: 0, count: 0, by: { client: 0, system: 0, staff: 0 } },
       },
+      rejected: { current: { pct: 0, count: 0 }, previous: { pct: 0, count: 0 } },
       revenue: {
         current: { total: '35.75', avgCheck: '11.92', orders: 3 },
         previous: { total: '8.00', avgCheck: '8.00', orders: 1 },
@@ -84,13 +85,13 @@ describe('Manager analytics summary (e2e)', () => {
     const busyHours = body.hours.filter((hour: { avgOrders: number }) => hour.avgOrders > 0);
 
     expect(body.days).toEqual([
-      { date: '2026-10-01', delivered: 2, cancelled: 0, inProgress: 0 },
-      { date: '2026-10-02', delivered: 0, cancelled: 0, inProgress: 0 },
-      { date: '2026-10-03', delivered: 0, cancelled: 1, inProgress: 0 },
-      { date: '2026-10-04', delivered: 0, cancelled: 0, inProgress: 0 },
-      { date: '2026-10-05', delivered: 0, cancelled: 0, inProgress: 1 },
-      { date: '2026-10-06', delivered: 0, cancelled: 0, inProgress: 0 },
-      { date: '2026-10-07', delivered: 0, cancelled: 0, inProgress: 0 },
+      { date: '2026-10-01', delivered: 2, cancelled: 0, rejected: 0, inProgress: 0 },
+      { date: '2026-10-02', delivered: 0, cancelled: 0, rejected: 0, inProgress: 0 },
+      { date: '2026-10-03', delivered: 0, cancelled: 1, rejected: 0, inProgress: 0 },
+      { date: '2026-10-04', delivered: 0, cancelled: 0, rejected: 0, inProgress: 0 },
+      { date: '2026-10-05', delivered: 0, cancelled: 0, rejected: 0, inProgress: 1 },
+      { date: '2026-10-06', delivered: 0, cancelled: 0, rejected: 0, inProgress: 0 },
+      { date: '2026-10-07', delivered: 0, cancelled: 0, rejected: 0, inProgress: 0 },
     ]);
     expect(body.hours).toHaveLength(24);
     expect(busyHours).toEqual([

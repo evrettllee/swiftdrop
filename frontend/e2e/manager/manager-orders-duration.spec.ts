@@ -55,7 +55,7 @@ test('should format manager order waiting durations adaptively with tooltip and 
   await table.getByText('52 д 11 ч').hover();
   await expect(page.getByRole('tooltip')).toHaveText('52 д 11 ч 21 мин');
 
-  await page.getByRole('columnheader', { name: 'Ждёт назначения' }).click();
+  await page.getByRole('columnheader', { name: 'Статус и ожидание' }).click();
   await expect.poll(() => stub.lists.at(-1)?.searchParams.get('sort')).toBe('statusChangedAt:desc');
 
   await page.setViewportSize(PHONE);

@@ -17,6 +17,7 @@ function kpis(overrides: Partial<AnalyticsKpis> = {}): AnalyticsKpis {
       current: { pct: 4.2, count: 13, by: { client: 9, system: 3, staff: 1 } },
       previous: { pct: 3, count: 9, by: { client: 9, system: 0, staff: 0 } },
     },
+    rejected: { current: { pct: 0.6, count: 2 }, previous: { pct: 0.3, count: 1 } },
     revenue: {
       current: { total: '3184.20', avgCheck: '11.02', orders: 289 },
       previous: { total: '2950.00', avgCheck: '11.00', orders: 268 },
@@ -42,7 +43,7 @@ test('should turn the minutes of the search into minutes and seconds', () => {
   expect(searchTime(3)).toEqual({ minutes: 3, seconds: 0 });
 });
 
-test('should write the six cards with the values and the notes of the design', () => {
+test('should write the seven cards with the values and the notes of the design', () => {
   const cards = kpiCards(kpis());
 
   expect(cards.map((card) => [card.title, card.value, card.note])).toEqual([
@@ -50,6 +51,7 @@ test('should write the six cards with the values and the notes of the design', (
     ['Вовремя', '91%', '263 заказа к обещанному времени или раньше'],
     ['Среднее время доставки', '34 мин', 'от оплаты до вручения, было 37 мин'],
     ['Отменено', '4,2%', '13 заказов: 9 клиентом, 3 системой, 1 сотрудником'],
+    ['Отклонено', '0,6%', '2 заказа'],
     ['Выручка', `3${NBSP}184 BYN`, 'средний чек 11,02 BYN, без возвратов'],
     ['Поиск курьера', '1 мин 48 с', 'в среднем, вручную назначено 6 заказов (2%)'],
   ]);
@@ -63,6 +65,7 @@ test('should give the phone the short titles, values and notes', () => {
     ['Вовремя', '91%', '263 к обещанному'],
     ['Время доставки', '34 мин', 'было 37 мин'],
     ['Отменено', '4,2%', '13 заказов'],
+    ['Отклонено', '0,6%', '2 заказа'],
     ['Выручка', `3${NBSP}184 BYN`, 'чек 11,02 BYN'],
     ['Поиск курьера', '1:48', 'мин:с, вручную 2%'],
   ]);
@@ -78,6 +81,7 @@ test('should show a dash for empty values and leave out the parts without data',
         current: { pct: null, count: 0, by: { client: 0, system: 0, staff: 0 } },
         previous: { pct: null, count: 0, by: { client: 0, system: 0, staff: 0 } },
       },
+      rejected: { current: { pct: null, count: 0 }, previous: { pct: null, count: 0 } },
       revenue: {
         current: { total: '0.00', avgCheck: null, orders: 0 },
         previous: { total: '0.00', avgCheck: null, orders: 0 },
@@ -94,11 +98,12 @@ test('should show a dash for empty values and leave out the parts without data',
     ['—', '0 заказов к обещанному времени или раньше'],
     ['—', 'от оплаты до вручения'],
     ['—', '0 заказов'],
+    ['—', '0 заказов'],
     ['0 BYN', 'средний чек —, без возвратов'],
     ['—', 'в среднем, вручную назначено 0 заказов'],
   ]);
   expect(cards[2].shortNote).toBe('нет данных за прошлый период');
-  expect(cards[5].shortNote).toBe('мин:с');
+  expect(cards[6].shortNote).toBe('мин:с');
 });
 
 test('should name only the reasons of cancelling that happened', () => {

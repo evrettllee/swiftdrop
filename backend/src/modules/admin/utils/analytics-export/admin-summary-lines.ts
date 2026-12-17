@@ -46,6 +46,12 @@ export const SUMMARY_LINES: SummaryLine[] = [
     value: (i) => both(i.business.kpis.refunds, (r) => r.amount),
   },
   {
+    section: BUSINESS,
+    label: 'Отклонено заказов',
+    kind: 'number',
+    value: (i) => i.business.losses.rejected,
+  },
+  {
     section: DELIVERY,
     label: 'Доставлено вовремя',
     kind: 'percent',

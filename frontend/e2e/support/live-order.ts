@@ -10,6 +10,7 @@ import { SOCKET_EVENTS } from '../../src/shared/realtime/socket-events';
 import { getOrderPath } from '../../src/shared/routes/app-routes';
 import { ROLE } from '../../src/shared/session/auth-user';
 import { type AppSocketStub, type OrderJoinAnswer, stubOrderLive } from './app-socket';
+import { resolvePageNow } from './clock';
 import { stubMapbox } from './mapbox';
 import { buildTestOrderDetails, stubOrderCourier } from './order-details';
 import { PARCEL_SEGMENT, stubClientOrderRoute } from './routing';
@@ -61,7 +62,8 @@ export async function stubLiveOrder(page: Page, joinAnswer?: OrderJoinAnswer): P
   await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.ME}`, (route) =>
     route.fulfill({ json: TEST_CLIENT }),
   );
-  await page.route(`**${API_BASE_PATH}/orders/${LIVE_ORDER_ID}`, (route) => {
+  await page.route(`**${API_BASE_PATH}/orders/${LIVE_ORDER_ID}`, async (route) => {
+    const now = await resolvePageNow(page);
     order.requests += 1;
     order.requestedAt.push(Date.now());
 
@@ -69,7 +71,7 @@ export async function stubLiveOrder(page: Page, joinAnswer?: OrderJoinAnswer): P
       ? route.fulfill({ status: 500, json: { message: 'Failure' } })
       : route.fulfill({
           json: {
-            ...buildTestOrderDetails(LIVE_ORDER_ID, order.status),
+            ...buildTestOrderDetails(LIVE_ORDER_ID, order.status, now),
             cancelledBy: order.cancelledBy,
             supportTicket: order.supportTicket,
           },

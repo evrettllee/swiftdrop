@@ -62,7 +62,7 @@ export function CourierVehiclePage() {
       : COURIER_VEHICLE_TEXTS.BACK_TO_PROFILE;
 
   return (
-    <div className="flex max-w-160 flex-col gap-6 lg:gap-8">
+    <div className="flex flex-col gap-6 lg:gap-8">
       <PageTitle>{COURIER_VEHICLE_TEXTS.PAGE_TITLE}</PageTitle>
       {profile === null ? (
         <CourierProfileError />

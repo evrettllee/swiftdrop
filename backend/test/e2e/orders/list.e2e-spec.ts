@@ -9,6 +9,7 @@ import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { ORDER_STATUS_GROUP, ORDERS_FIRST_PAGE } from '@/modules/orders/constants/orders.constants';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
+import { APP_HOOK_TIMEOUT_MS } from '@test/support/constants';
 import { VALID_ORDER_PRICE } from '@test/support/fixtures';
 import { getOrders, placeOrders, SECOND_CLIENT } from '@test/support/orders';
 import { resetServiceArea } from '@test/support/pricing';
@@ -28,14 +29,14 @@ describe('Orders list (e2e)', () => {
   beforeAll(async () => {
     app = await createTestApp([{ token: OsrmService, useValue: { getRoute } }]);
     db = app.get<Database>(DRIZZLE);
-  });
+  }, APP_HOOK_TIMEOUT_MS);
 
   beforeEach(async () => {
     await resetServiceArea(db, getRoute);
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('should return an empty first page when the client has no orders', async () => {

@@ -44,4 +44,48 @@ describe('StripePaymentAdapter.createCheckoutSession', () => {
       }),
     );
   });
+
+  it('should map created, retrieved, and existing refunds into domain GatewayRefund', async () => {
+    const createRefund = jest.fn().mockResolvedValue({
+      id: 're_pending_1',
+      status: 'pending',
+      payment_intent: 'pi_1',
+      amount: 304,
+      currency: 'usd',
+      created: 1796896800,
+    });
+    const retrieveRefund = jest.fn().mockResolvedValue({
+      id: 're_pending_1',
+      status: 'requires_action',
+      payment_intent: 'pi_1',
+      amount: 304,
+      currency: 'usd',
+      created: 1796896810,
+      next_action: { type: 'display_bank_transfer_instructions' },
+    });
+    const listRefunds = jest.fn().mockResolvedValue([
+      {
+        id: 're_existing_1',
+        status: 'succeeded',
+        payment_intent: 'pi_1',
+        amount: 304,
+        currency: 'usd',
+        created: 1796896820,
+      },
+    ]);
+    const client = { createRefund, retrieveRefund, listRefunds } as unknown as StripeCheckoutApi;
+    const config = { getOrThrow: () => 'whsec_swiftdrop_unit_only' } as unknown as ConfigService;
+    const adapter = new StripePaymentAdapter(client, config, {} as ServiceFailuresService);
+
+    expect(await adapter.refund('pi_1')).toMatchObject({
+      refundId: 're_pending_1',
+      status: 'pending',
+    });
+    expect(await adapter.getRefund('re_pending_1')).toMatchObject({
+      refundId: 're_pending_1',
+      status: 'requires_action',
+      nextActionType: 'display_bank_transfer_instructions',
+    });
+    expect(await adapter.listRefunds('pi_1')).toHaveLength(1);
+  });
 });

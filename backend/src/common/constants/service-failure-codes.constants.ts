@@ -17,6 +17,8 @@ export const SERVICE_FAILURE_CODE = {
     WEBHOOK_BAD_SIGNATURE: 'webhook_bad_signature',
     API_ERROR: 'api_error',
     TIMEOUT: 'timeout',
+    REFUND_FAILED: 'refund_failed',
+    REFUND_DISCREPANCY: 'refund_discrepancy',
   },
   [SERVICE_NAME.SERVER]: { INTERNAL_ERROR: 'internal_error' },
 } as const satisfies Record<ServiceName, Record<string, string>>;

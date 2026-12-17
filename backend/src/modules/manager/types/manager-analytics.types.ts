@@ -25,6 +25,7 @@ export type AnalyticsKpiRow = {
   onTime: number;
   avgDeliveryMin: number | null;
   cancelled: number;
+  rejected: number;
   cancelledByClient: number;
   cancelledBySystem: number;
   cancelledByStaff: number;
@@ -40,6 +41,7 @@ export type AnalyticsActivityRow = {
   hour: number;
   delivered: number;
   cancelled: number;
+  rejected: number;
   inProgress: number;
 };
 
@@ -48,6 +50,7 @@ export type AnalyticsKpiValues = {
   onTime: { pct: number | null; count: number };
   avgDeliveryMin: number | null;
   cancelled: { pct: number | null; count: number; by: Record<OrderCancelledBy, number> };
+  rejected: { pct: number | null; count: number };
   revenue: { total: string; avgCheck: string | null; orders: number };
   courierSearch: { avgMin: number | null; manual: number };
 };
@@ -60,6 +63,7 @@ export type AnalyticsDay = {
   date: string;
   delivered: number;
   cancelled: number;
+  rejected: number;
   inProgress: number;
 };
 

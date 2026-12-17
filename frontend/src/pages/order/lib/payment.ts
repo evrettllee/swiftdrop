@@ -1,44 +1,45 @@
-import { PAYMENT_VIEW, type PaymentView } from '@/entities/order';
+import { PAYMENT_VIEW, resolvePaidPaymentView, type PaymentView } from '@/entities/order';
 import { ORDER_STATUS, type OrderDetails, PAYMENT_STATUS } from '@/shared/api';
 
 export function getPaymentView(order: OrderDetails): PaymentView {
-  let view: PaymentView = PAYMENT_VIEW.UNPAID;
+  const payment = order.payment;
 
-  if (order.payment?.status === PAYMENT_STATUS.PAID) {
-    view = PAYMENT_VIEW.PAID;
-  } else if (order.payment?.status === PAYMENT_STATUS.REFUNDED) {
-    view = PAYMENT_VIEW.REFUNDED;
+  if (!payment) {
+    return PAYMENT_VIEW.UNPAID;
   }
 
-  return view;
+  if (payment.status === PAYMENT_STATUS.REFUNDED) {
+    return PAYMENT_VIEW.REFUNDED;
+  }
+
+  if (payment.status === PAYMENT_STATUS.PAID) {
+    return resolvePaidPaymentView(order.status, payment.refundStatus, payment.refundRequiresReview);
+  }
+
+  return PAYMENT_VIEW.UNPAID;
 }
 
-// The webhook of the payment confirms the order, so this is the time of the payment.
 function getPaidAt(order: OrderDetails): Date | null {
-  return order.history.find((entry) => entry.status === ORDER_STATUS.CONFIRMED)?.changedAt ?? null;
+  return (
+    order.paidAt ??
+    order.history.find((entry) => entry.status === ORDER_STATUS.AWAITING_CONFIRMATION)?.changedAt ??
+    order.history.find((entry) => entry.status === ORDER_STATUS.CONFIRMED)?.changedAt ??
+    null
+  );
 }
 
-// The time the order reached its current status: for a cancelled order, the time of the cancel,
-// when the money was sent back.
-function getStatusReachedAt(order: OrderDetails): Date | null {
-  return order.history.find((entry) => entry.status === order.status)?.changedAt ?? null;
-}
-
-// The time shown next to the payment status: when it was paid or when the money went back.
 export function getPaymentTime(order: OrderDetails, view: PaymentView): Date | null {
-  let time: Date | null = null;
-
   if (view === PAYMENT_VIEW.PAID) {
-    time = getPaidAt(order);
-  } else if (view === PAYMENT_VIEW.REFUNDED) {
-    time = getStatusReachedAt(order);
+    return getPaidAt(order);
   }
 
-  return time;
+  if (view === PAYMENT_VIEW.REFUNDED) {
+    return order.payment?.refundedAt ?? null;
+  }
+
+  return null;
 }
 
-// The minutes of the trip given at the order. Not counted from estimatedDeliveryAt: the arrival
-// estimate moves it while the courier carries the order.
 export function getTravelMinutes(order: OrderDetails): number | null {
   return order.estimatedMinutes;
 }

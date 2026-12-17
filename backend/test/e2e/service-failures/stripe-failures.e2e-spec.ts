@@ -11,6 +11,7 @@ import { PaymentRefundService } from '@/modules/payments/services/payment-refund
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
 import { FakeStripeCheckoutClient } from '@test/support/fake-stripe';
+import type { StripeRefundState } from '@/integrations/stripe/types/stripe.types';
 import { placeOrders } from '@test/support/orders';
 import { insertPayment, postWebhook, WEBHOOK_SIGNATURE } from '@test/support/payments';
 import { resetServiceArea } from '@test/support/pricing';
@@ -19,7 +20,7 @@ import { waitForFailures } from '@test/support/service-failures';
 const PAYMENT_INTENT = 'pi_3PqRsTuVwXyZ012345';
 
 class RefusingRefundsClient extends FakeStripeCheckoutClient {
-  override createRefund(): Promise<void> {
+  override createRefund(): Promise<StripeRefundState> {
     return Promise.reject(
       new Stripe.errors.StripeAPIError({
         type: 'api_error',

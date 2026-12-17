@@ -32,6 +32,12 @@ export function order(
     estimatedMinutes: 24,
     estimatedDeliveryAt: at(58 * MINUTE),
     createdAt: at(0),
+    paidAt: null,
+    confirmedAt: null,
+    serverNow: at(0),
+    confirmationExpiresAt: null,
+    autoSearchEndsAt: null,
+    assignmentExpiresAt: null,
     recipient: { name: 'Ирина Козлова', phone: '+375291234567' },
     parcel: { weightKg: 2.5, lengthCm: 40, widthCm: 30, heightCm: 20, isFragile: true },
     pickup: POINT,
@@ -41,6 +47,8 @@ export function order(
       changedAt: at(offset),
     })),
     cancelledBy: null,
+    cancelReason: null,
+    rejectionReason: null,
     payment: null,
     supportTicket: null,
     review: null,
@@ -68,5 +76,21 @@ export function line(
   });
 }
 
-export const paid = { payment: { status: PAYMENT_STATUS.PAID, amountUsd: 3.2 } };
-export const refunded = { payment: { status: PAYMENT_STATUS.REFUNDED, amountUsd: 3.2 } };
+export const paid = {
+  payment: {
+    status: PAYMENT_STATUS.PAID,
+    amountUsd: 3.2,
+    refundStatus: null,
+    refundRequiresReview: false,
+    refundedAt: null,
+  },
+};
+export const refunded = {
+  payment: {
+    status: PAYMENT_STATUS.REFUNDED,
+    amountUsd: 3.2,
+    refundStatus: 'succeeded' as const,
+    refundRequiresReview: false,
+    refundedAt: at(25 * MINUTE),
+  },
+};

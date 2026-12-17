@@ -61,4 +61,13 @@ describe('PaymentSettlementService', () => {
 
     await expect(new PaymentSettlementService(db).markPaid(PAID_DETAILS)).resolves.toBeUndefined();
   });
+
+  it('should clear refundNextRetryAt when marking a pending payment failed', async () => {
+    const { db, sets } = fakeDatabase([]);
+
+    await expect(
+      new PaymentSettlementService(db).markFailed('cs_expired'),
+    ).resolves.toBeUndefined();
+    expect(sets).toEqual([{ status: 'failed', refundNextRetryAt: null }]);
+  });
 });

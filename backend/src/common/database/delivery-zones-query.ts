@@ -14,7 +14,7 @@ export function deliveryZonesSql({ start, end }: { start: Date; end: Date }): SQ
         as "onTime",
       (count(*) filter (where ${isDelivered} and ${orders.promisedDeliveryAt} is not null))::int
         as "onTimeTotal",
-      round(avg(case when ${isDelivered}
+      round(avg(case when ${isDelivered} and ${orders.paidAt} is not null and ${orders.finishedAt} >= ${orders.paidAt}
         then extract(epoch from ${orders.finishedAt} - ${orders.paidAt}) / ${MINUTE_SECONDS} end)::numeric, 1)::float8
         as "averageDeliveryMinutes",
       (count(*) filter (where ${orders.firstAssignedAuto} = false))::int as "manualAssigned",

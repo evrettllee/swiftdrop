@@ -9,6 +9,7 @@ import { ROUTE_SEGMENT_KIND } from '@/modules/routing/constants/routing.constant
 import { OrderEtaService } from '@/modules/tracking/services/order-eta.service';
 import { addCourierSession } from '@test/support/assignment';
 import { COOKIE_HEADER, registerUser } from '@test/support/auth';
+import { APP_HOOK_TIMEOUT_MS } from '@test/support/constants';
 import { assignOrder, COURIER_ACCOUNT, ON_FOOT, placeCourierAt } from '@test/support/couriers';
 import { MINSK_DELIVERY, MINSK_PICKUP } from '@test/support/fixtures';
 import { getApi } from '@test/support/http';
@@ -42,7 +43,7 @@ describe('Route of an order for a manager (e2e)', () => {
   beforeAll(async () => {
     app = await createRoutingTestApp(mocks);
     db = app.get<Database>(DRIZZLE);
-  });
+  }, APP_HOOK_TIMEOUT_MS);
 
   beforeEach(async () => {
     await resetRouting(app, db, mocks);
@@ -59,7 +60,7 @@ describe('Route of an order for a manager (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('should refuse a client and a courier', async () => {

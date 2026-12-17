@@ -8,6 +8,7 @@ import type {
 export abstract class StorageGateway {
   abstract isConfigured(): boolean;
   abstract ensureBucket(): Promise<void>;
+  abstract checkHealth(timeoutMs: number): Promise<boolean>;
   abstract uploadStream(input: StorageUploadInput): Promise<StoredObjectMetadata>;
   abstract headObject(key: string): Promise<StoredObjectMetadata>;
   abstract getObjectStream(key: string): Promise<StoredObjectStream>;

@@ -149,6 +149,8 @@ test('should save checked manual checkout addresses once on submit without setti
   await expect(saveDelivery).not.toBeChecked();
   await fillPackage(page, TEST_PACKAGE);
   await stubStripeCheckout(page);
+  const summary = page.getByRole('complementary', { name: CHECKOUT_TEXTS.SECTION_SUMMARY });
+  await expect(summary.getByText(PRICE_TEXTS.TOTAL, { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: CHECKOUT_TEXTS.SUBMIT }).click();
   await page.waitForURL((url) => url.origin === STRIPE_CHECKOUT_ORIGIN);

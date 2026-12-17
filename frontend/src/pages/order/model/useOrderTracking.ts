@@ -35,7 +35,7 @@ export function useOrderTracking(orderId: number) {
   let { tracking } = entry;
 
   // A new order gets a new store at once: nothing of the previous one is shown for it.
-  if (entry.orderId !== orderId) {
+  if (!Object.is(entry.orderId, orderId)) {
     tracking = new OrderTracking();
     setEntry({ orderId, tracking });
   }

@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Outlet } from 'react-router';
 import { ErrorPage } from '@/pages/error';
 import { NotFoundPage } from '@/pages/not-found';
-import { PLACEHOLDER_TEXTS, PlaceholderPage } from '@/pages/placeholder';
 import { APP_ROUTES, CATCH_ALL_ROUTE } from '@/shared/routes';
 import { PageLoader } from '@/shared/ui/page-loader';
 import { adminRoutes } from './admin-routes';
@@ -27,16 +26,24 @@ export const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       {
-        // After any sign-in a client who started an order on the landing goes to the order form.
         element: <PendingCheckoutRoute />,
         children: [
           {
-            path: APP_ROUTES.HOME,
             Component: lazy(() =>
-              import('@/pages/landing').then((module) => ({
-                default: module.LandingPage,
+              import('../layouts/public-layout/PublicLayout').then((module) => ({
+                default: module.PublicLayout,
               })),
             ),
+            children: [
+              {
+                path: APP_ROUTES.HOME,
+                Component: lazy(() =>
+                  import('@/pages/landing').then((module) => ({
+                    default: module.LandingPage,
+                  })),
+                ),
+              },
+            ],
           },
           {
             element: <GuestRoute />,
@@ -71,17 +78,34 @@ export const router = createBrowserRouter([
               })),
             ),
           },
+        ],
+      },
+      {
+        Component: lazy(() =>
+          import('../layouts/public-layout/PublicLayout').then((module) => ({
+            default: module.PublicLayout,
+          })),
+        ),
+        children: [
           {
             path: APP_ROUTES.TERMS,
-            element: <PlaceholderPage title={PLACEHOLDER_TEXTS.TERMS_TITLE} />,
+            Component: lazy(() =>
+              import('@/pages/legal').then((module) => ({
+                default: module.TermsPage,
+              })),
+            ),
           },
           {
             path: APP_ROUTES.PRIVACY,
-            element: <PlaceholderPage title={PLACEHOLDER_TEXTS.PRIVACY_TITLE} />,
+            Component: lazy(() =>
+              import('@/pages/legal').then((module) => ({
+                default: module.PrivacyPage,
+              })),
+            ),
           },
-          { path: CATCH_ALL_ROUTE, element: <NotFoundPage /> },
         ],
       },
+      { path: CATCH_ALL_ROUTE, element: <NotFoundPage /> },
     ],
   },
 ]);

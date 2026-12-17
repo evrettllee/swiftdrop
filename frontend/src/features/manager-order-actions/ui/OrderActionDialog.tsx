@@ -3,11 +3,14 @@ import { ORDER_ACTION, type OrderAction } from '../config/actions';
 import type { StaffOrderTarget } from '../model/order-target';
 import { AssignCourierDialog } from './AssignCourierDialog';
 import { CancelOrderDialog } from './CancelOrderDialog';
+import { ConfirmOrderDialog } from './ConfirmOrderDialog';
+import { RejectOrderDialog } from './RejectOrderDialog';
 import { RestartAssignmentDialog } from './RestartAssignmentDialog';
 
 type OrderActionDialogProps = {
   target: StaffOrderTarget | null;
   action: OrderAction | null;
+  isActionValid?: boolean;
   onClose: () => void;
   onChanged: () => void;
 };
@@ -19,7 +22,13 @@ type Session = {
   action: OrderAction | null;
 };
 
-export function OrderActionDialog({ target, action, onClose, onChanged }: OrderActionDialogProps) {
+export function OrderActionDialog({
+  target,
+  action,
+  isActionValid = true,
+  onClose,
+  onChanged,
+}: OrderActionDialogProps) {
   const isOpen = target !== null && action !== null;
   const [session, setSession] = useState<Session>({ id: 0, isOpen: false, target, action });
 
@@ -39,9 +48,13 @@ export function OrderActionDialog({ target, action, onClose, onChanged }: OrderA
     return null;
   }
 
-  const props = { target: shownTarget, isOpen, onClose, onChanged };
+  const props = { target: shownTarget, isOpen, isActionValid, onClose, onChanged };
 
   switch (shownAction) {
+    case ORDER_ACTION.CONFIRM:
+      return <ConfirmOrderDialog key={session.id} {...props} />;
+    case ORDER_ACTION.REJECT:
+      return <RejectOrderDialog key={session.id} {...props} />;
     case ORDER_ACTION.ASSIGN:
     case ORDER_ACTION.REASSIGN:
       return (

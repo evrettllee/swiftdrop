@@ -9,7 +9,7 @@ import {
   type RawManagerOrder,
 } from './manager-order-fixtures';
 import { PARCEL_SEGMENT } from '../routing';
-import { fromFixedNow } from '../clock';
+import { fromFixedNow, resolvePageNow } from '../clock';
 
 export * from './manager-order-fixtures';
 
@@ -44,11 +44,13 @@ export async function stubManagerOrder(
     socket,
   };
 
-  await page.route(ORDER_URL, (route) => {
+  await page.route(ORDER_URL, async (route) => {
     stub.orderRequests.push(route.request());
 
     return stub.status === 200
-      ? route.fulfill({ json: stub.order })
+      ? route.fulfill({
+          json: { ...stub.order, serverNow: (await resolvePageNow(page)).toISOString() },
+        })
       : route.fulfill({ status: stub.status, json: { message: 'error' } });
   });
   await page.route(ROUTE_URL, (route) =>

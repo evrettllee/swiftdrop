@@ -13,6 +13,7 @@ export type PaidPaymentDetails = {
   orderId: number;
   amountMinor: number;
   currency: string;
+  paidAt?: Date;
 };
 
 // The changes of a payment that follow its session in the payment system, shared by the webhook and
@@ -37,7 +38,11 @@ export class PaymentSettlementService {
 
     const [payment] = await executor
       .update(payments)
-      .set({ status: PAYMENT_STATUS.PAID, stripePaymentId: details.paymentRef, paidAt: sql`now()` })
+      .set({
+        status: PAYMENT_STATUS.PAID,
+        stripePaymentId: details.paymentRef,
+        paidAt: details.paidAt ?? sql`now()`,
+      })
       .where(
         and(
           eq(payments.checkoutSessionId, details.sessionId),
@@ -54,7 +59,7 @@ export class PaymentSettlementService {
   async markFailed(sessionId: string, executor: Database | Transaction = this.db): Promise<void> {
     await executor
       .update(payments)
-      .set({ status: PAYMENT_STATUS.FAILED })
+      .set({ status: PAYMENT_STATUS.FAILED, refundNextRetryAt: null })
       .where(
         and(eq(payments.checkoutSessionId, sessionId), eq(payments.status, PAYMENT_STATUS.PENDING)),
       );

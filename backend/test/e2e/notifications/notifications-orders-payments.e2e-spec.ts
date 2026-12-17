@@ -1,16 +1,18 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { orderStatusHistory } from '@/database/schema';
+import { orders } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { OrderDispatchService } from '@/modules/assignment/services/order-dispatch.service';
-import { addCourierSession } from '@test/support/assignment';
+import { addCourierSession, insertBareCouriers, insertOffer } from '@test/support/assignment';
+import { AUTO_SEARCH_TIMEOUT_MS } from '@/common/constants/orders.constants';
+import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
 import {
@@ -38,7 +40,7 @@ import { resetServiceArea } from '@test/support/pricing';
 import { createRoleSession } from '@test/support/profile';
 
 const TEST_DELIVERY_OTP = '4821';
-const PAST_CREATED_MS = 2 * 60 * 60 * 1000;
+const PAST_SEARCH_MS = AUTO_SEARCH_TIMEOUT_MS + 60_000;
 
 describe('Order, assignment, delivery, and cancellation notifications (e2e)', () => {
   let app: NestExpressApplication;
@@ -87,12 +89,9 @@ describe('Order, assignment, delivery, and cancellation notifications (e2e)', ()
     const [secondOrderId, thirdOrderId] = await placeOrders(app, client.cookies, 2);
 
     await setOrderStatus(db, secondOrderId, ORDER_STATUS.CONFIRMED);
-    await db.insert(orderStatusHistory).values({
-      orderId: secondOrderId,
-      status: ORDER_STATUS.CONFIRMED,
-      changedBy: null,
-      changedAt: new Date(Date.now() - PAST_CREATED_MS),
-    });
+    for (const bareId of await insertBareCouriers(db, 5)) {
+      await insertOffer(db, secondOrderId, bareId, { status: ORDER_OFFER_STATUS.DECLINED });
+    }
     await putAvailability(app, courier1.cookies, { isAvailable: false }).expect(HttpStatus.OK);
     await putAvailability(app, courier2.cookies, { isAvailable: false }).expect(HttpStatus.OK);
     await app.get(OrderDispatchService).dispatch(secondOrderId);
@@ -113,15 +112,11 @@ describe('Order, assignment, delivery, and cancellation notifications (e2e)', ()
       expectedCourierId: courier2.courierProfileId,
       reason: 'Перезапуск',
     }).expect(HttpStatus.OK);
+    const expiredSearchAt = new Date(Date.now() - PAST_SEARCH_MS);
     await db
-      .update(orderStatusHistory)
-      .set({ changedAt: new Date(Date.now() - PAST_CREATED_MS) })
-      .where(
-        and(
-          eq(orderStatusHistory.orderId, secondOrderId),
-          eq(orderStatusHistory.status, ORDER_STATUS.CONFIRMED),
-        ),
-      );
+      .update(orders)
+      .set({ paidAt: expiredSearchAt, confirmedAt: expiredSearchAt })
+      .where(eq(orders.orderId, secondOrderId));
     await putAvailability(app, courier1.cookies, { isAvailable: false }).expect(HttpStatus.OK);
     await putAvailability(app, courier2.cookies, { isAvailable: false }).expect(HttpStatus.OK);
     await app.get(OrderDispatchService).dispatch(secondOrderId);

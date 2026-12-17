@@ -36,7 +36,7 @@ test('should search for a courier with a pulse on the pickup point while the ord
 }) => {
   await openLiveOrder(page, order);
 
-  await expect(page.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ищем курьера' })).toBeVisible();
   const map = page.getByRole('region', { name: MAP_TEXTS.VIEW_LABEL });
   await expect(map.locator('.position-marker__pulse')).toHaveCount(2);
   await expect(heading(page, ORDER_COURIER_TEXTS.SECTION)).toHaveCount(0);
@@ -50,7 +50,7 @@ test('should show the courier and no code once one is assigned', async ({ page }
   await expect(heading(page, ORDER_COURIER_TEXTS.SECTION)).toBeVisible();
   await expect(page.getByText(COURIER_NAME)).toBeVisible();
   await expect(page.getByText('Легковой, Skoda Octavia, 1234 AB-7')).toBeVisible();
-  await expect(page.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Ищем курьера' })).toHaveCount(0);
   await expect(page.locator('.position-marker__pulse')).toHaveCount(0);
   await expect(codeGroup(page)).toHaveCount(0);
 });
@@ -74,11 +74,11 @@ test('should follow the order from the search to the pickup with the events of i
 }) => {
   await openLiveOrder(page, order);
   await page.evaluate(() => Object.assign(window, { stayedOnPage: true }));
-  await expect(page.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ищем курьера' })).toBeVisible();
 
   pushStatus(order, LIVE_ORDER_ID, ORDER_STATUS.COURIER_ASSIGNED);
   await expect(heading(page, ORDER_COURIER_TEXTS.SECTION)).toBeVisible();
-  await expect(page.getByText(ORDER_COURIER_TEXTS.SEARCHING)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Ищем курьера' })).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: 'Курьер назначен' })).not.toHaveCount(0);
 
   pushStatus(order, LIVE_ORDER_ID, ORDER_STATUS.PICKED_UP);

@@ -17,6 +17,7 @@ const EMPTY: AnalyticsKpiRow = {
   onTime: 0,
   avgDeliveryMin: null,
   cancelled: 0,
+  rejected: 0,
   cancelledByClient: 0,
   cancelledBySystem: 0,
   cancelledByStaff: 0,
@@ -32,6 +33,7 @@ const activity = (day: string, hour: number, counts: Partial<AnalyticsActivityRo
   hour,
   delivered: 0,
   cancelled: 0,
+  rejected: 0,
   inProgress: 0,
   ...counts,
 });
@@ -46,6 +48,7 @@ describe('toKpiValues', () => {
       onTime: 2,
       avgDeliveryMin: 41.26,
       cancelled: 2,
+      rejected: 1,
       cancelledByClient: 1,
       cancelledByStaff: 1,
       avgSearchMin: 3.04,
@@ -60,6 +63,7 @@ describe('toKpiValues', () => {
       onTime: { pct: 66.7, count: 2 },
       avgDeliveryMin: 41.3,
       cancelled: { pct: 33.3, count: 2, by: { client: 1, system: 0, staff: 1 } },
+      rejected: { pct: 16.7, count: 1 },
       revenue: { total: '98.40', avgCheck: '24.60', orders: 4 },
       courierSearch: { avgMin: 3, manual: 1 },
     });
@@ -70,6 +74,7 @@ describe('toKpiValues', () => {
 
     expect(values.onTime.pct).toBeNull();
     expect(values.cancelled.pct).toBeNull();
+    expect(values.rejected.pct).toBeNull();
     expect(values.avgDeliveryMin).toBeNull();
     expect(values.courierSearch.avgMin).toBeNull();
     expect(values.revenue).toEqual({ total: '0.00', avgCheck: null, orders: 0 });
@@ -116,7 +121,7 @@ describe('toDays', () => {
     const days = toDays(
       [
         activity('2026-10-01', 9, { delivered: 2 }),
-        activity('2026-10-01', 18, { cancelled: 1, inProgress: 1 }),
+        activity('2026-10-01', 18, { cancelled: 1, rejected: 1, inProgress: 1 }),
         activity('2026-10-03', 12, { inProgress: 3 }),
       ],
       '2026-10-01',
@@ -124,9 +129,9 @@ describe('toDays', () => {
     );
 
     expect(days).toEqual([
-      { date: '2026-10-01', delivered: 2, cancelled: 1, inProgress: 1 },
-      { date: '2026-10-02', delivered: 0, cancelled: 0, inProgress: 0 },
-      { date: '2026-10-03', delivered: 0, cancelled: 0, inProgress: 3 },
+      { date: '2026-10-01', delivered: 2, cancelled: 1, rejected: 1, inProgress: 1 },
+      { date: '2026-10-02', delivered: 0, cancelled: 0, rejected: 0, inProgress: 0 },
+      { date: '2026-10-03', delivered: 0, cancelled: 0, rejected: 0, inProgress: 3 },
     ]);
   });
 });

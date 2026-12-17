@@ -1,5 +1,11 @@
 import { type CourierRatingSummary, EMPTY_COURIER_RATING } from '@/common/database/courier-ratings';
 import type { OrderReviewSummary } from '@/common/database/order-review';
+import {
+  activeAssignmentExpiresAt,
+  activeAutoSearchEndsAt,
+  activeModerationExpiresAt,
+} from '@/common/utils/order-assignment-deadline';
+import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { fullPersonName } from '@/common/utils/person-name';
 import { staffName } from '@/modules/support/mappers/support.mapper';
 import type { MessageViewer } from '@/modules/support/types/support.types';
@@ -16,7 +22,8 @@ import type {
   TicketRow,
 } from '../utils/manager-order-related-queries';
 import type { OrderDetailsRow } from '../utils/manager-order-row-query';
-import { toActions, toActor, toPayment } from '../utils/order-detail-rules';
+import { isConfirmPaymentBlocked, toPayment } from '../utils/order-detail-payment';
+import { nextActionsChangeAt, toActions, toActor } from '../utils/order-detail-rules';
 
 export type ManagerOrderDetailsRows = {
   order: OrderDetailsRow;
@@ -69,14 +76,31 @@ function toCourier(
       };
 }
 
-export function toManagerOrderDetails(rows: ManagerOrderDetailsRows): ManagerOrderDetails {
+function toOffer({ courierId, vehicleType, ...offer }: OfferRow) {
+  return {
+    round: offer.round,
+    courier: { id: courierId, name: fullName(offer), vehicleType },
+    status: offer.status,
+    pickupEtaSec: offer.pickupEtaSec,
+    offeredAt: offer.offeredAt,
+    respondedAt: offer.respondedAt,
+  };
+}
+
+export function toManagerOrderDetails(
+  rows: ManagerOrderDetailsRows,
+  now: Date = new Date(),
+): ManagerOrderDetails {
   const { order } = rows;
   const { client } = order;
+  const payment = toPayment(rows.payments, order.settledPaymentId, order.paidAt);
 
   return {
     id: order.orderId,
     status: order.status,
     createdAt: order.createdAt,
+    paidAt: order.paidAt,
+    confirmedAt: order.confirmedAt,
     statusChangedAt: order.statusChangedAt,
     finishedAt: order.finishedAt,
     estimatedDeliveryAt: order.estimatedDeliveryAt,
@@ -92,18 +116,24 @@ export function toManagerOrderDetails(rows: ManagerOrderDetailsRows): ManagerOrd
       estimatedMinutes: order.estimatedMinutes,
       tariffName: order.tariffName,
     },
-    payment: toPayment(rows.payments),
+    payment,
     history: rows.history.map(toHistoryEntry),
-    offers: rows.offers.map(({ courierId, vehicleType, ...offer }) => ({
-      round: offer.round,
-      courier: { id: courierId, name: fullName(offer), vehicleType },
-      status: offer.status,
-      pickupEtaSec: offer.pickupEtaSec,
-      offeredAt: offer.offeredAt,
-      respondedAt: offer.respondedAt,
-    })),
+    offers: rows.offers.map(toOffer),
     tickets: rows.tickets.map((ticket) => toTicket(ticket, client.id)),
     review: rows.review,
-    actions: toActions(order.status),
+    actions: toActions(
+      order.status,
+      order.paidAt,
+      order.confirmedAt,
+      now,
+      isConfirmPaymentBlocked(rows.payments, order.settledPaymentId, order.paidAt),
+    ),
+    serverNow: now,
+    confirmationExpiresAt: activeModerationExpiresAt(order.status, order.paidAt),
+    autoSearchEndsAt: activeAutoSearchEndsAt(order.status, order.paidAt, order.confirmedAt),
+    assignmentExpiresAt: activeAssignmentExpiresAt(order.status, order.paidAt),
+    actionsExpireAt: nextActionsChangeAt(order.status, order.paidAt, order.confirmedAt, now),
+    rejectionReason:
+      rows.history.findLast((entry) => entry.status === ORDER_STATUS.REJECTED)?.comment ?? null,
   };
 }

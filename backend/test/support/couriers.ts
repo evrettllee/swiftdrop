@@ -1,5 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { ROLE } from '@/common/enums/role.enum';
 import { VEHICLE_TYPE } from '@/common/enums/vehicle-type.enum';
 import type { GeoPoint } from '@/common/schemas/geo-point.schema';
@@ -62,9 +62,16 @@ export async function assignOrder(
   courierProfileId: number,
   status: (typeof orders.$inferSelect)['status'],
 ): Promise<void> {
+  const now = new Date();
+
   await db
     .update(orders)
-    .set({ courierId: courierProfileId, ...statusChange(status) })
+    .set({
+      courierId: courierProfileId,
+      ...statusChange(status, now),
+      paidAt: sql`coalesce(${orders.paidAt}, ${now})`,
+      confirmedAt: sql`coalesce(${orders.confirmedAt}, ${now})`,
+    })
     .where(eq(orders.orderId, orderId));
 }
 

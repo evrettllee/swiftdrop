@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { buildBusinessTabView } from './business-view';
 import { buildDeliveryTabView } from './delivery-view';
 
-test('should build business view with semantic kpi polarity and four loss rows', () => {
+test('should build business view with semantic kpi polarity and five loss rows', () => {
   const view = buildBusinessTabView(
     {
       period: { from: '2026-11-06', to: '2026-11-12' },
@@ -12,11 +12,12 @@ test('should build business view with semantic kpi polarity and four loss rows',
         averageCheck: { value: 15.42, previous: 14.9 },
         refunds: { value: { amount: 41.2, orders: 3 }, previous: { amount: 20, orders: 2 } },
       },
-      funnel: { created: 340, paid: 318, courierAssigned: 309, delivered: 289 },
+      funnel: { created: 340, paid: 318, confirmed: 315, courierAssigned: 309, delivered: 289 },
       losses: {
         unpaidExpired: 17,
         cancelledBeforePayment: 5,
         cancelledAfterPayment: { client: 9, system: 3, staff: 1 },
+        rejected: 3,
         inProgress: 16,
       },
       revenueByDay: [{ date: '2026-11-12', revenue: 830, delivered: 52 }],
@@ -30,8 +31,8 @@ test('should build business view with semantic kpi polarity and four loss rows',
     text: '+8% к прошлой неделе',
   });
   expect(view.kpis[3].change?.tone).toBe('negative');
-  expect(view.losses.map((item) => item.count)).toEqual([17, 5, 13, 16]);
-  expect(view.funnel.map((stage) => stage.sharePct)).toEqual([100, 94, 91, 85]);
+  expect(view.losses.map((item) => item.count)).toEqual([17, 5, 13, 3, 16]);
+  expect(view.funnel.map((stage) => stage.sharePct)).toEqual([100, 94, 93, 91, 85]);
 });
 
 test('should sort Без зоны last in delivery zones and invert time kpi polarity', () => {

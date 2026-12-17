@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PAYMENT_STATUS } from './payment';
+import { PAYMENT_STATUS, paymentRefundStatusSchema } from './payment';
 import { orderReviewSummarySchema } from './review';
 import { supportTicketStatusSchema } from './support-ticket';
 
@@ -12,6 +12,7 @@ export const ORDER_CANCEL_SEGMENT = 'cancel';
 
 export const ORDER_STATUS = {
   PENDING: 'pending',
+  AWAITING_CONFIRMATION: 'awaiting_confirmation',
   CONFIRMED: 'confirmed',
   AWAITING_MANUAL_ASSIGNMENT: 'awaiting_manual_assignment',
   COURIER_ASSIGNED: 'courier_assigned',
@@ -86,6 +87,12 @@ export const orderDetailsSchema = z.object({
   estimatedMinutes: z.number().nullable(),
   estimatedDeliveryAt: dateSchema.nullable(),
   createdAt: dateSchema,
+  paidAt: dateSchema.nullable(),
+  confirmedAt: dateSchema.nullable(),
+  serverNow: dateSchema,
+  confirmationExpiresAt: dateSchema.nullable(),
+  autoSearchEndsAt: dateSchema.nullable(),
+  assignmentExpiresAt: dateSchema.nullable(),
   recipient: z.object({ name: z.string(), phone: z.string() }),
   parcel: z.object({
     weightKg: z.number(),
@@ -98,7 +105,17 @@ export const orderDetailsSchema = z.object({
   delivery: pointSchema,
   history: z.array(z.object({ status: orderStatusSchema, changedAt: dateSchema })),
   cancelledBy: z.enum(ORDER_CANCELLED_BY).nullable(),
-  payment: z.object({ status: paymentStatusSchema, amountUsd: z.number() }).nullable(),
+  cancelReason: z.string().nullable().default(null),
+  rejectionReason: z.string().nullable(),
+  payment: z
+    .object({
+      status: paymentStatusSchema,
+      amountUsd: z.number(),
+      refundStatus: paymentRefundStatusSchema.nullable().default(null),
+      refundRequiresReview: z.boolean().default(false),
+      refundedAt: dateSchema.nullable().default(null),
+    })
+    .nullable(),
   supportTicket: orderSupportTicketSchema.nullable(),
   review: orderReviewSummarySchema.nullable().default(null),
 });

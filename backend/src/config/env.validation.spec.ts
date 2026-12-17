@@ -37,7 +37,13 @@ const MAIL_KEYS = [
   ENV_KEYS.MAIL_FROM,
 ];
 
-const STORAGE_CONFIG: Record<string, unknown> = {
+const PROD_STORAGE_AND_URLS: Record<string, unknown> = {
+  ...VALID_CONFIG,
+  ...MAIL_CONFIG,
+  [ENV_KEYS.NODE_ENV]: 'production',
+  [ENV_KEYS.APP_URL]: 'https://example.com',
+  [ENV_KEYS.GOOGLE_CALLBACK_URL]: 'https://example.com/api/auth/google/callback',
+  [ENV_KEYS.YANDEX_CALLBACK_URL]: 'https://example.com/api/auth/yandex/callback',
   [ENV_KEYS.S3_ENDPOINT]: 'https://storage.example.com',
   [ENV_KEYS.S3_REGION]: 'eu-central-1',
   [ENV_KEYS.S3_BUCKET]: 'swiftdrop-prod',
@@ -51,38 +57,22 @@ function without(config: Record<string, unknown>, key: string): Record<string, u
 
 describe('validateEnv', () => {
   it.each(NODE_ENV_VALUES)('should accept NODE_ENV=%s', (nodeEnv) => {
-    expect(() =>
-      validateEnv({
-        ...VALID_CONFIG,
-        ...MAIL_CONFIG,
-        ...STORAGE_CONFIG,
-        [ENV_KEYS.NODE_ENV]: nodeEnv,
-      }),
-    ).not.toThrow();
+    const config =
+      nodeEnv === 'production'
+        ? PROD_STORAGE_AND_URLS
+        : { ...VALID_CONFIG, ...MAIL_CONFIG, [ENV_KEYS.NODE_ENV]: nodeEnv };
+
+    expect(() => validateEnv(config)).not.toThrow();
   });
 
   it.each(MAIL_KEYS)('should refuse to start in production when %s is missing', (key) => {
-    const config = {
-      ...VALID_CONFIG,
-      ...MAIL_CONFIG,
-      ...STORAGE_CONFIG,
-      [ENV_KEYS.NODE_ENV]: 'production',
-    };
-
-    expect(() => validateEnv(without(config, key))).toThrow(key);
+    expect(() => validateEnv(without(PROD_STORAGE_AND_URLS, key))).toThrow(key);
   });
 
   it.each(['', '   '])(
     'should refuse to start in production when MAIL_HOST is %j instead of logging mails',
     (host) => {
-      const config = {
-        ...VALID_CONFIG,
-        ...MAIL_CONFIG,
-        ...STORAGE_CONFIG,
-        [ENV_KEYS.NODE_ENV]: 'production',
-      };
-
-      expect(() => validateEnv({ ...config, [ENV_KEYS.MAIL_HOST]: host })).toThrow(
+      expect(() => validateEnv({ ...PROD_STORAGE_AND_URLS, [ENV_KEYS.MAIL_HOST]: host })).toThrow(
         ENV_KEYS.MAIL_HOST,
       );
     },
@@ -129,26 +119,17 @@ describe('validateEnv', () => {
   });
 
   it('should refuse to start in production when OTP_HMAC_SECRET is missing', () => {
-    const config = without(
-      { ...VALID_CONFIG, ...MAIL_CONFIG, ...STORAGE_CONFIG, [ENV_KEYS.NODE_ENV]: 'production' },
+    expect(() => validateEnv(without(PROD_STORAGE_AND_URLS, ENV_KEYS.OTP_HMAC_SECRET))).toThrow(
       ENV_KEYS.OTP_HMAC_SECRET,
     );
-
-    expect(() => validateEnv(config)).toThrow(ENV_KEYS.OTP_HMAC_SECRET);
   });
 
   it.each(['short-secret', ' '.repeat(40)])(
     'should refuse to start in production when OTP_HMAC_SECRET is invalid (%j)',
     (secret) => {
-      const config = {
-        ...VALID_CONFIG,
-        ...MAIL_CONFIG,
-        ...STORAGE_CONFIG,
-        [ENV_KEYS.NODE_ENV]: 'production',
-        [ENV_KEYS.OTP_HMAC_SECRET]: secret,
-      };
-
-      expect(() => validateEnv(config)).toThrow(ENV_KEYS.OTP_HMAC_SECRET);
+      expect(() =>
+        validateEnv({ ...PROD_STORAGE_AND_URLS, [ENV_KEYS.OTP_HMAC_SECRET]: secret }),
+      ).toThrow(ENV_KEYS.OTP_HMAC_SECRET);
     },
   );
 
@@ -156,5 +137,23 @@ describe('validateEnv', () => {
     expect(() =>
       validateEnv({ ...VALID_CONFIG, [ENV_KEYS.JWT_ACCESS_SECRET]: ' '.repeat(40) }),
     ).toThrow(ENV_KEYS.JWT_ACCESS_SECRET);
+  });
+
+  it.each([ENV_KEYS.APP_URL, ENV_KEYS.GOOGLE_CALLBACK_URL, ENV_KEYS.YANDEX_CALLBACK_URL])(
+    'should accept local http URLs for %s and reject unsupported protocols',
+    (key) => {
+      expect(() =>
+        validateEnv({ ...PROD_STORAGE_AND_URLS, [key]: 'http://localhost:5173/callback' }),
+      ).not.toThrow();
+      expect(() =>
+        validateEnv({ ...PROD_STORAGE_AND_URLS, [key]: 'ftp://example.com/callback' }),
+      ).toThrow(key);
+    },
+  );
+
+  it('should reject invalid OSRM_URL', () => {
+    expect(() => validateEnv({ ...VALID_CONFIG, [ENV_KEYS.OSRM_URL]: 'not-a-url' })).toThrow(
+      ENV_KEYS.OSRM_URL,
+    );
   });
 });

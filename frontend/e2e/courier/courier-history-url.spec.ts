@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { HISTORY_ORDER_TEXTS } from '../../src/pages/courier-history-order/config/texts';
 import { HISTORY_TEXTS } from '../../src/pages/courier-history/config/texts';
 import { PAGINATION_TEXTS } from '../../src/shared/config/texts';
 import {
@@ -89,4 +90,23 @@ test('should start a phone at the top of the history by the cursor', async () =>
 
   await expect(historyCards(page)).toHaveCount(TOTAL);
   expect(cursors.at(-1)).toBe(String(PAGE_SIZE));
+});
+
+test('should show not-found state without API request for malformed or unsafe courier history ids', async () => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.includes('/courier/orders/')) {
+      requests.push(pathname);
+    }
+  });
+
+  for (const invalidParam of ['new', 'abc', '0', '-1', '1.5', '1e2', '9007199254740993']) {
+    await page.goto(`${APP_ROUTES.COURIER_HISTORY}/${invalidParam}`);
+    await expect(
+      page.getByRole('heading', { name: HISTORY_ORDER_TEXTS.NOT_FOUND_TITLE }),
+    ).toBeVisible();
+  }
+
+  expect(requests).toEqual([]);
 });

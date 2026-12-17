@@ -11,7 +11,9 @@ const PAYMENT_INTENT = 'pi_3PqRsTuVwXyZ012345';
 describe('StripePaymentAdapter failures', () => {
   const record = jest.fn<Promise<void>, unknown[]>();
   const client = {
-    createRefund: jest.fn<Promise<void>, [string, string]>(),
+    createRefund: jest.fn<Promise<unknown>, [string, string]>(),
+    retrieveRefund: jest.fn<Promise<unknown>, [string]>(),
+    listRefunds: jest.fn<Promise<unknown[]>, [string]>(),
     expireSession: jest.fn<Promise<void>, [string]>(),
     createSession: jest.fn<Promise<{ id: string; url: string | null }>, [unknown]>(),
   };

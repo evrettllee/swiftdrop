@@ -1,3 +1,5 @@
+import { MS_PER_MINUTE } from '@/common/constants/time.constants';
+
 export const PAYMENTS_ROUTES = {
   BASE: 'payments',
   WEBHOOK: 'webhook',
@@ -5,26 +7,25 @@ export const PAYMENTS_ROUTES = {
 
 export const WEBHOOK_SIGNATURE_HEADER = 'stripe-signature';
 
-// Stripe does not support BYN, so the charge is made in US dollars.
 export const PAYMENT_CURRENCY = 'usd';
 
-// Stripe needs a session to live at least 30 minutes, one more minute avoids a rejection
-// caused by a small clock difference. An unpaid order is cancelled earlier, after 30 minutes.
 export const CHECKOUT_SESSION_TTL_MINUTES = 31;
 
-// Stripe does not take a charge below 50 cents.
 export const MIN_CHARGE_MINOR = 50;
 
-// An order is paid once: the earliest of its paid payments is kept, the others are refunded.
-export const KEPT_PAID_PAYMENTS = 1;
+export const PAYMENT_RECONCILIATION_INTERVAL_MS = 5 * MS_PER_MINUTE;
+export const PAYMENT_RECONCILIATION_BATCH_SIZE = 50;
+export const PAYMENT_RECONCILIATION_CLAIM_LEASE_MS = 3 * MS_PER_MINUTE;
+export const PAYMENT_REFUND_BASE_RETRY_MS = 5 * MS_PER_MINUTE;
+export const PAYMENT_REFUND_MAX_RETRY_MS = 60 * MS_PER_MINUTE;
+export const PAYMENT_REFUND_MAX_TRANSIENT_ATTEMPTS = 12;
 
 export const PAYMENT_EVENT = {
   PAID: 'paid',
   EXPIRED: 'expired',
+  REFUND: 'refund',
 } as const;
 
-// What the payment system answered to closing a session: closed now, or it was no longer open
-// (already paid or already expired) and could not be closed.
 export const SESSION_EXPIRE_RESULT = {
   EXPIRED: 'expired',
   NOT_OPEN: 'not_open',
@@ -36,7 +37,6 @@ export const CHECKOUT_SESSION_STATUS = {
   EXPIRED: 'expired',
 } as const;
 
-// What happened to a pending payment of a cancelled order after its session was checked.
 export const PENDING_PAYMENT_OUTCOME = {
   FAILED: 'failed',
   REFUNDED: 'refunded',
@@ -46,7 +46,25 @@ export const PENDING_PAYMENT_OUTCOME = {
 export const ORDER_REFUND = {
   NONE: 'none',
   PENDING: 'pending',
+  REQUIRES_ACTION: 'requires_action',
+  FAILED: 'failed',
   REFUNDED: 'refunded',
+} as const;
+
+export const REFUND_FAILURE_CODES = {
+  MISSING_PAYMENT_REF: 'missing_payment_ref',
+  PAYMENT_INTENT_MISMATCH: 'payment_intent_mismatch',
+  CURRENCY_MISMATCH: 'currency_mismatch',
+  PARTIAL_REFUND: 'partial_refund',
+  AMOUNT_MISMATCH: 'amount_mismatch',
+  UNEXPECTED_EXISTING_REFUNDS: 'unexpected_existing_refunds',
+  CONFLICTING_REFUND_ID: 'conflicting_refund_id',
+  TRANSIENT_ERROR: 'transient_error',
+  RETRY_EXHAUSTED: 'retry_exhausted',
+  CANCELED: 'canceled',
+  UNKNOWN_REFUND_STATUS: 'unknown_refund_status',
+  POST_PICKUP_EXTERNAL_REFUND: 'post_pickup_external_refund',
+  AMBIGUOUS_SETTLEMENT: 'ambiguous_settlement',
 } as const;
 
 // After the payment page the client comes back to the page of the order with this parameter.

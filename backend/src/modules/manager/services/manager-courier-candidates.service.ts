@@ -21,7 +21,7 @@ export class ManagerCourierCandidatesService {
     query: CourierCandidatesDto,
     now: Date = new Date(),
   ): Promise<CourierCandidates> {
-    const order = await loadAssignableOrder(this.db, orderId, false);
+    const order = await loadAssignableOrder(this.db, orderId, false, now);
     const filters = { search: query.search, vehicleTypes: query.vehicleTypes };
     const [suitable, unsuitable] = await Promise.all([
       courierCandidatesQuery(this.db, order, now, {

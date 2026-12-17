@@ -1,7 +1,7 @@
+import { useOrderLink } from '@/features/order-draft';
+import { LANDING_SECTION_ID, LANDING_SIGN_UP_ROUTE } from '@/shared/routes';
 import { LinkButton } from '@/shared/ui/button';
-import { LANDING_SECTION_ID, LANDING_SIGN_UP_ROUTE } from '../config/navigation';
 import { CTA_TEXTS } from '../config/sections';
-import { useOrderLink } from '../model/useOrderLink';
 import { LandingSection } from './LandingSection';
 
 export function CtaSection() {

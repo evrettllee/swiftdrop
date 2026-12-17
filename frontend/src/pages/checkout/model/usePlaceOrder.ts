@@ -1,9 +1,16 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { buildOrderPriceChangeState } from '@/entities/order';
 import { clearOrderDraft } from '@/features/order-draft';
 import { startPayment } from '@/shared/api';
+import { isSameMoneyAmount } from '@/shared/lib/format';
 import { getOrderPath } from '@/shared/routes';
 import { createOrder, type CreateOrderInput } from '../api/create-order';
+
+export type ExpectedEstimate = {
+  price: number;
+  currency: string;
+};
 
 // Places the order, starts the payment and leaves for the payment page; if the payment does not
 // start, the client goes to the page of the placed order, where it can be paid again.
@@ -16,7 +23,11 @@ export function usePlaceOrder() {
   // before any render could mark the button busy. Cleared only when the order was not placed.
   const isPlacing = useRef(false);
 
-  async function placeOrder(input: CreateOrderInput, onPlaced: () => void): Promise<void> {
+  async function placeOrder(
+    input: CreateOrderInput,
+    expectedEstimate: ExpectedEstimate | null,
+    onPlaced: () => void,
+  ): Promise<void> {
     isPlacing.current = true;
     let order: Awaited<ReturnType<typeof createOrder>>;
 
@@ -31,6 +42,24 @@ export function usePlaceOrder() {
     // The order is placed: the draft is not needed any more, whatever happens with the payment.
     onPlaced();
     clearOrderDraft();
+
+    const isPriceMatched =
+      expectedEstimate !== null &&
+      order.currency === expectedEstimate.currency &&
+      isSameMoneyAmount(order.price, expectedEstimate.price);
+
+    if (!isPriceMatched) {
+      const state =
+        expectedEstimate === null
+          ? undefined
+          : buildOrderPriceChangeState(order.orderId, {
+              previousPrice: expectedEstimate.price,
+              currentPrice: order.price,
+              currency: order.currency,
+            });
+      void navigate(getOrderPath(order.orderId), { state });
+      return;
+    }
 
     try {
       const { checkoutUrl } = await startPayment(order.orderId);

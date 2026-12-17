@@ -12,6 +12,7 @@ import { isLockConflict } from '@/common/database/lock-conflict';
 import { ORDER_NOT_FOUND_MESSAGE } from '@/common/constants/orders.constants';
 import { MS_PER_MINUTE } from '@/common/constants/time.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
+import { isPaymentExpired } from '@/common/utils/order-assignment-deadline';
 import { ENV_KEYS } from '@/config/env.constants';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
@@ -92,11 +93,11 @@ export class PaymentsService {
     clientId: number,
     orderId: number,
   ): Promise<{ price: string }> {
-    let order: { price: string; status: string } | undefined;
+    let order: { price: string; status: string; createdAt: Date } | undefined;
 
     try {
       [order] = await tx
-        .select({ price: orders.price, status: orders.status })
+        .select({ price: orders.price, status: orders.status, createdAt: orders.createdAt })
         .from(orders)
         .where(and(eq(orders.orderId, orderId), eq(orders.clientId, clientId)))
         .limit(SINGLE_ROW_LIMIT)
@@ -115,7 +116,7 @@ export class PaymentsService {
       throw new NotFoundException(ORDER_NOT_FOUND_MESSAGE);
     }
 
-    if (order.status !== ORDER_STATUS.PENDING) {
+    if (order.status !== ORDER_STATUS.PENDING || isPaymentExpired(order.createdAt, new Date())) {
       throw new ConflictException(PAYMENTS_ERROR_MESSAGES.ORDER_NOT_PAYABLE);
     }
 

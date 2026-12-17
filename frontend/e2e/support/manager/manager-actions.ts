@@ -1,7 +1,8 @@
 import type { Page, Route } from '@playwright/test';
 
 const CANDIDATES_URL = /\/api\/manager\/orders\/(\d+)\/candidates(\?.*)?$/;
-const ACTION_URL = /\/api\/manager\/orders\/(\d+)\/(assign|reassign|restart-assignment|cancel)$/;
+const ACTION_URL =
+  /\/api\/manager\/orders\/(\d+)\/(confirm|reject|assign|reassign|restart-assignment|cancel)$/;
 
 type Candidate = {
   courierId: number;
@@ -51,7 +52,7 @@ export type ActionsStub = {
   unsuitable: typeof UNSUITABLE;
   candidateRequests: URL[];
   posts: ActionPost[];
-  refund: 'none' | 'pending' | 'refunded';
+  refund: 'none' | 'pending' | 'requires_action' | 'failed' | 'refunded';
   failures: ActionFailureStub[];
   hold: Promise<void> | null;
 };
@@ -61,7 +62,11 @@ function successBody(stub: ActionsStub, orderId: number, action: string, body: u
     return { orderId, status: 'cancelled', refund: stub.refund };
   }
 
-  if (action === 'restart-assignment') {
+  if (action === 'reject') {
+    return { orderId, status: 'rejected', refund: stub.refund };
+  }
+
+  if (action === 'confirm' || action === 'restart-assignment') {
     return { orderId, status: 'confirmed' };
   }
 

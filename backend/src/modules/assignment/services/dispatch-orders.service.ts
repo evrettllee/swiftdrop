@@ -18,10 +18,13 @@ export class DispatchOrdersService {
     const [order] = await this.db
       .select({
         orderId: orders.orderId,
+        status: orders.status,
         pickup: { latitude: pickup.latitude, longitude: pickup.longitude },
         delivery: { latitude: delivery.latitude, longitude: delivery.longitude },
         parcel: parcelColumns(),
         round: orders.assignmentRound,
+        paidAt: orders.paidAt,
+        confirmedAt: orders.confirmedAt,
       })
       .from(orders)
       .innerJoin(pickup, eq(pickup.addressId, orders.pickupAddressId))

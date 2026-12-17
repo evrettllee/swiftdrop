@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent } from 'react';
 import type { GeoPoint } from '@/shared/lib/geo';
 import type { RouteLine } from '@/shared/lib/route-lines';
 import { toLatLng } from './lat-lng';
+import { isMapAttached } from './map-lifecycle';
 import {
   MAP_AREA_FIT_PADDING,
   MAP_AREA_FIT_PADDING_BOTTOM,
@@ -31,7 +32,7 @@ export function useFitArea(
   const getLinePoints = useEffectEvent(() => linePoints(lines));
 
   useEffect(() => {
-    if (map === null) {
+    if (!isMapAttached(map)) {
       return;
     }
 

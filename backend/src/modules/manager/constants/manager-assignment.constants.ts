@@ -37,9 +37,11 @@ export const COURIER_CHANGED_CODE = 'COURIER_CHANGED';
 
 export const MANAGER_ASSIGNMENT_MESSAGES = {
   ORDER_NOT_ASSIGNABLE: 'Назначить курьера на заказ в этом статусе нельзя',
+  ASSIGNMENT_DEADLINE_EXPIRED: 'Время для назначения курьера по заказу истекло',
   COURIER_NOT_AVAILABLE: 'Курьер сейчас не может взять заказ',
   ORDER_NOT_REASSIGNABLE: 'Сменить курьера можно только до того, как он забрал посылку',
   ORDER_NOT_RESTARTABLE: 'Перезапустить автоназначение для заказа в этом статусе нельзя',
+  AUTO_SEARCH_WINDOW_EXPIRED: 'Время автоматического поиска курьера для этого заказа истекло',
   SAME_COURIER: 'Этот курьер уже назначен на заказ',
   COURIER_CHANGED: 'Курьер заказа уже изменился. Обновите заказ',
   EXPECTED_COURIER_INVALID: 'Укажите текущего курьера заказа: номер или null',

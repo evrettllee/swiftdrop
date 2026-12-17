@@ -17,7 +17,7 @@ import type {
   ValidatedUploadSink,
 } from '../types/storage.types';
 import { assertValidKeyPrefix, generateOpaqueObjectKey } from '../utils/object-key.util';
-import { ensurePrivateBucket } from '../utils/s3-bucket.util';
+import { checkS3BucketHealth, ensurePrivateBucket } from '../utils/s3-bucket.util';
 import { extractS3ErrorCode, mapS3Error } from '../utils/s3-error.util';
 import { openS3MultipartSession, putSingleS3Object } from '../utils/s3-multipart.util';
 import { deleteS3Object, getS3SignedDownloadUrl } from '../utils/s3-object-access.util';
@@ -56,6 +56,10 @@ export class S3StorageAdapter
 
   async ensureBucket(): Promise<void> {
     await ensurePrivateBucket(this.client, this.config, this.logger);
+  }
+
+  async checkHealth(timeoutMs: number): Promise<boolean> {
+    return checkS3BucketHealth(this.client, this.config, timeoutMs);
   }
 
   async uploadStream(input: StorageUploadInput): Promise<StoredObjectMetadata> {

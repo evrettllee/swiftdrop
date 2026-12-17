@@ -32,7 +32,7 @@ test('should show an order that waits for a manager with the offers and its acti
   );
   await expect(page.getByRole('heading', { level: 1, name: 'Заказ №48231' })).toBeVisible();
   await expect(page.getByRole('status').getByText('Ждёт назначения').first()).toBeVisible();
-  await expect(heading(page, 'Автоназначение не нашло курьера')).toBeVisible();
+  await expect(heading(page, 'Требуется назначить курьера')).toBeVisible();
   await expect(
     page.getByText('Заказ предлагали 3 курьерам, никто не принял. Ждёт назначения 35 мин.'),
   ).toBeVisible();
@@ -84,7 +84,8 @@ test('should show the courier assigned by hand, who assigned and the ticket of t
   await expect(actions(page).getByText('Можно, пока курьер не забрал посылку.')).toBeVisible();
 
   await stubOrderActions(page);
-  await courier.getByRole('button', { name: 'Переназначить' }).click();
+  await expect(courier.getByRole('button', { name: /Переназначить/ })).toHaveCount(0);
+  await actions(page).getByRole('button', { name: 'Переназначить курьера' }).click();
   await expect(
     page.getByRole('dialog', { name: 'Переназначить курьера на заказ №48231' }),
   ).toBeVisible();
@@ -129,7 +130,7 @@ test('should show who cancelled the order and why, with the refund', async ({ pa
     'Ольга М. · Адрес доставки вне зоны',
   );
   await expect(
-    page.getByRole('region', { name: 'Оплата' }).getByText('Деньги возвращены'),
+    page.getByRole('region', { name: 'Оплата' }).getByText('Возврат средств выполнен'),
   ).toBeVisible();
   await expect(actions(page)).toHaveCount(0);
 });

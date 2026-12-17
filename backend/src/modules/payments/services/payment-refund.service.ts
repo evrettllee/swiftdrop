@@ -1,24 +1,27 @@
 import { Inject, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
-import { and, eq, sql } from 'drizzle-orm';
-import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import type { OrderTransaction } from '@/common/database/order-status-transition';
-import { NOTIFICATION_CATEGORY } from '@/common/enums/notification-category.enum';
-import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
+import { PAYMENT_REFUND_STATUS } from '@/common/enums/payment-refund-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
-import type { Database, Transaction } from '@/database/database.module';
-import { orders, payments } from '@/database/schema';
-import { NOTIFICATION_EVENT_TEMPLATES } from '@/modules/notifications/constants/notification-texts.constants';
-import { NotificationsService } from '@/modules/notifications/services/notifications.service';
-import type { CreateNotificationInput } from '@/modules/notifications/types/notifications.types';
-import { addOrderTransactionNotifications } from '@/modules/tracking/utils/order-transaction-context';
+import type { Database } from '@/database/database.module';
 import { PaymentGateway } from '../contracts/payment-gateway.contract';
-import { PAYMENTS_ERROR_MESSAGES } from '../constants/payments.constants';
+import { PAYMENTS_ERROR_MESSAGES, REFUND_FAILURE_CODES } from '../constants/payments.constants';
+import type {
+  OrderRefund,
+  ProcessRefundOptions,
+  RefundProcessingOutcome,
+} from '../types/payments.types';
+import {
+  loadOrderPaidPaymentIds,
+  loadRefundTargetPayment,
+  resolveGatewayRefund,
+} from '../utils/refund-gateway-lookup';
+import { summarizeOrderRefundOutcomes } from '../utils/refund-outcome-summary';
+import { validateRefundForPayment } from '../utils/refund-validation';
+import { PaymentRefundSyncService } from './payment-refund-sync.service';
+import { PaymentRefundTrackingService } from './payment-refund-tracking.service';
 
-type RefundUpdateResult = {
-  updated: boolean;
-  notification: CreateNotificationInput | null;
-};
+export type { ProcessRefundOptions };
 
 @Injectable()
 export class PaymentRefundService {
@@ -27,121 +30,132 @@ export class PaymentRefundService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly gateway: PaymentGateway,
-    private readonly notifications: NotificationsService,
+    private readonly sync: PaymentRefundSyncService,
+    private readonly tracking: PaymentRefundTrackingService,
   ) {}
 
-  // Returns the money of a paid payment, a payment in any other status is left alone,
-  // so a repeated call is safe. The status changes only after the payment system confirmed the refund.
   async refundPayment(paymentId: number, orderTx?: OrderTransaction): Promise<boolean> {
-    const reader = orderTx?.tx ?? this.db;
-    const [payment] = await reader
-      .select({ status: payments.status, paymentRef: payments.stripePaymentId })
-      .from(payments)
-      .where(eq(payments.paymentId, paymentId))
-      .limit(SINGLE_ROW_LIMIT);
-    let isRefunded = false;
-
-    if (payment?.status === PAYMENT_STATUS.PAID) {
-      if (!payment.paymentRef) {
-        this.logger.error(`Paid payment ${paymentId} has no payment reference`);
-        throw new InternalServerErrorException(PAYMENTS_ERROR_MESSAGES.REFUND_FAILED);
-      }
-
-      await this.gateway.refund(payment.paymentRef);
-      isRefunded = orderTx
-        ? await this.completeOrderTxRefund(paymentId, orderTx)
-        : await this.completeStandaloneRefund(paymentId);
-    }
-
-    return isRefunded;
+    const outcome = await this.processRefund(paymentId, { orderTx, throwOnTransientFailure: true });
+    return outcome === 'refunded';
   }
 
-  // Returns all paid payments of an order, the number of refunded payments is the result.
-  async refundOrderPayments(orderId: number, orderTx?: OrderTransaction): Promise<number> {
-    const reader = orderTx?.tx ?? this.db;
-    const paid = await reader
-      .select({ paymentId: payments.paymentId })
-      .from(payments)
-      .where(and(eq(payments.orderId, orderId), eq(payments.status, PAYMENT_STATUS.PAID)));
-    let refundedCount = 0;
-
-    for (const { paymentId } of paid) {
-      if (await this.refundPayment(paymentId, orderTx)) {
-        refundedCount += 1;
-      }
-    }
-
-    return refundedCount;
-  }
-
-  private async completeOrderTxRefund(
+  async escalateAmbiguousSettlement(
     paymentId: number,
-    orderTx: OrderTransaction,
-  ): Promise<boolean> {
-    const result = await this.markRefundedInTx(orderTx.tx, paymentId);
-
-    if (result.updated) {
-      if (result.notification) {
-        addOrderTransactionNotifications(orderTx, [result.notification]);
-      }
-      this.logger.log(`Payment ${paymentId} refunded`);
-    }
-
-    return result.updated;
+    orderId: number,
+    now: Date = new Date(),
+    expectedClaimAt?: Date,
+  ): Promise<void> {
+    const reason = `ambiguous_settlement:order=${orderId}`;
+    await this.tracking.escalateDiscrepancy(
+      paymentId,
+      REFUND_FAILURE_CODES.AMBIGUOUS_SETTLEMENT,
+      reason,
+      now,
+      undefined,
+      expectedClaimAt,
+    );
   }
 
-  private async completeStandaloneRefund(paymentId: number): Promise<boolean> {
-    const outcome = await this.db.transaction(async (tx) => {
-      const result = await this.markRefundedInTx(tx, paymentId);
-      const notifications = result.notification
-        ? await this.notifications.createInTx(tx, result.notification)
-        : [];
+  async processRefund(
+    paymentId: number,
+    options: ProcessRefundOptions = {},
+  ): Promise<RefundProcessingOutcome> {
+    const payment = await loadRefundTargetPayment(this.db, paymentId, options.orderTx);
+    if (!payment || payment.status !== PAYMENT_STATUS.PAID) {
+      return 'skipped';
+    }
+    if (
+      options.expectedClaimAt &&
+      payment.refundLastCheckedAt?.getTime() !== options.expectedClaimAt.getTime()
+    ) {
+      return 'skipped';
+    }
+    if (
+      payment.refundRequiresReview ||
+      payment.refundStatus === PAYMENT_REFUND_STATUS.FAILED ||
+      payment.refundStatus === PAYMENT_REFUND_STATUS.CANCELED
+    ) {
+      return 'failed';
+    }
+    return payment.stripePaymentId
+      ? this.executeRefund(payment, payment.stripePaymentId, options)
+      : this.handleMissingPaymentRef(paymentId, options);
+  }
 
-      return { updated: result.updated, notifications };
+  async refundOrderPayments(orderId: number, orderTx?: OrderTransaction): Promise<number> {
+    return (await this.collectOrderRefundOutcomes(orderId, orderTx)).filter((o) => o === 'refunded')
+      .length;
+  }
+
+  async refundOrderPaymentsSummary(
+    orderId: number,
+    orderTx?: OrderTransaction,
+  ): Promise<OrderRefund> {
+    return summarizeOrderRefundOutcomes(await this.collectOrderRefundOutcomes(orderId, orderTx));
+  }
+
+  private async collectOrderRefundOutcomes(orderId: number, orderTx?: OrderTransaction) {
+    const outcomes: RefundProcessingOutcome[] = [];
+    for (const paymentId of await loadOrderPaidPaymentIds(this.db, orderId, orderTx)) {
+      outcomes.push(
+        await this.processRefund(paymentId, { orderTx, throwOnTransientFailure: true }),
+      );
+    }
+    return outcomes;
+  }
+
+  private async handleMissingPaymentRef(
+    paymentId: number,
+    options: ProcessRefundOptions,
+  ): Promise<RefundProcessingOutcome> {
+    this.logger.error(`Paid payment ${paymentId} has no payment reference`);
+    if (options.orderTx) {
+      throw new InternalServerErrorException(PAYMENTS_ERROR_MESSAGES.REFUND_FAILED);
+    }
+    await this.tracking.escalateDiscrepancy(
+      paymentId,
+      REFUND_FAILURE_CODES.MISSING_PAYMENT_REF,
+      'missing_payment_ref',
+      options.now,
+    );
+    return 'failed';
+  }
+
+  private async executeRefund(
+    payment: Parameters<typeof validateRefundForPayment>[0] & {
+      paymentId: number;
+      refundInitiatedAt: Date | null;
+    },
+    paymentRef: string,
+    options: ProcessRefundOptions,
+  ): Promise<RefundProcessingOutcome> {
+    const now = options.now ?? new Date();
+    const fetched = await resolveGatewayRefund(this.gateway, this.tracking, payment, paymentRef, {
+      ...options,
+      now,
     });
-
-    if (outcome.updated) {
-      this.notifications.publish(outcome.notifications);
-      this.logger.log(`Payment ${paymentId} refunded`);
+    if (fetched.kind === 'done') {
+      return fetched.outcome;
     }
 
-    return outcome.updated;
-  }
-
-  private async markRefundedInTx(tx: Transaction, paymentId: number): Promise<RefundUpdateResult> {
-    const [updated] = await tx
-      .update(payments)
-      .set({ status: PAYMENT_STATUS.REFUNDED, refundedAt: sql`now()` })
-      .where(and(eq(payments.paymentId, paymentId), eq(payments.status, PAYMENT_STATUS.PAID)))
-      .returning({ orderId: payments.orderId });
-
-    if (!updated) {
-      return { updated: false, notification: null };
+    const validation = validateRefundForPayment(payment, fetched.refund);
+    if (!validation.ok) {
+      await this.tracking.escalateDiscrepancy(
+        payment.paymentId,
+        validation.code,
+        validation.message,
+        now,
+        options.orderTx?.tx,
+        options.expectedClaimAt,
+      );
+      return 'failed';
     }
 
-    const [order] = await tx
-      .select({ clientId: orders.clientId })
-      .from(orders)
-      .where(eq(orders.orderId, updated.orderId))
-      .limit(SINGLE_ROW_LIMIT);
-
-    if (!order) {
-      return { updated: true, notification: null };
-    }
-
-    const template = NOTIFICATION_EVENT_TEMPLATES[NOTIFICATION_EVENT_TYPE.PAYMENT_REFUNDED];
-
-    return {
-      updated: true,
-      notification: {
-        userId: order.clientId,
-        category: NOTIFICATION_CATEGORY.PAYMENTS,
-        eventType: NOTIFICATION_EVENT_TYPE.PAYMENT_REFUNDED,
-        title: template.title,
-        body: template.body(updated.orderId),
-        payload: { orderId: updated.orderId, paymentId },
-        eventKey: `payment_refunded:${paymentId}`,
-      },
-    };
+    return this.sync.applyValidatedRefund(payment.paymentId, validation.refund, {
+      orderTx: options.orderTx,
+      now,
+      allowCancelActiveOrder: options.allowCancelActiveOrder,
+      expectedClaimAt: options.expectedClaimAt,
+    });
   }
 }

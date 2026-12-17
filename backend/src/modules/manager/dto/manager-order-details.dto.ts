@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ORDER_OFFER_STATUS_VALUES } from '@/common/enums/order-offer-status.enum';
 import { ORDER_STATUS_VALUES } from '@/common/enums/order-status.enum';
+import { PAYMENT_REFUND_STATUS_VALUES } from '@/common/enums/payment-refund-status.enum';
 import {
   SUPPORT_TICKET_STATUS_VALUES,
   TICKET_TOPIC_VALUES,
@@ -79,9 +80,14 @@ export const managerOrderPaymentSchema = z.strictObject({
   state: z.enum(PAYMENT_STATE_VALUES),
   paidAt: z.date().nullable(),
   refundedAt: z.date().nullable(),
+  refundStatus: z.enum(PAYMENT_REFUND_STATUS_VALUES).nullable(),
+  refundRequiresReview: z.boolean(),
+  refundFailureCode: z.string().nullable(),
 });
 
 export const managerOrderActionsSchema = z.strictObject({
+  canConfirm: z.boolean(),
+  canReject: z.boolean(),
   canAssign: z.boolean(),
   canReassign: z.boolean(),
   canRestartAutoAssign: z.boolean(),
@@ -92,6 +98,8 @@ export const managerOrderDetailsSchema = z.strictObject({
   id: z.number().int(),
   status: z.enum(ORDER_STATUS_VALUES),
   createdAt: z.date(),
+  paidAt: z.date().nullable(),
+  confirmedAt: z.date().nullable(),
   statusChangedAt: z.date(),
   finishedAt: z.date().nullable(),
   estimatedDeliveryAt: z.date().nullable(),
@@ -124,6 +132,12 @@ export const managerOrderDetailsSchema = z.strictObject({
   tickets: z.array(ticketSchema),
   review: reviewSchema.nullable(),
   actions: managerOrderActionsSchema,
+  serverNow: z.date(),
+  confirmationExpiresAt: z.date().nullable(),
+  autoSearchEndsAt: z.date().nullable(),
+  assignmentExpiresAt: z.date().nullable(),
+  actionsExpireAt: z.date().nullable(),
+  rejectionReason: z.string().nullable(),
 });
 
 export type ManagerOrderDetails = z.infer<typeof managerOrderDetailsSchema>;

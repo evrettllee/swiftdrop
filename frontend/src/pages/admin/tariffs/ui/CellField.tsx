@@ -7,6 +7,7 @@ type CellFieldProps = {
   value: string;
   error?: string;
   isNumber?: boolean;
+  fullWidth?: boolean;
   maxLength?: number;
   placeholder: string;
   autoFocus?: boolean;
@@ -18,6 +19,7 @@ export function CellField({
   value,
   error,
   isNumber = false,
+  fullWidth = false,
   maxLength,
   placeholder,
   autoFocus = false,
@@ -41,7 +43,11 @@ export function CellField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={`h-11 rounded-sm border bg-surface px-3 text-body text-fg shadow-sm placeholder:text-fg-muted ${COLOR_TRANSITION_CLASS} ${
-          isNumber ? 'w-24 text-end tabular-nums' : 'w-full min-w-40'
+          isNumber
+            ? `${fullWidth ? 'w-full' : 'w-24'} text-end tabular-nums`
+            : fullWidth
+              ? 'w-full'
+              : 'w-full min-w-40'
         } ${hasError ? 'border-danger' : 'border-border focus:border-accent'}`}
       />
       {hasError ? <FieldError id={errorId}>{error}</FieldError> : null}

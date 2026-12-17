@@ -7,12 +7,25 @@ import {
 const AT = new Date('2026-10-29T10:00:00.000Z');
 const LATER = new Date('2026-10-29T11:00:00.000Z');
 const POINT = { city: 'Минск', street: 'ул. Свердлова', house: '13а', apartment: '5' };
+const PAID_ROW = {
+  paymentId: 10,
+  status: 'paid',
+  paidAt: AT,
+  refundedAt: null,
+  refundStatus: null,
+  refundRequiresReview: false,
+  refundFailureCode: null,
+} as const;
+const ACTOR = { changedBy: null, role: null, firstName: null, lastName: null, comment: null };
 
 const ROWS: ManagerOrderDetailsRows = {
   order: {
     orderId: 241,
     status: 'courier_assigned',
     createdAt: AT,
+    paidAt: AT,
+    settledPaymentId: 10,
+    confirmedAt: AT,
     statusChangedAt: LATER,
     finishedAt: null,
     estimatedDeliveryAt: LATER,
@@ -36,7 +49,7 @@ const ROWS: ManagerOrderDetailsRows = {
     estimatedMinutes: 25,
     tariffName: 'Стандарт',
   },
-  payments: [{ status: 'paid', paidAt: AT, refundedAt: null }],
+  payments: [PAID_ROW],
   history: [
     {
       status: 'pending',
@@ -47,15 +60,7 @@ const ROWS: ManagerOrderDetailsRows = {
       lastName: 'Петров',
       comment: null,
     },
-    {
-      status: 'confirmed',
-      changedAt: AT,
-      changedBy: null,
-      role: null,
-      firstName: null,
-      lastName: null,
-      comment: null,
-    },
+    { status: 'confirmed', changedAt: AT, ...ACTOR },
     {
       status: 'courier_assigned',
       changedAt: LATER,
@@ -136,23 +141,18 @@ describe('toManagerOrderDetails', () => {
     expect(JSON.stringify(history)).not.toContain('Петров');
   });
 
-  it('should give the delivery estimate of the order', () => {
-    expect(toManagerOrderDetails(ROWS).estimatedDeliveryAt).toEqual(LATER);
+  it('should give no courier while the order has none', () => {
+    const order = { ...ROWS.order, courierId: null, courier: null, vehicle: null };
+    expect(toManagerOrderDetails({ ...ROWS, order }).courier).toBeNull();
   });
 
-  it('should tell the tickets of the client from the tickets of the courier', () => {
-    const { tickets } = toManagerOrderDetails(ROWS);
-
-    expect(tickets.map((ticket) => [ticket.id, ticket.author])).toEqual([
+  it('should give tickets and delivery estimate', () => {
+    const mapped = toManagerOrderDetails(ROWS);
+    expect(mapped.estimatedDeliveryAt).toEqual(LATER);
+    expect(mapped.tickets.map((t) => [t.id, t.author])).toEqual([
       [5, 'courier'],
       [6, 'client'],
     ]);
-    expect(tickets[0]).not.toHaveProperty('userId');
-  });
-
-  it('should give no courier while the order has none', () => {
-    const order = { ...ROWS.order, courierId: null, courier: null, vehicle: null };
-
-    expect(toManagerOrderDetails({ ...ROWS, order }).courier).toBeNull();
+    expect(mapped.tickets[0]).not.toHaveProperty('userId');
   });
 });

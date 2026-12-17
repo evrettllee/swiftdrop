@@ -107,12 +107,13 @@ export class AdminStaffInvitesService {
   }
 
   private deliver({ member, link }: IssuedInvite): Promise<StaffInviteResult> {
-    return this.linkMail.deliver(member, link, (setPasswordUrl) =>
+    return this.linkMail.deliver(member, link, (setPasswordUrl, appUrl) =>
       buildInvitationMail({
         to: member.email,
         firstName: member.firstName,
         roleName: member.role,
         link: setPasswordUrl,
+        appUrl,
       }),
     );
   }

@@ -28,6 +28,7 @@ type FunnelRow = BusinessAnalytics['funnel'] & {
   cancelledByClient: number;
   cancelledBySystem: number;
   cancelledByStaff: number;
+  rejected: number;
   inProgress: number;
 };
 
@@ -59,6 +60,7 @@ export class AdminAnalyticsService {
       funnel: {
         created: funnel.created,
         paid: funnel.paid,
+        confirmed: funnel.confirmed,
         courierAssigned: funnel.courierAssigned,
         delivered: funnel.delivered,
       },
@@ -70,6 +72,7 @@ export class AdminAnalyticsService {
           system: funnel.cancelledBySystem,
           staff: funnel.cancelledByStaff,
         },
+        rejected: funnel.rejected,
         inProgress: funnel.inProgress,
       },
       revenueByDay: fillDays(from, to, dayRows.rows, { revenue: 0, delivered: 0 }),

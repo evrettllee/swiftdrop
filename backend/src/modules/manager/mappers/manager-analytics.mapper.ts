@@ -46,6 +46,7 @@ export function toKpiValues(row: AnalyticsKpiRow): AnalyticsKpiValues {
         staff: row.cancelledByStaff,
       },
     },
+    rejected: { pct: percentOf(row.rejected, row.total), count: row.rejected },
     revenue: { total: row.revenue, avgCheck: row.avgCheck, orders: row.paidOrders },
     courierSearch: {
       avgMin: roundOrNull(row.avgSearchMin, ANALYTICS_DECIMALS.MINUTES),
@@ -81,7 +82,10 @@ export function toDays(
   to: string,
 ): AnalyticsDay[] {
   const days = new Map(
-    datesOf(from, to).map((date) => [date, { date, delivered: 0, cancelled: 0, inProgress: 0 }]),
+    datesOf(from, to).map((date) => [
+      date,
+      { date, delivered: 0, cancelled: 0, rejected: 0, inProgress: 0 },
+    ]),
   );
 
   for (const row of rows) {
@@ -90,6 +94,7 @@ export function toDays(
     if (day) {
       day.delivered += row.delivered;
       day.cancelled += row.cancelled;
+      day.rejected += row.rejected;
       day.inProgress += row.inProgress;
     }
   }
@@ -101,7 +106,7 @@ export function toHours(rows: readonly AnalyticsActivityRow[], days: number): An
   const totals = Array.from({ length: ANALYTICS_HOURS_PER_DAY }, () => 0);
 
   for (const row of rows) {
-    totals[row.hour] += row.delivered + row.cancelled + row.inProgress;
+    totals[row.hour] += row.delivered + row.cancelled + row.rejected + row.inProgress;
   }
 
   return totals.map((total, hour) => ({

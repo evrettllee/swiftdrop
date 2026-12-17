@@ -26,13 +26,11 @@ export class AdminLinkMailService {
   async deliver(
     recipient: LinkRecipient,
     link: IssuedPasswordLink,
-    buildMail: (setPasswordUrl: string) => MailMessage,
+    buildMail: (setPasswordUrl: string, appUrl: string) => MailMessage,
   ): Promise<StaffInviteResult> {
-    const setPasswordUrl = buildSetPasswordUrl(
-      this.config.getOrThrow<string>(ENV_KEYS.APP_URL),
-      link.token,
-    );
-    const emailSent = await this.mail.send(buildMail(setPasswordUrl)).then(
+    const appUrl = this.config.getOrThrow<string>(ENV_KEYS.APP_URL);
+    const setPasswordUrl = buildSetPasswordUrl(appUrl, link.token);
+    const emailSent = await this.mail.send(buildMail(setPasswordUrl, appUrl)).then(
       () => true,
       (error: unknown) => {
         const failure = mailFailureOf(error);

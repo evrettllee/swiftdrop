@@ -30,9 +30,7 @@ function markerTransform(marker: Locator): Promise<string> {
 test('should read the order again after a change of this order only', async ({ page }) => {
   const stub = await stubManagerOrder(page, awaitingOrder());
   await page.goto(ORDER_PATH);
-  await expect(
-    page.getByRole('heading', { name: 'Автоназначение не нашло курьера' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Требуется назначить курьера' })).toBeVisible();
   const before = stub.orderRequests.length;
 
   pushOrderEvent(stub, MANAGER_ORDER_ID + 1);
@@ -118,9 +116,7 @@ test('should offer to try again after a failed request', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Не удалось загрузить заказ');
   stub.status = 200;
   await page.getByRole('button', { name: 'Повторить' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Автоназначение не нашло курьера' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Требуется назначить курьера' })).toBeVisible();
 });
 
 test('should put the actions and the tickets after the status line and the payment last on a phone', async ({

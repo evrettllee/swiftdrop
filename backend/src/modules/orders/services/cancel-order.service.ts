@@ -62,7 +62,13 @@ export class CancelOrderService {
 
   private async cancelInTransaction(
     orderTx: OrderTransaction,
-    { orderId, clientId, changedBy, comment }: CancelOrderRequest,
+    {
+      orderId,
+      clientId,
+      changedBy,
+      comment,
+      allowedStatuses = CANCELLABLE_STATUSES,
+    }: CancelOrderRequest,
   ): Promise<OrderCancellation> {
     const { tx } = orderTx;
     const [order] = await tx
@@ -77,7 +83,7 @@ export class CancelOrderService {
       .limit(SINGLE_ROW_LIMIT)
       .for(ROW_LOCK_UPDATE);
 
-    if (!order || !CANCELLABLE_STATUSES.includes(order.status)) {
+    if (!order || !allowedStatuses.includes(order.status)) {
       return { cancelled: false, status: order?.status ?? null };
     }
 
@@ -90,7 +96,7 @@ export class CancelOrderService {
       .returning({ offerId: orderOffers.offerId, courierId: orderOffers.courierId });
     const updated = await transitionOrderStatus(orderTx, {
       orderId,
-      from: CANCELLABLE_STATUSES,
+      from: allowedStatuses,
       to: ORDER_STATUS.CANCELLED,
       changedBy,
       comment,

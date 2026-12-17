@@ -19,7 +19,12 @@ import { CAR, COURIER_ACCOUNT, SECOND_COURIER_ACCOUNT } from '@test/support/cour
 import { MINSK_PICKUP } from '@test/support/fixtures';
 import { postApi } from '@test/support/http';
 import { createManager } from '@test/support/manager';
-import { postAssign, postReassign, postRestartAssignment } from '@test/support/manager-assignment';
+import {
+  postAssign,
+  postConfirm,
+  postReassign,
+  postRestartAssignment,
+} from '@test/support/manager-assignment';
 import { placeOrders, setOrderStatus } from '@test/support/orders';
 import {
   CHECKOUT_SESSION,
@@ -92,13 +97,20 @@ describe('Order facts for analytics (e2e)', () => {
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
     const paidAt = (await readOrder()).paidAt;
+    await postConfirm(app, manager, orderId).expect(HttpStatus.OK);
+    const confirmedAt = (await readOrder()).confirmedAt;
     await setOrderStatus(db, orderId, ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT);
     await postRestartAssignment(app, manager, orderId, { expectedCourierId: null }).expect(
       HttpStatus.OK,
     );
 
-    expect(paidAt).toEqual(await firstHistoryAt(ORDER_STATUS.CONFIRMED));
-    expect(await readOrder()).toMatchObject({ status: ORDER_STATUS.CONFIRMED, paidAt });
+    expect(paidAt).toEqual(await firstHistoryAt(ORDER_STATUS.AWAITING_CONFIRMATION));
+    expect(confirmedAt).toEqual(await firstHistoryAt(ORDER_STATUS.CONFIRMED));
+    expect(await readOrder()).toMatchObject({
+      status: ORDER_STATUS.CONFIRMED,
+      paidAt,
+      confirmedAt,
+    });
   });
 
   it('should mark an accepted offer as an automatic first assignment', async () => {

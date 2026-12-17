@@ -54,6 +54,9 @@ describe('Order details payment (e2e)', () => {
     expect(response.body.payment).toEqual({
       status: PAYMENT_STATUS.PENDING,
       amountUsd: VALID_ORDER_AMOUNT_USD,
+      refundStatus: null,
+      refundRequiresReview: false,
+      refundedAt: null,
     });
   });
 

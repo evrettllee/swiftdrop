@@ -114,7 +114,7 @@ export function OrderCard({ order, onRateOrder }: OrderCardProps) {
         >
           {order.courier?.name ?? ORDERS_TEXTS.COURIER_NOT_ASSIGNED}
         </p>
-        <p className="font-semibold tabular-nums [grid-area:sum] lg:text-end">
+        <p className="font-semibold whitespace-nowrap tabular-nums [grid-area:sum] lg:text-end">
           {formatMoney(order.price, order.currency)}
         </p>
         <div className="self-start justify-self-end [grid-area:st] lg:self-center lg:justify-self-start">

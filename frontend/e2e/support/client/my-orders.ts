@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { ORDER_STATUS } from '../../../src/shared/api/endpoints/order';
 import { ROLE } from '../../../src/shared/session/auth-user';
 import { stubAppSocket } from '../app-socket';
 import { myOrders, type RawMyOrder } from './my-orders-fixtures';
@@ -15,15 +16,16 @@ const MINSK_DAY = new Intl.DateTimeFormat('en-CA', {
 
 const GROUPS: Record<string, readonly string[]> = {
   active: [
-    'pending',
-    'confirmed',
-    'awaiting_manual_assignment',
-    'courier_assigned',
-    'picked_up',
-    'in_transit',
+    ORDER_STATUS.PENDING,
+    ORDER_STATUS.AWAITING_CONFIRMATION,
+    ORDER_STATUS.CONFIRMED,
+    ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT,
+    ORDER_STATUS.COURIER_ASSIGNED,
+    ORDER_STATUS.PICKED_UP,
+    ORDER_STATUS.IN_TRANSIT,
   ],
-  finished: ['delivered'],
-  cancelled: ['cancelled', 'rejected'],
+  finished: [ORDER_STATUS.DELIVERED],
+  cancelled: [ORDER_STATUS.CANCELLED, ORDER_STATUS.REJECTED],
 };
 
 function matches(item: RawMyOrder, params: URLSearchParams): boolean {
@@ -38,7 +40,10 @@ function matches(item: RawMyOrder, params: URLSearchParams): boolean {
     return false;
   }
 
-  if (unrated === 'true' && (item.status !== 'delivered' || item.hasReview || item.courier === null)) {
+  if (
+    unrated === 'true' &&
+    (item.status !== 'delivered' || item.hasReview || item.courier === null)
+  ) {
     return false;
   }
 

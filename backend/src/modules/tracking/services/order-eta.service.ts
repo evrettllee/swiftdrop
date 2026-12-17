@@ -21,7 +21,7 @@ const activeStatuses = new Set<OrderStatus>(COURIER_ACTIVE_ORDER_STATUSES);
 
 // The arrival estimate of an order with a courier and the line of the courier to their next point.
 // A new position asks for it at most once per interval; a new status asks at once. One estimate
-// of an order runs at a time. Skips are normal (no fresh position, routing down) and go to debug.
+// of an order runs at a time. Skips when no fresh position or routing is available are silent.
 @Injectable()
 export class OrderEtaService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(OrderEtaService.name);
@@ -97,14 +97,19 @@ export class OrderEtaService implements OnModuleInit, OnApplicationShutdown {
     const entry = this.stopping ? undefined : this.store.ensure(orderId);
 
     if (!entry) {
-      this.logger.debug(`Estimate of order ${orderId} skipped: the server is stopping`);
-    } else if (entry.inFlight) {
-      entry.forceQueued ||= force;
-    } else if (!force && nowMs - entry.computedAtMs < ETA_RECALC_INTERVAL_MS) {
-      this.logger.debug(`Estimate of order ${orderId} skipped: asked too soon`);
-    } else {
-      await this.tasks.track(this.run(orderId, entry));
+      return;
     }
+
+    if (entry.inFlight) {
+      entry.forceQueued ||= force;
+      return;
+    }
+
+    if (!force && nowMs - entry.computedAtMs < ETA_RECALC_INTERVAL_MS) {
+      return;
+    }
+
+    await this.tasks.track(this.run(orderId, entry));
   }
 
   private async run(orderId: number, entry: OrderEtaEntry): Promise<void> {
@@ -137,49 +142,53 @@ export class OrderEtaService implements OnModuleInit, OnApplicationShutdown {
     }
 
     if (source === undefined) {
-      this.logger.debug(`Estimate of order ${orderId} skipped: routing is unavailable`);
-    } else if (!source || !activeStatuses.has(source.status)) {
-      this.store.delete(orderId);
-      this.logger.debug(`Estimate of order ${orderId} skipped: the order is not active`);
-    } else if (!plan || source.positionAgeMs === null || isPositionStale(source.positionAgeMs)) {
-      this.logger.debug(`Estimate of order ${orderId} skipped: no fresh position`);
-    } else {
-      entry.computedAtMs = Date.now();
-      const profile = routingProfileOf(source.vehicleType);
-      const trip = await this.trips.getTrip(plan.points, profile);
-      // Both times are counted from the same moment, once the routing service has answered.
-      const answeredAtMs = Date.now();
-
-      if (!this.store.isCurrent(orderId, entry, generation)) {
-        return;
-      }
-
-      const eta = trip && new Date(answeredAtMs + trip.durationS * MS_PER_SECOND + plan.handoverMs);
-      const saved = eta && (await this.data.save(orderId, source.status, eta));
-
-      if (
-        !trip ||
-        !saved ||
-        !source.locationUpdatedAt ||
-        !this.store.isCurrent(orderId, entry, generation)
-      ) {
-        this.logger.debug(`Estimate of order ${orderId} not saved: no route or the order changed`);
-      } else {
-        const courierLeg = { geometry: trip.firstLegGeometry, toPoint: plan.toPoint };
-        const pickupEtaAt = pickupArrival(plan, trip.firstLegDurationS, answeredAtMs);
-        entry.courierLeg = {
-          ...courierLeg,
-          basedOnUpdatedAt: source.locationUpdatedAt,
-          pickupEtaAt,
-        };
-        this.emit({
-          orderId,
-          estimatedDeliveryAt: saved.toISOString(),
-          courierLeg,
-          pickupEtaAt: pickupEtaAt?.toISOString() ?? null,
-        });
-      }
+      return;
     }
+
+    if (!source || !activeStatuses.has(source.status)) {
+      this.store.delete(orderId);
+      return;
+    }
+
+    if (!plan || source.positionAgeMs === null || isPositionStale(source.positionAgeMs)) {
+      return;
+    }
+
+    entry.computedAtMs = Date.now();
+    const profile = routingProfileOf(source.vehicleType);
+    const trip = await this.trips.getTrip(plan.points, profile);
+    // Both times are counted from the same moment, once the routing service has answered.
+    const answeredAtMs = Date.now();
+
+    if (!this.store.isCurrent(orderId, entry, generation)) {
+      return;
+    }
+
+    const eta = trip && new Date(answeredAtMs + trip.durationS * MS_PER_SECOND + plan.handoverMs);
+    const saved = eta && (await this.data.save(orderId, source.status, eta));
+
+    if (
+      !trip ||
+      !saved ||
+      !source.locationUpdatedAt ||
+      !this.store.isCurrent(orderId, entry, generation)
+    ) {
+      return;
+    }
+
+    const courierLeg = { geometry: trip.firstLegGeometry, toPoint: plan.toPoint };
+    const pickupEtaAt = pickupArrival(plan, trip.firstLegDurationS, answeredAtMs);
+    entry.courierLeg = {
+      ...courierLeg,
+      basedOnUpdatedAt: source.locationUpdatedAt,
+      pickupEtaAt,
+    };
+    this.emit({
+      orderId,
+      estimatedDeliveryAt: saved.toISOString(),
+      courierLeg,
+      pickupEtaAt: pickupEtaAt?.toISOString() ?? null,
+    });
   }
 
   private emit(event: OrderEtaEvent): void {

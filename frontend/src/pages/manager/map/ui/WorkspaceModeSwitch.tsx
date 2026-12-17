@@ -100,7 +100,7 @@ function ModeButtons<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={joinClassNames(
-              'inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 py-1.5 text-small whitespace-nowrap',
+              'inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-small whitespace-nowrap lg:min-h-9',
               COLOR_TRANSITION_CLASS,
               isChecked
                 ? 'border-accent bg-selected font-semibold text-accent'

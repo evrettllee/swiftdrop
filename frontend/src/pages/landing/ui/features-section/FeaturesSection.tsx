@@ -1,4 +1,4 @@
-import { LANDING_SECTION_ID } from '../../config/navigation';
+import { LANDING_SECTION_ID } from '@/shared/routes';
 import { FEATURES } from '../../config/sections';
 import { LandingSection } from '../LandingSection';
 import { SectionHeading } from '../SectionHeading';

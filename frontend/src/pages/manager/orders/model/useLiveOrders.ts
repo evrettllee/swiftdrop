@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import type { OrderStatus } from '@/shared/api';
 import {
   onTypedSocketEvent,
   SOCKET_EVENTS,
@@ -6,7 +7,7 @@ import {
   type TypedSocketEvent,
   useSocketEventBatch,
 } from '@/shared/realtime';
-import type { OrdersTab } from '../config/list';
+import { ORDERS_TAB, type OrdersTab } from '../config/list';
 import { isInTab } from './orders-view';
 
 const ORDER_EVENTS: readonly TypedSocketEvent[] = [SOCKET_EVENTS.STAFF_ORDER];
@@ -32,8 +33,12 @@ export function useLiveOrders({
   onCountsChange,
 }: LiveOrdersOptions) {
   const [newOrders, setNewOrders] = useState<NewOrders>({ listKey, count: 0 });
-  const countNew = useEffectEvent((status: Parameters<typeof isInTab>[1]) => {
-    if (!isAuto && isInTab(tab, status)) {
+  const countNew = useEffectEvent((kind: string, status: OrderStatus) => {
+    const shouldNotify =
+      kind === STAFF_ORDER_EVENT_KIND.CREATED ||
+      (tab === ORDERS_TAB.ATTENTION && kind === STAFF_ORDER_EVENT_KIND.STATUS);
+
+    if (!isAuto && shouldNotify && isInTab(tab, status)) {
       setNewOrders((previous) => ({
         listKey,
         count: previous.listKey === listKey ? previous.count + 1 : 1,
@@ -44,9 +49,7 @@ export function useLiveOrders({
   useEffect(
     () =>
       onTypedSocketEvent(SOCKET_EVENTS.STAFF_ORDER, (payload) => {
-        if (payload.kind === STAFF_ORDER_EVENT_KIND.CREATED) {
-          countNew(payload.status);
-        }
+        countNew(payload.kind, payload.status);
       }),
     [],
   );

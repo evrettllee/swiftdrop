@@ -102,13 +102,22 @@ describe('Unpaid order cancelled while its payment arrives (e2e)', () => {
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.REFUNDED);
   });
 
-  it('should leave the order confirmed and the payment kept when the payment arrives before the cancellation', async () => {
+  it('should leave the order awaiting confirmation and the payment kept when the payment arrives before the cancellation', async () => {
+    gateway.parseWebhook.mockReturnValueOnce({
+      type: PAYMENT_EVENT.PAID,
+      orderId,
+      sessionId: CHECKOUT_SESSION.sessionId,
+      paymentRef: PAYMENT_REF,
+      amountMinor: VALID_ORDER_AMOUNT_MINOR,
+      currency: PAYMENT_CURRENCY,
+      paidAt: new Date(Date.now() - 2 * MS_PER_MINUTE),
+    });
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
 
     const cancelledCount = await unpaidOrders.cancelExpired();
 
     expect(cancelledCount).toBe(0);
-    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.AWAITING_CONFIRMATION);
     expect(await readPaymentStatus(db, paymentId)).toBe(PAYMENT_STATUS.PAID);
     expect(gateway.refund).not.toHaveBeenCalled();
   });

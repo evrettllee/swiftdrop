@@ -1,4 +1,5 @@
 import type Stripe from 'stripe';
+import { MS_PER_SECOND } from '@/common/constants/time.constants';
 import {
   CHECKOUT_SESSION_STATUS,
   PAYMENT_EVENT,
@@ -16,6 +17,7 @@ import {
   STRIPE_PAYMENT_STATUS_PAID,
 } from '../constants/stripe.constants';
 import type { StripeSessionState } from '../types/stripe.types';
+import { toRefundEvent } from './stripe-refund.mapper';
 
 function readOrderId(session: Pick<StripeSessionState, 'metadata'>): number | null {
   const orderId = Number(session.metadata?.[STRIPE_METADATA_ORDER_ID_KEY]);
@@ -41,11 +43,18 @@ function readCurrency(currency: string | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function toPaidEvent(session: Stripe.Checkout.Session): PaidEvent | null {
+function readEventTimestamp(seconds: number | null | undefined): Date | undefined {
+  return typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0
+    ? new Date(seconds * MS_PER_SECOND)
+    : undefined;
+}
+
+function toPaidEvent(session: Stripe.Checkout.Session, createdSeconds?: number): PaidEvent | null {
   const orderId = readOrderId(session);
   const paymentRef = readPaymentRef(session);
   const amountMinor = readAmountMinor(session.amount_total);
   const currency = readCurrency(session.currency);
+  const paidAt = readEventTimestamp(createdSeconds);
   let event: PaidEvent | null = null;
 
   // A session completed with an unpaid status waits for a delayed payment method.
@@ -63,6 +72,7 @@ function toPaidEvent(session: Stripe.Checkout.Session): PaidEvent | null {
       paymentRef,
       amountMinor,
       currency,
+      ...(paidAt !== undefined ? { paidAt } : {}),
     };
   }
 
@@ -111,10 +121,15 @@ export function mapStripeEvent(event: Stripe.Event): PaymentEvent | null {
   switch (event.type) {
     case STRIPE_EVENT.COMPLETED:
     case STRIPE_EVENT.ASYNC_SUCCEEDED:
-      result = toPaidEvent(event.data.object);
+      result = toPaidEvent(event.data.object, event.created);
       break;
     case STRIPE_EVENT.EXPIRED:
       result = toExpiredEvent(event.data.object);
+      break;
+    case STRIPE_EVENT.REFUND_CREATED:
+    case STRIPE_EVENT.REFUND_UPDATED:
+    case STRIPE_EVENT.REFUND_FAILED:
+      result = toRefundEvent(event.type, event.created, event.data.object);
       break;
     default:
       break;

@@ -84,6 +84,7 @@ function buildFunnel(funnel: BusinessAnalytics['funnel']): readonly HorizontalBa
   return [
     { key: 'created', label: BUSINESS_TEXTS.STAGE_CREATED, count: funnel.created },
     { key: 'paid', label: BUSINESS_TEXTS.STAGE_PAID, count: funnel.paid },
+    { key: 'confirmed', label: BUSINESS_TEXTS.STAGE_CONFIRMED, count: funnel.confirmed },
     { key: 'assigned', label: BUSINESS_TEXTS.STAGE_ASSIGNED, count: funnel.courierAssigned },
     { key: 'delivered', label: BUSINESS_TEXTS.STAGE_DELIVERED, count: funnel.delivered },
   ].map((stage) => {
@@ -108,6 +109,7 @@ function buildLosses(losses: BusinessAnalytics['losses']): readonly LossRowView[
       label: BUSINESS_TEXTS.lossCancelledAfter(after.client, after.system, after.staff),
       count: after.client + after.system + after.staff,
     },
+    { key: 'rejected', label: BUSINESS_TEXTS.LOSS_REJECTED, count: losses.rejected },
     { key: 'inProgress', label: BUSINESS_TEXTS.LOSS_IN_PROGRESS, count: losses.inProgress },
   ];
 }

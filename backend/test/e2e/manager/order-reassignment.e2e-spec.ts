@@ -6,6 +6,7 @@ import { ROLE } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { orders } from '@/database/schema';
+import { OsrmGeometryService } from '@/integrations/osrm/services/osrm-geometry.service';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { COURIER_ORDERS_ROUTES } from '@/modules/deliveries/constants/deliveries.constants';
 import { ORDER_ID_ROUTE_PARAM } from '@/modules/orders/constants/orders.constants';
@@ -36,7 +37,11 @@ describe('Reassignment of a courier before the pickup (e2e)', () => {
   const getRoute = jest.fn();
 
   beforeAll(async () => {
-    app = await createTestApp([{ token: OsrmService, useValue: { getRoute } }]);
+    const getRouteGeometry = jest.fn().mockResolvedValue(null);
+    app = await createTestApp([
+      { token: OsrmService, useValue: { getRoute } },
+      { token: OsrmGeometryService, useValue: { getRouteGeometry } },
+    ]);
     db = app.get<Database>(DRIZZLE);
   });
 
@@ -51,26 +56,21 @@ describe('Reassignment of a courier before the pickup (e2e)', () => {
     manager = await createManager(app, db);
   });
 
-  afterAll(async () => {
-    await app.close();
-  });
+  afterAll(() => app.close());
 
-  function courierGet(session: Session, path: string) {
-    return getApi(app, `${COURIER_ORDERS_ROUTES.BASE}/${path}`).set(COOKIE_HEADER, session.cookies);
-  }
+  const courierGet = (session: Session, path: string) =>
+    getApi(app, `${COURIER_ORDERS_ROUTES.BASE}/${path}`).set(COOKIE_HEADER, session.cookies);
 
-  function pickUp(session: Session) {
+  const pickUp = (session: Session) => {
     const path = COURIER_ORDERS_ROUTES.PICKUP.replace(ORDER_ID_ROUTE_PARAM, String(orderIds[0]));
-
     return postApi(app, `${COURIER_ORDERS_ROUTES.BASE}/${path}`).set(
       COOKIE_HEADER,
       session.cookies,
     );
-  }
+  };
 
   async function readOrder() {
     const [order] = await db.select().from(orders).where(eq(orders.orderId, orderIds[0]));
-
     return order;
   }
 

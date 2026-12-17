@@ -19,13 +19,14 @@ const BASE_SUMMARY = {
       current: { pct: 4.2, count: 13, by: { client: 9, system: 3, staff: 1 } },
       previous: { pct: 3.1, count: 9, by: { client: 6, system: 3, staff: 0 } },
     },
+    rejected: { current: { pct: 0.6, count: 2 }, previous: { pct: 0.3, count: 1 } },
     revenue: {
       current: { total: '3184.40', avgCheck: '11.02', orders: 289 },
       previous: { total: '2950.00', avgCheck: '11.01', orders: 268 },
     },
     courierSearch: { current: { avgMin: 1.8, manual: 6 }, previous: { avgMin: 2.1, manual: 4 } },
   },
-  days: [{ date: '2026-11-06', delivered: 36, cancelled: 2, inProgress: 0 }],
+  days: [{ date: '2026-11-06', delivered: 36, cancelled: 2, rejected: 1, inProgress: 0 }],
   hours: [{ hour: 12, avgOrders: 4.3 }],
 };
 

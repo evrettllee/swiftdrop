@@ -1,6 +1,10 @@
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import type { CreateNotificationInput } from '@/modules/notifications/types/notifications.types';
+import {
+  buildSearchExpirationNotifications,
+  isPaidSearchExpiration,
+} from './order-expiration-notifications';
 import type {
   OrderCourierChangeEntry,
   OrderNotificationLookup,
@@ -51,6 +55,10 @@ export function buildAssignedOrCancelledNotifications(
   clientId: number,
   lookup: OrderNotificationLookup,
 ): CreateNotificationInput[] {
+  if (isPaidSearchExpiration(entry)) {
+    return buildSearchExpirationNotifications(entry, clientId, lookup);
+  }
+
   const { change, statusHistoryId, changedBy } = entry;
   const isCancel = change.status === ORDER_STATUS.CANCELLED;
   const results: CreateNotificationInput[] = [];

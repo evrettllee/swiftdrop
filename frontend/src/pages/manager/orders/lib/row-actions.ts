@@ -1,18 +1,22 @@
 import type { OrderAction, StaffOrderTarget } from '@/features/manager-order-actions';
-import {
-  type ManagerOrderListItem,
-  STAFF_ASSIGNABLE_STATUSES,
-  STAFF_CANCELLABLE_STATUSES,
-} from '@/shared/staff-api';
+import type { ManagerOrderListItem } from '@/shared/staff-api';
 
 export type RowAction = (order: ManagerOrderListItem, action: OrderAction) => void;
 
+export function canConfirmRow(order: ManagerOrderListItem): boolean {
+  return order.actions.canConfirm;
+}
+
+export function canRejectRow(order: ManagerOrderListItem): boolean {
+  return order.actions.canReject;
+}
+
 export function canAssignRow(order: ManagerOrderListItem): boolean {
-  return STAFF_ASSIGNABLE_STATUSES.includes(order.status);
+  return order.actions.canAssign;
 }
 
 export function canCancelRow(order: ManagerOrderListItem): boolean {
-  return STAFF_CANCELLABLE_STATUSES.includes(order.status);
+  return order.actions.canCancel;
 }
 
 export function rowActionTarget(order: ManagerOrderListItem): StaffOrderTarget {

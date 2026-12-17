@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { TARIFF_DETAILS_TEXTS } from '../../src/entities/zone/config/texts';
+import { MANAGER_ZONES_API_PATHS } from '../../src/shared/staff-api/manager-zones';
 import {
   CREATED_ZONE_ID,
   clickAt,
@@ -72,4 +74,33 @@ test('should keep the name taken by another zone under the field', async ({ page
     'Зона с таким названием уже есть',
   );
   await expect(page).toHaveURL(NEW_ZONE_PATH);
+});
+
+test('should show selected tariff rates and update them without refetching when switching', async ({
+  page,
+}) => {
+  await stubZoneDraw(page);
+  let tariffRequests = 0;
+  page.on('request', (request) => {
+    if (request.url().includes(MANAGER_ZONES_API_PATHS.TARIFFS)) {
+      tariffRequests += 1;
+    }
+  });
+
+  await page.goto(NEW_ZONE_PATH);
+  await expect(page.getByRole('combobox', { name: 'Тариф' })).toHaveValue('1');
+  await expect(page.getByText(TARIFF_DETAILS_TEXTS.NOTE)).toBeVisible();
+  await expect(page.getByText('1,50 BYN')).toBeVisible();
+  await expect(page.getByText('0,75 BYN')).toBeVisible();
+  await expect(page.getByText('8,00 BYN')).toBeVisible();
+  await expect(page.getByText('3,00 BYN')).toBeVisible();
+  const requestsBeforeSwitch = tariffRequests;
+
+  await page.getByRole('combobox', { name: 'Тариф' }).selectOption('2');
+  await expect(page.getByText('1,00 BYN')).toBeVisible();
+  await expect(page.getByText('0,50 BYN')).toBeVisible();
+  await expect(page.getByText('5,00 BYN')).toBeVisible();
+  await expect(page.getByText('2,00 BYN')).toBeVisible();
+  await expect(page.getByText('1,50 BYN')).toBeHidden();
+  expect(tariffRequests).toBe(requestsBeforeSwitch);
 });

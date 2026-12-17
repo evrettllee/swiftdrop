@@ -48,7 +48,7 @@ export const MANAGER_STATUS_GROUP_VALUES = [
 export type ManagerStatusGroup = (typeof MANAGER_STATUS_GROUP_VALUES)[number];
 
 export const MANAGER_STATUS_GROUP_STATUSES: Record<ManagerStatusGroup, readonly OrderStatus[]> = {
-  attention: [ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT],
+  attention: [ORDER_STATUS.AWAITING_CONFIRMATION, ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT],
   active: [
     ORDER_STATUS.CONFIRMED,
     ORDER_STATUS.COURIER_ASSIGNED,

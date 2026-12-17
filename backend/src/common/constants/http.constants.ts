@@ -22,6 +22,8 @@ export const VALIDATION_ERROR_MESSAGE = 'Ошибка валидации';
 export const ISSUE_PATH_SEPARATOR = '.';
 
 export const X_POWERED_BY_SETTING = 'x-powered-by';
+export const TRUST_PROXY_SETTING = 'trust proxy';
+export const TRUSTED_PROXY_RANGES: readonly string[] = ['loopback', 'uniquelocal'];
 
 export const SECURITY_RESPONSE_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ['X-Content-Type-Options', 'nosniff'],

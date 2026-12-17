@@ -12,7 +12,13 @@ describe('service failure codes', () => {
       osrm: ['timeout', 'unavailable', 'bad_response'],
       nbrb: ['timeout', 'unavailable', 'bad_response', 'saved_rate_used'],
       mail: ['send_failed', 'timeout'],
-      stripe: ['webhook_bad_signature', 'api_error', 'timeout'],
+      stripe: [
+        'webhook_bad_signature',
+        'api_error',
+        'timeout',
+        'refund_failed',
+        'refund_discrepancy',
+      ],
       server: ['internal_error'],
     });
   });

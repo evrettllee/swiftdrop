@@ -16,12 +16,16 @@ import {
   fillPackage,
   TEST_PACKAGE,
 } from '../support/client/checkout';
+import { stubEstimatePrice, waitForReadySummary } from '../support/client/checkout-price';
 import { buildStubSavedAddress, stubSavedAddressesApi } from '../support/client/saved-addresses';
 import { openRoleCabinet } from '../support/collapsible-sidebar';
 import { stubMapbox, TEST_ADDRESSES } from '../support/mapbox';
 
+const STUB_ESTIMATE_PRICE = 9.23;
+
 test.beforeEach(async ({ page }) => {
   await stubMapbox(page);
+  await stubEstimatePrice(page, STUB_ESTIMATE_PRICE);
 });
 
 test('should clear coordinates on manual edit, preserve state on 422 zone error, and keep saved address if checkout fails', async ({
@@ -42,15 +46,30 @@ test('should clear coordinates on manual edit, preserve state on 422 zone error,
   ]);
 
   await page.goto(APP_ROUTES.ORDER_NEW);
-  const pickupGroup = page.getByRole('group', { name: ROUTE_POINT_LABELS[ROUTE_POINT.PICKUP], exact: true });
-  const deliveryGroup = page.getByRole('group', { name: ROUTE_POINT_LABELS[ROUTE_POINT.DELIVERY], exact: true });
+  const pickupGroup = page.getByRole('group', {
+    name: ROUTE_POINT_LABELS[ROUTE_POINT.PICKUP],
+    exact: true,
+  });
+  const deliveryGroup = page.getByRole('group', {
+    name: ROUTE_POINT_LABELS[ROUTE_POINT.DELIVERY],
+    exact: true,
+  });
 
   await pickupGroup.getByRole('button', { name: CHECKOUT_SAVED_ADDRESS_TEXTS.TRIGGER }).click();
-  await page.getByRole('dialog', { name: CHECKOUT_SAVED_ADDRESS_TEXTS.POPOVER_LABEL }).getByRole('button', { name: /Дача/ }).click();
+  await page
+    .getByRole('dialog', { name: CHECKOUT_SAVED_ADDRESS_TEXTS.POPOVER_LABEL })
+    .getByRole('button', { name: /Дача/ })
+    .click();
   await expect(pickupGroup.getByLabel(CHECKOUT_SAVE_ADDRESS_TEXTS.LABEL)).toHaveCount(0);
 
-  await chooseAddress(checkoutAddressField(page, ROUTE_POINT.DELIVERY), deliveryGroup, TEST_ADDRESSES.PRITYTSKOGO);
-  await deliveryGroup.getByLabel(CHECKOUT_SAVE_ADDRESS_TEXTS.LABEL).setChecked(true, { force: true });
+  await chooseAddress(
+    checkoutAddressField(page, ROUTE_POINT.DELIVERY),
+    deliveryGroup,
+    TEST_ADDRESSES.PRITYTSKOGO,
+  );
+  await deliveryGroup
+    .getByLabel(CHECKOUT_SAVE_ADDRESS_TEXTS.LABEL)
+    .setChecked(true, { force: true });
 
   await fillPackage(page, TEST_PACKAGE);
   await page.getByLabel(CHECKOUT_TEXTS.RECIPIENT_PHONE, { exact: true }).fill('+375291234567');
@@ -60,6 +79,8 @@ test('should clear coordinates on manual edit, preserve state on 422 zone error,
       json: { message: 'Адрес за пределами зоны доставки' },
     }),
   );
+
+  await waitForReadySummary(page);
 
   await page.getByRole('button', { name: CHECKOUT_TEXTS.SUBMIT }).click();
   await expect(page.getByText('Адрес за пределами зоны доставки')).toBeVisible();
@@ -78,7 +99,9 @@ test('should clear coordinates on manual edit, preserve state on 422 zone error,
   await page.setViewportSize({ width: 375, height: 844 });
   await deliveryGroup.getByRole('button', { name: CHECKOUT_SAVED_ADDRESS_TEXTS.TRIGGER }).click();
   await expect(
-    page.getByRole('dialog', { name: CHECKOUT_SAVED_ADDRESS_TEXTS.sheetTitle(ROUTE_POINT.DELIVERY) }),
+    page.getByRole('dialog', {
+      name: CHECKOUT_SAVED_ADDRESS_TEXTS.sheetTitle(ROUTE_POINT.DELIVERY),
+    }),
   ).toBeVisible();
 });
 
@@ -89,8 +112,14 @@ test('should deduplicate same pickup and delivery save and continue checkout whe
   const api = await stubSavedAddressesApi(page, []);
 
   await page.goto(APP_ROUTES.ORDER_NEW);
-  const pickupGroup = page.getByRole('group', { name: ROUTE_POINT_LABELS[ROUTE_POINT.PICKUP], exact: true });
-  const deliveryGroup = page.getByRole('group', { name: ROUTE_POINT_LABELS[ROUTE_POINT.DELIVERY], exact: true });
+  const pickupGroup = page.getByRole('group', {
+    name: ROUTE_POINT_LABELS[ROUTE_POINT.PICKUP],
+    exact: true,
+  });
+  const deliveryGroup = page.getByRole('group', {
+    name: ROUTE_POINT_LABELS[ROUTE_POINT.DELIVERY],
+    exact: true,
+  });
 
   await pickupGroup.getByRole('button', { name: CHECKOUT_SAVED_ADDRESS_TEXTS.TRIGGER }).click();
   await expect(
@@ -100,10 +129,20 @@ test('should deduplicate same pickup and delivery save and continue checkout whe
   ).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await chooseAddress(checkoutAddressField(page, ROUTE_POINT.PICKUP), pickupGroup, TEST_ADDRESSES.SVERDLOVA);
-  await chooseAddress(checkoutAddressField(page, ROUTE_POINT.DELIVERY), deliveryGroup, TEST_ADDRESSES.SVERDLOVA);
+  await chooseAddress(
+    checkoutAddressField(page, ROUTE_POINT.PICKUP),
+    pickupGroup,
+    TEST_ADDRESSES.SVERDLOVA,
+  );
+  await chooseAddress(
+    checkoutAddressField(page, ROUTE_POINT.DELIVERY),
+    deliveryGroup,
+    TEST_ADDRESSES.SVERDLOVA,
+  );
   await pickupGroup.getByLabel(CHECKOUT_SAVE_ADDRESS_TEXTS.LABEL).setChecked(true, { force: true });
-  await deliveryGroup.getByLabel(CHECKOUT_SAVE_ADDRESS_TEXTS.LABEL).setChecked(true, { force: true });
+  await deliveryGroup
+    .getByLabel(CHECKOUT_SAVE_ADDRESS_TEXTS.LABEL)
+    .setChecked(true, { force: true });
 
   await fillPackage(page, TEST_PACKAGE);
   await page.getByLabel(CHECKOUT_TEXTS.RECIPIENT_PHONE, { exact: true }).fill('+375291234567');
@@ -119,6 +158,8 @@ test('should deduplicate same pickup and delivery save and continue checkout whe
     orderCalls += 1;
     return route.fulfill({ status: ORDER_CREATED_STATUS, json: { orderId: 901 } });
   });
+
+  await waitForReadySummary(page);
 
   await page.getByRole('button', { name: CHECKOUT_TEXTS.SUBMIT }).click();
   await expect(page.getByText(CHECKOUT_SAVE_ADDRESS_TEXTS.LIMIT_TITLE)).toBeVisible();

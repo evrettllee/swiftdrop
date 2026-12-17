@@ -1,38 +1,62 @@
 import type { Database } from '@/database/database.module';
 import type { PaymentGateway } from '../contracts/payment-gateway.contract';
-import type { PendingPaymentOutcome } from '../types/payments.types';
+import { ORDER_REFUND } from '../constants/payments.constants';
+import type { OrderRefund, PendingPaymentOutcome } from '../types/payments.types';
 import { PaymentCancellationService } from './payment-cancellation.service';
 import type { PaymentRefundService } from './payment-refund.service';
 import type { PaymentSettlementService } from './payment-settlement.service';
 
-function setUp(pending: PendingPaymentOutcome[], refundedCount: number) {
-  const refundOrderPayments = jest.fn().mockResolvedValue(refundedCount);
+function setUp(pending: PendingPaymentOutcome[], paidRefund: OrderRefund) {
+  const refundOrderPaymentsSummary = jest.fn().mockResolvedValue(paidRefund);
   const service = new PaymentCancellationService(
-    {} as Database,
+    {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            orderBy: () => Promise.resolve(pending.map((_, index) => ({ paymentId: index + 1 }))),
+            limit: () => Promise.resolve([]),
+          }),
+        }),
+      }),
+    } as unknown as Database,
     {} as PaymentGateway,
-    { refundOrderPayments } as unknown as PaymentRefundService,
+    { refundOrderPaymentsSummary } as unknown as PaymentRefundService,
     {} as PaymentSettlementService,
   );
-  jest.spyOn(service, 'releasePendingPayments').mockResolvedValue(pending);
+  let callIndex = 0;
 
-  return { service, refundOrderPayments };
+  jest.spyOn(service, 'reconcilePendingPayment').mockImplementation(() => {
+    const outcome = pending[callIndex];
+
+    callIndex += 1;
+
+    return Promise.resolve({
+      pendingOutcome: outcome,
+      refundEffect:
+        outcome === 'refunded' ? 'refunded' : outcome === 'left_pending' ? 'pending' : null,
+    });
+  });
+
+  return { service, refundOrderPaymentsSummary };
 }
 
 describe('PaymentCancellationService.releaseOrderPayments', () => {
   it.each([
-    [[], 0, 'none'],
-    [['failed'], 0, 'none'],
-    [[], 1, 'refunded'],
-    [['refunded'], 0, 'refunded'],
-    [['left_pending'], 0, 'pending'],
-    [['left_pending'], 1, 'pending'],
+    [[], ORDER_REFUND.NONE, ORDER_REFUND.NONE],
+    [['failed'], ORDER_REFUND.NONE, ORDER_REFUND.NONE],
+    [[], ORDER_REFUND.REFUNDED, ORDER_REFUND.REFUNDED],
+    [['refunded'], ORDER_REFUND.NONE, ORDER_REFUND.REFUNDED],
+    [['left_pending'], ORDER_REFUND.NONE, ORDER_REFUND.PENDING],
+    [['left_pending'], ORDER_REFUND.REFUNDED, ORDER_REFUND.PENDING],
+    [[], ORDER_REFUND.REQUIRES_ACTION, ORDER_REFUND.REQUIRES_ACTION],
+    [['left_pending'], ORDER_REFUND.FAILED, ORDER_REFUND.FAILED],
   ] as const)(
-    'should sum up the pending payments %j and %s refunds as %s',
-    async (pending, refundedCount, refund) => {
-      const { service, refundOrderPayments } = setUp([...pending], refundedCount);
+    'should combine pending outcomes %j and paid refund %s into %s',
+    async (pending, paidRefund, expected) => {
+      const { service, refundOrderPaymentsSummary } = setUp([...pending], paidRefund);
 
-      await expect(service.releaseOrderPayments(42)).resolves.toBe(refund);
-      expect(refundOrderPayments).toHaveBeenCalledWith(42);
+      await expect(service.releaseOrderPayments(42)).resolves.toBe(expected);
+      expect(refundOrderPaymentsSummary).toHaveBeenCalledWith(42, undefined);
     },
   );
 });

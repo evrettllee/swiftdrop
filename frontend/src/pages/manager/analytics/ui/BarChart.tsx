@@ -16,6 +16,7 @@ const GAP_STEPS = [
 const SEGMENT_CLASSES: Record<SegmentKind, string> = {
   delivered: 'bg-accent',
   cancelled: 'bg-danger',
+  rejected: 'bg-warning',
   progress: 'border-[1.5px] border-b-0 border-dashed border-accent bg-selected',
 };
 

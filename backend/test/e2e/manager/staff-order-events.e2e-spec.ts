@@ -119,7 +119,10 @@ describe('Staff order events (e2e)', () => {
 
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
 
-    expect(await received).toMatchObject({ orderId, status: ORDER_STATUS.CONFIRMED });
+    expect(await received).toMatchObject({
+      orderId,
+      status: ORDER_STATUS.AWAITING_CONFIRMATION,
+    });
     await expectNothingLeaked();
   });
 

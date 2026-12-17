@@ -34,6 +34,11 @@ export const MANAGER_MAP_TEXTS = {
   NOBODY_TITLE: 'Курьеров на линии нет',
   NOBODY_TEXT: 'Здесь появятся курьеры, которые вышли на линию.',
   NO_VEHICLE: 'Нет транспорта',
+  ZONES_LAYER_LABEL: 'Зоны обслуживания',
+  ZONES_LOADING: 'Загружаем зоны обслуживания…',
+  ZONES_EMPTY: 'Нет активных зон обслуживания',
+  ZONES_PARTIAL_FAILED: 'Показаны не все зоны обслуживания',
+  ZONES_LOAD_FAILED: 'Не удалось загрузить зоны обслуживания',
 } as const;
 
 export const FILTER_LABELS: Record<MapFilter, string> = {

@@ -25,11 +25,12 @@ export function businessPayload(from: string, to: string) {
       averageCheck: { value: 15.42, previous: 14.9 },
       refunds: { value: { amount: 41.2, orders: 3 }, previous: { amount: 28, orders: 2 } },
     },
-    funnel: { created: 340, paid: 318, courierAssigned: 309, delivered: 289 },
+    funnel: { created: 340, paid: 318, confirmed: 315, courierAssigned: 309, delivered: 289 },
     losses: {
       unpaidExpired: 17,
       cancelledBeforePayment: 5,
       cancelledAfterPayment: { client: 9, system: 3, staff: 1 },
+      rejected: 3,
       inProgress: 16,
     },
     revenueByDay: days.map((date, index) => ({

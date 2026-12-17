@@ -3,6 +3,7 @@ import { TextArea } from '@/shared/ui/textarea';
 import { ASSIGN_TEXTS, counterLabel } from '../config/texts';
 
 type ReasonFieldProps = {
+  label?: string;
   value: string;
   hint: string;
   error?: string;
@@ -11,6 +12,7 @@ type ReasonFieldProps = {
 };
 
 export function ReasonField({
+  label = ASSIGN_TEXTS.REASON,
   value,
   hint,
   error,
@@ -19,7 +21,7 @@ export function ReasonField({
 }: ReasonFieldProps) {
   return (
     <TextArea
-      label={ASSIGN_TEXTS.REASON}
+      label={label}
       value={value}
       maxLength={ACTION_REASON_MAX_LENGTH}
       hint={hint}

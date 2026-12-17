@@ -13,6 +13,7 @@ const PANEL_CLASS =
 const LEGEND = [
   { label: CHART_TEXTS.DELIVERED, className: 'bg-accent' },
   { label: CHART_TEXTS.CANCELLED, className: 'bg-danger' },
+  { label: CHART_TEXTS.REJECTED, className: 'bg-warning' },
   {
     label: CHART_TEXTS.IN_PROGRESS,
     className: 'border-[1.5px] border-dashed border-accent bg-selected',

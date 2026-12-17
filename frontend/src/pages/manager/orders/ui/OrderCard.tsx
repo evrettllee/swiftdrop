@@ -37,11 +37,10 @@ export function OrderCard({ order, now, isAttention, onAction }: OrderCardProps)
             {formatShortDateTime(order.createdAt)}
           </p>
         </div>
-        {isAttention ? (
-          <WaitingTime order={order} now={now} withPrefix />
-        ) : (
+        <div className="flex flex-col items-end gap-1">
           <OrderStatusBadge status={order.status} audience={STATUS_AUDIENCE.STAFF} />
-        )}
+          {isAttention ? <WaitingTime order={order} now={now} withPrefix /> : null}
+        </div>
       </div>
       <p className="text-small">
         {order.client.name}

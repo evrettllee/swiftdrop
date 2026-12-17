@@ -11,7 +11,7 @@ import { AUTH_TEXTS } from '../config/texts';
 import { LegalLinks } from './LegalLinks';
 
 type OAuthButtonsProps = {
-  // The consent note is shown on registration only.
+  // The consent note is shown on login only.
   showConsent?: boolean;
 };
 
@@ -22,7 +22,7 @@ function GoogleMark() {
       height={ICON_SIZE.MEDIUM}
       viewBox="0 0 24 24"
       aria-hidden="true"
-      className="me-1"
+      className="me-1 shrink-0"
     >
       <path
         fill={GOOGLE_BRAND_COLORS.BLUE}
@@ -48,7 +48,7 @@ function YandexMark() {
   return (
     <span
       aria-hidden="true"
-      className="me-1 flex size-5 items-center justify-center rounded-full text-small leading-none font-bold"
+      className="me-1 flex size-5 shrink-0 items-center justify-center rounded-full text-small leading-none font-bold"
       style={{ backgroundColor: YANDEX_BRAND_COLOR, color: YANDEX_MARK_TEXT_COLOR }}
     >
       {YANDEX_MARK_LETTER}
@@ -76,8 +76,8 @@ export function OAuthButtons({ showConsent = false }: OAuthButtonsProps) {
         {AUTH_TEXTS.OAUTH_YANDEX}
       </LinkButton>
       {showConsent ? (
-        <p className="text-small text-fg-secondary">
-          {AUTH_TEXTS.OAUTH_CONSENT} <LegalLinks />
+        <p className="w-full pt-1 text-center text-small text-fg-secondary">
+          {AUTH_TEXTS.OAUTH_CONSENT} <LegalLinks />.
         </p>
       ) : null}
     </div>
