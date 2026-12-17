@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ORDER_STATUS } from '../../src/shared/api/endpoints/order';
 import { FIXED_NOW, fromFixedNow, runClockFromFixedNow } from '../support/clock';
+import { SOCKET_EVENT_BATCH_DELAY_MS } from '../../src/shared/realtime/event-batch';
 import {
   awaitingOrder,
   MANAGER_ORDER_ID,
@@ -49,9 +50,7 @@ test('should display dual manager countdowns on confirmed, hide auto-search past
   await expect(page.getByText(/До автоматической отмены: 10:[234]\d/)).toBeVisible();
   await expect(page.getByText('Ждём ответ: Дмитрий Соколов.')).toBeVisible();
 
-  const currentMs = await page.evaluate(() => Date.now());
-  const msPastAuto = FIXED_NOW.getTime() + AUTO_WINDOW_MS - currentMs + 1_000;
-  await page.clock.runFor(msPastAuto);
+  await page.clock.pauseAt(fromFixedNow(AUTO_WINDOW_MS + 1_000));
   await expect(page.getByText(/До окончания автоматического поиска:/)).toHaveCount(0);
   await expect(page.getByText('До автоматической отмены: 09:59')).toBeVisible();
   await expect(page.getByText('Ждём ответ: Дмитрий Соколов.')).toBeVisible();
@@ -71,7 +70,14 @@ test('should display dual manager countdowns on confirmed, hide auto-search past
     },
     actionsExpireAt: fromFixedNow(ABSOLUTE_WINDOW_MS).toISOString(),
   };
+  const requestsBeforeTransition = orderStub.orderRequests.length;
   pushOrderEvent(orderStub, MANAGER_ORDER_ID);
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(SOCKET_EVENT_BATCH_DELAY_MS / 2);
+      return orderStub.orderRequests.length;
+    })
+    .toBeGreaterThan(requestsBeforeTransition);
 
   await expect(page.getByRole('heading', { name: 'Требуется назначить курьера' })).toBeVisible();
   await expect(page.getByText('До автоматической отмены: 09:59')).toBeVisible();
