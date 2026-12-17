@@ -5,7 +5,10 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { ORDER_NOT_FOUND_MESSAGE } from '@/common/constants/orders.constants';
+import {
+  ORDER_NOT_FOUND_MESSAGE,
+  STAFF_CANCELLABLE_STATUSES,
+} from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import {
   FINISHED_STATUSES,
@@ -32,6 +35,7 @@ export class ManagerOrderCancellationService {
       orderId,
       changedBy: managerUserId,
       comment: reason,
+      allowedStatuses: STAFF_CANCELLABLE_STATUSES,
     });
 
     if (!outcome.cancelled) {

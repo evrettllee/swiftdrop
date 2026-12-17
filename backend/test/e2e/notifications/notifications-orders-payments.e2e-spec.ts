@@ -112,9 +112,10 @@ describe('Order, assignment, delivery, and cancellation notifications (e2e)', ()
       expectedCourierId: courier2.courierProfileId,
       reason: 'Перезапуск',
     }).expect(HttpStatus.OK);
+    const expiredSearchAt = new Date(Date.now() - PAST_SEARCH_MS);
     await db
       .update(orders)
-      .set({ paidAt: new Date(Date.now() - PAST_SEARCH_MS) })
+      .set({ paidAt: expiredSearchAt, confirmedAt: expiredSearchAt })
       .where(eq(orders.orderId, secondOrderId));
     await putAvailability(app, courier1.cookies, { isAvailable: false }).expect(HttpStatus.OK);
     await putAvailability(app, courier2.cookies, { isAvailable: false }).expect(HttpStatus.OK);

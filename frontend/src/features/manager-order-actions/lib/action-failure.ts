@@ -18,6 +18,8 @@ export type ActionFailure = {
 };
 
 const STALE_CODES: ReadonlySet<ActionConflict> = new Set([
+  ACTION_CONFLICT.ORDER_NOT_CONFIRMABLE,
+  ACTION_CONFLICT.ORDER_NOT_REJECTABLE,
   ACTION_CONFLICT.ORDER_NOT_ASSIGNABLE,
   ACTION_CONFLICT.ORDER_NOT_REASSIGNABLE,
   ACTION_CONFLICT.ORDER_NOT_RESTARTABLE,
@@ -45,6 +47,14 @@ function conflictFailure(body: unknown): ActionFailure {
       kind: FAILURE_KIND.CONFLICT,
       title: ERROR_TEXTS.BUSY_TITLE,
       text: ERROR_TEXTS.BUSY_TEXT,
+    };
+  }
+
+  if (conflict.code === ACTION_CONFLICT.MODERATION_DEADLINE_EXPIRED) {
+    return {
+      kind: FAILURE_KIND.STALE,
+      title: ERROR_TEXTS.MODERATION_EXPIRED_TITLE,
+      text: ERROR_TEXTS.STALE_TEXT,
     };
   }
 

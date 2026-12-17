@@ -4,6 +4,7 @@ import type { GeoPoint } from '@/shared/lib/geo';
 import type { RouteLine } from '@/shared/lib/route-lines';
 import { toLatLng } from './lat-lng';
 import { MAP_VIEW_FIT_PADDING, MAP_ZOOM } from './map';
+import { isMapAttached } from './map-lifecycle';
 import { linePoints, linesShapeKey } from './route-bounds';
 
 // The route always fills the map, whatever the size of the map is. `isEnlarged` only fits the
@@ -35,7 +36,11 @@ export function useFitRoute(
       points.push(toLatLng(courier));
     }
 
-    map?.fitBounds(latLngBounds(points), {
+    if (!isMapAttached(map)) {
+      return;
+    }
+
+    map.fitBounds(latLngBounds(points), {
       paddingTopLeft: [MAP_VIEW_FIT_PADDING, MAP_VIEW_FIT_PADDING],
       paddingBottomRight: [paddingRight, paddingBottom],
       maxZoom: MAP_ZOOM.FIT_MAX,

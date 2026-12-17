@@ -4,10 +4,10 @@ import {
   MODERATION_DEADLINE_MS,
 } from '@/common/constants/orders.constants';
 import { ORDER_STATUS_VALUES, type OrderStatus } from '@/common/enums/order-status.enum';
-import { nextActionsChangeAt, toActions, toActor, toPayment } from './order-detail-rules';
+import { nextActionsChangeAt, toActions, toActor } from './order-detail-rules';
+import { isConfirmPaymentBlocked } from './order-detail-payment';
 
 const AT = new Date('2026-10-29T10:00:00.000Z');
-const LATER = new Date('2026-10-29T11:00:00.000Z');
 
 describe('toActor', () => {
   it.each([
@@ -18,38 +18,6 @@ describe('toActor', () => {
     [null, null, 'system'],
   ] as const)('should read the user %s with the role %s as %s', (changedBy, role, actor) => {
     expect(toActor(changedBy, role)).toBe(actor);
-  });
-});
-
-const BASE_PAYMENT = {
-  refundStatus: null,
-  refundRequiresReview: false,
-  refundFailureCode: null,
-} as const;
-
-describe('toPayment', () => {
-  it.each([
-    ['unpaid', [], { state: 'unpaid', paidAt: null, refundedAt: null }],
-    [
-      'paid',
-      [{ status: 'paid', paidAt: AT, refundedAt: null, ...BASE_PAYMENT }],
-      { state: 'paid', paidAt: AT, refundedAt: null },
-    ],
-    [
-      'refunded',
-      [{ status: 'refunded', paidAt: AT, refundedAt: LATER, ...BASE_PAYMENT }],
-      { state: 'refunded', paidAt: AT, refundedAt: LATER },
-    ],
-    [
-      'still paid after second refund',
-      [
-        { status: 'paid', paidAt: AT, refundedAt: null, ...BASE_PAYMENT },
-        { status: 'refunded', paidAt: LATER, refundedAt: LATER, ...BASE_PAYMENT },
-      ],
-      { state: 'paid', paidAt: AT, refundedAt: null },
-    ],
-  ] as const)('should resolve payment state as %s', (_, rows, expected) => {
-    expect(toPayment(rows)).toEqual({ ...expected, ...BASE_PAYMENT });
   });
 });
 
@@ -81,18 +49,20 @@ describe('toActions', () => {
     });
   });
 
+  const LOCKED_ACTIONS = {
+    canConfirm: false,
+    canReject: false,
+    canAssign: false,
+    canReassign: false,
+    canRestartAutoAssign: false,
+    canCancel: false,
+  };
+
   it('should disable moderation once the 5m window expires', () => {
     const paidAt = new Date('2026-10-29T10:00:00.000Z');
     const atDeadline = new Date(paidAt.getTime() + MODERATION_DEADLINE_MS);
 
-    expect(toActions('awaiting_confirmation', paidAt, null, atDeadline)).toEqual({
-      canConfirm: false,
-      canReject: false,
-      canAssign: false,
-      canReassign: false,
-      canRestartAutoAssign: false,
-      canCancel: false,
-    });
+    expect(toActions('awaiting_confirmation', paidAt, null, atDeadline)).toEqual(LOCKED_ACTIONS);
     expect(nextActionsChangeAt('awaiting_confirmation', paidAt, null, paidAt)).toEqual(atDeadline);
     expect(nextActionsChangeAt('awaiting_confirmation', paidAt, null, atDeadline)).toBeNull();
   });
@@ -104,32 +74,28 @@ describe('toActions', () => {
     const beforeDeadline = new Date(paidAt.getTime() + MANUAL_ASSIGNMENT_DEADLINE_MS - 1000);
     const atDeadline = new Date(paidAt.getTime() + MANUAL_ASSIGNMENT_DEADLINE_MS);
 
-    expect(toActions('awaiting_manual_assignment', paidAt, confirmedAt, afterAuto)).toMatchObject({
-      canConfirm: false,
-      canReject: false,
+    expect(toActions('awaiting_manual_assignment', paidAt, confirmedAt, afterAuto)).toEqual({
+      ...LOCKED_ACTIONS,
       canAssign: true,
-      canRestartAutoAssign: false,
       canCancel: true,
     });
-    expect(
-      toActions('awaiting_manual_assignment', paidAt, confirmedAt, beforeDeadline),
-    ).toMatchObject({
+    expect(toActions('awaiting_manual_assignment', paidAt, confirmedAt, beforeDeadline)).toEqual({
+      ...LOCKED_ACTIONS,
       canAssign: true,
-      canRestartAutoAssign: false,
       canCancel: true,
     });
-    expect(toActions('awaiting_manual_assignment', paidAt, confirmedAt, atDeadline)).toMatchObject({
-      canAssign: false,
-      canRestartAutoAssign: false,
+    expect(toActions('awaiting_manual_assignment', paidAt, confirmedAt, atDeadline)).toEqual({
+      ...LOCKED_ACTIONS,
       canCancel: true,
     });
     expect(toActions('courier_assigned', paidAt, confirmedAt, atDeadline)).toEqual({
-      canConfirm: false,
-      canReject: false,
-      canAssign: false,
+      ...LOCKED_ACTIONS,
       canReassign: true,
-      canRestartAutoAssign: false,
       canCancel: true,
+    });
+    expect(toActions('awaiting_confirmation', paidAt, null, paidAt, true)).toEqual({
+      ...LOCKED_ACTIONS,
+      canReject: true,
     });
   });
 
@@ -153,5 +119,27 @@ describe('toActions', () => {
     expect(
       nextActionsChangeAt('awaiting_manual_assignment', null, confirmedAt, beforeAuto),
     ).toBeNull();
+  });
+
+  it('should align confirm payment blocking across paid, review, refunded, ambiguous and pending refund states', () => {
+    const paid = {
+      paymentId: 1,
+      status: 'paid',
+      paidAt: AT,
+      refundedAt: null,
+      refundStatus: null,
+      refundInitiatedAt: null,
+      refundRequiresReview: false,
+      refundFailureCode: null,
+    };
+
+    expect(isConfirmPaymentBlocked([paid], 1, AT)).toBe(false);
+    expect(isConfirmPaymentBlocked([{ ...paid, refundRequiresReview: true }], 1, AT)).toBe(true);
+    expect(isConfirmPaymentBlocked([{ ...paid, refundStatus: 'pending' }], 1, AT)).toBe(true);
+    expect(isConfirmPaymentBlocked([{ ...paid, refundInitiatedAt: AT }], 1, AT)).toBe(true);
+    expect(isConfirmPaymentBlocked([{ ...paid, status: 'refunded' }], 1, AT)).toBe(true);
+    expect(
+      isConfirmPaymentBlocked([paid, { ...paid, paymentId: 2, status: 'refunded' }], null, AT),
+    ).toBe(true);
   });
 });

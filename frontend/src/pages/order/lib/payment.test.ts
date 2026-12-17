@@ -36,6 +36,13 @@ test('should distinguish active paid payment from all refund lifecycle views on 
       }),
     ),
   ).toBe(PAYMENT_VIEW.REFUND_FAILED);
+  expect(
+    getPaymentView(
+      order(ORDER_STATUS.AWAITING_CONFIRMATION, {
+        payment: { ...paid.payment, refundRequiresReview: true },
+      }),
+    ),
+  ).toBe(PAYMENT_VIEW.REVIEW_REQUIRED);
   expect(getPaymentView(order(ORDER_STATUS.CANCELLED, refunded))).toBe(PAYMENT_VIEW.REFUNDED);
 });
 
@@ -51,6 +58,16 @@ test('should show refundedAt only once confirmed refunded and never while refund
     { [ORDER_STATUS.CONFIRMED]: MINUTE, [ORDER_STATUS.CANCELLED]: 20 * MINUTE },
   );
 
+  expect(
+    getPaymentTime(
+      order(
+        ORDER_STATUS.CONFIRMED,
+        { ...paid, paidAt: at(MINUTE), confirmedAt: at(3 * MINUTE) },
+        { [ORDER_STATUS.AWAITING_CONFIRMATION]: MINUTE, [ORDER_STATUS.CONFIRMED]: 3 * MINUTE },
+      ),
+      PAYMENT_VIEW.PAID,
+    ),
+  ).toEqual(confirmedAt);
   expect(
     getPaymentTime(
       order(ORDER_STATUS.CONFIRMED, paid, { [ORDER_STATUS.CONFIRMED]: MINUTE }),

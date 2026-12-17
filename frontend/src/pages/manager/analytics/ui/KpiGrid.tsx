@@ -6,7 +6,7 @@ import { kpiCards } from '../lib/kpi-cards';
 const GRID_CLASS = 'grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-6';
 const CARD_CLASS =
   'flex min-w-0 flex-col gap-1 rounded-lg bg-surface p-4 shadow-md dark:border dark:border-border';
-const SKELETON_CARDS = 6;
+const SKELETON_CARDS = 7;
 
 function KpiSkeleton() {
   return (

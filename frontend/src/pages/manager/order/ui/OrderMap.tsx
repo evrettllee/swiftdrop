@@ -24,8 +24,9 @@ export function OrderMap({ order, tracking }: OrderMapProps) {
   const { courierLeg, courierPosition, isPositionStale } = useTrackingState(tracking);
   const routeLines = useRouteLines(
     async (options) => {
+      const etaVersion = tracking.getEtaVersion();
       const answer = await getManagerOrderRoute(id, options);
-      tracking.applyRoute(answer);
+      tracking.applyRoute(answer, etaVersion);
 
       return answer;
     },

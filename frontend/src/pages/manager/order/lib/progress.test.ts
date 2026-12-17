@@ -85,3 +85,15 @@ test('should end a cancelled order with the stop step and its reason', () => {
     notes: ['Ольга М. · Адрес вне зоны'],
   });
 });
+
+test('should omit awaiting_confirmation step for legacy orders confirmed without moderation history', () => {
+  const legacyOrder = managerOrder({
+    confirmedAt: null,
+    history: [BASE_HISTORY[0], BASE_HISTORY[1]],
+    status: ORDER_STATUS.CONFIRMED,
+  });
+
+  const labels = buildManagerProgress(legacyOrder).map((step) => step.label);
+  expect(labels).not.toContain('На подтверждении');
+  expect(labels).toContain('Подтверждён');
+});

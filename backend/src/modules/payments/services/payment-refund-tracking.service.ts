@@ -33,7 +33,11 @@ export class PaymentRefundTrackingService {
     now: Date = new Date(),
     options: InitiationCheckOptions = {},
   ): Promise<boolean> {
-    if (!options.expectedClaimAt && !options.requireEligibleForNewRefund) {
+    if (
+      !options.expectedClaimAt &&
+      !options.requireEligibleForNewRefund &&
+      !options.requireFreshInitiation
+    ) {
       const updated = await this.db
         .update(payments)
         .set({

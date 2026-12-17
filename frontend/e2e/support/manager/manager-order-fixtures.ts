@@ -32,6 +32,8 @@ export function awaitingOrder() {
     id: MANAGER_ORDER_ID,
     status: ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT as OrderStatus,
     createdAt: minutesAgo(41),
+    paidAt: minutesAgo(40) as string | null,
+    confirmedAt: minutesAgo(40) as string | null,
     statusChangedAt: minutesAgo(35),
     finishedAt: null as string | null,
     estimatedDeliveryAt: null as string | null,
@@ -59,10 +61,32 @@ export function awaitingOrder() {
     history: INITIAL_HISTORY,
     offers: INITIAL_OFFERS,
     tickets: [] as object[],
+    review: null as object | null,
     actions: { ...NO_ACTIONS, canAssign: true, canRestartAutoAssign: true, canCancel: true },
+    serverNow: minutesAgo(0),
+    confirmationExpiresAt: null as string | null,
     autoSearchEndsAt: null as string | null,
     assignmentExpiresAt: null as string | null,
     actionsExpireAt: null as string | null,
+    rejectionReason: null as string | null,
+  };
+}
+
+export function moderationOrder(): RawManagerOrder {
+  const order = awaitingOrder();
+  return {
+    ...order,
+    status: ORDER_STATUS.AWAITING_CONFIRMATION,
+    confirmedAt: null,
+    statusChangedAt: minutesAgo(1),
+    history: [
+      entry(ORDER_STATUS.PENDING, 2, 'client'),
+      entry(ORDER_STATUS.AWAITING_CONFIRMATION, 1),
+    ],
+    offers: [],
+    actions: { ...NO_ACTIONS, canConfirm: true, canReject: true },
+    confirmationExpiresAt: minutesAhead(4),
+    actionsExpireAt: minutesAhead(4),
   };
 }
 
@@ -80,6 +104,8 @@ export function assignedOrder(): RawManagerOrder {
       name: 'Андрей Король',
       phone: '+375293771290',
       vehicle: { type: 'car', brand: 'Renault', model: 'Logan', plate: '4521 KE-7' },
+      ratingAverage: null as number | null,
+      ratingCount: 0,
     },
     history: [
       ...order.history,

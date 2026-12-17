@@ -1,3 +1,4 @@
+import type { OrderTransaction } from '@/common/database/order-status-transition';
 import type { PaymentRefundStatus } from '@/common/enums/payment-refund-status.enum';
 import type {
   CHECKOUT_SESSION_STATUS,
@@ -54,6 +55,16 @@ export type OrderRefund = (typeof ORDER_REFUND)[keyof typeof ORDER_REFUND];
 
 export type RefundProcessingOutcome =
   'refunded' | 'pending' | 'requires_action' | 'failed' | 'skipped';
+
+export type ProcessRefundOptions = {
+  orderTx?: OrderTransaction;
+  checkExistingRefunds?: boolean;
+  allowCreateRefund?: boolean;
+  throwOnTransientFailure?: boolean;
+  allowCancelActiveOrder?: boolean;
+  expectedClaimAt?: Date;
+  now?: Date;
+};
 
 export type PendingPaymentOutcome =
   (typeof PENDING_PAYMENT_OUTCOME)[keyof typeof PENDING_PAYMENT_OUTCOME];

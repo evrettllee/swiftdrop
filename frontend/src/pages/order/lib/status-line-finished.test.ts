@@ -91,5 +91,17 @@ test('should show truthful refund state for a rejected order only when it was pa
       }),
     ).text,
   ).toBe('Возврат средств выполнен.');
+  expect(
+    line(
+      order(ORDER_STATUS.REJECTED, {
+        ...refunded,
+        rejectionReason: 'Товар запрещён к перевозке.',
+      }),
+    ),
+  ).toEqual({
+    icon: 'x-circle',
+    title: 'Заказ отклонён',
+    text: 'Товар запрещён к перевозке. Возврат средств выполнен.',
+  });
   expect(line(order(ORDER_STATUS.REJECTED)).text).toBeNull();
 });

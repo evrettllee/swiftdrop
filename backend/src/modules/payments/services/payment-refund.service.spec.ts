@@ -18,12 +18,14 @@ import { PaymentRefundService } from './payment-refund.service';
 const dialect = new PgDialect({ casing: 'snake_case' });
 const TARGET = {
   paymentId: 5,
+  orderId: 10,
   status: 'paid',
   amountUsd: '3.04',
   stripePaymentId: 'pi_1',
   stripeRefundId: null,
   refundStatus: null,
   refundInitiatedAt: null,
+  refundLastCheckedAt: null,
   refundRequiresReview: false,
 };
 const REFUND = {
@@ -40,7 +42,7 @@ const REFUND = {
 
 function fakeDatabase(payment?: Record<string, unknown>, rows: unknown[] = [{ orderId: 10 }]) {
   const sets: Record<string, unknown>[] = [];
-  const locked = [{ orderId: 10, status: 'paid', orderStatus: 'cancelled', clientId: 99 }];
+  const locked = [{ ...TARGET, orderStatus: 'cancelled', settledPaymentId: null, clientId: 99 }];
   const ret = () => Promise.resolve(rows);
   const sel = {
     from: () => sel,
@@ -72,16 +74,19 @@ function buildService(db: Database) {
   const createInTx = jest.fn().mockResolvedValue([]);
   const publish = jest.fn();
   const failures = { record: jest.fn() } as unknown as ServiceFailuresService;
-  const noti = { createInTx, publish } as unknown as NotificationsService;
-  const txSvc = { run: jest.fn() } as unknown as OrderTransactionsService;
-  const sync = new PaymentRefundSyncService(db, noti, failures, txSvc);
-  const tracking = new PaymentRefundTrackingService(db, failures);
-  return {
-    refunds: new PaymentRefundService(db, gw, sync, tracking),
-    refund,
-    createInTx,
-    publish,
-  };
+  const sync = new PaymentRefundSyncService(
+    db,
+    { createInTx, publish } as unknown as NotificationsService,
+    failures,
+    { run: jest.fn() } as unknown as OrderTransactionsService,
+  );
+  const refunds = new PaymentRefundService(
+    db,
+    gw,
+    sync,
+    new PaymentRefundTrackingService(db, failures),
+  );
+  return { refunds, refund, createInTx, publish };
 }
 
 describe('PaymentRefundService', () => {

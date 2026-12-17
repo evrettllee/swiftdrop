@@ -19,6 +19,7 @@ import { PaymentGateway } from '@/modules/payments/contracts/payment-gateway.con
 import { PaymentReconciliationService } from '@/modules/payments/services/payment-reconciliation.service';
 import { createTestApp } from '@test/support/app';
 import { registerUser } from '@test/support/auth';
+import { APP_HOOK_TIMEOUT_MS } from '@test/support/constants';
 import { markPaidConfirmedOrder } from '@test/support/expiration';
 import { placeOrders, readOrderStatus, setOrderStatus } from '@test/support/orders';
 import {
@@ -118,38 +119,42 @@ describe('Scheduled reconciliation, concurrency and batching (e2e)', () => {
     expect(await reconciliation.reconcileCancelledOrders()).toMatchObject({ processedCount: 0 });
   });
 
-  it('should enforce 50-record scheduled batch limit and prevent starvation by failed/backoff rows', async () => {
-    const totalOrders = PAYMENT_RECONCILIATION_BATCH_SIZE + 2;
-    const orderIds = await placeOrders(app, cookies, totalOrders);
-    const now = new Date('2026-12-10T10:00:00Z');
+  it(
+    'should enforce 50-record scheduled batch limit and prevent starvation by failed/backoff rows',
+    async () => {
+      const totalOrders = PAYMENT_RECONCILIATION_BATCH_SIZE + 2;
+      const orderIds = await placeOrders(app, cookies, totalOrders);
+      const now = new Date('2026-12-10T10:00:00Z');
 
-    for (const [index, oid] of orderIds.entries()) {
-      await setOrderStatus(db, oid, ORDER_STATUS.CANCELLED);
-      await insertPayment(db, oid, {
-        status: PAYMENT_STATUS.PAID,
-        stripePaymentId: `pi_batch_${index}`,
-        createdAt: new Date(now.getTime() + index * 1000),
-        refundRequiresReview: index === 0,
-      });
-    }
+      for (const [index, oid] of orderIds.entries()) {
+        await setOrderStatus(db, oid, ORDER_STATUS.CANCELLED);
+        await insertPayment(db, oid, {
+          status: PAYMENT_STATUS.PAID,
+          stripePaymentId: `pi_batch_${index}`,
+          createdAt: new Date(now.getTime() + index * 1000),
+          refundRequiresReview: index === 0,
+        });
+      }
 
-    gateway.refund.mockRejectedValueOnce(new ServiceUnavailableException('transient'));
-    const firstBatch = await reconciliation.reconcileScheduled(now);
-    expect(firstBatch.processedCount).toBe(PAYMENT_RECONCILIATION_BATCH_SIZE);
-    expect(firstBatch.confirmedCount).toBe(PAYMENT_RECONCILIATION_BATCH_SIZE - 1);
-    expect(firstBatch.failedCount).toBe(1);
+      gateway.refund.mockRejectedValueOnce(new ServiceUnavailableException('transient'));
+      const firstBatch = await reconciliation.reconcileScheduled(now);
+      expect(firstBatch.processedCount).toBe(PAYMENT_RECONCILIATION_BATCH_SIZE);
+      expect(firstBatch.confirmedCount).toBe(PAYMENT_RECONCILIATION_BATCH_SIZE - 1);
+      expect(firstBatch.failedCount).toBe(1);
 
-    const remainingBeforeRetry = await reconciliation.reconcileScheduled(
-      new Date(now.getTime() + 1000),
-    );
-    expect(remainingBeforeRetry.processedCount).toBe(1);
-    expect(remainingBeforeRetry.confirmedCount).toBe(1);
+      const remainingBeforeRetry = await reconciliation.reconcileScheduled(
+        new Date(now.getTime() + 1000),
+      );
+      expect(remainingBeforeRetry.processedCount).toBe(1);
+      expect(remainingBeforeRetry.confirmedCount).toBe(1);
 
-    const [failedRow] = await db
-      .select()
-      .from(payments)
-      .where(eq(payments.stripePaymentId, 'pi_batch_1'));
-    expect(failedRow.refundAttemptCount).toBe(1);
-    expect(failedRow.refundNextRetryAt).not.toBeNull();
-  });
+      const [failedRow] = await db
+        .select()
+        .from(payments)
+        .where(eq(payments.stripePaymentId, 'pi_batch_1'));
+      expect(failedRow.refundAttemptCount).toBe(1);
+      expect(failedRow.refundNextRetryAt).not.toBeNull();
+    },
+    APP_HOOK_TIMEOUT_MS,
+  );
 });

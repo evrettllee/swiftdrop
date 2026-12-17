@@ -1,11 +1,27 @@
-import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
 import { PAYMENT_REFUND_STATUS } from '@/common/enums/payment-refund-status.enum';
 import { PAYMENT_STATUS, type PaymentStatus } from '@/common/enums/payment-status.enum';
 import type { Database } from '@/database/database.module';
 import { orders, payments } from '@/database/schema';
-import { PAYMENT_RECONCILIATION_BATCH_SIZE } from '../constants/payments.constants';
+import {
+  PAYMENT_RECONCILIATION_BATCH_SIZE,
+  REFUND_FAILURE_CODES,
+} from '../constants/payments.constants';
 
 export type ReconcileCandidate = {
   paymentId: number;
@@ -15,17 +31,24 @@ export type ReconcileCandidate = {
   status: PaymentStatus;
   orderStatus: OrderStatus;
   isDuplicatePaid: boolean;
+  ambiguousSettlement?: boolean;
 };
 
 export type ClaimedReconcileCandidate = ReconcileCandidate & {
   claimAt: Date;
 };
 
-const earlierPaidAlias = alias(payments, 'earlier_paid_payments');
+const otherSettledAlias = alias(payments, 'other_settled_payments');
 
-function hasEarlierPaidSql() {
-  return exists(
-    sql`(select 1 from ${payments} as ${earlierPaidAlias} where ${earlierPaidAlias.orderId} = ${payments.orderId} and ${earlierPaidAlias.status} = ${PAYMENT_STATUS.PAID} and ${earlierPaidAlias.paymentId} < ${payments.paymentId})`,
+function hasDuplicateOrUnresolvedPaidSql() {
+  return or(
+    and(isNotNull(orders.settledPaymentId), ne(payments.paymentId, orders.settledPaymentId)),
+    and(
+      isNull(orders.settledPaymentId),
+      exists(
+        sql`(select 1 from ${payments} as ${otherSettledAlias} where ${otherSettledAlias.orderId} = ${payments.orderId} and ${otherSettledAlias.paymentId} <> ${payments.paymentId} and ${otherSettledAlias.status} in (${PAYMENT_STATUS.PAID}, ${PAYMENT_STATUS.REFUNDED}))`,
+      ),
+    ),
   );
 }
 
@@ -40,7 +63,20 @@ function buildEligibleWhere(now: Date, ignoreRetrySchedule: boolean, afterPaymen
   );
   const paidEligible = and(
     eq(payments.status, PAYMENT_STATUS.PAID),
-    eq(payments.refundRequiresReview, false),
+    or(
+      eq(payments.refundRequiresReview, false),
+      and(
+        inArray(orders.status, [ORDER_STATUS.CANCELLED, ORDER_STATUS.REJECTED]),
+        eq(payments.refundFailureCode, REFUND_FAILURE_CODES.AMBIGUOUS_SETTLEMENT),
+        or(
+          isNull(payments.refundStatus),
+          inArray(payments.refundStatus, [
+            PAYMENT_REFUND_STATUS.PENDING,
+            PAYMENT_REFUND_STATUS.REQUIRES_ACTION,
+          ]),
+        ),
+      ),
+    ),
     retryWindow,
     or(
       inArray(orders.status, [ORDER_STATUS.CANCELLED, ORDER_STATUS.REJECTED]),
@@ -49,7 +85,7 @@ function buildEligibleWhere(now: Date, ignoreRetrySchedule: boolean, afterPaymen
         PAYMENT_REFUND_STATUS.REQUIRES_ACTION,
       ]),
       isNotNull(payments.refundInitiatedAt),
-      hasEarlierPaidSql(),
+      hasDuplicateOrUnresolvedPaidSql(),
     ),
   );
   const base = or(pendingCancelled, paidEligible);

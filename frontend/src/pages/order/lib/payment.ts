@@ -1,9 +1,4 @@
-import {
-  isRefundOrderContext,
-  PAYMENT_VIEW,
-  type PaymentView,
-  resolveRefundPaymentView,
-} from '@/entities/order';
+import { PAYMENT_VIEW, resolvePaidPaymentView, type PaymentView } from '@/entities/order';
 import { ORDER_STATUS, type OrderDetails, PAYMENT_STATUS } from '@/shared/api';
 
 export function getPaymentView(order: OrderDetails): PaymentView {
@@ -18,16 +13,19 @@ export function getPaymentView(order: OrderDetails): PaymentView {
   }
 
   if (payment.status === PAYMENT_STATUS.PAID) {
-    return isRefundOrderContext(order.status, payment.refundStatus, payment.refundRequiresReview)
-      ? resolveRefundPaymentView(payment.refundStatus, payment.refundRequiresReview)
-      : PAYMENT_VIEW.PAID;
+    return resolvePaidPaymentView(order.status, payment.refundStatus, payment.refundRequiresReview);
   }
 
   return PAYMENT_VIEW.UNPAID;
 }
 
 function getPaidAt(order: OrderDetails): Date | null {
-  return order.history.find((entry) => entry.status === ORDER_STATUS.CONFIRMED)?.changedAt ?? null;
+  return (
+    order.paidAt ??
+    order.history.find((entry) => entry.status === ORDER_STATUS.AWAITING_CONFIRMATION)?.changedAt ??
+    order.history.find((entry) => entry.status === ORDER_STATUS.CONFIRMED)?.changedAt ??
+    null
+  );
 }
 
 export function getPaymentTime(order: OrderDetails, view: PaymentView): Date | null {

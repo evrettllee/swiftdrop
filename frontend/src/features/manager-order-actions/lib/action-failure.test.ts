@@ -8,6 +8,8 @@ function conflict(body: object): ApiError {
 
 test('should ask to refresh when the order or its courier has changed', () => {
   for (const code of [
+    'ORDER_NOT_CONFIRMABLE',
+    'ORDER_NOT_REJECTABLE',
     'ORDER_NOT_ASSIGNABLE',
     'ORDER_NOT_REASSIGNABLE',
     'ORDER_NOT_RESTARTABLE',
@@ -19,6 +21,10 @@ test('should ask to refresh when the order or its courier has changed', () => {
       title: 'Заказ уже изменился',
     });
   }
+  expect(toActionFailure(conflict({ code: 'MODERATION_DEADLINE_EXPIRED' }))).toMatchObject({
+    kind: 'stale',
+    title: 'Время на подтверждение заказа истекло',
+  });
 });
 
 test('should name why the courier cannot take the order and keep the window open', () => {

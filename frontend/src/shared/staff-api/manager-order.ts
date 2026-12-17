@@ -5,6 +5,7 @@ import {
   dateSchema,
   http,
   type HttpOptions,
+  orderReviewSummarySchema,
   orderStatusSchema,
 } from '@/shared/api';
 import { syncServerClock } from '@/shared/lib/clock';
@@ -27,6 +28,8 @@ export const managerOrderDetailsSchema = z.object({
   id: z.number(),
   status: orderStatusSchema,
   createdAt: dateSchema,
+  paidAt: dateSchema.nullable(),
+  confirmedAt: dateSchema.nullable(),
   statusChangedAt: dateSchema,
   finishedAt: dateSchema.nullable(),
   estimatedDeliveryAt: dateSchema.nullable(),
@@ -49,6 +52,8 @@ export const managerOrderDetailsSchema = z.object({
           plate: z.string().nullable(),
         })
         .nullable(),
+      ratingAverage: z.number().nullable(),
+      ratingCount: z.number(),
     })
     .nullable(),
   recipient: z.object({ name: z.string(), phone: z.string() }),
@@ -103,10 +108,13 @@ export const managerOrderDetailsSchema = z.object({
     }),
   ),
   actions: managerOrderActionsSchema,
-  serverNow: dateSchema.optional(),
-  autoSearchEndsAt: dateSchema.nullable().default(null),
-  assignmentExpiresAt: dateSchema.nullable().default(null),
-  actionsExpireAt: dateSchema.nullable().default(null),
+  review: orderReviewSummarySchema.nullable(),
+  serverNow: dateSchema,
+  confirmationExpiresAt: dateSchema.nullable(),
+  autoSearchEndsAt: dateSchema.nullable(),
+  assignmentExpiresAt: dateSchema.nullable(),
+  actionsExpireAt: dateSchema.nullable(),
+  rejectionReason: z.string().nullable(),
 });
 
 export type ManagerOrderDetails = z.infer<typeof managerOrderDetailsSchema>;

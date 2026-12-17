@@ -116,4 +116,28 @@ describe('Order cancellation with payments (e2e)', () => {
     expect(gateway.expireCheckoutSession).not.toHaveBeenCalled();
     expect(gateway.refund).not.toHaveBeenCalled();
   });
+
+  it('should refund all paid charges on a cancelled historical order even when settledPaymentId is null', async () => {
+    await db
+      .update(orders)
+      .set({ status: ORDER_STATUS.CONFIRMED, settledPaymentId: null })
+      .where(eq(orders.orderId, orderId));
+    const p1 = await insertPayment(db, orderId, {
+      status: PAYMENT_STATUS.PAID,
+      stripePaymentId: 'pi_h1',
+    });
+    const p2 = await insertPayment(db, orderId, {
+      status: PAYMENT_STATUS.PAID,
+      stripePaymentId: 'pi_h2',
+    });
+
+    await cancelOrder(app, cookies, orderId).expect(HttpStatus.OK);
+
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CANCELLED);
+    expect(await readPaymentStatus(db, p1)).toBe(PAYMENT_STATUS.REFUNDED);
+    expect(await readPaymentStatus(db, p2)).toBe(PAYMENT_STATUS.REFUNDED);
+    expect(gateway.refund).toHaveBeenCalledTimes(2);
+    expect(gateway.refund).toHaveBeenCalledWith('pi_h1');
+    expect(gateway.refund).toHaveBeenCalledWith('pi_h2');
+  });
 });

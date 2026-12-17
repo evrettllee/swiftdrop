@@ -117,6 +117,19 @@ export class PaymentReconciliationService {
     summary: ReconciliationSummary,
     failedOrders: Set<number>,
   ): Promise<void> {
+    if (candidate.ambiguousSettlement) {
+      await this.refunds.escalateAmbiguousSettlement(
+        candidate.paymentId,
+        candidate.orderId,
+        now,
+        candidate.claimAt,
+      );
+      summary.processedCount += 1;
+      summary.failedCount += 1;
+      failedOrders.add(candidate.orderId);
+      return;
+    }
+
     if (candidate.status === PAYMENT_STATUS.PENDING) {
       const result = await this.cancellation.reconcilePendingPayment(
         candidate,

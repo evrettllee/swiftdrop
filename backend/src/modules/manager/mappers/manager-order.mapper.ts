@@ -1,6 +1,6 @@
 import { fullPersonName } from '@/common/utils/person-name';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
-import type { PaymentState } from '../constants/manager-orders.constants';
+import { type PaymentState, PAYMENT_STATE } from '../constants/manager-orders.constants';
 import type { ManagerOrderListItem, ManagerOrderStreet } from '../types/manager-orders.types';
 import { nextActionsChangeAt, toActions } from '../utils/order-detail-rules';
 
@@ -21,6 +21,7 @@ export type ManagerOrderRow = {
   courier: PersonName | null;
   fragile: boolean;
   paymentState: PaymentState;
+  confirmBlocked?: boolean;
 };
 
 function fullName({ firstName, lastName }: PersonName): string {
@@ -45,7 +46,13 @@ export function toManagerOrderListItem(
         : { id: row.courierId, name: fullName(row.courier) },
     fragile: row.fragile,
     paymentState: row.paymentState,
-    actions: toActions(row.status, row.paidAt, row.confirmedAt, now),
+    actions: toActions(
+      row.status,
+      row.paidAt,
+      row.confirmedAt,
+      now,
+      row.confirmBlocked ?? row.paymentState !== PAYMENT_STATE.PAID,
+    ),
     actionsExpireAt: nextActionsChangeAt(row.status, row.paidAt, row.confirmedAt, now),
   };
 }

@@ -25,7 +25,9 @@ test('should show the counts of the tabs and switch the tab through the address'
   await tabs.getByRole('tab', { name: /^Требуют внимания\s*3$/ }).click();
 
   await expect(page).toHaveURL(/\?status=attention$/);
-  await expect(page.getByRole('columnheader', { name: 'Ждёт назначения' })).toBeVisible();
+  await expect(
+    page.getByRole('columnheader', { name: MANAGER_ORDERS_TEXTS.COLUMN_WAITING }),
+  ).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Курьер' })).toHaveCount(0);
   await expect(page.getByRole('combobox', { name: 'Сортировка' })).toHaveValue(
     'statusChangedAt:asc',

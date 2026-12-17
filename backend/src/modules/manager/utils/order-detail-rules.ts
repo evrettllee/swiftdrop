@@ -7,7 +7,6 @@ import {
   STAFF_REASSIGNABLE_STATUSES,
 } from '@/common/constants/orders.constants';
 import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
-import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { ROLE, type RoleName } from '@/common/enums/role.enum';
 import {
   activeAutoSearchEndsAt,
@@ -16,9 +15,8 @@ import {
   isManualAssignmentExpired,
   isModerationExpired,
 } from '@/common/utils/order-assignment-deadline';
-import { ORDER_ACTOR, type OrderActor, PAYMENT_STATE } from '../constants/manager-orders.constants';
-import type { ManagerOrderActions, ManagerOrderPayment } from '../dto/manager-order-details.dto';
-import type { SettledPaymentRow } from './manager-order-related-queries';
+import { ORDER_ACTOR, type OrderActor } from '../constants/manager-orders.constants';
+import type { ManagerOrderActions } from '../dto/manager-order-details.dto';
 
 function isIn(statuses: readonly OrderStatus[], status: OrderStatus): boolean {
   return statuses.includes(status);
@@ -29,13 +27,14 @@ export function toActions(
   paidAt: Date | null = null,
   confirmedAt: Date | null = null,
   now: Date = new Date(),
+  confirmBlocked: boolean = false,
 ): ManagerOrderActions {
   const moderationExpired = isModerationExpired(paidAt, now);
   const deadlineExpired = paidAt === null || isManualAssignmentExpired(paidAt, now);
   const autoSearchExpired = isAutoSearchExpired(paidAt, confirmedAt, now);
 
   return {
-    canConfirm: isIn(STAFF_MODERATION_STATUSES, status) && !moderationExpired,
+    canConfirm: isIn(STAFF_MODERATION_STATUSES, status) && !moderationExpired && !confirmBlocked,
     canReject: isIn(STAFF_MODERATION_STATUSES, status) && !moderationExpired,
     canAssign: isIn(STAFF_ASSIGNABLE_STATUSES, status) && confirmedAt !== null && !deadlineExpired,
     canReassign: isIn(STAFF_REASSIGNABLE_STATUSES, status),
@@ -81,39 +80,4 @@ export function toActor(changedBy: number | null, role: RoleName | null): OrderA
   }
 
   return role === ROLE.COURIER ? ORDER_ACTOR.COURIER : ORDER_ACTOR.STAFF;
-}
-
-export function toPayment(rows: readonly SettledPaymentRow[]): ManagerOrderPayment {
-  const paid = rows.find((row) => row.status === PAYMENT_STATUS.PAID);
-
-  if (paid) {
-    return {
-      state: PAYMENT_STATE.PAID,
-      paidAt: paid.paidAt,
-      refundedAt: null,
-      refundStatus: paid.refundStatus ?? null,
-      refundRequiresReview: paid.refundRequiresReview ?? false,
-      refundFailureCode: paid.refundFailureCode ?? null,
-    };
-  }
-
-  const refunded = rows.findLast((row) => row.status === PAYMENT_STATUS.REFUNDED);
-
-  return refunded
-    ? {
-        state: PAYMENT_STATE.REFUNDED,
-        paidAt: refunded.paidAt,
-        refundedAt: refunded.refundedAt,
-        refundStatus: refunded.refundStatus ?? null,
-        refundRequiresReview: refunded.refundRequiresReview ?? false,
-        refundFailureCode: refunded.refundFailureCode ?? null,
-      }
-    : {
-        state: PAYMENT_STATE.UNPAID,
-        paidAt: null,
-        refundedAt: null,
-        refundStatus: null,
-        refundRequiresReview: false,
-        refundFailureCode: null,
-      };
 }

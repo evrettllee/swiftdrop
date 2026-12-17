@@ -1,15 +1,16 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, eq, or } from 'drizzle-orm';
+import { asc, eq, or } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { orders, payments } from '@/database/schema';
-import { KEPT_PAID_PAYMENTS } from '../constants/payments.constants';
+import { REFUND_FAILURE_CODES } from '../constants/payments.constants';
 import { PaymentGateway } from '../contracts/payment-gateway.contract';
 import type { RefundEvent } from '../types/payments.types';
 import { shouldIgnoreStaleWebhook, validateRefundForPayment } from '../utils/refund-validation';
+import { resolveOrEscalateExcessPayments } from '../utils/settled-payment-resolution';
 import { PaymentRefundSyncService } from './payment-refund-sync.service';
 import { PaymentRefundTrackingService } from './payment-refund-tracking.service';
 import { PaymentRefundService } from './payment-refund.service';
@@ -124,13 +125,21 @@ export class PaymentRefundWebhookService {
   }
 
   private async refundExcessOrderPayments(orderId: number): Promise<void> {
-    const paid = await this.db
-      .select({ paymentId: payments.paymentId })
-      .from(payments)
-      .where(and(eq(payments.orderId, orderId), eq(payments.status, PAYMENT_STATUS.PAID)))
-      .orderBy(asc(payments.paymentId));
+    const excessIds = await resolveOrEscalateExcessPayments(
+      this.db,
+      orderId,
+      (id, code, msg) => this.tracking.escalateDiscrepancy(id, code, msg),
+      REFUND_FAILURE_CODES.AMBIGUOUS_SETTLEMENT,
+    );
 
-    for (const { paymentId } of paid.slice(KEPT_PAID_PAYMENTS)) {
+    if (excessIds === null) {
+      this.logger.warn(
+        `Ambiguous historical settlement on order ${orderId}; refusing payment_id duplicate refund`,
+      );
+      return;
+    }
+
+    for (const paymentId of excessIds) {
       this.logger.warn(`Payment ${paymentId} is a second payment of order ${orderId}, refunding`);
       await this.refundPaymentSafely(paymentId);
     }

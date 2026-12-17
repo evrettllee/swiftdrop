@@ -5,6 +5,7 @@ import {
   readOrderPriceChangeNotice,
   useExpiredOrderRefresh,
 } from '@/entities/order';
+import { ORDER_STATUS } from '@/shared/api';
 import { LIST_STATUS } from '@/shared/config';
 import { APP_ROUTES, ORDER_ID_PARAM, parsePositiveRouteId } from '@/shared/routes';
 import { Button, LinkButton } from '@/shared/ui/button';
@@ -36,9 +37,14 @@ function OrderDetailsScreen({ orderId }: { orderId: number }) {
   const details = useOrderDetails(orderId);
   const paymentReturn = usePaymentReturn(details.order, details.reload);
   const status = details.order?.status ?? null;
+  const isModerating = status === ORDER_STATUS.AWAITING_CONFIRMATION;
   const isSearching = status !== null && ORDER_SEARCHING_STATUSES.includes(status);
-  const expiresAt = isSearching ? (details.order?.assignmentExpiresAt ?? null) : null;
-  useExpiredOrderRefresh(expiresAt, expiresAt, isSearching, details.refresh);
+  const expiresAt = isModerating
+    ? (details.order?.confirmationExpiresAt ?? null)
+    : isSearching
+      ? (details.order?.assignmentExpiresAt ?? null)
+      : null;
+  useExpiredOrderRefresh(expiresAt, expiresAt, isModerating || isSearching, details.refresh);
   const { courier, deliveryCode, refresh: refreshCourier } = useOrderCourier(orderId, status);
   const refreshReviewContext = () => {
     details.refresh();

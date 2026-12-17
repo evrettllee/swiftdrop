@@ -1,5 +1,6 @@
 import { CheckCircleIcon, type Icon, WarningCircleIcon, XCircleIcon } from '@phosphor-icons/react';
 import { ORDER_SEARCHING_STATUSES, type OrderTracking, useTrackingState } from '@/entities/order';
+import { ORDER_STATUS } from '@/shared/api';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { useMinuteNow } from '@/shared/lib/clock';
 import type { ManagerOrderDetails } from '@/shared/staff-api';
@@ -46,7 +47,10 @@ function DefaultOrderStatusLine({ order, tracking, className = '' }: OrderStatus
 }
 
 export function OrderStatusLine(props: OrderStatusLineProps) {
-  if (ORDER_SEARCHING_STATUSES.includes(props.order.status)) {
+  if (
+    props.order.status === ORDER_STATUS.AWAITING_CONFIRMATION ||
+    ORDER_SEARCHING_STATUSES.includes(props.order.status)
+  ) {
     return <ManagerSearchStatusLine order={props.order} className={props.className} />;
   }
 

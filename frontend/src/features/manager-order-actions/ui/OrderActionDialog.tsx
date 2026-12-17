@@ -3,6 +3,8 @@ import { ORDER_ACTION, type OrderAction } from '../config/actions';
 import type { StaffOrderTarget } from '../model/order-target';
 import { AssignCourierDialog } from './AssignCourierDialog';
 import { CancelOrderDialog } from './CancelOrderDialog';
+import { ConfirmOrderDialog } from './ConfirmOrderDialog';
+import { RejectOrderDialog } from './RejectOrderDialog';
 import { RestartAssignmentDialog } from './RestartAssignmentDialog';
 
 type OrderActionDialogProps = {
@@ -49,6 +51,10 @@ export function OrderActionDialog({
   const props = { target: shownTarget, isOpen, isActionValid, onClose, onChanged };
 
   switch (shownAction) {
+    case ORDER_ACTION.CONFIRM:
+      return <ConfirmOrderDialog key={session.id} {...props} />;
+    case ORDER_ACTION.REJECT:
+      return <RejectOrderDialog key={session.id} {...props} />;
     case ORDER_ACTION.ASSIGN:
     case ORDER_ACTION.REASSIGN:
       return (

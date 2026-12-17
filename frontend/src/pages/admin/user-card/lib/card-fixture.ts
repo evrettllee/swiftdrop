@@ -25,6 +25,8 @@ export function cardFixture(overrides: Partial<AdminUserCard> = {}): AdminUserCa
       cancelledCount: 3,
       isAvailable: false,
       activeOrderId: null,
+      ratingAverage: null,
+      ratingCount: 0,
     },
     orders: { total: 151, delivered: 148, cancelled: 3, recent: [] },
     history: [],

@@ -4,6 +4,7 @@ import type { ManagerOrderListItem } from '../../../src/shared/staff-api/manager
 import {
   STAFF_ASSIGNABLE_STATUSES,
   STAFF_CANCELLABLE_STATUSES,
+  STAFF_MODERATION_STATUSES,
 } from '../../../src/shared/staff-api/manager-actions-params';
 import { type AppSocketStub } from '../app-socket';
 import { openAsManager, type CountsStub } from './manager';
@@ -41,6 +42,8 @@ export function buildOrder(index: number, status: OrderStatus = ORDER_STATUS.CON
     fragile: false,
     paymentState: 'paid',
     actions: {
+      canConfirm: STAFF_MODERATION_STATUSES.includes(status),
+      canReject: STAFF_MODERATION_STATUSES.includes(status),
       canAssign: STAFF_ASSIGNABLE_STATUSES.includes(status),
       canReassign: status === ORDER_STATUS.COURIER_ASSIGNED,
       canRestartAutoAssign:

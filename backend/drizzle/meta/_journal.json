@@ -337,6 +337,13 @@
       "when": 1797433503094,
       "tag": "0047_order_moderation_confirmed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797511504649,
+      "tag": "0048_order_settled_payment_id",
+      "breakpoints": true
     }
   ]
 }

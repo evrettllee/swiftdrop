@@ -18,6 +18,7 @@ import {
   type PendingReleaseResult,
   reconcileClosedCheckoutSession,
 } from '../utils/pending-session-reconcile';
+import { releaseAmbiguousSettlementHolds } from '../utils/ambiguous-review-release';
 import { mergeOrderRefunds, summarizeOrderRefundOutcomes } from '../utils/refund-outcome-summary';
 import { PaymentRefundService } from './payment-refund.service';
 import { PaymentSettlementService } from './payment-settlement.service';
@@ -44,6 +45,7 @@ export class PaymentCancellationService {
       }
     }
 
+    await releaseAmbiguousSettlementHolds(orderTx?.tx ?? this.db, orderId);
     const paidRefund = await this.refunds.refundOrderPaymentsSummary(orderId, orderTx);
 
     return mergeOrderRefunds(summarizeOrderRefundOutcomes(pendingRefundEffects), paidRefund);

@@ -1,4 +1,5 @@
 import { type ConflictException, NotFoundException } from '@nestjs/common';
+import { STAFF_CANCELLABLE_STATUSES } from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { ORDERS_ERROR_MESSAGES } from '@/modules/orders/constants/orders.constants';
 import type { CancelOrderService } from '@/modules/orders/services/cancel-order.service';
@@ -29,7 +30,12 @@ describe('ManagerOrderCancellationService', () => {
         status: 'cancelled',
         refund,
       });
-      expect(cancel).toHaveBeenCalledWith({ orderId: 42, changedBy: 7, comment: REQUEST.reason });
+      expect(cancel).toHaveBeenCalledWith({
+        orderId: 42,
+        changedBy: 7,
+        comment: REQUEST.reason,
+        allowedStatuses: STAFF_CANCELLABLE_STATUSES,
+      });
     },
   );
 
@@ -40,6 +46,7 @@ describe('ManagerOrderCancellationService', () => {
   });
 
   it.each([
+    [ORDER_STATUS.AWAITING_CONFIRMATION, ORDERS_ERROR_MESSAGES.CANNOT_CANCEL],
     [ORDER_STATUS.PICKED_UP, ORDERS_ERROR_MESSAGES.CANNOT_CANCEL],
     [ORDER_STATUS.IN_TRANSIT, ORDERS_ERROR_MESSAGES.CANNOT_CANCEL],
     [ORDER_STATUS.DELIVERED, ORDERS_ERROR_MESSAGES.ALREADY_FINISHED],

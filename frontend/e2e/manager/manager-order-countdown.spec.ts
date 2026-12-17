@@ -33,6 +33,8 @@ test('should display dual manager countdowns on confirmed, hide auto-search past
     autoSearchEndsAt: fromFixedNow(AUTO_WINDOW_MS).toISOString(),
     assignmentExpiresAt: fromFixedNow(ABSOLUTE_WINDOW_MS).toISOString(),
     actions: {
+      canConfirm: false,
+      canReject: false,
       canAssign: true,
       canReassign: false,
       canRestartAutoAssign: true,
@@ -42,15 +44,15 @@ test('should display dual manager countdowns on confirmed, hide auto-search past
   });
 
   await page.goto(ORDER_PATH);
-  await expect(page.getByRole('heading', { name: 'Автоназначение ищет курьера' })).toBeVisible();
-  await expect(page.getByText(/До окончания автопоиска: 00:[234]\d/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Автоматический поиск курьера' })).toBeVisible();
+  await expect(page.getByText(/До окончания автоматического поиска: 00:[234]\d/)).toBeVisible();
   await expect(page.getByText(/До автоматической отмены: 10:[234]\d/)).toBeVisible();
   await expect(page.getByText('Ждём ответ: Дмитрий Соколов.')).toBeVisible();
 
   const currentMs = await page.evaluate(() => Date.now());
   const msPastAuto = FIXED_NOW.getTime() + AUTO_WINDOW_MS - currentMs + 1_000;
   await page.clock.runFor(msPastAuto);
-  await expect(page.getByText(/До окончания автопоиска:/)).toHaveCount(0);
+  await expect(page.getByText(/До окончания автоматического поиска:/)).toHaveCount(0);
   await expect(page.getByText('До автоматической отмены: 09:59')).toBeVisible();
   await expect(page.getByText('Ждём ответ: Дмитрий Соколов.')).toBeVisible();
 
@@ -60,6 +62,8 @@ test('should display dual manager countdowns on confirmed, hide auto-search past
     autoSearchEndsAt: null,
     assignmentExpiresAt: fromFixedNow(ABSOLUTE_WINDOW_MS).toISOString(),
     actions: {
+      canConfirm: false,
+      canReject: false,
       canAssign: true,
       canReassign: false,
       canRestartAutoAssign: false,

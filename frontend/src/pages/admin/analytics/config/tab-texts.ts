@@ -24,6 +24,7 @@ export const BUSINESS_TEXTS = {
   FUNNEL_SUBTITLE: 'Доля от оформленных за период',
   STAGE_CREATED: 'Оформлено',
   STAGE_PAID: 'Оплачено',
+  STAGE_CONFIRMED: 'Подтверждено',
   STAGE_ASSIGNED: 'Курьер назначен',
   STAGE_DELIVERED: 'Доставлено',
   LOSSES_TITLE: 'Где теряются заказы',
@@ -31,6 +32,7 @@ export const BUSINESS_TEXTS = {
   LOSS_CANCELLED_BEFORE: 'Отменены до оплаты',
   lossCancelledAfter: (client: number, system: number, staff: number): string =>
     `Отменены после оплаты: клиентом ${formatWhole(client)}, системой ${formatWhole(system)}, сотрудником ${formatWhole(staff)}`,
+  LOSS_REJECTED: 'Отклонены менеджером',
   LOSS_IN_PROGRESS: 'Ещё в работе на конец периода',
   REVENUE_TITLE: `Выручка по дням, ${APP_CURRENCY}`,
   REVENUE_SUBTITLE: 'Только доставленные заказы, без возвратов',

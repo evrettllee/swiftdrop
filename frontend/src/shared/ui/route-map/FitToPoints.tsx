@@ -5,6 +5,7 @@ import { usePrefersReducedMotion } from '@/shared/lib/dom';
 import type { GeoPoint } from '@/shared/lib/geo';
 import type { RouteLine } from '@/shared/lib/route-lines';
 import { toLatLng } from './lat-lng';
+import { isMapAttached } from './map-lifecycle';
 import { MAP_ROUTE_LINE_FIT_PADDING, MAP_ZOOM } from './map';
 import { computeMarkerFitPadding, linePoints, type MarkerFitPadding } from './route-bounds';
 
@@ -62,7 +63,11 @@ function applyFitToPoints(
 ): void {
   const allPoints = markerPoints.concat(roadPoints);
 
-  if (allPoints.length === 0 || isRouteVisibleInFrame(map, markerPoints, roadPoints)) {
+  if (
+    !isMapAttached(map) ||
+    allPoints.length === 0 ||
+    isRouteVisibleInFrame(map, markerPoints, roadPoints)
+  ) {
     return;
   }
 

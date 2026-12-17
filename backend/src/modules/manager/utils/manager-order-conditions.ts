@@ -1,7 +1,19 @@
-import { and, eq, exists, gte, ilike, inArray, lt, not, or, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  exists,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lt,
+  not,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 import { alias, union } from 'drizzle-orm/pg-core';
 import { PAYMENT_STATUS, type PaymentStatus } from '@/common/enums/payment-status.enum';
-import type { DateRange } from '@/common/utils/date-range';
 import type { Database } from '@/database/database.module';
 import { orders, payments, users } from '@/database/schema';
 import { fullNameSql } from '@/database/sql-expressions';
@@ -33,7 +45,13 @@ function hasPayment(db: Database, status: PaymentStatus): SQL {
     db
       .select({ one: sql`1` })
       .from(payments)
-      .where(and(eq(payments.orderId, orders.orderId), eq(payments.status, status))),
+      .where(
+        and(
+          eq(payments.orderId, orders.orderId),
+          eq(payments.status, status),
+          or(isNull(orders.settledPaymentId), eq(payments.paymentId, orders.settledPaymentId)),
+        ),
+      ),
   );
 }
 
@@ -45,6 +63,7 @@ export function paymentStateSql(): SQL<PaymentState> {
     from ${payments}
     where ${payments.orderId} = ${orders.orderId}
       and ${payments.status} in (${PAYMENT_STATUS.PAID}, ${PAYMENT_STATUS.REFUNDED})
+      and (${orders.settledPaymentId} is null or ${payments.paymentId} = ${orders.settledPaymentId})
     order by ${isPaid} desc
     limit 1
   ), ${PAYMENT_STATE.UNPAID})`;
@@ -133,19 +152,13 @@ export function searchCondition(db: Database, search: OrderSearch | null): SQL |
     : textSearch(db, search.pattern);
 }
 
-function periodCondition({ start, end }: DateRange): SQL | undefined {
-  return and(
-    start === null ? undefined : gte(orders.createdAt, start),
-    end === null ? undefined : lt(orders.createdAt, end),
-  );
-}
-
 export function managerOrderConditions(
   db: Database,
   filters: ManagerOrderFilters,
 ): SQL | undefined {
   return and(
-    periodCondition(filters.period),
+    filters.period.start === null ? undefined : gte(orders.createdAt, filters.period.start),
+    filters.period.end === null ? undefined : lt(orders.createdAt, filters.period.end),
     filters.courierId === null ? undefined : eq(orders.courierId, filters.courierId),
     paymentCondition(db, filters.payment),
     filters.fragile ? fragileCondition(db) : undefined,

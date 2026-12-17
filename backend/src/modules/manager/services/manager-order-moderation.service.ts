@@ -18,7 +18,11 @@ import {
 } from '../constants/manager-moderation.constants';
 import type { ConfirmedOrder, RejectedOrder } from '../types/manager-moderation.types';
 import { conflict } from '../utils/assignable-order';
-import { hasActivePaidPayment, lockModeratableOrder } from '../utils/moderatable-order';
+import {
+  assertModerationWithinWindow,
+  hasActivePaidPayment,
+  lockModeratableOrder,
+} from '../utils/moderatable-order';
 
 export type ConfirmOrderRequest = { managerUserId: number; orderId: number; now?: Date };
 export type RejectOrderRequest = ConfirmOrderRequest & { reason: string };
@@ -74,24 +78,25 @@ export class ManagerOrderModerationService {
     orderId: number,
     explicitNow?: Date,
   ): Promise<void> {
-    const { checkNow } = await lockModeratableOrder(
+    const { paidAt, settledPaymentId } = await lockModeratableOrder(
       orderTx,
       orderId,
       ORDER_NOT_CONFIRMABLE_CODE,
       MANAGER_MODERATION_MESSAGES.ORDER_NOT_CONFIRMABLE,
       explicitNow,
     );
-    if (!(await hasActivePaidPayment(orderTx.tx, orderId))) {
+    if (!(await hasActivePaidPayment(orderTx.tx, orderId, settledPaymentId))) {
       throw conflict(ORDER_NOT_CONFIRMABLE_CODE, MANAGER_MODERATION_MESSAGES.PAYMENT_REQUIRED);
     }
 
+    const decisionNow = assertModerationWithinWindow(paidAt, explicitNow);
     const updated = await transitionOrderStatus(orderTx, {
       orderId,
       from: ORDER_STATUS.AWAITING_CONFIRMATION,
       to: ORDER_STATUS.CONFIRMED,
       changedBy: managerUserId,
       comment: null,
-      now: checkNow,
+      now: decisionNow,
     });
 
     if (!updated) {

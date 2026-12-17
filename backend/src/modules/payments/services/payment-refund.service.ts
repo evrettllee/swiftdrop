@@ -6,7 +6,11 @@ import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { PaymentGateway } from '../contracts/payment-gateway.contract';
 import { PAYMENTS_ERROR_MESSAGES, REFUND_FAILURE_CODES } from '../constants/payments.constants';
-import type { OrderRefund, RefundProcessingOutcome } from '../types/payments.types';
+import type {
+  OrderRefund,
+  ProcessRefundOptions,
+  RefundProcessingOutcome,
+} from '../types/payments.types';
 import {
   loadOrderPaidPaymentIds,
   loadRefundTargetPayment,
@@ -17,15 +21,7 @@ import { validateRefundForPayment } from '../utils/refund-validation';
 import { PaymentRefundSyncService } from './payment-refund-sync.service';
 import { PaymentRefundTrackingService } from './payment-refund-tracking.service';
 
-export type ProcessRefundOptions = {
-  orderTx?: OrderTransaction;
-  checkExistingRefunds?: boolean;
-  allowCreateRefund?: boolean;
-  throwOnTransientFailure?: boolean;
-  allowCancelActiveOrder?: boolean;
-  expectedClaimAt?: Date;
-  now?: Date;
-};
+export type { ProcessRefundOptions };
 
 @Injectable()
 export class PaymentRefundService {
@@ -39,9 +35,24 @@ export class PaymentRefundService {
   ) {}
 
   async refundPayment(paymentId: number, orderTx?: OrderTransaction): Promise<boolean> {
-    return (
-      (await this.processRefund(paymentId, { orderTx, throwOnTransientFailure: true })) ===
-      'refunded'
+    const outcome = await this.processRefund(paymentId, { orderTx, throwOnTransientFailure: true });
+    return outcome === 'refunded';
+  }
+
+  async escalateAmbiguousSettlement(
+    paymentId: number,
+    orderId: number,
+    now: Date = new Date(),
+    expectedClaimAt?: Date,
+  ): Promise<void> {
+    const reason = `ambiguous_settlement:order=${orderId}`;
+    await this.tracking.escalateDiscrepancy(
+      paymentId,
+      REFUND_FAILURE_CODES.AMBIGUOUS_SETTLEMENT,
+      reason,
+      now,
+      undefined,
+      expectedClaimAt,
     );
   }
 
@@ -50,18 +61,15 @@ export class PaymentRefundService {
     options: ProcessRefundOptions = {},
   ): Promise<RefundProcessingOutcome> {
     const payment = await loadRefundTargetPayment(this.db, paymentId, options.orderTx);
-
     if (!payment || payment.status !== PAYMENT_STATUS.PAID) {
       return 'skipped';
     }
-
     if (
       options.expectedClaimAt &&
       payment.refundLastCheckedAt?.getTime() !== options.expectedClaimAt.getTime()
     ) {
       return 'skipped';
     }
-
     if (
       payment.refundRequiresReview ||
       payment.refundStatus === PAYMENT_REFUND_STATUS.FAILED ||
@@ -69,39 +77,31 @@ export class PaymentRefundService {
     ) {
       return 'failed';
     }
-
-    if (!payment.stripePaymentId) {
-      return this.handleMissingPaymentRef(paymentId, options);
-    }
-
-    return this.executeRefund(payment, payment.stripePaymentId, options);
+    return payment.stripePaymentId
+      ? this.executeRefund(payment, payment.stripePaymentId, options)
+      : this.handleMissingPaymentRef(paymentId, options);
   }
 
   async refundOrderPayments(orderId: number, orderTx?: OrderTransaction): Promise<number> {
-    let refundedCount = 0;
-
-    for (const paymentId of await loadOrderPaidPaymentIds(this.db, orderId, orderTx)) {
-      if (await this.refundPayment(paymentId, orderTx)) {
-        refundedCount += 1;
-      }
-    }
-
-    return refundedCount;
+    return (await this.collectOrderRefundOutcomes(orderId, orderTx)).filter((o) => o === 'refunded')
+      .length;
   }
 
   async refundOrderPaymentsSummary(
     orderId: number,
     orderTx?: OrderTransaction,
   ): Promise<OrderRefund> {
-    const outcomes: RefundProcessingOutcome[] = [];
+    return summarizeOrderRefundOutcomes(await this.collectOrderRefundOutcomes(orderId, orderTx));
+  }
 
+  private async collectOrderRefundOutcomes(orderId: number, orderTx?: OrderTransaction) {
+    const outcomes: RefundProcessingOutcome[] = [];
     for (const paymentId of await loadOrderPaidPaymentIds(this.db, orderId, orderTx)) {
       outcomes.push(
         await this.processRefund(paymentId, { orderTx, throwOnTransientFailure: true }),
       );
     }
-
-    return summarizeOrderRefundOutcomes(outcomes);
+    return outcomes;
   }
 
   private async handleMissingPaymentRef(
@@ -112,14 +112,12 @@ export class PaymentRefundService {
     if (options.orderTx) {
       throw new InternalServerErrorException(PAYMENTS_ERROR_MESSAGES.REFUND_FAILED);
     }
-
     await this.tracking.escalateDiscrepancy(
       paymentId,
       REFUND_FAILURE_CODES.MISSING_PAYMENT_REF,
       'missing_payment_ref',
       options.now,
     );
-
     return 'failed';
   }
 
@@ -136,13 +134,11 @@ export class PaymentRefundService {
       ...options,
       now,
     });
-
     if (fetched.kind === 'done') {
       return fetched.outcome;
     }
 
     const validation = validateRefundForPayment(payment, fetched.refund);
-
     if (!validation.ok) {
       await this.tracking.escalateDiscrepancy(
         payment.paymentId,
@@ -152,7 +148,6 @@ export class PaymentRefundService {
         options.orderTx?.tx,
         options.expectedClaimAt,
       );
-
       return 'failed';
     }
 

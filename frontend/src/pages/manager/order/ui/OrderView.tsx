@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { OrderHeader, STATUS_AUDIENCE } from '@/entities/order';
 import {
   isOrderActionAllowed,
-  ORDER_ACTION,
   type OrderAction,
   OrderActionDialog,
 } from '@/features/manager-order-actions';
@@ -53,12 +52,7 @@ export function OrderView({ order, onChanged }: OrderViewProps) {
           {order.courier === null ? null : (
             <>
               <Divider />
-              <CourierSection
-                courier={order.courier}
-                onReassign={
-                  order.actions.canReassign ? () => setAction(ORDER_ACTION.REASSIGN) : null
-                }
-              />
+              <CourierSection courier={order.courier} />
             </>
           )}
           <Divider />

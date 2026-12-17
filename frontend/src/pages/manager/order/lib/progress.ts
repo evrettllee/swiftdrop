@@ -30,10 +30,18 @@ function notesOf(history: ManagerOrderDetails['history'], status: string): strin
 }
 
 export function buildManagerProgress(order: ManagerOrderDetails): ProgressStep[] {
+  const moderation = ORDER_STATUS.AWAITING_CONFIRMATION;
   const awaiting = ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT;
+  const hasModeration =
+    order.status === ORDER_STATUS.PENDING ||
+    order.status === moderation ||
+    order.history.some((entry) => entry.status === moderation);
   const hasAwaiting =
     order.status === awaiting || order.history.some((entry) => entry.status === awaiting);
-  const steps = PROGRESS_STEPS.filter((step) => hasAwaiting || step.status !== awaiting);
+  const steps = PROGRESS_STEPS.filter(
+    (step) =>
+      (hasModeration || step.status !== moderation) && (hasAwaiting || step.status !== awaiting),
+  );
 
   return buildOrderProgress(order, { steps, stopLabels: PROGRESS_STOP_LABELS }).map((step) => ({
     ...step,

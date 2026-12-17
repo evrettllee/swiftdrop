@@ -1,9 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, max, type SQL } from 'drizzle-orm';
 import { type ListFetch, mapPageItems, paginate } from '@/common/database/paginate';
+import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { courierProfiles, orders, packages } from '@/database/schema';
+import { PAYMENT_STATE } from '../constants/manager-orders.constants';
 import type { ManagerOrdersDto } from '../dto/manager-orders.dto';
 import { toManagerOrderListItem } from '../mappers/manager-order.mapper';
 import type { ManagerOrdersPage } from '../types/manager-orders.types';
@@ -12,6 +14,10 @@ import {
   paymentStateSql,
   statusGroupsCondition,
 } from '../utils/manager-order-conditions';
+import {
+  findSettledPaymentsByOrderIds,
+  type SettledPaymentRow,
+} from '../utils/manager-order-related-queries';
 import { countManagerOrders } from '../utils/manager-orders-count';
 import {
   createManagerOrderAliases,
@@ -20,6 +26,7 @@ import {
   type ManagerOrderSortAliases,
   needsManagerOrderSortJoins,
 } from '../utils/manager-orders-sort';
+import { isConfirmPaymentBlocked } from '../utils/order-detail-payment';
 
 const PAGE_ALIAS = 'page';
 
@@ -45,10 +52,42 @@ export class ManagerOrdersService {
     });
 
     const now = new Date();
+    const paymentsByOrder = await this.loadAwaitingConfirmationPayments(page.items);
 
-    return mapPageItems(page, ({ sortValue: _sortValue, ...row }) =>
-      toManagerOrderListItem(row, now),
+    return mapPageItems(page, ({ sortValue: _sortValue, settledPaymentId, ...row }) =>
+      toManagerOrderListItem(
+        {
+          ...row,
+          confirmBlocked:
+            row.status === ORDER_STATUS.AWAITING_CONFIRMATION
+              ? isConfirmPaymentBlocked(
+                  paymentsByOrder.get(row.orderId) ?? [],
+                  settledPaymentId,
+                  row.paidAt,
+                )
+              : row.paymentState !== PAYMENT_STATE.PAID,
+        },
+        now,
+      ),
     );
+  }
+
+  private async loadAwaitingConfirmationPayments(
+    items: readonly { orderId: number; status: string }[],
+  ): Promise<Map<number, SettledPaymentRow[]>> {
+    const orderIds = items
+      .filter((item) => item.status === ORDER_STATUS.AWAITING_CONFIRMATION)
+      .map((item) => item.orderId);
+    const rows = await findSettledPaymentsByOrderIds(this.db, orderIds);
+    const grouped = new Map<number, SettledPaymentRow[]>();
+
+    for (const { orderId, ...payment } of rows) {
+      const list = grouped.get(orderId) ?? [];
+      list.push(payment);
+      grouped.set(orderId, list);
+    }
+
+    return grouped;
   }
 
   private buildPageSubquery(
@@ -82,6 +121,7 @@ export class ManagerOrdersService {
         orderId: orders.orderId,
         createdAt: orders.createdAt,
         paidAt: orders.paidAt,
+        settledPaymentId: orders.settledPaymentId,
         confirmedAt: orders.confirmedAt,
         status: orders.status,
         statusChangedAt: orders.statusChangedAt,

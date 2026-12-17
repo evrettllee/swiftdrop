@@ -1,9 +1,8 @@
 import {
-  isRefundOrderContext,
   PAYMENT_VIEW,
   PaymentStatusRow,
   type PaymentView,
-  resolveRefundPaymentView,
+  resolvePaidPaymentView,
 } from '@/entities/order';
 import { DeliveryPriceRows, formatDistanceKm, PRICE_TEXTS, PriceTotal } from '@/entities/price';
 import { APP_CURRENCY } from '@/shared/config';
@@ -13,6 +12,7 @@ import { Divider } from '@/shared/ui/divider';
 import { Panel } from '@/shared/ui/panel';
 import { PriceRow } from '@/shared/ui/price-row';
 import { MANAGER_ORDER_TEXTS } from '../config/texts';
+import { resolvePaymentReviewNotice } from '../lib/payment-review';
 
 type PaymentPanelProps = {
   order: ManagerOrderDetails;
@@ -27,9 +27,7 @@ function resolveManagerPaymentView(order: ManagerOrderDetails): PaymentView {
   }
 
   if (payment.state === PAYMENT_STATE.PAID) {
-    return isRefundOrderContext(order.status, payment.refundStatus, payment.refundRequiresReview)
-      ? resolveRefundPaymentView(payment.refundStatus, payment.refundRequiresReview)
-      : PAYMENT_VIEW.PAID;
+    return resolvePaidPaymentView(order.status, payment.refundStatus, payment.refundRequiresReview);
   }
 
   return PAYMENT_VIEW.UNPAID;
@@ -45,12 +43,12 @@ export function PaymentPanel({ order, className = '' }: PaymentPanelProps) {
         ? payment.paidAt
         : null;
 
+  const notice = resolvePaymentReviewNotice(order, view);
+
   return (
     <Panel title={MANAGER_ORDER_TEXTS.SECTION_PAYMENT} className={className}>
       <PaymentStatusRow view={view} time={time} />
-      {payment.refundRequiresReview ? (
-        <p className="mt-1 text-caption text-danger">{MANAGER_ORDER_TEXTS.REFUND_REVIEW_HINT}</p>
-      ) : null}
+      {notice === null ? null : <p className={notice.toneClass}>{notice.text}</p>}
       <Divider />
       <dl className="flex flex-col gap-2 text-small">
         <PriceRow label={MANAGER_ORDER_TEXTS.TARIFF} value={pricing.tariffName} />

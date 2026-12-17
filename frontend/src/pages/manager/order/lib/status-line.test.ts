@@ -48,7 +48,7 @@ test('should show pending courier offer info and expired awaiting state for mana
     getStatusLine({ order: confirmedWithOffer, pickupEtaAt: null, nowMs: START_MS + 12 * MINUTE }),
   ).toEqual({
     tone: STATUS_LINE_TONE.NONE,
-    title: 'Автоназначение ищет курьера',
+    title: 'Автоматический поиск курьера',
     text: 'Заказ предложен 2 курьерам. Ждём ответ: Курьер 2.',
   });
   expect(

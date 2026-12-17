@@ -138,6 +138,8 @@ describe('Paid order expiration refund recovery and notifications (e2e)', () => 
       HttpStatus.OK,
     );
     expect(managerDetails.body.actions).toEqual({
+      canConfirm: false,
+      canReject: false,
       canAssign: false,
       canReassign: false,
       canRestartAutoAssign: false,

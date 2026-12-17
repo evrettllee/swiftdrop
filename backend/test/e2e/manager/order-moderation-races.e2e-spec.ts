@@ -104,7 +104,7 @@ describe('Manager order moderation races and recovery (e2e)', () => {
     expect(expired + (confirmed.status === HttpStatus.OK ? 1 : 0)).toBe(1);
 
     await markPaidUnconfirmedOrder(db, oRecover, new Date());
-    isAvailable.mockImplementationOnce(() => {
+    getRoute.mockImplementationOnce(() => {
       throw new Error('osrm unavailable');
     });
     await postConfirm(app, managerCookies, oRecover).expect(HttpStatus.OK);

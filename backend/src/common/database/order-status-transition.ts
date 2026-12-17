@@ -47,6 +47,7 @@ export type OrderStatusTransition = {
   comment?: string | null;
   firstAssignmentAuto?: boolean;
   paidAt?: Date;
+  settledPaymentId?: number;
   now?: Date;
 };
 

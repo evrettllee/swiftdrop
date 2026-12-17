@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
+import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
@@ -78,18 +79,10 @@ describe('Moderation-aware analytics and exports (e2e)', () => {
       manager: await findUserId(db, MANAGER_ACCOUNT.email),
     };
     const [deliveredId, awaitingId] = await buildOrders(app, db, client.cookies, actors, PLANS);
-    await insertPayment(db, deliveredId, {
-      amount: '20.00',
-      paidAt: new Date('2026-10-01T07:01:00Z'),
-    });
-    await insertPayment(db, deliveredId, {
-      amount: '20.00',
-      paidAt: new Date('2026-10-01T07:01:30Z'),
-    });
-    await insertPayment(db, awaitingId, {
-      amount: '12.00',
-      paidAt: new Date('2026-10-01T08:01:00Z'),
-    });
+    const paidAt = (ts: string) => ({ status: PAYMENT_STATUS.PAID, paidAt: new Date(ts) });
+    await insertPayment(db, deliveredId, { ...paidAt('2026-10-01T07:01:00Z'), amount: '20.00' });
+    await insertPayment(db, deliveredId, { ...paidAt('2026-10-01T07:01:30Z'), amount: '20.00' });
+    await insertPayment(db, awaitingId, { ...paidAt('2026-10-01T08:01:00Z'), amount: '12.00' });
   });
 
   afterAll(async () => app.close());

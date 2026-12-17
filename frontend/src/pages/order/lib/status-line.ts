@@ -113,17 +113,35 @@ function finishedLine(order: OrderDetails): StatusLine {
   const hasPaidOrRefunded =
     order.payment?.status === PAYMENT_STATUS.PAID ||
     order.payment?.status === PAYMENT_STATUS.REFUNDED;
+  const paymentNote = hasPaidOrRefunded ? cancellationPaymentNote(order) : null;
+  const reasonText =
+    order.rejectionReason !== null && order.rejectionReason !== '' ? order.rejectionReason : null;
+  const text = [reasonText, paymentNote].filter((part) => part !== null).join(' ');
 
   return {
     icon: STATUS_LINE_ICON.FAILURE,
     title: T.REJECTED_TITLE,
-    text: hasPaidOrRefunded ? cancellationPaymentNote(order) : null,
+    text: text === '' ? null : text,
   };
 }
 
+export function moderationStatusLine(order: OrderDetails, nowMs: number): StatusLine {
+  if (order.confirmationExpiresAt === null) {
+    return { icon: null, title: T.MODERATION_TITLE, text: T.MODERATION_TEXT };
+  }
+
+  if (nowMs >= order.confirmationExpiresAt.getTime()) {
+    return { icon: null, title: T.MODERATION_EXPIRED_TITLE, text: T.MODERATION_EXPIRED_TEXT };
+  }
+
+  return { icon: null, title: T.MODERATION_TITLE, text: T.MODERATION_EXPIRING };
+}
+
 export function searchingStatusLine(order: OrderDetails, nowMs: number): StatusLine {
-  const activeTitle =
-    order.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT ? T.MANUAL_TITLE : T.CONFIRMED_TITLE;
+  const isManualPhase =
+    order.status === ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT ||
+    (order.autoSearchEndsAt !== null && nowMs >= order.autoSearchEndsAt.getTime());
+  const activeTitle = isManualPhase ? T.MANUAL_TITLE : T.CONFIRMED_TITLE;
 
   if (order.assignmentExpiresAt === null) {
     return { icon: null, title: activeTitle, text: T.SEARCHING };
@@ -133,13 +151,19 @@ export function searchingStatusLine(order: OrderDetails, nowMs: number): StatusL
     return { icon: null, title: T.SEARCH_EXPIRED_TITLE, text: T.SEARCH_EXPIRED_TEXT };
   }
 
-  return { icon: null, title: activeTitle, text: T.SEARCH_EXPIRING };
+  return {
+    icon: null,
+    title: activeTitle,
+    text: isManualPhase ? T.MANUAL_EXPIRING : T.SEARCH_EXPIRING,
+  };
 }
 
 export function getStatusLine(source: StatusLineSource): StatusLine {
   switch (source.order.status) {
     case ORDER_STATUS.PENDING:
       return paymentLine(source);
+    case ORDER_STATUS.AWAITING_CONFIRMATION:
+      return moderationStatusLine(source.order, source.nowMs);
     case ORDER_STATUS.CONFIRMED:
     case ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT:
       return searchingStatusLine(source.order, source.nowMs);

@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { eq, sql } from 'drizzle-orm';
@@ -136,14 +137,11 @@ describe('Order assignment deadline concurrency edge cases (e2e)', () => {
   });
 
   it('should not open an offer when OSRM finishes after the 10-minute auto-search deadline (2C)', async () => {
-    const almostTen = new Date(Date.now() - (AUTO_SEARCH_TIMEOUT_MS - 2000));
+    const almostTen = new Date(Date.now() - (AUTO_SEARCH_TIMEOUT_MS - 500));
     await markPaidConfirmedOrder(db, orderId, almostTen);
 
     getRoute.mockImplementationOnce(async () => {
-      await db
-        .update(orders)
-        .set({ paidAt: new Date(Date.now() - AUTO_SEARCH_TIMEOUT_MS - 1000) })
-        .where(eq(orders.orderId, orderId));
+      await delay(600);
 
       return ROUTE;
     });

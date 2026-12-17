@@ -39,7 +39,7 @@ export const MANAGER_ORDERS_TEXTS = {
   COLUMN_ROUTE: 'Маршрут',
   COLUMN_COURIER: 'Курьер',
   COLUMN_STATUS: 'Статус',
-  COLUMN_WAITING: 'Ждёт назначения',
+  COLUMN_WAITING: 'Статус и ожидание',
   COLUMN_SUM: 'Сумма',
   COLUMN_ACTIONS: 'Действия',
   ROUTE_TO: 'в',
@@ -49,6 +49,9 @@ export const MANAGER_ORDERS_TEXTS = {
   waitingLong: (duration: string) => `Ждёт ${duration}`,
   actions: (orderNumber: string) => `Действия с заказом ${orderNumber}`,
   OPEN_ORDER: 'Открыть заказ',
+  CONFIRM: 'Подтвердить',
+  CONFIRM_ORDER: 'Подтвердить заказ',
+  REJECT_ORDER: 'Отклонить заказ',
   ASSIGN: 'Назначить',
   ASSIGN_COURIER: 'Назначить курьера',
   CANCEL_ORDER: 'Отменить заказ',
@@ -108,7 +111,7 @@ export const TAB_LABELS: Record<OrdersTab, string> = {
   [ORDERS_TAB.ACTIVE]: 'Активные',
   [ORDERS_TAB.AWAITING_PAYMENT]: 'Ждут оплаты',
   [ORDERS_TAB.FINISHED]: 'Завершённые',
-  [ORDERS_TAB.CANCELLED]: 'Отменённые',
+  [ORDERS_TAB.CANCELLED]: 'Отменённые и отклонённые',
   [ORDERS_TAB.ALL]: 'Все',
 };
 

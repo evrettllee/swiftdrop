@@ -2,6 +2,7 @@ import { latLngBounds, type Map as LeafletMap } from 'leaflet';
 import { useEffect, useRef } from 'react';
 import type { GeoPoint } from '@/shared/lib/geo';
 import { toLatLng } from './lat-lng';
+import { isMapAttached } from './map-lifecycle';
 import { MAP_ZOOM } from './map';
 import {
   AREAS_FIT_PADDING_BOTTOM_RIGHT,
@@ -51,7 +52,7 @@ export function useFitOnce(
   }, [map]);
 
   useEffect(() => {
-    if (map === null || isFitted.current || points.length === 0) {
+    if (!isMapAttached(map) || isFitted.current || points.length === 0) {
       return;
     }
 

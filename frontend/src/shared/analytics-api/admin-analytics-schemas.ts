@@ -23,6 +23,7 @@ export const businessAnalyticsSchema = z.object({
   funnel: z.object({
     created: z.number(),
     paid: z.number(),
+    confirmed: z.number(),
     courierAssigned: z.number(),
     delivered: z.number(),
   }),
@@ -34,6 +35,7 @@ export const businessAnalyticsSchema = z.object({
       system: z.number(),
       staff: z.number(),
     }),
+    rejected: z.number(),
     inProgress: z.number(),
   }),
   revenueByDay: z.array(

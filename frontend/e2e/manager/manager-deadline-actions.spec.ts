@@ -20,6 +20,8 @@ async function stubExpiredManualList(page: Page): Promise<void> {
   const expiredOrder = {
     ...buildOrder(0, ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT),
     actions: {
+      canConfirm: false,
+      canReject: false,
       canAssign: false,
       canReassign: false,
       canRestartAutoAssign: false,
@@ -96,6 +98,8 @@ test('should invalidate an open restart dialog when live update disables restart
   const orderStub = await stubManagerOrder(page, {
     ...awaitingOrder(),
     actions: {
+      canConfirm: false,
+      canReject: false,
       canAssign: true,
       canReassign: false,
       canRestartAutoAssign: true,
@@ -119,6 +123,8 @@ test('should invalidate an open restart dialog when live update disables restart
   orderStub.order = {
     ...awaitingOrder(),
     actions: {
+      canConfirm: false,
+      canReject: false,
       canAssign: true,
       canReassign: false,
       canRestartAutoAssign: false,

@@ -29,12 +29,15 @@ describe('transitionOrderStatus facts', () => {
       },
     );
 
-    return Object.keys(written).filter((key) => key.endsWith('At') || key.endsWith('Auto'));
+    return Object.keys(written).filter(
+      (key) => key.endsWith('At') || key.endsWith('Auto') || key === 'settledPaymentId',
+    );
   }
 
-  it('should write the first payment time on awaiting_confirmation and confirmedAt on confirmation', async () => {
-    expect(await setOf({ to: ORDER_STATUS.AWAITING_CONFIRMATION })).toEqual([
+  it('should write the first payment time and settledPaymentId on awaiting_confirmation and confirmedAt on confirmation', async () => {
+    expect(await setOf({ to: ORDER_STATUS.AWAITING_CONFIRMATION, settledPaymentId: 10 })).toEqual([
       'paidAt',
+      'settledPaymentId',
       'statusChangedAt',
     ]);
     expect(await setOf({ from: ORDER_STATUS.AWAITING_CONFIRMATION })).toEqual([

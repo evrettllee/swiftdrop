@@ -42,10 +42,48 @@ test('should search for a courier without an icon and distinguish confirmed, man
     text: 'Если курьер не найдётся, заказ будет отменён, а деньги возвращены.',
   });
   expect(
+    line(
+      order(ORDER_STATUS.CONFIRMED, {
+        autoSearchEndsAt: new Date(NOW_MS),
+        assignmentExpiresAt: new Date(NOW_MS + 60_000),
+      }),
+    ),
+  ).toEqual({
+    icon: null,
+    title: 'Менеджер подбирает курьера',
+    text: 'Автоматический поиск завершён, менеджер подбирает курьера вручную. Если курьер не найдётся, заказ отменится автоматически, а деньги вернутся.',
+  });
+  expect(
     line(order(ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT, { assignmentExpiresAt: new Date(NOW_MS) })),
   ).toEqual({
     icon: null,
     title: 'Время поиска истекло',
+    text: 'Обновляем статус заказа.',
+  });
+});
+
+test('should show moderation status and expired moderation copy on awaiting confirmation', () => {
+  expect(line(order(ORDER_STATUS.AWAITING_CONFIRMATION))).toEqual({
+    icon: null,
+    title: 'Заказ оплачен и ожидает подтверждения менеджером.',
+    text: 'Как только менеджер подтвердит заказ, начнётся поиск курьера.',
+  });
+  expect(
+    line(
+      order(ORDER_STATUS.AWAITING_CONFIRMATION, {
+        confirmationExpiresAt: new Date(NOW_MS + 60_000),
+      }),
+    ),
+  ).toEqual({
+    icon: null,
+    title: 'Заказ оплачен и ожидает подтверждения менеджером.',
+    text: 'Если менеджер не успеет подтвердить заказ, он будет отменён автоматически, а деньги вернутся.',
+  });
+  expect(
+    line(order(ORDER_STATUS.AWAITING_CONFIRMATION, { confirmationExpiresAt: new Date(NOW_MS) })),
+  ).toEqual({
+    icon: null,
+    title: 'Время подтверждения истекло',
     text: 'Обновляем статус заказа.',
   });
 });

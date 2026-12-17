@@ -1,6 +1,7 @@
 import { type ConflictException, NotFoundException } from '@nestjs/common';
 import { MODERATION_DEADLINE_MS } from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
+import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import type { OrderDispatchService } from '@/modules/assignment/services/order-dispatch.service';
 import { ORDER_REFUND } from '@/modules/payments/constants/payments.constants';
 import type { PaymentCancellationService } from '@/modules/payments/services/payment-cancellation.service';
@@ -15,6 +16,13 @@ import { ManagerOrderModerationService } from './manager-order-moderation.servic
 const PAID_AT = new Date('2026-10-30T10:00:00Z');
 const WITHIN = new Date(PAID_AT.getTime() + MODERATION_DEADLINE_MS - 1000);
 const EXPIRED = new Date(PAID_AT.getTime() + MODERATION_DEADLINE_MS);
+const PAID_ROW = {
+  paymentId: 10,
+  status: PAYMENT_STATUS.PAID,
+  refundStatus: null,
+  refundInitiatedAt: null,
+  refundRequiresReview: false,
+};
 const CONFIRMED_ROW = {
   orderId: 42,
   status: ORDER_STATUS.CONFIRMED,
@@ -50,7 +58,7 @@ describe('ManagerOrderModerationService', () => {
   it('should confirm paid order within window, commit, then dispatch', async () => {
     const { service, fake, log } = setUp([
       [{ status: ORDER_STATUS.AWAITING_CONFIRMATION, paidAt: PAID_AT }],
-      [{ paymentId: 10 }],
+      [PAID_ROW],
       [CONFIRMED_ROW],
       [],
     ]);

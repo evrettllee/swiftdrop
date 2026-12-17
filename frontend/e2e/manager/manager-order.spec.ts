@@ -84,7 +84,8 @@ test('should show the courier assigned by hand, who assigned and the ticket of t
   await expect(actions(page).getByText('Можно, пока курьер не забрал посылку.')).toBeVisible();
 
   await stubOrderActions(page);
-  await courier.getByRole('button', { name: 'Переназначить' }).click();
+  await expect(courier.getByRole('button', { name: /Переназначить/ })).toHaveCount(0);
+  await actions(page).getByRole('button', { name: 'Переназначить курьера' }).click();
   await expect(
     page.getByRole('dialog', { name: 'Переназначить курьера на заказ №48231' }),
   ).toBeVisible();

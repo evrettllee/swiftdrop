@@ -43,6 +43,8 @@ export const BASE_PAYMENT = {
 };
 
 export const NO_ACTIONS: ManagerOrderActions = {
+  canConfirm: false,
+  canReject: false,
   canAssign: false,
   canReassign: false,
   canRestartAutoAssign: false,

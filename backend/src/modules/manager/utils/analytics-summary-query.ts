@@ -12,8 +12,10 @@ function dedupPaidSql(): SQL {
   return sql`select distinct on (${payments.orderId}) ${payments.paidAt} as paid_at,
       ${payments.amount} as amount
     from ${payments}
+    inner join ${orders} on ${orders.orderId} = ${payments.orderId}
     where ${payments.status} = ${sqlLiteral(PAYMENT_STATUS.PAID)}
       and ${payments.paidAt} is not null
+      and (${orders.settledPaymentId} is null or ${payments.paymentId} = ${orders.settledPaymentId})
     order by ${payments.orderId}, ${payments.paymentId}`;
 }
 

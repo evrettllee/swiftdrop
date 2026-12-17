@@ -29,6 +29,7 @@ export const PARCEL_FACT_TEXTS = {
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   [ORDER_STATUS.PENDING]: 'Ожидает оплаты',
+  [ORDER_STATUS.AWAITING_CONFIRMATION]: 'Ожидает подтверждения',
   [ORDER_STATUS.CONFIRMED]: 'Подтверждён',
   [ORDER_STATUS.AWAITING_MANUAL_ASSIGNMENT]: 'Подбираем курьера',
   [ORDER_STATUS.COURIER_ASSIGNED]: 'Курьер назначен',

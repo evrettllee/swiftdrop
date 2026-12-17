@@ -1,14 +1,17 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { eq } from 'drizzle-orm';
 import {
   MODERATION_DEADLINE_MS,
   MODERATION_EXPIRATION_REASON,
 } from '@/common/constants/orders.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
+import { PAYMENT_REFUND_STATUS } from '@/common/enums/payment-refund-status.enum';
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
+import { orders } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { ORDERS_ROUTES } from '@/modules/orders/constants/orders.constants';
 import { PAYMENT_CURRENCY, PAYMENT_EVENT } from '@/modules/payments/constants/payments.constants';
@@ -17,12 +20,15 @@ import { createTestApp } from '@test/support/app';
 import { COOKIE_HEADER, registerUser } from '@test/support/auth';
 import { markPaidUnconfirmedOrder } from '@test/support/expiration';
 import { getApi } from '@test/support/http';
+import { getManagerOrder } from '@test/support/manager';
 import { postConfirm, postReject } from '@test/support/manager-assignment';
 import { cancelOrder, type Cookies, placeOrders, readOrderStatus } from '@test/support/orders';
 import {
+  buildGatewayRefund,
   CHECKOUT_SESSION,
   createGatewayMock,
   insertPayment,
+  PAYMENT_REF,
   postWebhook,
   readPaymentStatus,
   resetGatewayMock,
@@ -88,5 +94,58 @@ describe('Manager order moderation edge cases (e2e)', () => {
       .set(COOKIE_HEADER, clientCookies)
       .expect(HttpStatus.OK);
     expect(lateDetails.body.cancelReason).toBe(MODERATION_EXPIRATION_REASON);
+  });
+
+  it('should respect settledPaymentId on confirm, block refunded primary with later or earlier PAID row, and reject ambiguous null settledPaymentId', async () => {
+    const [earlierRefundedId, laterRefundedId, ambiguousId, cleanExcessId] = await placeOrders(
+      app,
+      clientCookies,
+      4,
+    );
+
+    await markPaidUnconfirmedOrder(db, earlierRefundedId, new Date());
+    await insertPayment(db, earlierRefundedId, {
+      status: PAYMENT_STATUS.PAID,
+      stripePaymentId: 'pi_ex_1',
+    });
+    await insertPayment(db, laterRefundedId, {
+      status: PAYMENT_STATUS.PAID,
+      stripePaymentId: 'pi_ex_2',
+    });
+    await markPaidUnconfirmedOrder(db, laterRefundedId, new Date());
+
+    for (const [index, oid] of [earlierRefundedId, laterRefundedId].entries()) {
+      gateway.parseWebhook.mockReturnValueOnce({
+        type: PAYMENT_EVENT.REFUND,
+        eventType: 'refund.updated',
+        eventCreatedAt: new Date(),
+        refund: buildGatewayRefund({
+          refundId: `re_orig_${index}`,
+          paymentRef: `${PAYMENT_REF}_${oid}`,
+        }),
+      });
+      await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
+      await postConfirm(app, managerCookies, oid).expect(HttpStatus.CONFLICT);
+      const details = await getManagerOrder(app, managerCookies, oid).expect(HttpStatus.OK);
+      expect(details.body.payment?.state).toBe(PAYMENT_STATUS.REFUNDED);
+    }
+
+    await markPaidUnconfirmedOrder(db, ambiguousId, new Date());
+    await insertPayment(db, ambiguousId, {
+      status: PAYMENT_STATUS.PAID,
+      stripePaymentId: 'pi_ambig',
+    });
+    await db.update(orders).set({ settledPaymentId: null }).where(eq(orders.orderId, ambiguousId));
+    await postConfirm(app, managerCookies, ambiguousId).expect(HttpStatus.CONFLICT);
+
+    await markPaidUnconfirmedOrder(db, cleanExcessId, new Date());
+    await insertPayment(db, cleanExcessId, {
+      status: PAYMENT_STATUS.PAID,
+      stripePaymentId: 'pi_ex_ok',
+      stripeRefundId: 're_ex_ok',
+      refundStatus: PAYMENT_REFUND_STATUS.PENDING,
+    });
+    await postConfirm(app, managerCookies, cleanExcessId).expect(HttpStatus.OK);
+    expect(await readOrderStatus(db, cleanExcessId)).toBe(ORDER_STATUS.CONFIRMED);
   });
 });

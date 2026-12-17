@@ -1,18 +1,15 @@
 import {
-  BadRequestException,
   Injectable,
   Logger,
   ServiceUnavailableException,
+  BadRequestException,
 } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
-import { ROW_LOCK_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
-import { isLockConflict } from '@/common/database/lock-conflict';
 import {
   type OrderTransaction,
   transitionOrderStatus,
 } from '@/common/database/order-status-transition';
+import { isLockConflict } from '@/common/database/lock-conflict';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
-import { orders } from '@/database/schema';
 import { OrderTransactionsService } from '@/modules/tracking/services/order-transactions.service';
 import { addOrderTransactionNotifications } from '@/modules/tracking/utils/order-transaction-context';
 import { PAYMENT_EVENT, PAYMENTS_ERROR_MESSAGES } from '../constants/payments.constants';
@@ -22,6 +19,7 @@ import {
   buildPaymentSucceededNotification,
   cancelLatePendingOrder,
   isValidPaymentCurrency,
+  lockOrderForPaidEvent,
   toPaidSettlement,
 } from '../utils/paid-session';
 import { PaymentRefundWebhookService } from './payment-refund-webhook.service';
@@ -77,18 +75,7 @@ export class PaymentWebhookService {
   }
 
   private async confirmPaymentInTx(event: PaidEvent, orderTx: OrderTransaction): Promise<void> {
-    const [order] = await orderTx.tx
-      .select({
-        orderId: orders.orderId,
-        status: orders.status,
-        clientId: orders.clientId,
-        createdAt: orders.createdAt,
-      })
-      .from(orders)
-      .where(eq(orders.orderId, event.orderId))
-      .limit(SINGLE_ROW_LIMIT)
-      .for(ROW_LOCK_UPDATE);
-
+    const order = await lockOrderForPaidEvent(orderTx.tx, event.orderId);
     if (!order) {
       return;
     }
@@ -105,7 +92,13 @@ export class PaymentWebhookService {
       return;
     }
 
-    const lateOutcome = await cancelLatePendingOrder(orderTx, order, effectivePaidAt, postLockNow);
+    const lateOutcome = await cancelLatePendingOrder(
+      orderTx,
+      order,
+      payment.paymentId,
+      effectivePaidAt,
+      postLockNow,
+    );
     if (lateOutcome !== null) {
       this.logger.warn(`Order ${payment.orderId} late payment outcome: ${lateOutcome}`);
       return;
@@ -133,6 +126,7 @@ export class PaymentWebhookService {
       to: ORDER_STATUS.AWAITING_CONFIRMATION,
       changedBy: null,
       paidAt,
+      settledPaymentId: payment.paymentId,
       now,
     });
 

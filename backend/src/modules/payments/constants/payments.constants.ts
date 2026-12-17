@@ -13,8 +13,6 @@ export const CHECKOUT_SESSION_TTL_MINUTES = 31;
 
 export const MIN_CHARGE_MINOR = 50;
 
-export const KEPT_PAID_PAYMENTS = 1;
-
 export const PAYMENT_RECONCILIATION_INTERVAL_MS = 5 * MS_PER_MINUTE;
 export const PAYMENT_RECONCILIATION_BATCH_SIZE = 50;
 export const PAYMENT_RECONCILIATION_CLAIM_LEASE_MS = 3 * MS_PER_MINUTE;
@@ -66,6 +64,7 @@ export const REFUND_FAILURE_CODES = {
   CANCELED: 'canceled',
   UNKNOWN_REFUND_STATUS: 'unknown_refund_status',
   POST_PICKUP_EXTERNAL_REFUND: 'post_pickup_external_refund',
+  AMBIGUOUS_SETTLEMENT: 'ambiguous_settlement',
 } as const;
 
 // After the payment page the client comes back to the page of the order with this parameter.

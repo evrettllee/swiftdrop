@@ -25,14 +25,25 @@ export async function hasOtherActivePaymentCoverage(
   orderId: number,
   excludedPaymentId: number,
 ): Promise<boolean> {
+  const [order] = await executor
+    .select({ settledPaymentId: orders.settledPaymentId })
+    .from(orders)
+    .where(eq(orders.orderId, orderId))
+    .limit(SINGLE_ROW_LIMIT);
+
+  if (!order || order.settledPaymentId === null) {
+    return false;
+  }
+
   const rows = await executor
     .select({ paymentId: payments.paymentId })
     .from(payments)
     .where(
       and(
         eq(payments.orderId, orderId),
-        eq(payments.status, PAYMENT_STATUS.PAID),
+        eq(payments.paymentId, order.settledPaymentId),
         ne(payments.paymentId, excludedPaymentId),
+        eq(payments.status, PAYMENT_STATUS.PAID),
         or(
           isNull(payments.refundStatus),
           inArray(payments.refundStatus, [...COVERAGE_FAIL_STATUSES]),

@@ -32,12 +32,22 @@ export function resolveRefundPaymentView(
 export function isRefundOrderContext(
   orderStatus: OrderStatus,
   refundStatus: PaymentRefundStatus | null,
-  refundRequiresReview: boolean,
 ): boolean {
   return (
     orderStatus === ORDER_STATUS.CANCELLED ||
     orderStatus === ORDER_STATUS.REJECTED ||
-    refundStatus !== null ||
-    refundRequiresReview
+    refundStatus !== null
   );
+}
+
+export function resolvePaidPaymentView(
+  orderStatus: OrderStatus,
+  refundStatus: PaymentRefundStatus | null,
+  refundRequiresReview: boolean,
+): PaymentView {
+  if (isRefundOrderContext(orderStatus, refundStatus)) {
+    return resolveRefundPaymentView(refundStatus, refundRequiresReview);
+  }
+
+  return refundRequiresReview ? PAYMENT_VIEW.REVIEW_REQUIRED : PAYMENT_VIEW.PAID;
 }

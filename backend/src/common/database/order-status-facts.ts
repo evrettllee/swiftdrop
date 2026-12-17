@@ -6,18 +6,26 @@ export function buildOrderFacts({
   to,
   firstAssignmentAuto,
   paidAt,
+  settledPaymentId,
   now,
 }: {
   to: OrderStatus;
   firstAssignmentAuto?: boolean;
   paidAt?: Date;
+  settledPaymentId?: number;
   now?: Date;
 }) {
-  const paid =
+  const isSettlement =
     to === ORDER_STATUS.AWAITING_CONFIRMATION ||
-    (to === ORDER_STATUS.CANCELLED && paidAt !== undefined)
-      ? { paidAt: sql`coalesce(${orders.paidAt}, ${paidAt ?? now ?? sql`now()`})` }
-      : {};
+    (to === ORDER_STATUS.CANCELLED && paidAt !== undefined);
+  const paid = isSettlement
+    ? {
+        paidAt: sql`coalesce(${orders.paidAt}, ${paidAt ?? now ?? sql`now()`})`,
+        ...(settledPaymentId !== undefined
+          ? { settledPaymentId: sql`coalesce(${orders.settledPaymentId}, ${settledPaymentId})` }
+          : {}),
+      }
+    : {};
   const confirmed =
     to === ORDER_STATUS.CONFIRMED
       ? { confirmedAt: sql`coalesce(${orders.confirmedAt}, ${now ?? sql`now()`})` }

@@ -7,6 +7,22 @@ import { queueDatabase } from '@test/support/queue-database';
 
 const NOW = new Date('2026-12-10T10:00:00Z');
 
+function makeRow(paymentId: number, orderId: number, status: 'pending' | 'paid') {
+  return {
+    paymentId,
+    orderId,
+    amountUsd: '3.04',
+    checkoutSessionId: `cs_${paymentId}`,
+    status,
+    paidAt: NOW,
+    refundStatus: null,
+    refundInitiatedAt: null,
+    refundLastCheckedAt: null,
+    refundNextRetryAt: null,
+    refundRequiresReview: false,
+  };
+}
+
 function txDatabase(results: readonly unknown[][]): Database {
   const fake = queueDatabase(results);
 
@@ -23,37 +39,11 @@ describe('PaymentReconciliationService', () => {
       [{ paymentId: 1 }, { paymentId: 2 }],
       [{ orderId: 10 }],
       [{ orderStatus: 'cancelled' }],
-      [
-        {
-          paymentId: 1,
-          orderId: 10,
-          amountUsd: '3.04',
-          checkoutSessionId: 'cs_1',
-          status: 'pending',
-          refundStatus: null,
-          refundInitiatedAt: null,
-          refundLastCheckedAt: null,
-          refundNextRetryAt: null,
-          refundRequiresReview: false,
-        },
-      ],
+      [makeRow(1, 10, 'pending')],
       [],
       [{ orderId: 20 }],
       [{ orderStatus: 'cancelled' }],
-      [
-        {
-          paymentId: 2,
-          orderId: 20,
-          amountUsd: '3.04',
-          checkoutSessionId: 'cs_2',
-          status: 'paid',
-          refundStatus: null,
-          refundInitiatedAt: null,
-          refundLastCheckedAt: null,
-          refundNextRetryAt: null,
-          refundRequiresReview: false,
-        },
-      ],
+      [makeRow(2, 20, 'paid')],
       [],
     ]);
     const reconcilePendingPayment = jest
@@ -101,20 +91,7 @@ describe('PaymentReconciliationService', () => {
       [{ paymentId: 7 }],
       [{ orderId: 70 }],
       [{ orderStatus: 'confirmed' }],
-      [
-        {
-          paymentId: 7,
-          orderId: 70,
-          amountUsd: '3.04',
-          checkoutSessionId: 'cs_7',
-          status: 'paid',
-          refundStatus: null,
-          refundInitiatedAt: null,
-          refundLastCheckedAt: null,
-          refundNextRetryAt: null,
-          refundRequiresReview: false,
-        },
-      ],
+      [makeRow(7, 70, 'paid')],
     ]);
     const processRefund = jest.fn();
     const service = new PaymentReconciliationService(
@@ -127,5 +104,55 @@ describe('PaymentReconciliationService', () => {
 
     expect(processRefund).not.toHaveBeenCalled();
     expect(summary).toMatchObject({ orderCount: 0, processedCount: 0 });
+  });
+
+  it('should escalate ambiguous NULL settledPaymentId multi-settlement rows without calling processRefund', async () => {
+    const db = txDatabase([
+      [{ paymentId: 8 }],
+      [{ orderId: 80 }],
+      [{ orderStatus: 'confirmed', settledPaymentId: null, orderPaidAt: NOW }],
+      [
+        {
+          paymentId: 8,
+          orderId: 80,
+          amountUsd: '3.04',
+          checkoutSessionId: 'cs_8',
+          status: 'paid',
+          paidAt: NOW,
+          refundStatus: null,
+          refundInitiatedAt: null,
+          refundLastCheckedAt: null,
+          refundNextRetryAt: null,
+          refundRequiresReview: false,
+        },
+        {
+          paymentId: 9,
+          orderId: 80,
+          amountUsd: '3.04',
+          checkoutSessionId: 'cs_9',
+          status: 'paid',
+          paidAt: NOW,
+          refundStatus: null,
+          refundInitiatedAt: null,
+          refundLastCheckedAt: null,
+          refundNextRetryAt: null,
+          refundRequiresReview: false,
+        },
+      ],
+      [],
+    ]);
+    const processRefund = jest.fn();
+    const escalateAmbiguousSettlement = jest.fn().mockResolvedValue(undefined);
+    const service = new PaymentReconciliationService(
+      db,
+      { reconcilePendingPayment: jest.fn() } as unknown as PaymentCancellationService,
+      { processRefund, escalateAmbiguousSettlement } as unknown as PaymentRefundService,
+    );
+
+    const summary = await service.reconcileScheduled(NOW);
+
+    expect(processRefund).not.toHaveBeenCalled();
+    expect(escalateAmbiguousSettlement).toHaveBeenCalledWith(8, 80, NOW, NOW);
+    expect(summary).toMatchObject({ processedCount: 1, failedCount: 1, failedOrderCount: 1 });
   });
 });

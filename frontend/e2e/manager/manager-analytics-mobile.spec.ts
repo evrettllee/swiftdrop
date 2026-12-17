@@ -30,6 +30,7 @@ test('should put the cards in two columns with the short notes of the phone', as
   await lines('onTime').toEqual(['Вовремя', '91%', '263 к обещанному']);
   await lines('avgDeliveryMin').toEqual(['Время доставки', '34 мин', 'было 37 мин']);
   await lines('cancelled').toEqual(['Отменено', '4,2%', '13 заказов']);
+  await lines('rejected').toEqual(['Отклонено', '0,6%', '2 заказа']);
   await lines('revenue').toEqual(['Выручка', '3 184 BYN', 'чек 11,02 BYN']);
   await lines('courierSearch').toEqual(['Поиск курьера', '1:48', 'мин:с, вручную 2%']);
 

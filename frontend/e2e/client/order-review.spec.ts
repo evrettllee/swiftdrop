@@ -29,6 +29,7 @@ import {
   press,
 } from '../support/courier/delivery-steps';
 import { stubMapbox } from '../support/mapbox';
+import { confirmOrderAndAwaitSearch } from '../support/manager/stand-manager';
 import { payOrder } from '../support/stripe-webhook';
 
 const REAL_FLOW_TIMEOUT_MS = 120_000;
@@ -70,6 +71,7 @@ test.describe('real backend order review lifecycle', () => {
       await payOrder(clientPage.request, orderId, placed.sessionId);
 
       await clientPage.goto(getOrderPath(orderId));
+      await confirmOrderAndAwaitSearch(browser, clientPage, orderId, POLL_TIMEOUT_MS);
       await acceptOffer(courierPage);
       await pickUpAndDepart(courierPage);
       const codeSection = clientPage.getByRole('heading', {

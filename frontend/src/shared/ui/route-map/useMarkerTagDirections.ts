@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { GeoPoint } from '@/shared/lib/geo';
 import type { RouteLine } from '@/shared/lib/route-lines';
 import { toLatLng } from './lat-lng';
+import { isMapAttached } from './map-lifecycle';
 import { type MarkerTagDirections, resolveMarkerTagDirections } from './route-bounds';
 
 const DEFAULT_DIRECTIONS: MarkerTagDirections = { pickup: 'top', delivery: 'top' };
@@ -12,7 +13,7 @@ function computeDirections(
   pickup: GeoPoint | null,
   delivery: GeoPoint | null,
 ): MarkerTagDirections {
-  if (map === null || pickup === null || delivery === null) {
+  if (!isMapAttached(map) || pickup === null || delivery === null) {
     return DEFAULT_DIRECTIONS;
   }
 

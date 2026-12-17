@@ -8,49 +8,88 @@ SwiftDrop: веб-приложение и информационная сист�
 - Docker с Docker Compose (`postgres:17-alpine` и `rustfs/rustfs:1.0.0` для разработки).
 - Stripe CLI, если нужно проверять оплату локально (см. раздел «Платежи»).
 
-## Запуск разработки
+## Вариант 1: Запуск в режиме разработки (Node.js + Vite)
 
-1. Создайте `.env` в корне репозитория из шаблона и заполните пустые значения (в **Windows CMD** или Git Bash):
+1. Создайте `.env` в корне репозитория из шаблона и заполните пустые значения (в **Windows PowerShell** или CMD):
 
-```cmd
-copy .env.example .env
+```powershell
+Copy-Item .env.example .env
 ```
 
 Файл `.env` один на весь репозиторий: backend и drizzle-kit читают `../.env`, frontend получает его через `envDir: '..'` в `vite.config.ts`.
 
 2. Установите зависимости:
 
-```bash
-   cd backend && npm install
-   cd ../frontend && npm install
+```powershell
+cd backend; npm install
+cd ..\frontend; npm install
+cd ..
 ```
 
 3. Поднимите PostgreSQL и хранилище (из корня репозитория):
 
-```bash
-   docker compose -f docker-compose.dev.yml up -d
+```powershell
+docker compose -f docker-compose.dev.yml up -d
 ```
 
 Примечание по локальному RustFS (`swiftdrop-storage`): порты `127.0.0.1:9000` (S3) и `127.0.0.1:9001` (консоль) привязаны только к localhost; `healthcheck` контейнера `storage` настроен в `docker-compose.dev.yml`. PostgreSQL (`127.0.0.1:5432`) также доступен только локально. Периодическая фоновая задача очистки потерянных объектов в RustFS отложена для дальнейшего развития.
 
 4. Примените миграции и заполните справочники (роли, тариф, зона Минска, администратор из `SEED_ADMIN_*`):
 
-```bash
-   cd backend
-   npm run db:migrate
-   npm run db:seed
+```powershell
+cd backend
+npm run db:migrate
+npm run db:seed
+cd ..
 ```
 
 5. Запустите backend (API на `http://localhost:8080`, порт из `PORT`):
 
-```bash
-   cd backend && npm run start:dev
+```powershell
+cd backend; npm run start:dev
 ```
 
 6. Запустите frontend в отдельном терминале (`http://localhost:5173`, запросы `/api` проксируются на backend):
 
-```bash
-   cd frontend && npm run dev
+```powershell
+cd frontend; npm run dev
+```
+
+## Вариант 2: Полный локальный запуск в Docker Compose
+
+Стек `docker-compose.yml` собирает и запускает PostgreSQL 17 (`postgres`), приватный RustFS (`storage`), одноразовый сервис миграций Drizzle (`migrator`), скомпилированный NestJS backend (`backend`) и `nginx` со статической сборкой frontend, открывая приложение на `http://localhost:5173` без локального запуска Node.js или Vite на хосте.
+
+Стек использует отдельный Compose-проект `swiftdrop-local` и изолированные тома `postgres_local_data` и `storage_local_data`, поэтому не затрагивает базу и хранилище разработки из `docker-compose.dev.yml` (`postgres_data`, `storage_data`). Перед запуском остановите Vite или dev-профиль Nginx, если порт `5173` занят.
+
+1. Подготовьте `.env` в корне (обязательные секреты и интеграции из `.env.example`, включая `JWT_ACCESS_SECRET`, `OTP_HMAC_SECRET`, `OSRM_URL`, `STRIPE_*`, `GOOGLE_*`, `YANDEX_*` и `VITE_MAPBOX_TOKEN`; параметры SMTP `MAIL_*` при пустом `MAIL_HOST` не обязательны, письма пишутся в лог `backend`). Контейнеры `backend` и `migrator` внутри Compose-сети автоматически переопределяют `DATABASE_URL` на `postgres:5432` и `S3_ENDPOINT` на `http://storage:9000`, поэтому менять значения `localhost` в `.env` для хостовой разработки не нужно.
+2. Запустите сборку и старт всего стека из корня репозитория (**Windows PowerShell**):
+
+```powershell
+docker compose up -d --build
+```
+
+На этапе запуска `migrator` автоматически применяет миграции Drizzle, `backend` создаёт приватный бакет в RustFS и дожидается готовности `/api/ready`, после чего `nginx` открывает `http://localhost:5173`.
+
+3. Заполните справочники и начальные учётные записи из `.env` (`SEED_ADMIN_*` и опциональные `SEED_MANAGER_*`, `SEED_COURIER_*`) безопасным идемпотентным сидером (существующие записи не перезаписываются):
+
+```powershell
+docker compose exec backend node dist/database/seed.js
+```
+
+4. При проверке оплаты в полном Docker-режиме пересылайте события Stripe CLI через порт `5173` (`nginx` проксирует `/api/payments/webhook` с сохранением сырого тела запроса):
+
+```powershell
+stripe listen --forward-to localhost:5173/api/payments/webhook --events "checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,refund.created,refund.updated,refund.failed"
+```
+
+5. Проверка состояния и остановка без удаления данных:
+
+```powershell
+docker compose ps
+docker compose logs -f backend
+Invoke-RestMethod http://localhost:5173/healthz
+Invoke-RestMethod http://localhost:5173/api/ready
+docker compose down
 ```
 
 ## Переменные окружения
@@ -134,7 +173,7 @@ Stripe не может достучаться до `localhost`, поэтому �
    stripe listen --print-secret
 ```
 
-3. В отдельном терминале запустите пересылку событий на backend (напрямую на порт API, не через frontend) и оставьте его работать, пока проверяете оплату:
+3. В отдельном терминале запустите пересылку событий на backend (в режиме разработки напрямую на порт 8080, в полном Docker Compose через порт 5173) и оставьте его работать, пока проверяете оплату:
 
 ```bash
    stripe listen --forward-to localhost:8080/api/payments/webhook --events "checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,refund.created,refund.updated,refund.failed"
@@ -151,12 +190,16 @@ Stripe не может достучаться до `localhost`, поэтому �
 
 Как это работает:
 
-- Неоплаченный заказ отменяется через 30 минут, сессия оплаты закрывается.
-- После оплаты автопоиск курьера выполняется до 10 минут, затем заказ доступен для ручного назначения менеджером до 20 минут с момента оплаты; если курьер не назначен, заказ автоматически отменяется и запускает возврат.
+- Неоплаченный заказ (`pending`) отменяется через 30 минут, сессия оплаты закрывается.
+- После успешного вебхука Stripe заказ переходит в статус `awaiting_confirmation` (фиксируется `paid_at`) и поступает в очередь подтверждения менеджера.
+- На подтверждение отводится 5 минут с момента оплаты (`paid_at`). Пока заказ ожидает подтверждения, клиент может отменить его с полным возвратом средств, а менеджер может подтвердить заказ (`confirmed`) или отклонить его с обязательным указанием причины (`rejected`, инициируется возврат).
+- Если менеджер не успел принять решение за 5 минут, фоновая задача автоматически отменяет заказ с причиной истечения срока подтверждения, уведомляет клиента и менеджера и запускает возврат средств через Stripe.
+- После подтверждения (`confirmed`) автопоиск курьера выполняется до 10 минут от `confirmed_at` (до 5 откликов за раунд), но не дольше общего 20-минутного окна от `paid_at`; далее заказ переходит в ручной подбор до истечения 20 минут с момента оплаты, после чего автоматически отменяется с возвратом средств.
 - Возврат переходит в `refunded` только после подтверждённого полного возврата (`status = 'succeeded'`); статусы `pending` и `requires_action` сохраняются без преждевременного завершения, а `failed`/`canceled` переводятся в ручную проверку (`refund_requires_review`).
 - Автоматическая сверка платежей (`PaymentReconciliationJob`) выполняется раз в 5 минут пакетами до 50 записей (закрытие просроченных незавершённых попыток, отслеживание `pending`/`requires_action` возвратов, восстановление после сбоев и возврат дублирующих платежей).
-- Если оплата пришла за уже отменённый заказ, деньги возвращаются автоматически.
-- В тестах e2e Stripe не вызывается: платёжный шлюз подменяется, Stripe CLI для тестов не нужен.
+- Если оплата пришла за уже отменённый заказ или дублирует оплату, а также при позднем вебхуке после истечения окна подтверждения, деньги возвращаются автоматически.
+- Исторические заказы, перешедшие в доставку до внедрения модерации (`0047`), сохраняются в исходной консистентности без дописывания фиктивной истории модерации.
+- В тестах e2e Stripe не вызывается: платёжный шлюз подменяется (а на сквозном e2e-стенде сидер также создаёт тестового менеджера по `E2E_MANAGER_EMAIL` / `E2E_MANAGER_PASSWORD`), Stripe CLI для тестов не нужен.
 
 ## Проверки
 
@@ -211,11 +254,12 @@ npm run test:e2e   # сквозные тесты Playwright (проекты chro
 ## Структура репозитория
 
 ```text
-backend/                 API на NestJS, Drizzle ORM, миграции в backend/drizzle, тесты в backend/test
-frontend/                SPA на React, Vite и Tailwind CSS, слои FSD в frontend/src (см. раздел «Frontend»)
+backend/                 API на NestJS, Drizzle ORM, миграции в backend/drizzle, тесты в backend/test, Dockerfile
+frontend/                SPA на React, Vite и Tailwind CSS, слои FSD в frontend/src (см. раздел «Frontend»), Dockerfile
 .github/workflows/ci.yml CI: lint, build, unit и e2e тесты backend (включая RustFS), lint, lint:fsd, typecheck, test:unit, build и Playwright e2e frontend
-docker-compose.dev.yml   PostgreSQL 17, RustFS и опциональный локальный Nginx (профиль nginx)
-nginx/                   локальная конфигурация Nginx для раздачи собранного SPA и проксирования API/WebSocket
+docker-compose.yml       полное локальное развёртывание (postgres, storage, migrator, backend, nginx) на http://localhost:5173
+docker-compose.dev.yml   PostgreSQL 17, RustFS и опциональный локальный Nginx (профиль nginx) для разработки
+nginx/                   конфигурация Nginx (dev и compose) и общие snippets для раздачи SPA и проксирования API/WebSocket
 .env.example             шаблон единого .env для локального запуска
 .nvmrc                   версия Node.js
 ```
@@ -240,7 +284,7 @@ cd frontend && npm run build && cd ..
 docker compose -f docker-compose.dev.yml --profile nginx up -d nginx
 ```
 
-Что делает локальный Nginx (`nginx/nginx.conf`, `nginx/default.conf`):
+Что делает локальный Nginx (`nginx/nginx.conf`, `nginx/default.conf`, `nginx/compose.conf` и `nginx/snippets/`):
 
 - Слушает только `http://127.0.0.1:5173` (без HSTS и без редиректа на HTTPS).
 - Раздаёт статические файлы `frontend/dist` с поддержкой прямых переходов и обновления страниц React SPA (`/terms`, `/orders/...`, `/set-password/...`) и кэшированием `/assets/*` и `/email/*`.
@@ -281,6 +325,8 @@ cd frontend && npm run dev
 - Добавлен пер-раундовый частичный индекс принятых откликов (`0045`), таблица и жизненный цикл возвратов Stripe (`0046`), строгая сверка суммы, валюты и метаданных в Stripe webhook, автоматическая отмена просроченных оплаченных заказов без курьера, фоновая сверка платежей, таймер подбора курьера, защита от изменения цены на этапе checkout, слой зон обслуживания на карте менеджера, улучшенное размещение подписей маршрута и адаптивные таблицы тарифов.
 - Пер-email throttling входа и восстановления пароля, усиление проверок RBAC, IDOR и границ сессий.
 - Внедрён единый брендовый визуальный и plain-text шаблон транзакционных писем для всех 7 видов рассылок (`invitation`, `password_reset_by_admin`, `password_recovery`, `email_verification`, `email_change`, `identity_verification`, `security_alert`) с оптимизацией OTP-кодов и публикацией графических ассетов писем, а также реализованы публичные страницы `/terms` и `/privacy` с адаптивным содержанием.
+- Внедрена обязательная ручная модерация оплаченных заказов менеджером (`awaiting_confirmation`, `rejected`, 5-минутное окно подтверждения с обратным отсчётом у клиента и менеджера, диалоги подтверждения и отклонения с причиной, автоматическая отмена с возвратом средств по таймауту, realtime-обновления очереди и аналитики с учётом модерации, версионирование расчёта ETA и защита жизненного цикла карт Leaflet).
+- Добавлена явная привязка первичного оплаченного платежа заказа (`orders.settled_payment_id`, миграция `0048`) для однозначной защиты от дублирующих списаний и безопасного возврата избыточных платежей, а также унифицированы кнопки действий, подсказки проверки оплаты и отображение таймеров на страницах заказа.
 
 ### Ограничения и дальнейшее развитие
 

@@ -14,6 +14,7 @@ function setUp(pending: PendingPaymentOutcome[], paidRefund: OrderRefund) {
         from: () => ({
           where: () => ({
             orderBy: () => Promise.resolve(pending.map((_, index) => ({ paymentId: index + 1 }))),
+            limit: () => Promise.resolve([]),
           }),
         }),
       }),

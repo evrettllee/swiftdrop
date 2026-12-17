@@ -5,6 +5,7 @@ import { useMap } from 'react-leaflet';
 import type { GeoPoint } from '@/shared/lib/geo';
 import { toLatLng } from './lat-lng';
 import { MAP_CLASS } from './map';
+import { isMapAttached } from './map-lifecycle';
 import { MAP_ANCHORED_PANEL } from './map-pin';
 import { type PanelPlace, type PanelRect, resolveAnchoredPanelPlace } from './panel-placement';
 
@@ -61,7 +62,7 @@ export function MapAnchoredPanel({ point, label, className, children }: MapAncho
   const [place, setPlace] = useState<PanelPlace | null>(null);
 
   const update = useCallback(() => {
-    if (panelRef.current !== null) {
+    if (panelRef.current !== null && isMapAttached(map)) {
       setPlace(placeNear(map, point, panelRef.current));
     }
   }, [map, point]);

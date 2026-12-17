@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -8,6 +9,7 @@ import {
   pgEnum,
   pgTable,
   timestamp,
+  unique,
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -37,7 +39,7 @@ export const payments = pgTable(
     paymentId: integer().primaryKey().generatedAlwaysAsIdentity(),
     orderId: integer()
       .notNull()
-      .references(() => orders.orderId),
+      .references((): AnyPgColumn => orders.orderId),
     // The order price in BYN.
     amount: numeric({ precision: 10, scale: 2 }).notNull(),
     // What is really charged in US dollars, and the NBRB rate (BYN for one dollar) it was counted by.
@@ -65,6 +67,7 @@ export const payments = pgTable(
   },
   (table) => [
     index('payments_order_id_idx').on(table.orderId),
+    unique('payments_payment_id_order_id_uniq').on(table.paymentId, table.orderId),
     index('payments_refunded_at_idx')
       .on(table.refundedAt)
       .where(sql`${table.refundedAt} IS NOT NULL`),

@@ -12,6 +12,7 @@ export const ORDER_CANCEL_SEGMENT = 'cancel';
 
 export const ORDER_STATUS = {
   PENDING: 'pending',
+  AWAITING_CONFIRMATION: 'awaiting_confirmation',
   CONFIRMED: 'confirmed',
   AWAITING_MANUAL_ASSIGNMENT: 'awaiting_manual_assignment',
   COURIER_ASSIGNED: 'courier_assigned',
@@ -86,8 +87,12 @@ export const orderDetailsSchema = z.object({
   estimatedMinutes: z.number().nullable(),
   estimatedDeliveryAt: dateSchema.nullable(),
   createdAt: dateSchema,
-  serverNow: dateSchema.optional(),
-  assignmentExpiresAt: dateSchema.nullable().default(null),
+  paidAt: dateSchema.nullable(),
+  confirmedAt: dateSchema.nullable(),
+  serverNow: dateSchema,
+  confirmationExpiresAt: dateSchema.nullable(),
+  autoSearchEndsAt: dateSchema.nullable(),
+  assignmentExpiresAt: dateSchema.nullable(),
   recipient: z.object({ name: z.string(), phone: z.string() }),
   parcel: z.object({
     weightKg: z.number(),
@@ -101,6 +106,7 @@ export const orderDetailsSchema = z.object({
   history: z.array(z.object({ status: orderStatusSchema, changedAt: dateSchema })),
   cancelledBy: z.enum(ORDER_CANCELLED_BY).nullable(),
   cancelReason: z.string().nullable().default(null),
+  rejectionReason: z.string().nullable(),
   payment: z
     .object({
       status: paymentStatusSchema,

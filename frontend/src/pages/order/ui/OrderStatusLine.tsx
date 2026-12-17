@@ -7,7 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import { memo, useState } from 'react';
 import { ORDER_SEARCHING_STATUSES, type OrderTracking, useTrackingState } from '@/entities/order';
-import type { OrderDetails, OrderStatus } from '@/shared/api';
+import { ORDER_STATUS, type OrderDetails, type OrderStatus } from '@/shared/api';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { getStatusLine, STATUS_LINE_ICON, type StatusLineIcon } from '../lib/status-line';
 import { getStatusLineAnchorMs } from '../lib/status-line-anchor';
@@ -68,7 +68,10 @@ function DefaultOrderStatusLine({ order, paymentReturn, tracking: store }: Order
 }
 
 export const OrderStatusLine = memo(function OrderStatusLine(props: OrderStatusLineProps) {
-  if (ORDER_SEARCHING_STATUSES.includes(props.order.status)) {
+  if (
+    props.order.status === ORDER_STATUS.AWAITING_CONFIRMATION ||
+    ORDER_SEARCHING_STATUSES.includes(props.order.status)
+  ) {
     return <ClientSearchStatusLine order={props.order} />;
   }
 

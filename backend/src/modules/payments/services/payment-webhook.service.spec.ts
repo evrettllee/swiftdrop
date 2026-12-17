@@ -70,6 +70,7 @@ describe('PaymentWebhookService', () => {
 
     expect(fake.calls.find((c) => c.method === 'set')?.args[0]).toMatchObject({
       status: ORDER_STATUS.AWAITING_CONFIRMATION,
+      settledPaymentId: expect.anything(),
     });
     expect(refundExcessOrCancelled).toHaveBeenCalledWith('cs_1');
   });

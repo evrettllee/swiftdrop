@@ -120,6 +120,8 @@ export async function resolveGatewayRefund(
       const allowed = await tracking.markInitiationAttempted(payment.paymentId, options.now, {
         expectedClaimAt: options.expectedClaimAt,
         requireEligibleForNewRefund: options.expectedClaimAt !== undefined,
+        requireFreshInitiation:
+          payment.refundInitiatedAt === null && options.expectedClaimAt === undefined,
       });
 
       if (!allowed) {

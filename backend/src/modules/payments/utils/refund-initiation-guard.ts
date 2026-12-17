@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { ROW_LOCK_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { ORDER_STATUS } from '@/common/enums/order-status.enum';
 import { PAYMENT_REFUND_STATUS } from '@/common/enums/payment-refund-status.enum';
@@ -6,19 +6,22 @@ import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import type { Database, Transaction } from '@/database/database.module';
 import { orders, payments } from '@/database/schema';
 
-async function hasEarlierPaidPayment(
+async function isProvenExcessPaidPayment(
   executor: Transaction,
-  orderId: number,
   paymentId: number,
+  settledPaymentId: number | null,
 ): Promise<boolean> {
+  if (settledPaymentId === null || paymentId === settledPaymentId) {
+    return false;
+  }
+
   const rows = await executor
     .select({ paymentId: payments.paymentId })
     .from(payments)
     .where(
       and(
-        eq(payments.orderId, orderId),
-        eq(payments.status, PAYMENT_STATUS.PAID),
-        sql`${payments.paymentId} < ${paymentId}`,
+        eq(payments.paymentId, settledPaymentId),
+        inArray(payments.status, [PAYMENT_STATUS.PAID, PAYMENT_STATUS.REFUNDED]),
       ),
     )
     .limit(SINGLE_ROW_LIMIT);
@@ -29,6 +32,7 @@ async function hasEarlierPaidPayment(
 export type InitiationCheckOptions = {
   expectedClaimAt?: Date;
   requireEligibleForNewRefund?: boolean;
+  requireFreshInitiation?: boolean;
 };
 
 async function lockInitiationContext(tx: Transaction, paymentId: number) {
@@ -43,7 +47,7 @@ async function lockInitiationContext(tx: Transaction, paymentId: number) {
   }
 
   const [order] = await tx
-    .select({ orderStatus: orders.status })
+    .select({ orderStatus: orders.status, settledPaymentId: orders.settledPaymentId })
     .from(orders)
     .where(eq(orders.orderId, target.orderId))
     .limit(SINGLE_ROW_LIMIT)
@@ -54,6 +58,7 @@ async function lockInitiationContext(tx: Transaction, paymentId: number) {
       refundStatus: payments.refundStatus,
       refundRequiresReview: payments.refundRequiresReview,
       refundLastCheckedAt: payments.refundLastCheckedAt,
+      refundInitiatedAt: payments.refundInitiatedAt,
     })
     .from(payments)
     .where(eq(payments.paymentId, paymentId))
@@ -61,7 +66,12 @@ async function lockInitiationContext(tx: Transaction, paymentId: number) {
     .for(ROW_LOCK_UPDATE);
 
   return order && payment
-    ? { orderId: target.orderId, orderStatus: order.orderStatus, payment }
+    ? {
+        orderId: target.orderId,
+        orderStatus: order.orderStatus,
+        settledPaymentId: order.settledPaymentId,
+        payment,
+      }
     : null;
 }
 
@@ -84,6 +94,10 @@ export async function claimRefundInitiationInTx(
       return false;
     }
 
+    if (options.requireFreshInitiation && context.payment.refundInitiatedAt !== null) {
+      return false;
+    }
+
     if (
       options.expectedClaimAt &&
       context.payment.refundLastCheckedAt?.getTime() !== options.expectedClaimAt.getTime()
@@ -95,7 +109,7 @@ export async function claimRefundInitiationInTx(
       options.requireEligibleForNewRefund &&
       context.orderStatus !== ORDER_STATUS.CANCELLED &&
       context.orderStatus !== ORDER_STATUS.REJECTED &&
-      !(await hasEarlierPaidPayment(tx, context.orderId, paymentId))
+      !(await isProvenExcessPaidPayment(tx, paymentId, context.settledPaymentId))
     ) {
       return false;
     }

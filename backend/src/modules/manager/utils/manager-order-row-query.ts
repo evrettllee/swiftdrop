@@ -20,6 +20,7 @@ const ORDER_DETAILS_COLUMNS = {
   status: orders.status,
   createdAt: orders.createdAt,
   paidAt: orders.paidAt,
+  settledPaymentId: orders.settledPaymentId,
   confirmedAt: orders.confirmedAt,
   statusChangedAt: orders.statusChangedAt,
   finishedAt: orders.finishedAt,

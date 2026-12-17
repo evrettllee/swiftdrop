@@ -22,7 +22,8 @@ import type {
   TicketRow,
 } from '../utils/manager-order-related-queries';
 import type { OrderDetailsRow } from '../utils/manager-order-row-query';
-import { nextActionsChangeAt, toActions, toActor, toPayment } from '../utils/order-detail-rules';
+import { isConfirmPaymentBlocked, toPayment } from '../utils/order-detail-payment';
+import { nextActionsChangeAt, toActions, toActor } from '../utils/order-detail-rules';
 
 export type ManagerOrderDetailsRows = {
   order: OrderDetailsRow;
@@ -75,12 +76,24 @@ function toCourier(
       };
 }
 
+function toOffer({ courierId, vehicleType, ...offer }: OfferRow) {
+  return {
+    round: offer.round,
+    courier: { id: courierId, name: fullName(offer), vehicleType },
+    status: offer.status,
+    pickupEtaSec: offer.pickupEtaSec,
+    offeredAt: offer.offeredAt,
+    respondedAt: offer.respondedAt,
+  };
+}
+
 export function toManagerOrderDetails(
   rows: ManagerOrderDetailsRows,
   now: Date = new Date(),
 ): ManagerOrderDetails {
   const { order } = rows;
   const { client } = order;
+  const payment = toPayment(rows.payments, order.settledPaymentId, order.paidAt);
 
   return {
     id: order.orderId,
@@ -103,19 +116,18 @@ export function toManagerOrderDetails(
       estimatedMinutes: order.estimatedMinutes,
       tariffName: order.tariffName,
     },
-    payment: toPayment(rows.payments),
+    payment,
     history: rows.history.map(toHistoryEntry),
-    offers: rows.offers.map(({ courierId, vehicleType, ...offer }) => ({
-      round: offer.round,
-      courier: { id: courierId, name: fullName(offer), vehicleType },
-      status: offer.status,
-      pickupEtaSec: offer.pickupEtaSec,
-      offeredAt: offer.offeredAt,
-      respondedAt: offer.respondedAt,
-    })),
+    offers: rows.offers.map(toOffer),
     tickets: rows.tickets.map((ticket) => toTicket(ticket, client.id)),
     review: rows.review,
-    actions: toActions(order.status, order.paidAt, order.confirmedAt, now),
+    actions: toActions(
+      order.status,
+      order.paidAt,
+      order.confirmedAt,
+      now,
+      isConfirmPaymentBlocked(rows.payments, order.settledPaymentId, order.paidAt),
+    ),
     serverNow: now,
     confirmationExpiresAt: activeModerationExpiresAt(order.status, order.paidAt),
     autoSearchEndsAt: activeAutoSearchEndsAt(order.status, order.paidAt, order.confirmedAt),

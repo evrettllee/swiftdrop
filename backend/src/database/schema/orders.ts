@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   numeric,
@@ -25,9 +27,23 @@ import { ORDER_STATUS, ORDER_STATUS_VALUES } from '@/common/enums/order-status.e
 import { sqlLiteralList } from '../sql-literal';
 import { addresses } from './addresses';
 import { courierProfiles } from './courier-profiles';
+import { payments } from './payments';
 import { serviceZones } from './service-zones';
 import { tariffs } from './tariffs';
 import { users } from './users';
+
+function settledPaymentConstraints(settledPaymentId: AnyPgColumn, orderId: AnyPgColumn) {
+  return [
+    index('orders_settled_payment_id_idx')
+      .on(settledPaymentId)
+      .where(sql`${settledPaymentId} IS NOT NULL`),
+    foreignKey({
+      name: 'orders_settled_payment_fk',
+      columns: [settledPaymentId, orderId],
+      foreignColumns: [payments.paymentId, payments.orderId],
+    }),
+  ];
+}
 
 export const orderStatusEnum = pgEnum('order_status', ORDER_STATUS_VALUES);
 
@@ -60,6 +76,7 @@ export const orders = pgTable(
     estimatedDeliveryAt: timestamp({ withTimezone: true }),
     promisedDeliveryAt: timestamp({ withTimezone: true }),
     paidAt: timestamp({ withTimezone: true }),
+    settledPaymentId: integer(),
     confirmedAt: timestamp({ withTimezone: true }),
     firstAssignedAt: timestamp({ withTimezone: true }),
     firstAssignedAuto: boolean(),
@@ -104,6 +121,7 @@ export const orders = pgTable(
     index('orders_paid_expiration_idx')
       .on(table.status, table.paidAt, table.orderId)
       .where(sql`${table.courierId} IS NULL AND ${table.paidAt} IS NOT NULL`),
+    ...settledPaymentConstraints(table.settledPaymentId, table.orderId),
     // A courier carries at most one order at a time, even when two offers are accepted at once.
     uniqueIndex('orders_one_active_per_courier_uidx')
       .on(table.courierId)

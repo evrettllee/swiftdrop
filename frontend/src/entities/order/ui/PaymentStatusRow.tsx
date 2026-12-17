@@ -18,6 +18,7 @@ type StatusRowLook = {
 const STATUS_ROWS: Record<PaymentView, StatusRowLook> = {
   [PAYMENT_VIEW.UNPAID]: { icon: ClockIcon, iconClass: 'text-fg-secondary' },
   [PAYMENT_VIEW.PAID]: { icon: CheckCircleIcon, iconClass: 'text-success' },
+  [PAYMENT_VIEW.REVIEW_REQUIRED]: { icon: WarningCircleIcon, iconClass: 'text-warning' },
   [PAYMENT_VIEW.REFUND_PENDING]: { icon: ClockIcon, iconClass: 'text-warning' },
   [PAYMENT_VIEW.REFUND_PROCESSING]: { icon: ArrowsClockwiseIcon, iconClass: 'text-warning' },
   [PAYMENT_VIEW.REFUND_REQUIRES_ACTION]: { icon: WarningCircleIcon, iconClass: 'text-warning' },

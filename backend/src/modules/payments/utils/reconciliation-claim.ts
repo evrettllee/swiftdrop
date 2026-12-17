@@ -1,5 +1,4 @@
-import { and, asc, eq, ne } from 'drizzle-orm';
-import { ROW_LOCK_UPDATE, SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
+import { eq } from 'drizzle-orm';
 import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
 import {
   PAYMENT_REFUND_STATUS,
@@ -7,9 +6,15 @@ import {
 } from '@/common/enums/payment-refund-status.enum';
 import { PAYMENT_STATUS, type PaymentStatus } from '@/common/enums/payment-status.enum';
 import type { Database, Transaction } from '@/database/database.module';
-import { orders, payments } from '@/database/schema';
+import { payments } from '@/database/schema';
 import { PAYMENT_RECONCILIATION_CLAIM_LEASE_MS } from '../constants/payments.constants';
+import { buildClaimPatch, isReleasableAmbiguousHold } from './ambiguous-review-release';
+import { lockReconcileClaimContext } from './reconciliation-claim-context';
 import type { ClaimedReconcileCandidate } from './reconciliation-queries';
+import {
+  persistResolvedSettledPaymentIdInTx,
+  resolveUniqueHistoricalSettlementId,
+} from './settled-payment-resolution';
 
 const ACTIVE_WAIT: readonly PaymentRefundStatus[] = [
   PAYMENT_REFUND_STATUS.PENDING,
@@ -24,6 +29,7 @@ function isRowEligible(
     refundInitiatedAt: Date | null;
     refundNextRetryAt: Date | null;
     refundRequiresReview: boolean;
+    refundFailureCode: string | null;
   },
   orderStatus: OrderStatus,
   isDuplicatePaid: boolean,
@@ -38,7 +44,10 @@ function isRowEligible(
     return RECOVERABLE.includes(orderStatus);
   }
 
-  if (row.status !== PAYMENT_STATUS.PAID || row.refundRequiresReview) {
+  if (
+    row.status !== PAYMENT_STATUS.PAID ||
+    (row.refundRequiresReview && !isReleasableAmbiguousHold(row, orderStatus))
+  ) {
     return false;
   }
 
@@ -54,47 +63,44 @@ function isRowEligible(
   );
 }
 
-async function lockClaimContext(tx: Transaction, paymentId: number) {
-  const [target] = await tx
-    .select({ orderId: payments.orderId })
-    .from(payments)
-    .where(eq(payments.paymentId, paymentId))
-    .limit(SINGLE_ROW_LIMIT);
+function isDuplicatePaidRow(
+  settledId: number | null,
+  rows: readonly { paymentId: number }[],
+  paymentId: number,
+): boolean {
+  return (
+    settledId !== null &&
+    paymentId !== settledId &&
+    rows.some((item) => item.paymentId === settledId)
+  );
+}
 
-  if (!target) {
-    return null;
+async function resolveClaimFlags(
+  tx: Transaction,
+  context: NonNullable<Awaited<ReturnType<typeof lockReconcileClaimContext>>>,
+  row: { paymentId: number; orderId: number },
+): Promise<{ isDuplicatePaid: boolean; ambiguousSettlement: boolean }> {
+  let settledId = context.settledPaymentId;
+  const settledRows = context.rows.filter(
+    (item) => item.status === PAYMENT_STATUS.PAID || item.status === PAYMENT_STATUS.REFUNDED,
+  );
+
+  if (!RECOVERABLE.includes(context.orderStatus) && settledId === null && settledRows.length > 1) {
+    const resolved = resolveUniqueHistoricalSettlementId(
+      context.orderPaidAt,
+      context.rows.map((item) => ({ ...item, paidAt: item.paidAt ?? null })),
+    );
+    if (resolved !== null) {
+      settledId = await persistResolvedSettledPaymentIdInTx(tx, row.orderId, resolved);
+    } else {
+      return { isDuplicatePaid: false, ambiguousSettlement: true };
+    }
   }
 
-  const [order] = await tx
-    .select({ orderStatus: orders.status })
-    .from(orders)
-    .where(eq(orders.orderId, target.orderId))
-    .limit(SINGLE_ROW_LIMIT)
-    .for(ROW_LOCK_UPDATE);
-
-  if (!order) {
-    return null;
-  }
-
-  const rows = await tx
-    .select({
-      paymentId: payments.paymentId,
-      orderId: payments.orderId,
-      amountUsd: payments.amountUsd,
-      checkoutSessionId: payments.checkoutSessionId,
-      status: payments.status,
-      refundStatus: payments.refundStatus,
-      refundInitiatedAt: payments.refundInitiatedAt,
-      refundLastCheckedAt: payments.refundLastCheckedAt,
-      refundNextRetryAt: payments.refundNextRetryAt,
-      refundRequiresReview: payments.refundRequiresReview,
-    })
-    .from(payments)
-    .where(and(eq(payments.orderId, target.orderId), ne(payments.status, PAYMENT_STATUS.FAILED)))
-    .orderBy(asc(payments.paymentId))
-    .for(ROW_LOCK_UPDATE);
-
-  return { orderStatus: order.orderStatus, rows };
+  return {
+    isDuplicatePaid: isDuplicatePaidRow(settledId, context.rows, row.paymentId),
+    ambiguousSettlement: false,
+  };
 }
 
 export async function claimPaymentForReconciliation(
@@ -103,27 +109,25 @@ export async function claimPaymentForReconciliation(
   options: { now: Date; ignoreRetrySchedule: boolean },
 ): Promise<ClaimedReconcileCandidate | null> {
   return db.transaction(async (tx) => {
-    const context = await lockClaimContext(tx, paymentId);
+    const context = await lockReconcileClaimContext(tx, paymentId);
     const row = context?.rows.find((item) => item.paymentId === paymentId);
-    const isDuplicatePaid = Boolean(
-      context &&
-      row &&
-      context.rows.some(
-        (item) => item.status === PAYMENT_STATUS.PAID && item.paymentId < row.paymentId,
-      ),
-    );
 
-    if (
-      !context ||
-      !row ||
-      !isRowEligible(
+    if (!context || !row) {
+      return null;
+    }
+
+    const { isDuplicatePaid, ambiguousSettlement } = await resolveClaimFlags(tx, context, row);
+    const canClaim =
+      ambiguousSettlement ||
+      isRowEligible(
         row,
         context.orderStatus,
         isDuplicatePaid,
         options.now,
         options.ignoreRetrySchedule,
-      )
-    ) {
+      );
+
+    if (!canClaim) {
       return null;
     }
 
@@ -135,7 +139,9 @@ export async function claimPaymentForReconciliation(
 
     await tx
       .update(payments)
-      .set({ refundNextRetryAt: leaseUntil, refundLastCheckedAt: claimAt })
+      .set(
+        buildClaimPatch(leaseUntil, claimAt, isReleasableAmbiguousHold(row, context.orderStatus)),
+      )
       .where(eq(payments.paymentId, paymentId));
 
     return {
@@ -146,6 +152,7 @@ export async function claimPaymentForReconciliation(
       status: row.status,
       orderStatus: context.orderStatus,
       isDuplicatePaid,
+      ...(ambiguousSettlement ? { ambiguousSettlement: true } : {}),
       claimAt,
     };
   });

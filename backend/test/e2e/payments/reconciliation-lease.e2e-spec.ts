@@ -6,7 +6,7 @@ import { PAYMENT_REFUND_STATUS } from '@/common/enums/payment-refund-status.enum
 import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { payments } from '@/database/schema';
+import { orders } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import {
   PAYMENT_EVENT,
@@ -56,9 +56,7 @@ describe('Reconciliation JIT claim lease and stale worker safety (e2e)', () => {
     [orderId] = await placeOrders(app, registered.cookies, 1);
   });
 
-  afterAll(async () => {
-    await app.close();
-  });
+  afterAll(async () => app?.close());
 
   it('should prevent stale worker refund or overwrite after lease expiration, reclaim, or webhook completion', async () => {
     await setOrderStatus(db, orderId, ORDER_STATUS.CANCELLED);
@@ -94,14 +92,13 @@ describe('Reconciliation JIT claim lease and stale worker safety (e2e)', () => {
       pendingCount: 1,
     });
 
-    await expect(
-      refunds.processRefund(pid, {
-        checkExistingRefunds: true,
-        allowCreateRefund: true,
-        expectedClaimAt: c1.claimAt,
-        now: t0,
-      }),
-    ).resolves.toBe('skipped');
+    const staleArgs = {
+      checkExistingRefunds: true,
+      allowCreateRefund: true,
+      expectedClaimAt: c1.claimAt,
+      now: t0,
+    };
+    await expect(refunds.processRefund(pid, staleArgs)).resolves.toBe('skipped');
     expect(gateway.refund).toHaveBeenCalledTimes(1);
     expect(gateway.getRefund).not.toHaveBeenCalled();
 
@@ -115,22 +112,16 @@ describe('Reconciliation JIT claim lease and stale worker safety (e2e)', () => {
     expect(await readPaymentStatus(db, pid)).toBe(PAYMENT_STATUS.REFUNDED);
   });
 
-  it('should refuse refunding sole retained payment when earlier duplicate becomes refunded after selection', async () => {
+  it('should keep settledPaymentId authoritative, allow excess duplicate refund, and guard stale workers when primary is externally refunded', async () => {
     await setOrderStatus(db, orderId, ORDER_STATUS.CONFIRMED);
-    const p1 = await insertPayment(db, orderId, {
-      status: PAYMENT_STATUS.PAID,
-      stripePaymentId: 'pi_keep',
-    });
-    const p2 = await insertPayment(db, orderId, {
-      status: PAYMENT_STATUS.PAID,
-      stripePaymentId: 'pi_dup',
-    });
+    const [p1, p2] = await Promise.all([
+      insertPayment(db, orderId, { status: PAYMENT_STATUS.PAID, stripePaymentId: 'pi_keep' }),
+      insertPayment(db, orderId, { status: PAYMENT_STATUS.PAID, stripePaymentId: 'pi_dup' }),
+    ]);
+    await db.update(orders).set({ settledPaymentId: p1 }).where(eq(orders.orderId, orderId));
     const t0 = new Date('2026-12-10T11:00:00Z');
-    const staleClaim = await claimPaymentForReconciliation(db, p2, {
-      now: t0,
-      ignoreRetrySchedule: false,
-    });
-    if (!staleClaim || !staleClaim.isDuplicatePaid) {
+    const c1 = await claimPaymentForReconciliation(db, p2, { now: t0, ignoreRetrySchedule: false });
+    if (!c1 || !c1.isDuplicatePaid) {
       throw new Error('Expected duplicate JIT claim');
     }
 
@@ -141,20 +132,30 @@ describe('Reconciliation JIT claim lease and stale worker safety (e2e)', () => {
       refund: buildGatewayRefund({ refundId: 're_keep_ext', paymentRef: 'pi_keep' }),
     });
     await postWebhook(app, WEBHOOK_SIGNATURE).expect(HttpStatus.OK);
-    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CONFIRMED);
+    expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.CANCELLED);
     expect(await readPaymentStatus(db, p1)).toBe(PAYMENT_STATUS.REFUNDED);
+
+    const tReclaim = new Date(t0.getTime() + PAYMENT_RECONCILIATION_CLAIM_LEASE_MS + 1000);
+    gateway.refund.mockResolvedValueOnce(
+      buildGatewayRefund({
+        refundId: 're_dup_rec',
+        paymentRef: 'pi_dup',
+        status: PAYMENT_REFUND_STATUS.SUCCEEDED,
+        createdAt: tReclaim,
+      }),
+    );
+    await expect(reconciliation.reconcileScheduled(tReclaim)).resolves.toMatchObject({
+      confirmedCount: 1,
+    });
     const args = {
       checkExistingRefunds: true,
       allowCreateRefund: true,
-      expectedClaimAt: staleClaim.claimAt,
+      expectedClaimAt: c1.claimAt,
       now: t0,
     };
     await expect(refunds.processRefund(p2, args)).resolves.toBe('skipped');
-    await expect(
-      reconciliation.reconcileScheduled(new Date(t0.getTime() + 500_000)),
-    ).resolves.toMatchObject({ processedCount: 0 });
-    expect(gateway.refund).not.toHaveBeenCalled();
-    const [p2Row] = await db.select().from(payments).where(eq(payments.paymentId, p2));
-    expect(p2Row).toMatchObject({ status: PAYMENT_STATUS.PAID, refundInitiatedAt: null });
+    expect(gateway.refund).toHaveBeenCalledTimes(1);
+    expect(gateway.refund).toHaveBeenCalledWith('pi_dup');
+    expect(await readPaymentStatus(db, p2)).toBe(PAYMENT_STATUS.REFUNDED);
   });
 });

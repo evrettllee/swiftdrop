@@ -3,6 +3,14 @@ import type { ManagerOrderListItem } from '@/shared/staff-api';
 
 export type RowAction = (order: ManagerOrderListItem, action: OrderAction) => void;
 
+export function canConfirmRow(order: ManagerOrderListItem): boolean {
+  return order.actions.canConfirm;
+}
+
+export function canRejectRow(order: ManagerOrderListItem): boolean {
+  return order.actions.canReject;
+}
+
 export function canAssignRow(order: ManagerOrderListItem): boolean {
   return order.actions.canAssign;
 }
