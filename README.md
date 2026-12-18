@@ -55,42 +55,57 @@ cd backend; npm run start:dev
 cd frontend; npm run dev
 ```
 
-## Вариант 2: Полный локальный запуск в Docker Compose
+## Вариант 2: Полный локальный запуск в Docker Compose (HTTPS)
 
-Стек `docker-compose.yml` собирает и запускает PostgreSQL 17 (`postgres`), приватный RustFS (`storage`), одноразовый сервис миграций Drizzle (`migrator`), скомпилированный NestJS backend (`backend`) и `nginx` со статической сборкой frontend, открывая приложение на `http://localhost:5173` без локального запуска Node.js или Vite на хосте.
+Стек `docker-compose.yml` собирает и запускает PostgreSQL 17 (`postgres`), приватный RustFS (`storage`), одноразовый сервис миграций Drizzle (`migrator`), скомпилированный NestJS backend (`backend`) и `nginx` со статической сборкой frontend, открывая приложение по HTTPS на `https://localhost` (порт `443`) с редиректом с `http://localhost` (порт `80`, код `308`) и защищёнными WebSocket-соединениями (`wss://localhost/api/socket.io`) без локального запуска Node.js или Vite на хосте. HSTS для `localhost` не включается, чтобы не блокировать обычный HTTP-режим разработки Vite (`http://localhost:5173`).
 
-Стек использует отдельный Compose-проект `swiftdrop-local` и изолированные тома `postgres_local_data` и `storage_local_data`, поэтому не затрагивает базу и хранилище разработки из `docker-compose.dev.yml` (`postgres_data`, `storage_data`). Перед запуском остановите Vite или dev-профиль Nginx, если порт `5173` занят.
+Стек использует отдельный Compose-проект `swiftdrop-local` и изолированные тома `postgres_local_data` и `storage_local_data`, поэтому не затрагивает базу и хранилище разработки из `docker-compose.dev.yml` (`postgres_data`, `storage_data`). При этом в обычном режиме разработки (`npm run dev` + `docker-compose.dev.yml`) приложение продолжает работать по HTTP на `http://localhost:5173` и `http://localhost:8080`, а `docker-compose.yml` автоматически переопределяет `APP_URL`, `GOOGLE_CALLBACK_URL`, `YANDEX_CALLBACK_URL` и `TRUST_PROXY` для работы по HTTPS.
 
 1. Подготовьте `.env` в корне (обязательные секреты и интеграции из `.env.example`, включая `JWT_ACCESS_SECRET`, `OTP_HMAC_SECRET`, `OSRM_URL`, `STRIPE_*`, `GOOGLE_*`, `YANDEX_*` и `VITE_MAPBOX_TOKEN`; параметры SMTP `MAIL_*` при пустом `MAIL_HOST` не обязательны, письма пишутся в лог `backend`). Контейнеры `backend` и `migrator` внутри Compose-сети автоматически переопределяют `DATABASE_URL` на `postgres:5432` и `S3_ENDPOINT` на `http://storage:9000`, поэтому менять значения `localhost` в `.env` для хостовой разработки не нужно.
-2. Запустите сборку и старт всего стека из корня репозитория (**Windows PowerShell**):
+2. На хосте Windows установите `mkcert` (например, `winget install FiloSottile.mkcert` или официальный бинарный файл со страницы релизов `FiloSottile/mkcert`), установите локальный корневой центр сертификации (CA) в доверенное хранилище и выпустите серверный сертификат в `nginx/certs/` (каталог исключён из Git и Docker-образов):
+
+```powershell
+mkcert -install
+New-Item -ItemType Directory -Path nginx\certs -Force | Out-Null
+mkcert -cert-file nginx\certs\localhost.pem -key-file nginx\certs\localhost-key.pem localhost 127.0.0.1 "::1"
+```
+
+   Для нового компьютера повторите установку `mkcert`, `mkcert -install` и генерацию сертификата (приватный ключ локального CA никогда не переносится между машинами и не копируется в репозиторий). Для перевыпуска/обновления сертификата повторно выполните команду `mkcert -cert-file ...` и перезапустите `nginx` (`docker compose restart nginx`). Для удаления доверия локального CA выполните `mkcert -uninstall`.
+
+3. Запустите сборку и старт всего стека из корня репозитория (**Windows PowerShell**):
 
 ```powershell
 docker compose up -d --build
 ```
 
-На этапе запуска `migrator` автоматически применяет миграции Drizzle, `backend` создаёт приватный бакет в RustFS и дожидается готовности `/api/ready`, после чего `nginx` открывает `http://localhost:5173`.
+   На этапе запуска `migrator` автоматически применяет миграции Drizzle, `backend` создаёт приватный бакет в RustFS и дожидается готовности `/api/ready`, после чего `nginx` (с проверкой наличия сертификатов в `./nginx/certs/`) открывает `https://localhost`. Если сертификаты не созданы, контейнер `nginx` завершится с понятной ошибкой в логах.
 
-3. Заполните справочники и начальные учётные записи из `.env` (`SEED_ADMIN_*` и опциональные `SEED_MANAGER_*`, `SEED_COURIER_*`) безопасным идемпотентным сидером (существующие записи не перезаписываются):
+4. Заполните справочники и начальные учётные записи из `.env` (`SEED_ADMIN_*` и опциональные `SEED_MANAGER_*`, `SEED_COURIER_*`) безопасным идемпотентным сидером (существующие записи не перезаписываются):
 
 ```powershell
 docker compose exec backend node dist/database/seed.js
 ```
 
-4. При проверке оплаты в полном Docker-режиме пересылайте события Stripe CLI через порт `5173` (`nginx` проксирует `/api/payments/webhook` с сохранением сырого тела запроса):
+5. Для входа через OAuth в Docker-режиме зарегистрируйте в Google Cloud Console и Яндекс OAuth адреса возврата `https://localhost/api/auth/google/callback` и `https://localhost/api/auth/yandex/callback`.
+6. При проверке оплаты в полном Docker-режиме пересылайте события Stripe CLI на HTTPS-адрес (`nginx` проксирует `/api/payments/webhook` с сохранением сырого тела запроса):
 
 ```powershell
-stripe listen --forward-to localhost:5173/api/payments/webhook --events "checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,refund.created,refund.updated,refund.failed"
+stripe listen --forward-to https://localhost/api/payments/webhook --events "checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,refund.created,refund.updated,refund.failed"
 ```
 
-5. Проверка состояния и остановка без удаления данных:
+7. Проверка состояния и остановка без удаления данных:
 
 ```powershell
 docker compose ps
 docker compose logs -f backend
-Invoke-RestMethod http://localhost:5173/healthz
-Invoke-RestMethod http://localhost:5173/api/ready
+Invoke-RestMethod https://localhost/healthz
+Invoke-RestMethod https://localhost/api/ready
 docker compose down
 ```
+
+   **Диагностика типичных проблем:**
+   - **Предупреждение браузера о сертификате**: убедитесь, что `mkcert -install` выполнен на том же хосте Windows, что и браузер, и перезапустите браузер.
+   - **Порты `80` или `443` заняты на Windows**: проверьте процессы через `netstat -ano | Select-String ":80 |:443 "` (например, IIS или системные службы HTTP.sys) и освободите порты перед запуском `docker compose up`.
 
 ## Переменные окружения
 
@@ -173,7 +188,7 @@ Stripe не может достучаться до `localhost`, поэтому �
    stripe listen --print-secret
 ```
 
-3. В отдельном терминале запустите пересылку событий на backend (в режиме разработки напрямую на порт 8080, в полном Docker Compose через порт 5173) и оставьте его работать, пока проверяете оплату:
+3. В отдельном терминале запустите пересылку событий на backend (в режиме разработки напрямую на порт 8080, в полном Docker Compose на `https://localhost/api/payments/webhook`) и оставьте его работать, пока проверяете оплату:
 
 ```bash
    stripe listen --forward-to localhost:8080/api/payments/webhook --events "checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,refund.created,refund.updated,refund.failed"
@@ -257,7 +272,7 @@ npm run test:e2e   # сквозные тесты Playwright (проекты chro
 backend/                 API на NestJS, Drizzle ORM, миграции в backend/drizzle, тесты в backend/test, Dockerfile
 frontend/                SPA на React, Vite и Tailwind CSS, слои FSD в frontend/src (см. раздел «Frontend»), Dockerfile
 .github/workflows/ci.yml CI: lint, build, unit и e2e тесты backend (включая RustFS), lint, lint:fsd, typecheck, test:unit, build и Playwright e2e frontend
-docker-compose.yml       полное локальное развёртывание (postgres, storage, migrator, backend, nginx) на http://localhost:5173
+docker-compose.yml       полное локальное развёртывание (postgres, storage, migrator, backend, nginx) на https://localhost
 docker-compose.dev.yml   PostgreSQL 17, RustFS и опциональный локальный Nginx (профиль nginx) для разработки
 nginx/                   конфигурация Nginx (dev и compose) и общие snippets для раздачи SPA и проксирования API/WebSocket
 .env.example             шаблон единого .env для локального запуска

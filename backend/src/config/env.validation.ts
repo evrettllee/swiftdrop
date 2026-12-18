@@ -13,6 +13,8 @@ import {
   PORT_MIN,
   STRIPE_SECRET_KEY_PREFIX,
   STRIPE_WEBHOOK_SECRET_PREFIX,
+  TRUST_PROXY_TRUE,
+  TRUST_PROXY_VALUES,
 } from './env.constants';
 import { validateStorage } from './storage-env.validation';
 
@@ -146,6 +148,15 @@ export function validateEnv(config: Record<string, unknown>) {
   requireWithPrefix(config, ENV_KEYS.STRIPE_WEBHOOK_SECRET, STRIPE_WEBHOOK_SECRET_PREFIX);
   const mail = validateMail(config, nodeEnv);
   const storage = validateStorage(config, nodeEnv);
+  const trustProxy = isFilled(config, ENV_KEYS.TRUST_PROXY)
+    ? requireOneOf(config, ENV_KEYS.TRUST_PROXY, TRUST_PROXY_VALUES) === TRUST_PROXY_TRUE
+    : false;
 
-  return { ...config, ...mail, ...storage, [ENV_KEYS.PORT]: port };
+  return {
+    ...config,
+    ...mail,
+    ...storage,
+    [ENV_KEYS.PORT]: port,
+    [ENV_KEYS.TRUST_PROXY]: trustProxy,
+  };
 }

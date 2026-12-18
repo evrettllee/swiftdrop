@@ -156,4 +156,17 @@ describe('validateEnv', () => {
       ENV_KEYS.OSRM_URL,
     );
   });
+
+  it('should parse TRUST_PROXY as false by default and boolean when supplied', () => {
+    expect(validateEnv(VALID_CONFIG)[ENV_KEYS.TRUST_PROXY]).toBe(false);
+    expect(
+      validateEnv({ ...VALID_CONFIG, [ENV_KEYS.TRUST_PROXY]: 'false' })[ENV_KEYS.TRUST_PROXY],
+    ).toBe(false);
+    expect(
+      validateEnv({ ...VALID_CONFIG, [ENV_KEYS.TRUST_PROXY]: 'true' })[ENV_KEYS.TRUST_PROXY],
+    ).toBe(true);
+    expect(() => validateEnv({ ...VALID_CONFIG, [ENV_KEYS.TRUST_PROXY]: 'yes' })).toThrow(
+      ENV_KEYS.TRUST_PROXY,
+    );
+  });
 });

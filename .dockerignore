@@ -3,6 +3,10 @@
 .env
 .env.*
 !.env.example
+compose.override.yaml
+nginx/certs
+**/*.pem
+**/*.key
 .agents
 .claude
 **/node_modules

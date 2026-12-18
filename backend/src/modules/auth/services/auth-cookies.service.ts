@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
-import { ENV_KEYS, NODE_ENV_PRODUCTION } from '@/config/env.constants';
+import { ENV_KEYS, HTTPS_PROTOCOL, NODE_ENV_PRODUCTION } from '@/config/env.constants';
 import type { OAuthProvider } from '@/common/enums/oauth-provider.enum';
 import {
   OAUTH_STATE_COOKIE_BASE_PATH,
@@ -92,11 +92,23 @@ export class AuthCookiesService {
     return `${OAUTH_STATE_COOKIE_BASE_PATH}/${provider}`;
   }
 
+  private isSecureCookie(): boolean {
+    if (this.config.get<string>(ENV_KEYS.NODE_ENV) === NODE_ENV_PRODUCTION) {
+      return true;
+    }
+
+    const appUrl = this.config.get<string>(ENV_KEYS.APP_URL);
+
+    return typeof appUrl === 'string' && URL.canParse(appUrl)
+      ? new URL(appUrl).protocol === HTTPS_PROTOCOL
+      : false;
+  }
+
   // Options must match between set and clear, otherwise the browser keeps the cookie.
   private buildBaseOptions(path: string): CookieOptions {
     return {
       httpOnly: true,
-      secure: this.config.get<string>(ENV_KEYS.NODE_ENV) === NODE_ENV_PRODUCTION,
+      secure: this.isSecureCookie(),
       sameSite: AUTH_COOKIE_SAME_SITE,
       path,
     };
