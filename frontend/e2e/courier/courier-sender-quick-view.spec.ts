@@ -14,7 +14,11 @@ async function openCourierWithSenderAvatar(
   status: (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS],
 ) {
   const stub = await stubCourierChat(page, status);
-  stub.state.order.sender = { ...stub.state.order.sender, avatarUrl: SENDER_AVATAR_URL };
+  const activeOrder = stub.state.order;
+  if (activeOrder === null) {
+    throw new Error('Expected active courier order fixture to be initialized');
+  }
+  activeOrder.sender = { ...activeOrder.sender, avatarUrl: SENDER_AVATAR_URL };
   let profileRequests = 0;
   await page.route(`**${API_BASE_PATH}/profile**`, (route) => {
     profileRequests += 1;

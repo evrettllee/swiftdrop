@@ -1,11 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
-import { MANAGER_ORDER_TEXTS } from '../../src/pages/manager/order/config/texts';
 import {
   assignedOrder,
   MANAGER_ORDER_ID,
   pushOrderEvent,
   stubManagerOrder,
 } from '../support/manager/manager-order';
+
+const CALL_CLIENT_LABEL = 'Позвонить клиенту';
+const NO_REVIEWS_LABEL = 'Нет отзывов';
+const ROLE_CLIENT_LABEL = 'Клиент';
 
 const CLIENT_AVATAR_URL = `/api/manager/orders/${MANAGER_ORDER_ID}/client/avatar?v=100`;
 const COURIER_AVATAR_URL = '/api/manager/couriers/3/avatar?v=200';
@@ -68,9 +71,7 @@ test('should open client and courier quick views on desktop with photo viewer an
   const clientDialog = page.getByRole('dialog', { name: 'Клиент: Виктор Шуляк' });
   await expect(clientDialog).toBeVisible();
   await expect(clientDialog.getByText('v.shulyak@mail.by')).toBeVisible();
-  await expect(
-    clientDialog.getByRole('link', { name: MANAGER_ORDER_TEXTS.CALL_CLIENT }),
-  ).toBeVisible();
+  await expect(clientDialog.getByRole('link', { name: CALL_CLIENT_LABEL })).toBeVisible();
 
   await page.getByRole('button', { name: 'Курьер: Андрей Король' }).click();
   await expect(clientDialog).toHaveCount(0);
@@ -105,14 +106,12 @@ test('should hide missing client phone, show no-reviews courier and close on rea
 
   await page.getByRole('button', { name: 'Клиент: Виктор Шуляк' }).click();
   const clientDialog = page.getByRole('dialog', { name: 'Клиент: Виктор Шуляк' });
-  await expect(
-    clientDialog.getByRole('link', { name: MANAGER_ORDER_TEXTS.CALL_CLIENT }),
-  ).toHaveCount(0);
+  await expect(clientDialog.getByRole('link', { name: CALL_CLIENT_LABEL })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Курьер: Андрей Король' }).click();
   const courierDialog = page.getByRole('dialog', { name: 'Курьер: Андрей Король' });
-  await expect(courierDialog.getByText(MANAGER_ORDER_TEXTS.NO_REVIEWS)).toBeVisible();
+  await expect(courierDialog.getByText(NO_REVIEWS_LABEL)).toBeVisible();
   await expect(courierDialog.getByRole('button', { name: /Открыть фотографию/ })).toHaveCount(0);
 
   stub.order = {
@@ -129,7 +128,7 @@ test('should open mobile bottom sheet quick view in manager order details', asyn
   await openManagerOrder(page);
   await page.getByRole('button', { name: 'Клиент: Виктор Шуляк' }).click();
 
-  const sheet = page.getByRole('dialog', { name: MANAGER_ORDER_TEXTS.ROLE_CLIENT });
+  const sheet = page.getByRole('dialog', { name: ROLE_CLIENT_LABEL });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText('v.shulyak@mail.by')).toBeVisible();
 });

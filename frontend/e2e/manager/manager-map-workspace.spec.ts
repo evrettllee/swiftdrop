@@ -125,11 +125,17 @@ test('should keep transport filter popover inside viewport in map-only mode acro
 
   for (const vp of [DESKTOP, { width: 1024, height: 768 }, { width: 1920, height: 1080 }]) {
     await page.setViewportSize(vp);
-    const box = await dialog.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(380);
-    expect(box?.x ?? 0).toBeGreaterThanOrEqual(8);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(vp.width - 8);
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox();
+        if (box === null) {
+          return { ok: false, reason: 'missing bounding box' };
+        }
+        const right = box.x + box.width;
+        const ok = box.width >= 380 && box.x >= 8 && right <= vp.width - 8;
+        return { ok, width: box.width, left: box.x, right, maxRight: vp.width - 8 };
+      })
+      .toMatchObject({ ok: true });
   }
 
   await dialog.getByText('Легковой').click();
