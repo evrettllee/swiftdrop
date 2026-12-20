@@ -1,16 +1,17 @@
 import { HttpStatus } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from '@/common/constants/csrf.constants';
+import { REAUTH_OPERATION } from '@/common/enums/reauth-operation.enum';
+import { MAIL_KIND } from '@/integrations/mail/constants/mail.constants';
 import { OAUTH_LINK_PENDING_COOKIE_NAME } from '@/modules/auth/constants/oauth-link.constants';
+import { AUTH_ROUTES } from '@/modules/auth/constants/routes.constants';
 import { OAuthLinkService } from '@/modules/auth/services/oauth-link.service';
 import { OAuthService } from '@/modules/auth/services/oauth.service';
 import type { OAuthProfile } from '@/modules/auth/types/auth.types';
-import { REAUTH_OPERATION } from '@/common/enums/reauth-operation.enum';
-import { MAIL_KIND } from '@/integrations/mail/constants/mail.constants';
 import { PROFILE_ROUTES } from '@/modules/profile/constants/profile.constants';
 import request from 'supertest';
-import { CSRF_HEADER_NAME, CSRF_HEADER_VALUE } from '@/common/constants/csrf.constants';
-import { COOKIE_HEADER, getSetCookies } from './auth';
+import { COOKIE_HEADER, getSetCookies, postAuth } from './auth';
 import { mailGatewayOf } from './mail';
 
 const OTP_CODE_REGEX = /\b(\d{6})\b/;
@@ -52,11 +53,29 @@ export async function issuePendingLinkCookie(
   return cookieHeader;
 }
 
+export async function confirmPendingLinkByOtp(
+  app: NestExpressApplication,
+  cookieHeader: string,
+  email: string,
+) {
+  await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_REQUEST)
+    .set(COOKIE_HEADER, cookieHeader)
+    .expect(HttpStatus.OK);
+  const mail = mailGatewayOf(app).lastMailTo(email, MAIL_KIND.IDENTITY_VERIFICATION);
+
+  return postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
+    .set(COOKIE_HEADER, cookieHeader)
+    .send({ code: extractOtpFromMail(mail!.text) })
+    .expect(HttpStatus.OK);
+}
+
 export async function obtainOAuthReauthGrant(
   app: NestExpressApplication,
   accessCookie: string,
   email: string,
-  operation: typeof REAUTH_OPERATION.LINK_OAUTH | typeof REAUTH_OPERATION.UNLINK_OAUTH = REAUTH_OPERATION.UNLINK_OAUTH,
+  operation:
+    | typeof REAUTH_OPERATION.LINK_OAUTH
+    | typeof REAUTH_OPERATION.UNLINK_OAUTH = REAUTH_OPERATION.UNLINK_OAUTH,
 ): Promise<string> {
   await request(app.getHttpServer())
     .post(`/api/${PROFILE_ROUTES.BASE}/${PROFILE_ROUTES.REAUTH_REQUEST}`)

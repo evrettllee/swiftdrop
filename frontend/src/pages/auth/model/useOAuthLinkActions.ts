@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { getApiErrorCode, getApiErrorMessage, OAUTH_LINK_ERROR_CODES } from '@/shared/api';
 import { APP_ROUTES } from '@/shared/routes';
 import { cancelOAuthLink, type PendingOAuthLink } from '../api/oauth-link-api';
-import { AUTH_LINK_ERROR_MESSAGES, AUTH_LINK_TEXTS } from '../config/texts';
+import { AUTH_LINK_ERROR_MESSAGES, AUTH_LINK_TEXTS } from '../config/auth-link-texts';
 
 const TERMINAL_CODES = new Set<string>([
   OAUTH_LINK_ERROR_CODES.PENDING_NOT_FOUND,

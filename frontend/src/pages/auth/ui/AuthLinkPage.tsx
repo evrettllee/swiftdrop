@@ -4,7 +4,7 @@ import { InlineAlert } from '@/shared/ui/inline-alert';
 import { GoogleMark, YandexMark } from '@/shared/ui/oauth-marks';
 import { Spinner } from '@/shared/ui/spinner';
 import { OAUTH_LINK_CONFIRMATION_METHOD, OAUTH_PROVIDER } from '../api/oauth-link-api';
-import { AUTH_LINK_TEXTS } from '../config/texts';
+import { AUTH_LINK_TEXTS } from '../config/auth-link-texts';
 import { useOAuthLinkPage } from '../model/useOAuthLinkPage';
 import { LinkOtpForm } from './LinkOtpForm';
 

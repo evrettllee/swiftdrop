@@ -59,7 +59,7 @@ export const router = createBrowserRouter([
               {
                 path: APP_ROUTES.AUTH_LINK,
                 Component: lazy(() =>
-                  import('@/pages/auth-link').then((module) => ({
+                  import('@/pages/auth').then((module) => ({
                     default: module.AuthLinkPage,
                   })),
                 ),

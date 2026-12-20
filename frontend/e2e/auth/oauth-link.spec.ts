@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { AUTH_LINK_TEXTS } from '../../src/pages/auth-link/config/texts';
+import { AUTH_LINK_TEXTS } from '../../src/pages/auth/config/auth-link-texts';
 import { API_BASE_PATH, AUTH_API_PATHS, OAUTH_LINK_ERROR_CODES } from '../../src/shared/api';
 import { APP_ROUTES } from '../../src/shared/routes';
 import { ROLE } from '../../src/shared/session';

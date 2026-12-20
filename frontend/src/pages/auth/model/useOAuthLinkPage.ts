@@ -7,7 +7,7 @@ import {
   type PendingOAuthLink,
   requestOAuthLinkOtp,
 } from '../api/oauth-link-api';
-import { OTP_CODE_LENGTH, OTP_RESEND_COOLDOWN_SECONDS } from '../config/texts';
+import { OTP_CODE_LENGTH, OTP_RESEND_COOLDOWN_SECONDS } from '../config/auth-link-texts';
 import { mapOAuthLinkError, useOAuthLinkRunner, useOtpCooldown } from './useOAuthLinkActions';
 
 function usePendingOAuthLinkLoader() {

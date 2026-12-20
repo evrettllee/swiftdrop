@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { MANAGER_SUPPORT_TEXTS } from '../../src/pages/manager/support/config/texts';
 import { messagesOf, stubSupport, SUPPORT_PATH } from '../support/manager/manager-support';
 
 test('should open a ticket from the link even when another tab is shown', async ({ page }) => {
@@ -23,7 +24,10 @@ test('should open a ticket from the link even when another tab is shown', async 
 test('should show the author, the order and the messages and mark them read', async ({ page }) => {
   const stub = await stubSupport(page);
   await page.goto(SUPPORT_PATH);
-  await page.getByRole('button', { name: /Анна Кравец/ }).click();
+  const ticketButton = page
+    .getByRole('list', { name: MANAGER_SUPPORT_TEXTS.LIST })
+    .getByRole('button', { name: /Анна Кравец/ });
+  await ticketButton.click();
 
   await expect(page).toHaveURL(`${SUPPORT_PATH}?ticket=91`);
   const dialog = page.getByRole('region', { name: 'Обращение' });
@@ -41,10 +45,7 @@ test('should show the author, the order and the messages and mark them read', as
   await expect(log.getByText('Анна Кравец').first()).toBeVisible();
   await expect.poll(() => stub.reads).toEqual([91]);
   expect(stub.socket.ticketJoins).toContain(91);
-  await expect(page.getByRole('button', { name: /Анна Кравец/ })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
+  await expect(ticketButton).toHaveAttribute('aria-current', 'true');
 });
 
 test('should load the earlier messages on scroll up and keep the place', async ({ page }) => {
@@ -85,7 +86,10 @@ test('should close the ticket after the confirmation', async ({ page }) => {
   await expect(page).not.toHaveURL(/ticket=/);
 
   await page.getByRole('tab', { name: /Закрытые/ }).click();
-  await page.getByRole('button', { name: /Анна Кравец/ }).click();
+  await page
+    .getByRole('list', { name: MANAGER_SUPPORT_TEXTS.LIST })
+    .getByRole('button', { name: /Анна Кравец/ })
+    .click();
   const dialog = page.getByRole('region', { name: 'Обращение' });
   await expect(dialog.getByText(/^Обращение закрыто .* · Ольга М\.$/)).toBeVisible();
   await expect(dialog.getByRole('textbox')).toHaveCount(0);

@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useId } from 'react';
 import { Button } from '@/shared/ui/button';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { NumericCodeField } from '@/shared/ui/numeric-code';
-import { AUTH_LINK_TEXTS, OTP_CODE_LENGTH } from '../config/texts';
+import { AUTH_LINK_TEXTS, OTP_CODE_LENGTH } from '../config/auth-link-texts';
 
 type LinkOtpFormProps = {
   actionError: string | null;
