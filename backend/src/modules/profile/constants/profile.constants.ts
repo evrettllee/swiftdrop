@@ -25,6 +25,8 @@ export const PROFILE_ROUTES = {
   PASSWORD_CHANGE: 'password/change',
   PASSWORD_INITIAL: 'password/initial',
   SESSIONS_END_OTHERS: 'sessions/end-others',
+  SIGN_IN_METHODS_OAUTH_START: 'sign-in-methods/oauth/:provider/start',
+  SIGN_IN_METHODS_OAUTH_UNLINK: 'sign-in-methods/oauth/:provider',
 } as const;
 
 export const PROFILE_EDITABLE_FIELDS = ['firstName', 'lastName', 'phone'] as const;
@@ -77,6 +79,8 @@ export const PROFILE_USER_THROTTLE = {
   PASSWORD_CHANGE: { limit: 10, ttlMs: 15 * MS_PER_MINUTE },
   PASSWORD_INITIAL: { limit: 10, ttlMs: 15 * MS_PER_MINUTE },
   SESSIONS_END_OTHERS: { limit: 10, ttlMs: 15 * MS_PER_MINUTE },
+  OAUTH_LINK_START: { limit: 10, ttlMs: 15 * MS_PER_MINUTE },
+  OAUTH_UNLINK: { limit: 10, ttlMs: 15 * MS_PER_MINUTE },
 } as const;
 
 export const PROFILE_MESSAGES = {

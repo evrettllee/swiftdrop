@@ -1,5 +1,12 @@
 import { NO_RETRY_PATHS, REFRESH_PATH } from './endpoints/auth';
-import { ApiError, type FieldError, getApiErrorMessage, readJson, toApiError } from './http-error';
+import {
+  ApiError,
+  type FieldError,
+  getApiErrorCode,
+  getApiErrorMessage,
+  readJson,
+  toApiError,
+} from './http-error';
 import {
   API_BASE_PATH,
   API_ERROR_MESSAGES,
@@ -14,7 +21,7 @@ import {
   REQUEST_CREDENTIALS,
 } from './request-config';
 
-export { ApiError, getApiErrorMessage, type FieldError };
+export { ApiError, getApiErrorCode, getApiErrorMessage, type FieldError };
 
 export type HttpOptions = { signal?: AbortSignal; skipAuthRetry?: boolean };
 

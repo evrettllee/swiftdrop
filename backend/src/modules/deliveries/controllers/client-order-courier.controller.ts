@@ -1,7 +1,10 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Res, StreamableFile } from '@nestjs/common';
+import type { Response } from 'express';
 import { ROLE } from '@/common/enums/role.enum';
 import { UserThrottle } from '@/common/guards/user-throttle.guard';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
+import { MEDIA_CACHE_CONTROL_NO_STORE } from '@/integrations/media/constants/media.constants';
+import { streamPrivateImageResponse } from '@/integrations/media/utils/http-image-stream.util';
 import { CurrentUser } from '@/modules/auth/decorators/current-user.decorator';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
 import type { AuthUser } from '@/modules/auth/types/auth.types';
@@ -28,8 +31,17 @@ export class ClientOrderCourierController {
     return this.orderCourier.find(user.userId, params.orderId);
   }
 
-  // The trip of the parcel and, while the order is with the courier, their way to the next point and
-  // their last known position.
+  @Get(CLIENT_ORDER_COURIER_ROUTES.COURIER_AVATAR)
+  async courierAvatar(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParamDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const avatar = await this.orderCourier.getCourierAvatarStream(user.userId, params.orderId);
+
+    return streamPrivateImageResponse(res, avatar, MEDIA_CACHE_CONTROL_NO_STORE);
+  }
+
   @Get(CLIENT_ORDER_COURIER_ROUTES.ROUTE)
   @UserThrottle(ROUTING_THROTTLE)
   route(

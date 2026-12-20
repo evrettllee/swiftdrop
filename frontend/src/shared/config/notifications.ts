@@ -57,6 +57,8 @@ export const NOTIFICATION_EVENT_TYPE = {
   SECURITY_SESSIONS_REVOKED: 'security_sessions_revoked',
   SECURITY_ADMIN_PASSWORD_RESET: 'security_admin_password_reset',
   SECURITY_ADMIN_SESSIONS_REVOKED: 'security_admin_sessions_revoked',
+  SECURITY_OAUTH_LINKED: 'security_oauth_linked',
+  SECURITY_OAUTH_UNLINKED: 'security_oauth_unlinked',
   LEGACY_ORDER: 'legacy_order',
   LEGACY_PAYMENT: 'legacy_payment',
 } as const;

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ManagerOrderOffer } from '@/shared/staff-api';
 import { Section } from '@/shared/ui/section';
 import { Select, SELECT_LABEL } from '@/shared/ui/select';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { OFFER_ANSWER_CLASSES, OFFER_ANSWER_LABELS } from '../config/offers';
 import { MANAGER_ORDER_TEXTS, OFFERS_TEXTS } from '../config/texts';
 import {
@@ -25,7 +26,7 @@ function OffersList({ offers }: { offers: readonly ManagerOrderOffer[] }) {
           key={offerKey(offer)}
           className="flex min-h-14 items-center justify-between gap-3 border-b border-border"
         >
-          <span className="min-w-0 truncate">{offer.courier.name}</span>
+          <TruncatedText text={offer.courier.name} className="min-w-0" />
           <span className="flex shrink-0 flex-col items-end">
             <span className="font-semibold tabular-nums">{offerPickupText(offer)}</span>
             <span className={`text-small ${OFFER_ANSWER_CLASSES[offer.status]}`}>

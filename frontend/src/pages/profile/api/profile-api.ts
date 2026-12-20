@@ -1,4 +1,4 @@
-import { http, type HttpOptions } from '@/shared/api';
+import { http, type HttpOptions, sendOk } from '@/shared/api';
 import { runWithSessionRotation } from '@/shared/realtime';
 import {
   type ChangePasswordInput,
@@ -6,6 +6,8 @@ import {
   type EmailChangeStatusResponse,
   emailChangeStatusSchema,
   messageResponseSchema,
+  type OAuthProvider,
+  oauthLinkStartSchema,
   type ProfileResponse,
   profileSchema,
   type ReauthConfirmInput,
@@ -42,7 +44,16 @@ export const PROFILE_API_PATHS = {
   PASSWORD_CHANGE: '/profile/password/change',
   PASSWORD_INITIAL: '/profile/password/initial',
   END_OTHER_SESSIONS: '/profile/sessions/end-others',
+  signInMethodStart: (provider: OAuthProvider): string =>
+    `/profile/sign-in-methods/oauth/${provider}/start`,
+  signInMethodUnlink: (provider: OAuthProvider): string =>
+    `/profile/sign-in-methods/oauth/${provider}`,
 } as const;
+
+const ALLOWED_OAUTH_LINK_PATHS: Record<OAuthProvider, string> = {
+  google: '/api/auth/google/link',
+  yandex: '/api/auth/yandex/link',
+};
 
 export async function getProfile(options: HttpOptions = {}): Promise<ProfileResponse> {
   return profileSchema.parse(await http.get(PROFILE_API_PATHS.ROOT, options));
@@ -125,4 +136,22 @@ export async function uploadAvatar(
 
 export async function deleteAvatar(options: HttpOptions = {}): Promise<ProfileResponse> {
   return profileSchema.parse(await http.delete(PROFILE_API_PATHS.AVATAR, options));
+}
+
+export async function startProfileOAuthLink(provider: OAuthProvider): Promise<string> {
+  const parsed = oauthLinkStartSchema.parse(
+    await http.post(PROFILE_API_PATHS.signInMethodStart(provider), {}),
+  );
+  if (parsed.redirectUrl !== ALLOWED_OAUTH_LINK_PATHS[provider]) {
+    throw new Error('Unexpected OAuth link redirect URL');
+  }
+  return parsed.redirectUrl;
+}
+
+export async function unlinkProfileOAuth(provider: OAuthProvider): Promise<ProfileResponse> {
+  const response = await sendOk(PROFILE_API_PATHS.signInMethodUnlink(provider), {
+    method: 'DELETE',
+    body: {},
+  });
+  return profileSchema.parse(await response.json());
 }

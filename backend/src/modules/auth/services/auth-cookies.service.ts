@@ -4,6 +4,14 @@ import type { CookieOptions, Request, Response } from 'express';
 import { ENV_KEYS, HTTPS_PROTOCOL, NODE_ENV_PRODUCTION } from '@/config/env.constants';
 import type { OAuthProvider } from '@/common/enums/oauth-provider.enum';
 import {
+  OAUTH_LINK_INIT_COOKIE_NAME,
+  OAUTH_LINK_INIT_COOKIE_PATH,
+  OAUTH_LINK_INIT_TTL_MS,
+  OAUTH_LINK_PENDING_COOKIE_NAME,
+  OAUTH_LINK_PENDING_COOKIE_PATH,
+  OAUTH_LINK_TTL_MS,
+} from '../constants/oauth-link.constants';
+import {
   OAUTH_STATE_COOKIE_BASE_PATH,
   OAUTH_STATE_COOKIE_PREFIX,
   OAUTH_STATE_TTL_MS,
@@ -81,6 +89,42 @@ export class AuthCookiesService {
 
   clearReauthGrant(response: Response): void {
     response.clearCookie(REAUTH_GRANT_COOKIE_NAME, this.buildBaseOptions(REAUTH_GRANT_COOKIE_PATH));
+  }
+
+  setOAuthLinkPending(response: Response, value: string): void {
+    response.cookie(OAUTH_LINK_PENDING_COOKIE_NAME, value, {
+      ...this.buildBaseOptions(OAUTH_LINK_PENDING_COOKIE_PATH),
+      maxAge: OAUTH_LINK_TTL_MS,
+    });
+  }
+
+  getOAuthLinkPending(request: Request): string | undefined {
+    return readCookie(request, OAUTH_LINK_PENDING_COOKIE_NAME);
+  }
+
+  clearOAuthLinkPending(response: Response): void {
+    response.clearCookie(
+      OAUTH_LINK_PENDING_COOKIE_NAME,
+      this.buildBaseOptions(OAUTH_LINK_PENDING_COOKIE_PATH),
+    );
+  }
+
+  setOAuthLinkInit(response: Response, value: string): void {
+    response.cookie(OAUTH_LINK_INIT_COOKIE_NAME, value, {
+      ...this.buildBaseOptions(OAUTH_LINK_INIT_COOKIE_PATH),
+      maxAge: OAUTH_LINK_INIT_TTL_MS,
+    });
+  }
+
+  getOAuthLinkInit(request: Request): string | undefined {
+    return readCookie(request, OAUTH_LINK_INIT_COOKIE_NAME);
+  }
+
+  clearOAuthLinkInit(response: Response): void {
+    response.clearCookie(
+      OAUTH_LINK_INIT_COOKIE_NAME,
+      this.buildBaseOptions(OAUTH_LINK_INIT_COOKIE_PATH),
+    );
   }
 
   private buildStateCookieName(provider: OAuthProvider): string {

@@ -2,13 +2,17 @@ import { CheckCircleIcon } from '@phosphor-icons/react';
 import { SupportLog } from '@/features/support-thread';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { useMinuteNow } from '@/shared/lib/clock';
+import { getNameInitials } from '@/shared/lib/format';
+import { Avatar } from '@/shared/ui/avatar';
 import { Button } from '@/shared/ui/button';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Spinner } from '@/shared/ui/spinner';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { DIALOG_TEXTS } from '../config/dialog-texts';
 import { authorLine } from '../lib/ticket-lines';
 import type { TicketModel } from '../model/useTicket';
 import { CloseTicketDialog } from './CloseTicketDialog';
+import { SupportAuthorQuickView } from './SupportAuthorQuickView';
 import { TicketFooter } from './TicketFooter';
 import { TicketOrderCard } from './TicketOrderCard';
 
@@ -60,9 +64,20 @@ export function TicketPanel({ model }: { model: TicketModel }) {
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <h2 className="break-words text-heading-sm font-semibold">{ticket.title}</h2>
-                <p className="text-small text-fg-secondary tabular-nums">
-                  {authorLine(ticket, now)}
-                </p>
+                <div className="flex min-w-0 items-center gap-2 text-small text-fg-secondary tabular-nums">
+                  <SupportAuthorQuickView
+                    ticket={ticket}
+                    triggerClassName="-m-1 inline-flex max-w-full min-w-0 items-center gap-2 p-1"
+                  >
+                    <Avatar
+                      key={ticket.author.avatarUrl ?? 'initials'}
+                      size="small"
+                      initials={getNameInitials(ticket.author.name)}
+                      src={ticket.author.avatarUrl}
+                    />
+                    <TruncatedText text={authorLine(ticket, now)} className="min-w-0 text-start" />
+                  </SupportAuthorQuickView>
+                </div>
               </div>
               {model.isOpen ? (
                 <Button

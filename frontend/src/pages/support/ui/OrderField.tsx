@@ -4,6 +4,7 @@ import { formatOrderNumber } from '@/entities/order';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { useMinuteNow } from '@/shared/lib/clock';
 import { Select, type SelectOption } from '@/shared/ui/select';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import type { RecentOrder } from '../api/recent-orders';
 import { NEW_TICKET_TEXTS } from '../config/new-ticket';
 import { SUPPORT_TEXTS } from '../config/texts';
@@ -43,12 +44,14 @@ export function OrderField({ orders, value, onChange }: OrderFieldProps) {
           />
           <div className="flex min-w-0 grow flex-col">
             <span className="font-semibold text-fg tabular-nums">{title}</span>
-            <span className="hidden truncate text-small text-fg-secondary lg:block">
-              {orderSummary(chosen, now, true)}
-            </span>
-            <span className="truncate text-small text-fg-secondary lg:hidden">
-              {orderSummary(chosen, now, false)}
-            </span>
+            <TruncatedText
+              text={orderSummary(chosen, now, true)}
+              className="hidden text-small text-fg-secondary lg:block"
+            />
+            <TruncatedText
+              text={orderSummary(chosen, now, false)}
+              className="text-small text-fg-secondary lg:hidden"
+            />
           </div>
           <button
             type="button"

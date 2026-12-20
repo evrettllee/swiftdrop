@@ -36,6 +36,7 @@ export const managerOrderDetailsSchema = z.object({
   client: z.object({
     id: z.number(),
     name: z.string(),
+    avatarUrl: z.string().nullable().default(null),
     phone: z.string().nullable(),
     email: z.string(),
   }),
@@ -43,6 +44,7 @@ export const managerOrderDetailsSchema = z.object({
     .object({
       id: z.number(),
       name: z.string(),
+      avatarUrl: z.string().nullable().default(null),
       phone: z.string().nullable(),
       vehicle: z
         .object({

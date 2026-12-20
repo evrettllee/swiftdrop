@@ -13,9 +13,10 @@ import { CourierStatsService } from './services/courier-stats.service';
 import { DeliveryHandoverService } from './services/delivery-handover.service';
 import { DeliveryProgressService } from './services/delivery-progress.service';
 import { TrackingModule } from '@/modules/tracking/tracking.module';
+import { UsersModule } from '@/modules/users/users.module';
 
 @Module({
-  imports: [CouriersModule, RoutingModule, TrackingModule],
+  imports: [CouriersModule, RoutingModule, TrackingModule, UsersModule],
   controllers: [CourierOrdersController, ClientOrderCourierController, CourierStatsController],
   providers: [
     CourierOrderViewsService,

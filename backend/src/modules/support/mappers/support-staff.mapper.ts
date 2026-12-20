@@ -1,5 +1,9 @@
 import { fullPersonName } from '@/common/utils/person-name';
-import { CLOSED_BY } from '../constants/support-staff.constants';
+import {
+  buildManagerSupportAuthorAvatarUrl,
+  eligibleAvatarUpdatedAt,
+} from '@/modules/users/utils/avatar-url';
+import { CLOSED_BY, SUPPORT_AUTHOR_ROLE_VALUES } from '../constants/support-staff.constants';
 import type {
   StaffTicketDetails,
   StaffTicketDetailsRow,
@@ -7,6 +11,8 @@ import type {
   StaffTicketRow,
 } from '../types/support.types';
 import { previewText, shortAddress, staffName, toTicketListItem } from './support.mapper';
+
+const supportAuthorRoles = new Set<string>(SUPPORT_AUTHOR_ROLE_VALUES);
 
 export function toStaffTicketItem(row: StaffTicketRow): StaffTicketListItem {
   const { unreadCount: _unread, lastMessage, ...item } = toTicketListItem(row);
@@ -42,10 +48,20 @@ function closedByOf(row: StaffTicketDetailsRow): StaffTicketDetails['closedBy'] 
 
 export function toStaffTicketDetails(row: StaffTicketDetailsRow): StaffTicketDetails {
   const item = toStaffTicketItem(row);
+  const avatarUpdatedAt = eligibleAvatarUpdatedAt(
+    row.authorAvatarUpdatedAt,
+    row.authorIsBlocked,
+    row.authorDeletedAt,
+    supportAuthorRoles.has(row.authorRole),
+  );
 
   return {
     ...item,
-    author: { ...item.author, phone: row.authorPhone },
+    author: {
+      ...item.author,
+      phone: row.authorPhone,
+      avatarUrl: buildManagerSupportAuthorAvatarUrl(row.ticketId, avatarUpdatedAt),
+    },
     order:
       item.order === null || row.delivery === null
         ? null

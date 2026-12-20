@@ -2,9 +2,10 @@ import { Button } from '@/shared/ui/button';
 import { Divider } from '@/shared/ui/divider';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Panel } from '@/shared/ui/panel';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import type { ProfileResponse } from '../api/profile-api';
 import { SECURITY_TEXTS } from '../config/security';
-import { OAUTH_PROVIDER_LABELS, PROFILE_TEXTS } from '../config/texts';
+import { PROFILE_TEXTS } from '../config/texts';
 import { EmailStatusBadge } from './EmailStatusBadge';
 import { PersonalInfoForm } from './PersonalInfoForm';
 
@@ -35,7 +36,7 @@ export function PersonalInfoCard({
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-small font-semibold">{PROFILE_TEXTS.PROFILE_EMAIL}</span>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-small text-fg-secondary">{profile.email}</span>
+              <TruncatedText text={profile.email} className="text-small text-fg-secondary" />
               <EmailStatusBadge isVerified={profile.emailVerified} />
             </div>
           </div>
@@ -68,24 +69,6 @@ export function PersonalInfoCard({
           </p>
         ) : null}
       </div>
-      {profile.oauthProviders.length === 0 ? null : (
-        <>
-          <Divider />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-small font-semibold">{PROFILE_TEXTS.OAUTH_SECTION_LABEL}</span>
-            <div className="flex flex-wrap gap-2">
-              {profile.oauthProviders.map((provider) => (
-                <span
-                  key={provider}
-                  className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-small font-semibold text-fg"
-                >
-                  {OAUTH_PROVIDER_LABELS[provider]}
-                </span>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
     </Panel>
   );
 }

@@ -92,6 +92,7 @@ export function OrderScreen({
             order={order}
             step={step}
             vehicle={vehicle.type}
+            onOpenChat={chatView.isOpen ? undefined : chatView.openChat}
             chatButton={
               <CourierChatButton
                 buttonRef={chatView.chatButtonRef}

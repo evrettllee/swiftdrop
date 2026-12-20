@@ -31,7 +31,7 @@ export function buildTestOrder(orderId: number, status: OrderStatus): CourierOrd
     status,
     pickup: { ...SVERDLOVA, city: CITY, apartment: null },
     delivery: { ...PRITYTSKOGO, city: CITY, apartment: '47' },
-    sender: { name: 'Анна Кравец', phone: '+375337654321' },
+    sender: { name: 'Анна Кравец', phone: '+375337654321', avatarUrl: null },
     recipient: { name: 'Ирина Козлова', phone: '+375291234567' },
     parcel: { weightKg: 2.5, lengthCm: 40, widthCm: 30, heightCm: 20, isFragile: true },
     distanceKm: 7.98,

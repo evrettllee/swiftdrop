@@ -78,4 +78,30 @@ describe('OAuthStateService', () => {
 
     expect(cookies.clearOAuthState).toHaveBeenCalledTimes(2);
   });
+
+  it('should issue and verify link intent with userId and sessionHash', () => {
+    const state = service.issueLink(response, PROVIDER, 42, 'session-hash');
+
+    expect(cookies.setOAuthState).toHaveBeenCalledWith(
+      response,
+      PROVIDER,
+      `link:${state}:42:session-hash`,
+    );
+
+    cookies.getOAuthState.mockReturnValue(`link:${state}:42:session-hash`);
+    expect(service.verifyWithIntent(createRequest(state), response, PROVIDER)).toEqual({
+      valid: true,
+      intent: 'link',
+      userId: 42,
+      sessionHash: 'session-hash',
+    });
+  });
+
+  it('should return invalid when link cookie payload is malformed', () => {
+    cookies.getOAuthState.mockReturnValue('link:state:not-a-number:hash');
+
+    expect(service.verifyWithIntent(createRequest('state'), response, PROVIDER)).toEqual({
+      valid: false,
+    });
+  });
 });

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { getSupportTicketPath } from '@/shared/routes';
 import type { MyTicketItem } from '@/shared/support-api';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { dayTime, previewLine, ticketStateOf } from '../lib/ticket-lines';
 import { TicketStateMark } from './TicketState';
 
@@ -32,11 +33,15 @@ export function TicketCard({ ticket, supportPath, now }: TicketCardProps) {
     >
       <div className="flex min-w-0 flex-col gap-2 lg:gap-1">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="truncate font-semibold">{ticket.title}</h3>
+          <TruncatedText as="h3" text={ticket.title} className="font-semibold" />
           <span className="lg:hidden">{CARET}</span>
         </div>
         {preview === '' ? null : (
-          <p className="truncate text-small text-fg-secondary tabular-nums">{preview}</p>
+          <TruncatedText
+            as="p"
+            text={preview}
+            className="text-small text-fg-secondary tabular-nums"
+          />
         )}
       </div>
       <span className="hidden text-small text-fg-secondary tabular-nums lg:block">{time}</span>

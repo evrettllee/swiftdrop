@@ -142,6 +142,9 @@ export type StaffTicketRow = TicketRow & {
 
 export type StaffTicketDetailsRow = StaffTicketRow & {
   authorPhone: string | null;
+  authorIsBlocked: boolean;
+  authorDeletedAt: Date | null;
+  authorAvatarUpdatedAt: Date | null;
   closedById: number | null;
   closerFirstName: string | null;
   closerLastName: string | null;
@@ -157,7 +160,7 @@ export type StaffTicketListItem = Omit<TicketListItem, 'unreadCount' | 'lastMess
 };
 
 export type StaffTicketDetails = Omit<StaffTicketListItem, 'order' | 'author'> & {
-  author: StaffTicketAuthor & { phone: string | null };
+  author: StaffTicketAuthor & { phone: string | null; avatarUrl: string | null };
   order: { orderId: number; status: OrderStatus; deliveryAddress: string } | null;
   closedAt: string | null;
   closedBy: { role: 'author' | 'staff'; name: string } | null;

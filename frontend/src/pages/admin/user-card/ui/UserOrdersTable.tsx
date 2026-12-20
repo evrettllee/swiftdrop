@@ -11,6 +11,7 @@ import {
   TableCell,
   TableHeaderCell,
 } from '@/shared/ui/table';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import type { RecentOrder } from '../api/admin-user-card';
 import { USER_CARD_TEXTS as TEXTS } from '../config/texts';
 import { USER_ORDER_SORT_KEY, type UserOrderSort, type UserOrderSortKey } from '../lib/orders-sort';
@@ -20,14 +21,14 @@ const EDGE_CELL_CLASS = 'first:ps-0 last:pe-0';
 function Route({ order }: { order: RecentOrder }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="truncate">{order.from}</span>
+      <TruncatedText text={order.from} />
       <ArrowRightIcon
         size={ICON_SIZE.SMALL}
         weight={ICON_WEIGHT}
         aria-label={TEXTS.ROUTE_TO}
         className="shrink-0 text-fg-secondary"
       />
-      <span className="truncate">{order.to}</span>
+      <TruncatedText text={order.to} />
     </span>
   );
 }

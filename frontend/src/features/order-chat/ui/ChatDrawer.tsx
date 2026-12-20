@@ -7,15 +7,24 @@ type ChatDrawerProps = {
   id: string;
   label: string;
   person: ChatPerson;
+  renderPerson?: (content: ReactNode) => ReactNode;
   call: ReactNode;
   onClose: () => void;
   children: ReactNode;
 };
 
-export function ChatDrawer({ id, label, person, call, onClose, children }: ChatDrawerProps) {
+export function ChatDrawer({
+  id,
+  label,
+  person,
+  renderPerson,
+  call,
+  onClose,
+  children,
+}: ChatDrawerProps) {
   const drawer = useRef<HTMLElement>(null);
   const handleEscape = useCallback(() => {
-    if (document.querySelector('dialog[open]') === null) {
+    if (document.querySelector('dialog[open], [data-popover-open="true"]') === null) {
       onClose();
     }
   }, [onClose]);
@@ -38,6 +47,7 @@ export function ChatDrawer({ id, label, person, call, onClose, children }: ChatD
     >
       <ChatHeader
         person={person}
+        renderPerson={renderPerson}
         titleLevel="h2"
         end={
           <>

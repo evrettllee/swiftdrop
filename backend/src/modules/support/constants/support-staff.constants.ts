@@ -9,6 +9,7 @@ export const SUPPORT_STAFF_ROUTES = {
   TICKETS: 'tickets',
   COUNTS: 'counts',
   TICKET: `tickets/${TICKET_ID_ROUTE_PARAM}`,
+  AUTHOR_AVATAR: `tickets/${TICKET_ID_ROUTE_PARAM}/author/avatar`,
   MESSAGES: `tickets/${TICKET_ID_ROUTE_PARAM}/messages`,
   READ: `tickets/${TICKET_ID_ROUTE_PARAM}/read`,
   CLOSE: `tickets/${TICKET_ID_ROUTE_PARAM}/close`,

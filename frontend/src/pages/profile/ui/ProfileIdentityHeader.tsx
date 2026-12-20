@@ -6,6 +6,7 @@ import { Avatar } from '@/shared/ui/avatar';
 import { Button } from '@/shared/ui/button';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Tooltip } from '@/shared/ui/tooltip';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { AVATAR_TEXTS } from '../config/avatar';
 
 type ProfileIdentityHeaderProps = {
@@ -72,8 +73,8 @@ export function ProfileIdentityHeader({
             avatar
           )}
           <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="truncate text-heading-sm font-semibold">{fullName}</p>
-            <span className="truncate text-small text-fg-secondary">{email}</span>
+            <TruncatedText as="p" text={fullName} className="text-heading-sm font-semibold" />
+            <TruncatedText text={email} className="text-small text-fg-secondary" />
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

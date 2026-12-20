@@ -41,6 +41,7 @@ test('should name the courier of an active order with the phone apart', () => {
       courier: {
         id: 7,
         name: 'Дмитрий Соколов',
+        avatarUrl: null,
         phone: '+375295551234',
         vehicle: null,
         ratingAverage: null,

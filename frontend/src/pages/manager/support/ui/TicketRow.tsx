@@ -7,6 +7,7 @@ import { SUPPORT_TICKET_STATUS } from '@/shared/staff-api';
 import type { SupportTicketItem } from '@/shared/support-api';
 import { Avatar } from '@/shared/ui/avatar';
 import { Tooltip } from '@/shared/ui/tooltip';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { MANAGER_SUPPORT_TEXTS as TEXTS, ROLE_TAGS } from '../config/texts';
 import { LONG_WAIT_MINUTES, rowTime, waitingMinutes } from '../lib/ticket-lines';
 
@@ -54,6 +55,8 @@ export const TicketRow = memo(function TicketRow({
   onSelect,
 }: TicketRowProps) {
   const isClosed = ticket.status === SUPPORT_TICKET_STATUS.CLOSED;
+  const preview =
+    ticket.lastMessage === null ? '' : formatSupportLastMessagePreview(ticket.lastMessage);
 
   return (
     <li>
@@ -76,14 +79,10 @@ export const TicketRow = memo(function TicketRow({
           <Avatar initials={getNameInitials(ticket.author.name)} size="small" />
         </span>
         <span className="flex min-w-0 items-center gap-2 text-small">
-          <span
-            className={joinClassNames(
-              'truncate',
-              ticket.awaitingStaff && !isClosed ? 'font-medium text-fg' : '',
-            )}
-          >
-            {ticket.author.name}
-          </span>
+          <TruncatedText
+            text={ticket.author.name}
+            className={ticket.awaitingStaff && !isClosed ? 'font-medium text-fg' : ''}
+          />
           <span className="shrink-0 rounded-sm border border-border bg-page px-1.5 text-caption text-fg-secondary dark:bg-surface-muted">
             {ROLE_TAGS[ticket.author.role]}
           </span>
@@ -91,17 +90,14 @@ export const TicketRow = memo(function TicketRow({
             <RowMark ticket={ticket} now={now} />
           </span>
         </span>
-        <span
+        <TruncatedText
+          text={ticket.title}
           className={joinClassNames(
-            'truncate font-semibold',
+            'font-semibold',
             isClosed && !isSelected ? 'text-fg-secondary' : 'text-fg',
           )}
-        >
-          {ticket.title}
-        </span>
-        <span className="truncate text-small text-fg-secondary">
-          {ticket.lastMessage === null ? '' : formatSupportLastMessagePreview(ticket.lastMessage)}
-        </span>
+        />
+        <TruncatedText text={preview} className="text-small text-fg-secondary" />
       </button>
     </li>
   );

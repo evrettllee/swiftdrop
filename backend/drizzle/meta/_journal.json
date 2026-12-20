@@ -344,6 +344,20 @@
       "when": 1797511504649,
       "tag": "0048_order_settled_payment_id",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797588000162,
+      "tag": "0049_oauth_account_linking",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797595004259,
+      "tag": "0050_oauth_link_confirmation_method",
+      "breakpoints": true
     }
   ]
 }

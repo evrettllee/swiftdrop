@@ -9,6 +9,7 @@ import { MS_PER_MINUTE } from '@/common/constants/time.constants';
 import { ORDER_STATUS, type OrderStatus } from '@/common/enums/order-status.enum';
 import { ORDER_ID_ROUTE_PARAM } from '@/modules/orders/constants/orders.constants';
 import { ROUTE_PATH_SEGMENT } from '@/modules/routing/constants/routing.constants';
+import { USERS_ERROR_MESSAGES } from '@/modules/users/constants/users.constants';
 
 // Routes
 export const COURIER_ORDERS_ROUTES = {
@@ -19,6 +20,7 @@ export const COURIER_ORDERS_ROUTES = {
   PICKUP: `${ORDER_ID_ROUTE_PARAM}/pickup`,
   DEPART: `${ORDER_ID_ROUTE_PARAM}/depart`,
   DELIVER: `${ORDER_ID_ROUTE_PARAM}/deliver`,
+  SENDER_AVATAR: `${ORDER_ID_ROUTE_PARAM}/sender/avatar`,
   // A finished order of the history; declared after CURRENT and HISTORY, which it would catch.
   ORDER: ORDER_ID_ROUTE_PARAM,
   ORDER_ROUTE: `${ORDER_ID_ROUTE_PARAM}/${ROUTE_PATH_SEGMENT}`,
@@ -33,6 +35,7 @@ export const COURIER_STATS_ROUTES = {
 export const CLIENT_ORDER_COURIER_ROUTES = {
   BASE: 'orders',
   COURIER: `${ORDER_ID_ROUTE_PARAM}/courier`,
+  COURIER_AVATAR: `${ORDER_ID_ROUTE_PARAM}/courier/avatar`,
   ROUTE: `${ORDER_ID_ROUTE_PARAM}/${ROUTE_PATH_SEGMENT}`,
 } as const;
 
@@ -115,6 +118,7 @@ export const DELIVERIES_VALIDATION_MESSAGES = {
 // Errors
 export const DELIVERIES_ERROR_MESSAGES = {
   ORDER_NOT_FOUND: ORDER_NOT_FOUND_MESSAGE,
+  AVATAR_NOT_FOUND: USERS_ERROR_MESSAGES.AVATAR_NOT_FOUND,
   WRONG_STEP: 'Заказ уже на другом этапе или отменён',
   // The order row is held by another operation (a cancellation at the same moment).
   BUSY: ORDER_BUSY_MESSAGE,

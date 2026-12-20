@@ -26,6 +26,9 @@ const ROW: StaffTicketDetailsRow = {
   authorLastName: 'Петров',
   authorRole: 'client',
   authorPhone: '+375291234567',
+  authorIsBlocked: false,
+  authorDeletedAt: null,
+  authorAvatarUpdatedAt: AT,
   closedById: null,
   closerFirstName: null,
   closerLastName: null,
@@ -49,9 +52,22 @@ describe('toStaffTicketItem', () => {
     });
   });
 
-  it('should keep the phone of the author for the details only', () => {
-    expect(JSON.stringify(toStaffTicketItem(ROW))).not.toContain('+375291234567');
-    expect(toStaffTicketDetails(ROW).author.phone).toBe('+375291234567');
+  it('should keep the phone and avatarUrl of the author for the details only', () => {
+    const item = toStaffTicketItem(ROW);
+    const details = toStaffTicketDetails(ROW);
+
+    expect(JSON.stringify(item)).not.toContain('+375291234567');
+    expect(item.author).not.toHaveProperty('avatarUrl');
+    expect(details.author.phone).toBe('+375291234567');
+    expect(details.author.avatarUrl).toBe(
+      `/api/manager/support/tickets/3/author/avatar?v=${AT.getTime()}`,
+    );
+    expect(toStaffTicketDetails({ ...ROW, authorIsBlocked: true }).author.avatarUrl).toBeNull();
+    expect(toStaffTicketDetails({ ...ROW, authorDeletedAt: AT }).author.avatarUrl).toBeNull();
+    expect(toStaffTicketDetails({ ...ROW, authorRole: 'manager' }).author.avatarUrl).toBeNull();
+    expect(
+      toStaffTicketDetails({ ...ROW, authorAvatarUpdatedAt: null }).author.avatarUrl,
+    ).toBeNull();
   });
 });
 
