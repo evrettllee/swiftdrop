@@ -9,6 +9,8 @@ export const REAUTH_OPERATION = {
   CHANGE_EMAIL: 'change_email',
   SET_PASSWORD: 'set_password',
   END_SESSIONS: 'end_sessions',
+  LINK_OAUTH: 'link_oauth',
+  UNLINK_OAUTH: 'unlink_oauth',
 } as const;
 
 export type ReauthOperation = (typeof REAUTH_OPERATION)[keyof typeof REAUTH_OPERATION];
@@ -48,8 +50,16 @@ export const reauthResponseSchema = z.object({
     REAUTH_OPERATION.CHANGE_EMAIL,
     REAUTH_OPERATION.SET_PASSWORD,
     REAUTH_OPERATION.END_SESSIONS,
+    REAUTH_OPERATION.LINK_OAUTH,
+    REAUTH_OPERATION.UNLINK_OAUTH,
   ]),
   expiresAt: dateSchema,
+});
+
+export const oauthLinkStartSchema = z.object({
+  redirectUrl: z
+    .string()
+    .refine((url) => url === '/api/auth/google/link' || url === '/api/auth/yandex/link'),
 });
 
 export type ReauthResponse = z.infer<typeof reauthResponseSchema>;

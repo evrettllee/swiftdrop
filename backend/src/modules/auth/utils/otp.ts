@@ -10,6 +10,7 @@ import {
   EMAIL_VERIFICATION_OTP_SALT_BYTES,
 } from '../constants/email-verification.constants';
 import { REAUTH_OTP_DOMAIN } from '../constants/reauth.constants';
+import { OAUTH_LINK_OTP_DOMAIN } from '../constants/oauth-link.constants';
 
 export type OtpDigestInput = {
   userId: number;
@@ -57,6 +58,30 @@ export function computeReauthOtpDigest(secret: string, input: ReauthOtpDigestInp
     input.sessionHash,
     input.operation,
     input.targetEmail ?? '',
+    input.challengeSalt,
+    input.code,
+  ].join('\0');
+
+  return createHmac(EMAIL_VERIFICATION_OTP_HMAC_ALGORITHM, secret)
+    .update(payload)
+    .digest(EMAIL_VERIFICATION_OTP_HMAC_ENCODING);
+}
+
+export function computeOAuthLinkOtpDigest(
+  secret: string,
+  input: {
+    linkRequestId: number;
+    userId: number;
+    sourceEmail: string;
+    challengeSalt: string;
+    code: string;
+  },
+): string {
+  const payload = [
+    OAUTH_LINK_OTP_DOMAIN,
+    String(input.linkRequestId),
+    String(input.userId),
+    input.sourceEmail,
     input.challengeSalt,
     input.code,
   ].join('\0');

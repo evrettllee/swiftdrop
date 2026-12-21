@@ -7,6 +7,11 @@ build/
 .env
 .env.*
 !.env.example
+compose.override.yaml
+
+nginx/certs/
+*.pem
+*.key
 
 postgres-data/
 minio-data/

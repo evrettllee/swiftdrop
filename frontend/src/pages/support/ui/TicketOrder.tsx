@@ -10,6 +10,7 @@ import {
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import type { MyTicket } from '@/shared/support-api';
 import { LinkButton } from '@/shared/ui/button';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { SUPPORT_TEXTS } from '../config/texts';
 import { THREAD_TEXTS } from '../config/thread-texts';
 
@@ -22,7 +23,11 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 text-small">
       <dt className="text-fg-secondary">{label}</dt>
-      <dd className="min-w-0 truncate text-end font-semibold">{children}</dd>
+      {typeof children === 'string' ? (
+        <TruncatedText as="dd" text={children} className="min-w-0 text-end font-semibold" />
+      ) : (
+        <dd className="min-w-0 truncate text-end font-semibold">{children}</dd>
+      )}
     </div>
   );
 }
@@ -67,9 +72,10 @@ export function TicketOrderCard({ order, to }: TicketOrderProps) {
         <span className="font-semibold tabular-nums">
           {SUPPORT_TEXTS.orderNumber(formatOrderNumber(order.orderId))}
         </span>
-        <span className="truncate text-small text-fg-secondary">
-          {getOrderStatusMeta(order.status, STATUS_AUDIENCE.CLIENT).label}
-        </span>
+        <TruncatedText
+          text={getOrderStatusMeta(order.status, STATUS_AUDIENCE.CLIENT).label}
+          className="text-small text-fg-secondary"
+        />
       </div>
       <Link
         to={to}

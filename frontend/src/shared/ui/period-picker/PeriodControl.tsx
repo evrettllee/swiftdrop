@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { Sheet } from '@/shared/ui/dialog';
 import { Popover, type PopoverTriggerProps } from '@/shared/ui/popover';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import type { PeriodFormLayout } from './PeriodForm';
 
 const TRIGGER_CLASS = `inline-flex min-h-11 min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-3 text-body hover:bg-surface-muted aria-expanded:border-accent lg:px-4 ${COLOR_TRANSITION_CLASS}`;
@@ -42,7 +43,7 @@ export function PeriodControl({
           className="shrink-0 text-fg-secondary"
         />
       ) : null}
-      <span className="truncate">{label}</span>
+      <TruncatedText text={label} />
       <CaretDownIcon
         size={ICON_SIZE.SMALL}
         weight={ICON_WEIGHT}

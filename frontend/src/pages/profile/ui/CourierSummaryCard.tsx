@@ -18,6 +18,7 @@ import { Button, LinkButton } from '@/shared/ui/button';
 import { Divider } from '@/shared/ui/divider';
 import { Panel } from '@/shared/ui/panel';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { PROFILE_TEXTS } from '../config/texts';
 
 function CourierRatingRow({
@@ -87,9 +88,10 @@ export function CourierSummaryCard() {
                 <div className="flex min-w-0 flex-col">
                   <span className="font-semibold">{meta.label}</span>
                   {details === null ? null : (
-                    <span className="truncate text-small text-fg-secondary tabular-nums">
-                      {details}
-                    </span>
+                    <TruncatedText
+                      text={details}
+                      className="text-small text-fg-secondary tabular-nums"
+                    />
                   )}
                 </div>
               </div>

@@ -30,11 +30,9 @@ type UserRowProps = {
 };
 
 export const UserRow = memo(function UserRow({ user, role, listSearch }: UserRowProps) {
+  const userPath = getAdminUserPath(user.userId, listSearch);
   const name = (
-    <Link
-      to={getAdminUserPath(user.userId, listSearch)}
-      className="after:absolute after:inset-0 focus-visible:outline-none"
-    >
+    <Link to={userPath} className="after:absolute after:inset-0 focus-visible:outline-none">
       {user.firstName} {user.lastName}
     </Link>
   );
@@ -47,6 +45,15 @@ export const UserRow = memo(function UserRow({ user, role, listSearch }: UserRow
           lastName={user.lastName}
           email={user.email}
           name={name}
+          renderEmail={(emailNode) => (
+            <Link
+              to={userPath}
+              tabIndex={-1}
+              className="relative z-10 flex min-w-0 focus-visible:outline-none"
+            >
+              {emailNode}
+            </Link>
+          )}
         />
       </TableCell>
       <TableCell className="whitespace-nowrap">

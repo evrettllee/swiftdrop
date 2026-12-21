@@ -1,8 +1,10 @@
 import { ArrowRightIcon, ClockIcon } from '@phosphor-icons/react';
+import { Link } from 'react-router';
 import type { ManagerOrderListItem } from '@/shared/staff-api';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { elapsedMsBetween, formatElapsedFromMs, formatPhone } from '@/shared/lib/format';
 import { Tooltip } from '@/shared/ui/tooltip';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { MANAGER_ORDERS_TEXTS } from '../config/texts';
 import { formatStreet, isLongWait } from '../lib/order-row';
 
@@ -12,27 +14,42 @@ type OrderProps = {
 
 type OrderRouteProps = OrderProps & {
   isWrapped?: boolean;
+  linkTo?: string;
 };
 
-export function OrderRoute({ order, isWrapped = false }: OrderRouteProps) {
+export function OrderRoute({ order, isWrapped = false, linkTo }: OrderRouteProps) {
   const from = formatStreet(order.route.from);
   const to = formatStreet(order.route.to);
-  const partClass = isWrapped ? '' : 'truncate';
+  const renderPart = (value: string) => {
+    if (isWrapped) {
+      return <span>{value}</span>;
+    }
+
+    if (linkTo !== undefined) {
+      return (
+        <Link
+          to={linkTo}
+          tabIndex={-1}
+          className="relative z-10 flex min-w-0 focus-visible:outline-none"
+        >
+          <TruncatedText text={value} />
+        </Link>
+      );
+    }
+
+    return <TruncatedText text={value} />;
+  };
 
   return (
     <span className={`flex min-w-0 items-center gap-x-2 ${isWrapped ? 'flex-wrap' : ''}`}>
-      <span className={partClass} title={from}>
-        {from}
-      </span>
+      {renderPart(from)}
       <ArrowRightIcon
         size={ICON_SIZE.SMALL}
         weight={ICON_WEIGHT}
         aria-label={MANAGER_ORDERS_TEXTS.ROUTE_TO}
         className="shrink-0 text-fg-secondary"
       />
-      <span className={partClass} title={to}>
-        {to}
-      </span>
+      {renderPart(to)}
     </span>
   );
 }

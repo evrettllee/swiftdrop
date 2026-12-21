@@ -91,6 +91,10 @@ export class AuthService {
   async loginWithOAuth(profile: OAuthProfile): Promise<AuthResult> {
     const user = await this.oauthService.resolveUser(profile);
 
+    return this.issueOAuthSession(user);
+  }
+
+  async issueOAuthSession(user: UserWithRole): Promise<AuthResult> {
     this.ensureNotBlocked(user);
     await this.usersService.markSignedIn(user.userId);
 

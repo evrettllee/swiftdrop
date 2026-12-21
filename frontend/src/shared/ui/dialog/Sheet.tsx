@@ -16,7 +16,7 @@ type SheetProps = {
 };
 
 export function Sheet({ isOpen, onClose, title, children }: SheetProps) {
-  const { ref, onClick } = useModalDialog(isOpen, onClose);
+  const { ref, onClick, onClose: onNativeClose } = useModalDialog(isOpen, onClose);
   const titleId = useId();
 
   return (
@@ -31,11 +31,7 @@ export function Sheet({ isOpen, onClose, title, children }: SheetProps) {
         event.preventDefault();
         onClose();
       }}
-      onClose={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
+      onClose={onNativeClose}
       onClick={onClick}
       className={SHEET_CLASS}
     >

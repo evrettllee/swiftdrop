@@ -2,12 +2,13 @@ import { ROLE } from '@/shared/session';
 import { Button } from '@/shared/ui/button';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { Skeleton } from '@/shared/ui/skeleton';
-import type { ProfileResponse } from '../api/profile-api';
+import type { OAuthProvider, ProfileResponse } from '../api/profile-api';
 import { PROFILE_TEXTS } from '../config/texts';
 import { PROFILE_LOAD_STATUS, type ProfileLoadStatus } from '../model/useProfileData';
 import { AccountSecurityCard } from './AccountSecurityCard';
 import { CourierSummaryCard } from './CourierSummaryCard';
 import { PersonalInfoCard } from './PersonalInfoCard';
+import { SignInMethodsCard } from './SignInMethodsCard';
 
 type ProfileContentProps = {
   status: ProfileLoadStatus;
@@ -20,6 +21,8 @@ type ProfileContentProps = {
   onCancelPendingEmail: () => void;
   onOpenPasswordDialog: () => void;
   onOpenEndSessionsDialog: () => void;
+  onConnectProvider: (provider: OAuthProvider) => void;
+  onDisconnectProvider: (provider: OAuthProvider) => void;
 };
 
 export function ProfileContent({
@@ -33,6 +36,8 @@ export function ProfileContent({
   onCancelPendingEmail,
   onOpenPasswordDialog,
   onOpenEndSessionsDialog,
+  onConnectProvider,
+  onDisconnectProvider,
 }: ProfileContentProps) {
   if (status === PROFILE_LOAD_STATUS.LOADING) {
     return (
@@ -70,10 +75,21 @@ export function ProfileContent({
         onCancelPendingEmail={onCancelPendingEmail}
       />
       {profile.role === ROLE.COURIER ? <CourierSummaryCard /> : null}
+      {profile.role === ROLE.CLIENT ? (
+        <SignInMethodsCard
+          hasPassword={profile.hasPassword}
+          emailVerified={profile.emailVerified}
+          oauthProviders={profile.oauthProviders}
+          onOpenPasswordDialog={onOpenPasswordDialog}
+          onConnectProvider={onConnectProvider}
+          onDisconnectProvider={onDisconnectProvider}
+        />
+      ) : null}
       <AccountSecurityCard
         hasPassword={profile.hasPassword}
         emailVerified={profile.emailVerified}
         oauthProviders={profile.oauthProviders}
+        showPasswordRow={profile.role !== ROLE.CLIENT}
         onOpenPasswordDialog={onOpenPasswordDialog}
         onOpenEndSessionsDialog={onOpenEndSessionsDialog}
       />

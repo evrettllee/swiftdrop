@@ -8,10 +8,15 @@ import {
   Param,
   Post,
   Query,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ROLE } from '@/common/enums/role.enum';
 import { UserThrottle } from '@/common/guards/user-throttle.guard';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
+import { MEDIA_CACHE_CONTROL_NO_STORE } from '@/integrations/media/constants/media.constants';
+import { streamPrivateImageResponse } from '@/integrations/media/utils/http-image-stream.util';
 import { CurrentUser } from '@/modules/auth/decorators/current-user.decorator';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
 import type { AuthUser } from '@/modules/auth/types/auth.types';
@@ -107,6 +112,18 @@ export class CourierOrdersController {
     @Body(new ZodValidationPipe(deliverOrderSchema)) dto: DeliverOrderDto,
   ): Promise<CourierOrder> {
     return this.handover.deliver(await this.identify(user), params.orderId, dto.code);
+  }
+
+  @Get(COURIER_ORDERS_ROUTES.SENDER_AVATAR)
+  async senderAvatar(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParamDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const courierProfileId = await this.profiles.getProfileId(user.userId);
+    const avatar = await this.views.getSenderAvatarStream(courierProfileId, params.orderId);
+
+    return streamPrivateImageResponse(res, avatar, MEDIA_CACHE_CONTROL_NO_STORE);
   }
 
   // After CURRENT, CURRENT_ROUTE and HISTORY: `:orderId` would catch them otherwise.

@@ -20,7 +20,7 @@ import {
   lockLatestUnverifiedReauthChallenge,
   markReauthChallengeVerified,
 } from './reauth-queries';
-import { lockEligibleOAuthUser } from './reauth-transactions';
+import { lockEligibleOAuthUser } from './reauth-eligibility';
 
 export type ReauthConfirmOutcome =
   | { kind: 'verified'; grant: string; operation: ReauthOperation; expiresAt: Date }
@@ -85,6 +85,7 @@ export async function confirmReauthOtpInTx(
     tx,
     params.userId,
     params.authSessionId,
+    params.dto.operation,
   );
   const challenge = await lockLatestUnverifiedReauthChallenge(tx, user.userId);
   const now = Date.now();

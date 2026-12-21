@@ -22,8 +22,8 @@ export function setSecurityHeaders(
   next();
 }
 
-export function configureApp(app: NestExpressApplication, isProduction = false): void {
-  if (isProduction) {
+export function configureApp(app: NestExpressApplication, trustProxy = false): void {
+  if (trustProxy) {
     app.set(TRUST_PROXY_SETTING, [...TRUSTED_PROXY_RANGES]);
   }
   app.disable(X_POWERED_BY_SETTING);

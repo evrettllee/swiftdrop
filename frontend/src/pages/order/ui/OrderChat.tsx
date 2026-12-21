@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { VEHICLE_TYPE_META } from '@/entities/courier';
 import {
   Chat,
@@ -12,8 +12,10 @@ import {
 import type { ClientOrderCourier } from '@/shared/api';
 import { getNameInitials } from '@/shared/lib/format';
 import { ORDER_COURIER_TEXTS } from '../config/tracking';
+import { CourierQuickView } from './CourierQuickView';
 
 type OrderChatProps = {
+  orderId: number;
   chat: OrderChatModel;
   courier: NonNullable<ClientOrderCourier['courier']>;
   view: OrderChatView;
@@ -32,10 +34,12 @@ function toPerson(courier: OrderChatProps['courier']): ChatPerson {
     initials: getNameInitials(courier.name),
     name: courier.name,
     details: details.join(ORDER_COURIER_TEXTS.VEHICLE_SEPARATOR),
+    avatarUrl: courier.avatarUrl,
   };
 }
 
 export const OrderChat = memo(function OrderChat({
+  orderId,
   chat,
   courier,
   view,
@@ -47,6 +51,15 @@ export const OrderChat = memo(function OrderChat({
     courier.phone === undefined ? null : (
       <ChatCallLink phone={courier.phone} label={ORDER_COURIER_TEXTS.CALL} />
     );
+  const renderPerson = (content: ReactNode) => (
+    <CourierQuickView
+      orderId={orderId}
+      courier={courier}
+      triggerClassName="-m-1 flex min-w-0 items-center p-1"
+    >
+      {content}
+    </CourierQuickView>
+  );
   const body = (
     <Chat chat={chat}>
       <Chat.Messages />
@@ -62,11 +75,25 @@ export const OrderChat = memo(function OrderChat({
   );
 
   return view.isDrawerOpen ? (
-    <ChatDrawer id={view.chatId} label={label} person={person} call={call} onClose={view.closeChat}>
+    <ChatDrawer
+      id={view.chatId}
+      label={label}
+      person={person}
+      renderPerson={renderPerson}
+      call={call}
+      onClose={view.closeChat}
+    >
       {body}
     </ChatDrawer>
   ) : (
-    <ChatScreen id={view.chatId} label={label} person={person} call={call} onBack={view.closeChat}>
+    <ChatScreen
+      id={view.chatId}
+      label={label}
+      person={person}
+      renderPerson={renderPerson}
+      call={call}
+      onBack={view.closeChat}
+    >
       {body}
     </ChatScreen>
   );

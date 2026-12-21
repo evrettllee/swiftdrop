@@ -4,6 +4,7 @@ import { formatOrderNumber, OrderStatusBadge, STATUS_AUDIENCE } from '@/entities
 import { formatShortDay } from '@/shared/lib/format';
 import { Panel } from '@/shared/ui/panel';
 import { Select, SELECT_LABEL } from '@/shared/ui/select';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import type { AdminUserCard, RecentOrder } from '../api/admin-user-card';
 import { USER_CARD_TEXTS as TEXTS } from '../config/texts';
 import { ordersSummary } from '../lib/card-view';
@@ -33,9 +34,10 @@ function OrdersList({ orders }: { orders: readonly RecentOrder[] }) {
             <OrderStatusBadge status={order.status} audience={STATUS_AUDIENCE.STAFF} />
           </span>
           <span className="flex items-center justify-between gap-3">
-            <span className="truncate text-small text-fg-secondary">
-              {`${order.from} → ${order.to}`}
-            </span>
+            <TruncatedText
+              text={`${order.from} → ${order.to}`}
+              className="text-small text-fg-secondary"
+            />
             <OrderPriceText price={order.price} />
           </span>
         </li>

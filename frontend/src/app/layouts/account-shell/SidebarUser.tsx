@@ -6,6 +6,7 @@ import { getInitials } from '@/shared/lib/format';
 import type { AuthUser } from '@/shared/session';
 import { Avatar } from '@/shared/ui/avatar';
 import { Tooltip } from '@/shared/ui/tooltip';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 
 type SidebarUserProps = {
   user: AuthUser;
@@ -54,7 +55,7 @@ export function SidebarUser({
     >
       <Avatar initials={initials} src={user.avatarUrl} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-small font-semibold">{fullName}</span>
+        <TruncatedText text={fullName} className="text-small font-semibold" />
         {meta}
       </span>
       <CaretRightIcon

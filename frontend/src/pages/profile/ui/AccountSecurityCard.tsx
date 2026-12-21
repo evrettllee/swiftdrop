@@ -9,6 +9,7 @@ type AccountSecurityCardProps = {
   hasPassword: boolean;
   emailVerified: boolean;
   oauthProviders: readonly OAuthProvider[];
+  showPasswordRow?: boolean;
   onOpenPasswordDialog: () => void;
   onOpenEndSessionsDialog: () => void;
 };
@@ -17,6 +18,7 @@ export function AccountSecurityCard({
   hasPassword,
   emailVerified,
   oauthProviders,
+  showPasswordRow = true,
   onOpenPasswordDialog,
   onOpenEndSessionsDialog,
 }: AccountSecurityCardProps) {
@@ -28,18 +30,26 @@ export function AccountSecurityCard({
 
   return (
     <Panel title={SECURITY_TEXTS.SECTION_TITLE}>
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-small font-semibold">{SECURITY_TEXTS.PASSWORD_ROW_TITLE}</span>
-          <span className="text-small text-fg-secondary">{passwordDescription}</span>
-        </div>
-        <Button variant="secondary" disabled={!canAuthorizeSecurity} onClick={onOpenPasswordDialog}>
-          {hasPassword
-            ? SECURITY_TEXTS.PASSWORD_CHANGE_BUTTON
-            : SECURITY_TEXTS.PASSWORD_CREATE_BUTTON}
-        </Button>
-      </div>
-      <Divider />
+      {showPasswordRow ? (
+        <>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-small font-semibold">{SECURITY_TEXTS.PASSWORD_ROW_TITLE}</span>
+              <span className="text-small text-fg-secondary">{passwordDescription}</span>
+            </div>
+            <Button
+              variant="secondary"
+              disabled={!canAuthorizeSecurity}
+              onClick={onOpenPasswordDialog}
+            >
+              {hasPassword
+                ? SECURITY_TEXTS.PASSWORD_CHANGE_BUTTON
+                : SECURITY_TEXTS.PASSWORD_CREATE_BUTTON}
+            </Button>
+          </div>
+          <Divider />
+        </>
+      ) : null}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-small font-semibold">{SECURITY_TEXTS.SESSIONS_ROW_TITLE}</span>

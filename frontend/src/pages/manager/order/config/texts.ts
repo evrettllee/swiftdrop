@@ -24,6 +24,13 @@ export const MANAGER_ORDER_TEXTS = {
   RECIPIENT: 'Получатель',
   NO_PHONE: 'Не указан',
   CALL_COURIER: 'Позвонить курьеру',
+  CALL_CLIENT: 'Позвонить клиенту',
+  CALL: 'Позвонить',
+  ROLE_CLIENT: 'Клиент',
+  ROLE_COURIER: 'Курьер',
+  NO_REVIEWS: 'Нет отзывов',
+  VEHICLE_LABEL: 'Транспорт',
+  PLATE_LABEL: 'Номер',
   TARIFF: 'Тариф',
   PAYMENT_REVIEW_CONFIRM_DISPUTED:
     'Обнаружена спорная или дублирующая оплата. Проверьте платёж в Stripe перед подтверждением.',

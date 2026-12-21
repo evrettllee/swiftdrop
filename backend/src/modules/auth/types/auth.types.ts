@@ -1,3 +1,4 @@
+import type { OAuthStateVerification } from '../services/oauth-state.service';
 import type { Request } from 'express';
 import type { OAuthProvider } from '@/common/enums/oauth-provider.enum';
 import type { RoleName } from '@/common/enums/role.enum';
@@ -40,6 +41,7 @@ export type OAuthProfile = {
 
 export type OAuthRequest = Request & {
   user: OAuthProfile;
+  oauthStateIntent?: OAuthStateVerification;
 };
 
 export type AuthenticatedRequest = Request & {

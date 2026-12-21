@@ -12,7 +12,10 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
   const config = app.get(ConfigService);
 
-  configureApp(app, config.get<string>(ENV_KEYS.NODE_ENV) === NODE_ENV_PRODUCTION);
+  const isProduction = config.get<string>(ENV_KEYS.NODE_ENV) === NODE_ENV_PRODUCTION;
+  const trustProxy = isProduction || config.get<boolean>(ENV_KEYS.TRUST_PROXY) === true;
+
+  configureApp(app, trustProxy);
   app.enableShutdownHooks();
 
   const port = config.getOrThrow<number>(ENV_KEYS.PORT);

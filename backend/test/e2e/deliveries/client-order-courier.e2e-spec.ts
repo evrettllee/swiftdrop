@@ -91,6 +91,7 @@ describe('Order courier for the client (e2e)', () => {
     expect(response.body).toEqual({
       courier: {
         name: 'Дмитрий С.',
+        avatarUrl: null,
         vehicle: CAR,
         ratingAverage: null,
         ratingCount: 0,
@@ -108,6 +109,7 @@ describe('Order courier for the client (e2e)', () => {
     expect(response.body.deliveryCode).toBe(DELIVERY_CODE);
     expect(response.body.courier).toEqual({
       name: 'Дмитрий С.',
+      avatarUrl: null,
       vehicle: CAR,
       ratingAverage: null,
       ratingCount: 0,

@@ -33,6 +33,7 @@ type PopoverProps = {
   trigger: (props: PopoverTriggerProps) => ReactNode;
   align?: PopoverAlign;
   kind?: PopoverKind;
+  isDismissDisabled?: boolean;
   panelClassName?: string;
   children: ReactNode;
 };
@@ -41,9 +42,10 @@ function useOutsidePress(
   isOpen: boolean,
   parts: readonly { current: HTMLElement | null }[],
   onOutside: () => void,
+  isDisabled: boolean,
 ): void {
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || isDisabled) {
       return undefined;
     }
 
@@ -58,7 +60,7 @@ function useOutsidePress(
     document.addEventListener(POINTER_DOWN, handlePointerDown);
 
     return () => document.removeEventListener(POINTER_DOWN, handlePointerDown);
-  }, [isOpen, parts, onOutside]);
+  }, [isOpen, parts, onOutside, isDisabled]);
 }
 
 export function Popover({
@@ -68,6 +70,7 @@ export function Popover({
   trigger,
   align = POPOVER_ALIGN.START,
   kind = POPOVER_KIND.DIALOG,
+  isDismissDisabled = false,
   panelClassName = '',
   children,
 }: PopoverProps) {
@@ -83,8 +86,8 @@ export function Popover({
     triggerRef.current?.focus();
   };
 
-  useEscapeKey(closeToTrigger, isOpen);
-  useOutsidePress(isOpen, parts, () => onOpenChange(false));
+  useEscapeKey(closeToTrigger, isOpen && !isDismissDisabled);
+  useOutsidePress(isOpen, parts, () => onOpenChange(false), isDismissDisabled);
 
   const isPlaced = position !== null;
 
@@ -122,6 +125,7 @@ export function Popover({
           id={panelId}
           role={kind}
           aria-label={label}
+          data-popover-open={isOpen && !isMenu ? 'true' : undefined}
           tabIndex={-1}
           hidden={!isOpen}
           style={style}

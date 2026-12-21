@@ -6,22 +6,21 @@ import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { buildTelHref, formatPhone } from '@/shared/lib/format';
 import type { GeoPoint } from '@/shared/lib/geo';
 import { LinkButton } from '@/shared/ui/button';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { ORDER_TEXTS } from '../config/texts';
 import { buildNavigatorHref } from '../lib/order-links';
 
 type StopContactProps = {
-  // «Отправитель» or «Получатель».
   role: string;
   contact: { name: string; phone: string | null };
-  // Whom «Позвонить» calls, for screen readers.
   callLabel: string;
   point: GeoPoint;
   vehicle: VehicleType;
   chatButton: ReactNode;
+  renderIdentity?: (content: ReactNode) => ReactNode;
+  avatar?: ReactNode;
 };
 
-// The person at the point and the two ways to reach it: the navigator from where the courier is,
-// and a call. Without a phone there is nothing to show or to call.
 export function StopContact({
   role,
   contact,
@@ -29,17 +28,27 @@ export function StopContact({
   point,
   vehicle,
   chatButton,
+  renderIdentity,
+  avatar,
 }: StopContactProps) {
   const { phone } = contact;
   const telHref = phone === null ? null : buildTelHref(phone);
   const position = useCourierPosition();
+  const identityContent = (
+    <span className="flex min-w-0 items-center gap-2.5">
+      {avatar}
+      <TruncatedText text={contact.name} className="min-w-0" />
+    </span>
+  );
 
   return (
     <>
       <dl className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:gap-6">
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col gap-1">
           <dt className="text-small text-fg-secondary">{role}</dt>
-          <dd>{contact.name}</dd>
+          <dd className="min-w-0">
+            {renderIdentity ? renderIdentity(identityContent) : contact.name}
+          </dd>
         </div>
         {phone === null ? null : (
           <div className="flex min-w-0 flex-col">

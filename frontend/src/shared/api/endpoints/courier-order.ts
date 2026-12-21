@@ -30,7 +30,11 @@ export const courierOrderSchema = z.object({
   status: orderStatusSchema,
   pickup: courierOrderPointSchema,
   delivery: courierOrderPointSchema,
-  sender: z.object({ name: z.string(), phone: z.string().nullable() }),
+  sender: z.object({
+    name: z.string(),
+    phone: z.string().nullable(),
+    avatarUrl: z.string().nullable().default(null),
+  }),
   recipient: z.object({ name: z.string(), phone: z.string() }),
   parcel: z.object({
     weightKg: z.number(),

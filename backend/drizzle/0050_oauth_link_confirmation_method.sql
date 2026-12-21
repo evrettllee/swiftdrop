@@ -1,0 +1,1 @@
+ALTER TABLE "oauth_link_requests" ADD COLUMN "confirmation_method" varchar(24) DEFAULT 'otp' NOT NULL;

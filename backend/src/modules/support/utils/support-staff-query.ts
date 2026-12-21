@@ -4,7 +4,7 @@ import { SUPPORT_TICKET_STATUS } from '@/common/enums/support-ticket.enum';
 import type { DateRange } from '@/common/utils/date-range';
 import type { Database } from '@/database/database.module';
 import { fullNameSql } from '@/database/sql-expressions';
-import { addresses, orders, roles, supportTickets, users } from '@/database/schema';
+import { addresses, orders, roles, supportTickets, userAvatars, users } from '@/database/schema';
 import type { OrderSearch } from '@/modules/manager/types/manager-orders.types';
 import { SUPPORT_VIEW, type SupportView } from '../constants/support-staff.constants';
 import type { StaffTicketFilters } from '../dto/support-staff.dto';
@@ -106,6 +106,9 @@ export function staffTicketDetailsRows(db: Database) {
       ...ticketFields(last),
       ...authorColumns(),
       authorPhone: users.phone,
+      authorIsBlocked: users.isBlocked,
+      authorDeletedAt: users.deletedAt,
+      authorAvatarUpdatedAt: userAvatars.updatedAt,
       closedById: supportTickets.closedBy,
       closerFirstName: closer.firstName,
       closerLastName: closer.lastName,
@@ -119,6 +122,7 @@ export function staffTicketDetailsRows(db: Database) {
     .from(supportTickets)
     .innerJoin(users, eq(users.userId, supportTickets.userId))
     .innerJoin(roles, eq(roles.roleId, users.roleId))
+    .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
     .leftJoin(orders, eq(orders.orderId, supportTickets.orderId))
     .leftJoin(delivery, eq(delivery.addressId, orders.deliveryAddressId))
     .leftJoin(closer, eq(closer.userId, supportTickets.closedBy))

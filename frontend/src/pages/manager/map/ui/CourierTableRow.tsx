@@ -10,6 +10,7 @@ import { Avatar } from '@/shared/ui/avatar';
 import { Button } from '@/shared/ui/button';
 import { TableCell, TableRow } from '@/shared/ui/table';
 import { Tooltip } from '@/shared/ui/tooltip';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { WORKSPACE_TEXTS } from '../config/workspace-texts';
 import { type LiveCourier, pointOf } from '../lib/courier-state';
 import { orderLinkOf, stateText } from '../lib/courier-view';
@@ -50,7 +51,7 @@ export const CourierTableRow = memo(function CourierTableRow({
           )}
         >
           <Avatar src={courier.avatarUrl} initials={getNameInitials(courier.name)} size="small" />
-          <span className="truncate font-semibold">{courier.name}</span>
+          <TruncatedText text={courier.name} className="font-semibold" />
         </button>
       </TableCell>
       <TableCell className="whitespace-nowrap">

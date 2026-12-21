@@ -11,11 +11,16 @@ import { AuthCookiesService } from './services/auth-cookies.service';
 import { ACCESS_TOKEN_TTL_SECONDS } from './constants/tokens.constants';
 import { AuthController } from './controllers/auth.controller';
 import { EmailVerificationController } from './controllers/email-verification.controller';
+import { OAuthLinkController } from './controllers/oauth-link.controller';
 import { OAuthController } from './controllers/oauth.controller';
 import { PasswordLinksController } from './controllers/password-links.controller';
 import { AuthService } from './services/auth.service';
 import { EmailVerificationService } from './services/email-verification.service';
 import { OAuthService } from './services/oauth.service';
+import { OAuthLinkCompletionService } from './services/oauth-link-completion.service';
+import { OAuthLinkOtpService } from './services/oauth-link-otp.service';
+import { OAuthLinkService } from './services/oauth-link.service';
+import { OAuthProfileLinkService } from './services/oauth-profile-link.service';
 import { OAuthStateService } from './services/oauth-state.service';
 import { PasswordLinksService } from './services/password-links.service';
 import { PasswordRecoveryService } from './services/password-recovery.service';
@@ -47,6 +52,7 @@ import { TokensService } from './services/tokens.service';
     AuthController,
     EmailVerificationController,
     OAuthController,
+    OAuthLinkController,
     PasswordLinksController,
   ],
   providers: [
@@ -56,6 +62,10 @@ import { TokensService } from './services/tokens.service';
     GoogleStrategy,
     JwtStrategy,
     OAuthService,
+    OAuthLinkService,
+    OAuthLinkCompletionService,
+    OAuthLinkOtpService,
+    OAuthProfileLinkService,
     OAuthStateService,
     PasswordLinksService,
     PasswordRecoveryService,
@@ -70,6 +80,8 @@ import { TokensService } from './services/tokens.service';
     AuthCookiesService,
     AuthService,
     EmailVerificationService,
+    OAuthLinkService,
+    OAuthProfileLinkService,
     PasswordLinksService,
     PasswordService,
     ReauthService,

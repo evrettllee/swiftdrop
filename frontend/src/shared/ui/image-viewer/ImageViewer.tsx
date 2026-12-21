@@ -56,7 +56,11 @@ export function ImageViewer({
     onClose();
   }
 
-  const { ref, onClick } = useModalDialog(gallery.effectiveOpen, handleClose);
+  const {
+    ref,
+    onClick,
+    onClose: onNativeClose,
+  } = useModalDialog(gallery.effectiveOpen, handleClose);
 
   function handleStageClick(event: MouseEvent<HTMLDivElement>): void {
     if (event.target === event.currentTarget) {
@@ -76,7 +80,7 @@ export function ImageViewer({
       }}
       onClose={(event) => {
         event.stopPropagation();
-        handleClose();
+        onNativeClose(event);
       }}
       onClick={(event) => {
         event.stopPropagation();

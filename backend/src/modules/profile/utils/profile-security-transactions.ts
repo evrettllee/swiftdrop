@@ -6,6 +6,7 @@ import { users } from '@/database/schema';
 import type { PasswordLinksService } from '@/modules/auth/services/password-links.service';
 import type { PasswordService } from '@/modules/auth/services/password.service';
 import type { TokensService } from '@/modules/auth/services/tokens.service';
+import { invalidateUserOAuthLinkRequests } from '@/modules/auth/utils/oauth-link-transactions';
 import type { AuthResult } from '@/modules/auth/types/auth.types';
 import type { AuthService } from '@/modules/auth/services/auth.service';
 import type { NotificationsService } from '@/modules/notifications/services/notifications.service';
@@ -33,6 +34,7 @@ export async function applyNewPasswordInTx(
     .where(eq(users.userId, user.userId))
     .returning();
   await deps.passwordLinks.invalidateAll(tx, user.userId);
+  await invalidateUserOAuthLinkRequests(tx, user.userId);
   const sessionsValidAfter = await deps.tokensService.endAllSessions(user.userId, tx);
 
   return {

@@ -17,6 +17,7 @@ type AuthState = {
   signIn: (input: LoginInput) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
   signInByPasswordLink: (token: string, password: string) => Promise<AuthUser>;
+  adoptAuthenticatedUser: (user: AuthUser) => void;
   syncUser: (user: AuthUser, expectedEpoch?: number) => void;
   markEmailVerified: () => void;
   startVerificationCooldown: (durationMs?: number) => void;
@@ -93,6 +94,9 @@ export const useAuthStore = create<AuthState>()((set) => ({
     const user = await setPasswordByLink(token, password);
     set((state) => toAuthenticatedState(state, user, null));
     return user;
+  },
+  adoptAuthenticatedUser: (user) => {
+    set((state) => toAuthenticatedState(state, user, null));
   },
   syncUser: (nextUser, expectedEpoch) =>
     set((state) => applySyncedUser(state, nextUser, expectedEpoch)),

@@ -2,6 +2,7 @@ import type { OrderSupportTicket } from '@/common/database/order-support-ticket'
 import type { ListPage } from '@/common/types/page.types';
 import type { OrderTransitionChanges } from '@/common/database/order-status-transition';
 import type { OrderStatus } from '@/common/enums/order-status.enum';
+import type { RoleName } from '@/common/enums/role.enum';
 import type { VehicleType } from '@/common/enums/vehicle-type.enum';
 import type { GeoPoint } from '@/common/schemas/geo-point.schema';
 import type { PackageSpec } from '@/common/schemas/package-spec.schema';
@@ -22,7 +23,7 @@ type OrderAddress = GeoPoint & {
   apartment: string | null;
 };
 
-type Contact = { name: string; phone: string | null };
+type Contact = { name: string; phone: string | null; avatarUrl: string | null };
 
 // An order as the database query returns it: the sender is the client who placed it.
 export type CourierOrderRow = {
@@ -30,7 +31,15 @@ export type CourierOrderRow = {
   status: OrderStatus;
   pickup: OrderAddress;
   delivery: OrderAddress;
-  sender: { firstName: string; lastName: string; phone: string | null };
+  sender: {
+    firstName: string;
+    lastName: string;
+    phone: string | null;
+    role: RoleName;
+    isBlocked: boolean;
+    deletedAt: Date | null;
+    avatarUpdatedAt: Date | null;
+  };
   recipient: { name: string; phone: string };
   parcel: PackageSpec;
   distanceKm: number;
@@ -74,12 +83,17 @@ export type HandoverOutcome =
 // An order with its courier as the query returns it: the courier columns are null when there is none.
 // The phone is read only while the client may get it, otherwise it is null.
 export type ClientOrderCourierRow = {
+  orderId: number;
   courierId: number | null;
   status: OrderStatus;
   otpCode: string | null;
   firstName: string | null;
   lastName: string | null;
   phone: string | null;
+  courierRole: RoleName | null;
+  courierIsBlocked: boolean | null;
+  courierDeletedAt: Date | null;
+  courierAvatarUpdatedAt: Date | null;
   vehicleType: VehicleType | null;
   brand: string | null;
   model: string | null;
@@ -91,6 +105,7 @@ export type ClientOrderCourierRow = {
 export type ClientOrderCourier = {
   courier: {
     name: string;
+    avatarUrl: string | null;
     vehicle: CourierVehicle | null;
     ratingAverage: number | null;
     ratingCount: number;

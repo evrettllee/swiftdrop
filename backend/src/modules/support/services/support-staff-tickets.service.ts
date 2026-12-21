@@ -1,10 +1,14 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { eq, max, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, max, type SQL } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import { mapPageItems, paginate, type ListFetch } from '@/common/database/paginate';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { roles, supportTickets, users } from '@/database/schema';
+import { roles, supportTickets, userAvatars, users } from '@/database/schema';
+import type { PrivateImageStream } from '@/integrations/media/utils/http-image-stream.util';
+import { USERS_ERROR_MESSAGES } from '@/modules/users/constants/users.constants';
+import { UserAvatarsService } from '@/modules/users/services/user-avatars.service';
+import { SUPPORT_AUTHOR_ROLE_VALUES } from '../constants/support-staff.constants';
 import { SUPPORT_MESSAGES } from '../constants/support.constants';
 import type { StaffTicketsDto } from '../dto/support-staff.dto';
 import { toStaffTicketDetails, toStaffTicketItem } from '../mappers/support-staff.mapper';
@@ -20,7 +24,10 @@ import {
 
 @Injectable()
 export class SupportStaffTicketsService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
+    private readonly userAvatars: UserAvatarsService,
+  ) {}
 
   async list(query: StaffTicketsDto): Promise<StaffTicketsPage> {
     const page = await paginate(query, {
@@ -52,6 +59,30 @@ export class SupportStaffTicketsService {
     }
 
     return toStaffTicketDetails(row);
+  }
+
+  async getAuthorAvatarStream(ticketId: number): Promise<PrivateImageStream> {
+    const [row] = await this.db
+      .select({ objectKey: userAvatars.objectKey })
+      .from(supportTickets)
+      .innerJoin(users, eq(users.userId, supportTickets.userId))
+      .innerJoin(roles, eq(roles.roleId, users.roleId))
+      .innerJoin(userAvatars, eq(userAvatars.userId, users.userId))
+      .where(
+        and(
+          eq(supportTickets.ticketId, ticketId),
+          inArray(roles.name, [...SUPPORT_AUTHOR_ROLE_VALUES]),
+          eq(users.isBlocked, false),
+          isNull(users.deletedAt),
+        ),
+      )
+      .limit(SINGLE_ROW_LIMIT);
+
+    if (!row) {
+      throw new NotFoundException(USERS_ERROR_MESSAGES.AVATAR_NOT_FOUND);
+    }
+
+    return this.userAvatars.streamByObjectKey(row.objectKey);
   }
 
   private fetch({ where, orderBy, limit, offset, sortValue }: ListFetch) {

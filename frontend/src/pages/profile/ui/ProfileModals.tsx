@@ -5,11 +5,13 @@ import type { useAvatarManager } from '../model/useAvatarManager';
 import type { useEmailChangeFlow } from '../model/useEmailChangeFlow';
 import type { useEndSessions } from '../model/useEndSessions';
 import type { usePasswordAction } from '../model/usePasswordAction';
+import type { useSignInMethodsFlow } from '../model/useSignInMethodsFlow';
 import { AvatarCropDialog } from './AvatarCropDialog';
 import { DeleteAvatarDialog } from './DeleteAvatarDialog';
 import { EmailChangeDialog } from './EmailChangeDialog';
 import { EndSessionsDialog } from './EndSessionsDialog';
 import { PasswordDialog } from './PasswordDialog';
+import { SignInMethodDialog } from './SignInMethodDialog';
 
 type ProfileModalsProps = {
   headerData: {
@@ -25,6 +27,7 @@ type ProfileModalsProps = {
   emailChange: ReturnType<typeof useEmailChangeFlow>;
   passwordAction: ReturnType<typeof usePasswordAction>;
   endSessions: ReturnType<typeof useEndSessions>;
+  signInMethods: ReturnType<typeof useSignInMethodsFlow>;
 };
 
 export function ProfileModals({
@@ -37,6 +40,7 @@ export function ProfileModals({
   emailChange,
   passwordAction,
   endSessions,
+  signInMethods,
 }: ProfileModalsProps) {
   return (
     <>
@@ -79,6 +83,7 @@ export function ProfileModals({
             hasPassword={profile.hasPassword}
             action={endSessions}
           />
+          <SignInMethodDialog email={profile.email} flow={signInMethods} />
         </>
       )}
     </>

@@ -56,6 +56,14 @@ export const router = createBrowserRouter([
                   })),
                 ),
               },
+              {
+                path: APP_ROUTES.AUTH_LINK,
+                Component: lazy(() =>
+                  import('@/pages/auth').then((module) => ({
+                    default: module.AuthLinkPage,
+                  })),
+                ),
+              },
             ],
           },
           clientRoutes,

@@ -65,17 +65,11 @@ function useOrderCancelModal(onReload: () => void) {
   return { isCancelOpen, openCancel, closeCancel, handleCancelled };
 }
 
-export function OrderContent({
-  order,
-  courier,
-  deliveryCode,
-  paymentReturn,
-  priceChange,
-  live,
-  onReload,
-  onReviewSubmitted,
-}: OrderContentProps) {
-  const { isCancelOpen, openCancel, closeCancel, handleCancelled } = useOrderCancelModal(onReload);
+export function OrderContent(props: OrderContentProps) {
+  const { order, courier, deliveryCode, paymentReturn, priceChange, live } = props;
+  const { isCancelOpen, openCancel, closeCancel, handleCancelled } = useOrderCancelModal(
+    props.onReload,
+  );
   const chatView = useOrderChatView(courier !== null);
   useIncomingMessageToast({
     orderId: courier === null ? null : order.orderId,
@@ -83,12 +77,24 @@ export function OrderContent({
     senderName: courier?.name ?? '',
     chatPath: getOrderPath(order.orderId),
   });
-
-  const chatProps = { chat: live.chat, view: chatView, isCourierChanging: live.isCourierChanging };
+  const chatProps = {
+    orderId: order.orderId,
+    chat: live.chat,
+    view: chatView,
+    isCourierChanging: live.isCourierChanging,
+  };
   useOrderPagePromptContext(order, courier, chatView.isScreenOpen);
   if (courier !== null && chatView.isScreenOpen) {
     return <OrderChat {...chatProps} courier={courier} />;
   }
+  const courierProps = {
+    orderId: order.orderId,
+    unreadCount: live.chat.unreadCount,
+    chatButtonRef: chatView.chatButtonRef,
+    isChatOpen: chatView.isOpen,
+    chatId: chatView.chatId,
+    onChatToggle: chatView.isOpen ? chatView.closeChat : chatView.openChat,
+  };
 
   return (
     <div className="flex flex-col gap-6 lg:gap-8">
@@ -96,7 +102,7 @@ export function OrderContent({
       <div className={SIDE_COLUMN_LAYOUT_CLASS}>
         <div className={`contents lg:flex lg:flex-col lg:gap-8 ${MAIN_COLUMN_CLASS}`}>
           <OrderStatusLine order={order} paymentReturn={paymentReturn} tracking={live.tracking} />
-          <OrderReviewSection order={order} onReviewSubmitted={onReviewSubmitted} />
+          <OrderReviewSection order={order} onReviewSubmitted={props.onReviewSubmitted} />
           <OrderRoute
             order={order}
             tracking={live.tracking}
@@ -106,14 +112,7 @@ export function OrderContent({
           {courier === null ? null : (
             <>
               <Divider />
-              <OrderCourier
-                courier={courier}
-                unreadCount={live.chat.unreadCount}
-                chatButtonRef={chatView.chatButtonRef}
-                isChatOpen={chatView.isOpen}
-                chatId={chatView.chatId}
-                onChatToggle={chatView.isOpen ? chatView.closeChat : chatView.openChat}
-              />
+              <OrderCourier {...courierProps} courier={courier} />
             </>
           )}
           <Divider />

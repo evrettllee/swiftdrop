@@ -48,11 +48,11 @@ export function OrderView({ order, onChanged }: OrderViewProps) {
           <OrderStatusLine order={order} tracking={tracking} className={FIRST_ON_PHONE} />
           <RouteSection order={order} tracking={tracking} />
           <Divider />
-          <ClientSection client={order.client} />
+          <ClientSection orderId={order.id} client={order.client} />
           {order.courier === null ? null : (
             <>
               <Divider />
-              <CourierSection courier={order.courier} />
+              <CourierSection orderId={order.id} courier={order.courier} />
             </>
           )}
           <Divider />

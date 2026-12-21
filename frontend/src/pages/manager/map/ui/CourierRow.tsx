@@ -9,6 +9,7 @@ import { getManagerOrderPath } from '@/shared/routes';
 import { Avatar } from '@/shared/ui/avatar';
 import { Button } from '@/shared/ui/button';
 import { Tooltip } from '@/shared/ui/tooltip';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { type LiveCourier, pointOf } from '../lib/courier-state';
 import { orderLinkOf, positionAgo, stateText } from '../lib/courier-view';
 import { vehicleLabel } from '../lib/vehicle';
@@ -75,10 +76,11 @@ export const CourierRow = memo(function CourierRow({
       >
         <Avatar src={courier.avatarUrl} initials={getNameInitials(courier.name)} size="small" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate leading-5">{courier.name}</span>
-          <span className="truncate text-small leading-5 text-fg-secondary">
-            {vehicleLabel(courier.vehicleType)}
-          </span>
+          <TruncatedText text={courier.name} className="leading-5" />
+          <TruncatedText
+            text={vehicleLabel(courier.vehicleType)}
+            className="text-small leading-5 text-fg-secondary"
+          />
         </span>
         <StateMark state={courier.state} text={stateText(courier, now)} />
       </button>
