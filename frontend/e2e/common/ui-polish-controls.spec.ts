@@ -13,6 +13,12 @@ import { makeSamplePngBuffer } from '../support/chat-attachments';
 import { chooseAddress, fillPackage, TEST_PACKAGE } from '../support/client/checkout';
 import { stubMyOrders } from '../support/client/my-orders';
 import { myOrders } from '../support/client/my-orders-fixtures';
+import {
+  expectDesktopReviewAlignment,
+  expectMatchingControlMetrics,
+  expectMobileReviewFullWidth,
+  expectNoHorizontalOverflow,
+} from '../support/client/order-card-geometry';
 import { stubMapbox, TEST_ADDRESSES } from '../support/mapbox';
 import { stubSession } from '../support/stub-session';
 
@@ -28,33 +34,18 @@ test('should match unrated filter and period control dimensions and align order 
 
   const unrated = page.getByRole('button', { name: ORDERS_TEXTS.UNRATED_FILTER, exact: true });
   const period = page.getByRole('button', { name: /^Период:/ });
-  const [unratedBox, periodBox] = await Promise.all([unrated.boundingBox(), period.boundingBox()]);
-  expect(Math.abs((unratedBox?.height ?? 0) - (periodBox?.height ?? 0))).toBeLessThanOrEqual(1);
-
-  const unratedFont = await unrated.evaluate((el) => getComputedStyle(el).fontSize);
-  const periodFont = await period.evaluate((el) => getComputedStyle(el).fontSize);
-  expect(unratedFont).toBe(periodFont);
+  await expectMatchingControlMetrics(unrated, period);
 
   await unrated.click();
   await expect(unrated).toHaveAttribute('aria-pressed', 'true');
   await unrated.click();
   await expect(unrated).toHaveAttribute('aria-pressed', 'false');
 
-  const rateButton = page
-    .locator('article')
-    .filter({ hasText: '№48201' })
-    .getByRole('button', { name: ORDER_REVIEW_TEXTS.RATE_ACTION });
-  const cardBox = await page.locator('article').filter({ hasText: '№48201' }).boundingBox();
-  const rateBox = await rateButton.boundingBox();
-  expect(
-    (cardBox?.x ?? 0) + (cardBox?.width ?? 0) - ((rateBox?.x ?? 0) + (rateBox?.width ?? 0)),
-  ).toBeLessThan(24);
+  await expectDesktopReviewAlignment(page, '№48201', ORDER_REVIEW_TEXTS.RATE_ACTION);
   await expect(page.getByText(ORDER_REVIEW_TEXTS.RATED_BADGE).first()).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const mobileRateBox = await rateButton.boundingBox();
-  const mobileCardBox = await page.locator('article').filter({ hasText: '№48201' }).boundingBox();
-  expect((mobileCardBox?.width ?? 0) - (mobileRateBox?.width ?? 0)).toBeLessThan(40);
+  await expectMobileReviewFullWidth(page, '№48201', ORDER_REVIEW_TEXTS.RATE_ACTION);
 });
 
 test('should support drop zone keyboard and drag-and-drop photo selection in new ticket dialog', async ({
@@ -150,9 +141,7 @@ test('should render borderless desktop sign-in with divider and handle responsiv
   await expect(header.getByRole('link', { name: 'Регистрация', exact: true })).toBeVisible();
   for (const width of [1023, 1024, 1025, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
-    ).toBe(true);
+    await expectNoHorizontalOverflow(page);
   }
   await stubSession(page, ROLE.CLIENT);
   await page.setViewportSize({ width: 1440, height: 900 });
