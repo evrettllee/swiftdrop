@@ -12,6 +12,8 @@ export const CHECKOUT_TEXTS = {
   APARTMENT_PLACEHOLDER: 'Необязательно',
   RECIPIENT_NAME: 'Имя и фамилия',
   RECIPIENT_PHONE: 'Телефон',
+  RECIPIENT_PRIVACY_NOTICE:
+    'Указывая данные другого человека, вы подтверждаете, что вправе передать их для организации доставки.',
   SUBMIT: 'Перейти к оплате',
   demandTitle: (coefficient: string) => `Повышенный спрос ×${coefficient}`,
   DEMAND_TEXT:

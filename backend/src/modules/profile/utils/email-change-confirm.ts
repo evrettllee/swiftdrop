@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { NOTIFICATION_EVENT_TYPE } from '@/common/enums/notification-event-type.enum';
 import type { Transaction } from '@/database/database.module';
 import { EMAIL_VERIFICATION_OUTCOME } from '@/modules/auth/constants/email-verification.constants';
+import { invalidateUserOAuthLinkRequests } from '@/modules/auth/utils/oauth-link-transactions';
 import type { AuthResult } from '@/modules/auth/types/auth.types';
 import type { EmailVerificationConfirmOutcome } from '@/modules/auth/types/email-verification.types';
 import type { PublishedNotification } from '@/modules/notifications/types/notifications.types';
@@ -44,6 +45,7 @@ export async function confirmEmailChangeInTx(
   const updatedRow = await updateEmailUniquely(tx, userId, targetEmail, new Date());
   await deps.emailVerification.invalidateAll(tx, userId);
   await deps.passwordLinks.invalidateAll(tx, userId);
+  await invalidateUserOAuthLinkRequests(tx, userId);
   const sessionsValidAfter = await deps.tokensService.endAllSessions(userId, tx);
   const updatedRecord = {
     ...updatedRow,

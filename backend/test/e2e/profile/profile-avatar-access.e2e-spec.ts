@@ -95,8 +95,9 @@ describe('Profile avatars role access and client isolation (e2e)', () => {
     await assignCourier(app, db, orderId);
     const courierPath = `${CLIENT_ORDER_COURIER_ROUTES.BASE}/${CLIENT_ORDER_COURIER_ROUTES.COURIER.replace(ORDER_ID_ROUTE_PARAM, String(orderId))}`;
     expect(
-      (await getApi(app, courierPath).set(COOKIE_HEADER, clientCookies).expect(HttpStatus.OK)).body,
-    ).not.toHaveProperty('avatarUrl');
+      (await getApi(app, courierPath).set(COOKIE_HEADER, clientCookies).expect(HttpStatus.OK)).body
+        .courier.avatarUrl,
+    ).toBeNull();
     expect(
       (await getOrders(app, clientCookies).expect(HttpStatus.OK)).body.items[0],
     ).not.toHaveProperty('avatarUrl');

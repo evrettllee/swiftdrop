@@ -2,11 +2,14 @@ import { formatFullAddress } from '@/entities/order';
 import type { ReactNode } from 'react';
 import type { CourierOrder, VehicleType } from '@/shared/api';
 import { ROUTE_POINT, type RoutePointKind } from '@/shared/config';
+import { getNameInitials } from '@/shared/lib/format';
+import { Avatar } from '@/shared/ui/avatar';
 import { Divider } from '@/shared/ui/divider';
 import { RoutePointMark } from '@/shared/ui/route-point-mark';
 import { Section } from '@/shared/ui/section';
 import type { OrderStep } from '../config/order-steps';
 import { ORDER_TEXTS } from '../config/texts';
+import { SenderQuickView } from './SenderQuickView';
 import { StopContact } from './StopContact';
 
 type StopAddressProps = {
@@ -31,11 +34,10 @@ type OrderStopsProps = {
   step: OrderStep;
   vehicle: VehicleType;
   chatButton: ReactNode;
+  onOpenChat?: () => void;
 };
 
-// Before the pickup: where to pick up with the sender, then where it goes. After it: where to
-// deliver with the recipient.
-export function OrderStops({ order, step, vehicle, chatButton }: OrderStopsProps) {
+export function OrderStops({ order, step, vehicle, chatButton, onOpenChat }: OrderStopsProps) {
   if (step.target === ROUTE_POINT.DELIVERY) {
     return (
       <Section title={ORDER_TEXTS.DELIVERY}>
@@ -63,6 +65,24 @@ export function OrderStops({ order, step, vehicle, chatButton }: OrderStopsProps
           point={order.pickup}
           vehicle={vehicle}
           chatButton={chatButton}
+          avatar={
+            <Avatar
+              key={order.sender.avatarUrl ?? 'initials'}
+              size="small"
+              initials={getNameInitials(order.sender.name)}
+              src={order.sender.avatarUrl}
+            />
+          }
+          renderIdentity={(content) => (
+            <SenderQuickView
+              orderId={order.orderId}
+              sender={order.sender}
+              onOpenChat={onOpenChat}
+              triggerClassName="-m-1 inline-flex max-w-full items-center p-1"
+            >
+              {content}
+            </SenderQuickView>
+          )}
         />
       </Section>
       <Divider />

@@ -3,6 +3,8 @@ import type { Response } from 'express';
 import { ROLE } from '@/common/enums/role.enum';
 import { UserThrottle } from '@/common/guards/user-throttle.guard';
 import { ZodValidationPipe } from '@/common/pipes/zod-validation.pipe';
+import { MEDIA_CACHE_CONTROL_NO_STORE } from '@/integrations/media/constants/media.constants';
+import { streamPrivateImageResponse } from '@/integrations/media/utils/http-image-stream.util';
 import { Roles } from '@/modules/auth/decorators/roles.decorator';
 import { OrderRouteService } from '@/modules/deliveries/services/order-route.service';
 import type { ClientOrderRoute } from '@/modules/deliveries/types/deliveries.types';
@@ -74,6 +76,16 @@ export class ManagerOrdersController {
     @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParamDto,
   ): Promise<ManagerOrderDetails> {
     return this.details.findOne(params.orderId);
+  }
+
+  @Get(MANAGER_ORDERS_ROUTES.CLIENT_AVATAR)
+  async clientAvatar(
+    @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParamDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const avatar = await this.details.getClientAvatarStream(params.orderId);
+
+    return streamPrivateImageResponse(res, avatar, MEDIA_CACHE_CONTROL_NO_STORE);
   }
 
   @Get(MANAGER_ORDERS_ROUTES.ROUTE)

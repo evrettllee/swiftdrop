@@ -13,7 +13,13 @@ export function KpiGrid({ items }: KpiGridProps) {
       className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6"
     >
       {items.map((item) => (
-        <StatCard key={item.key} label={item.label} value={item.value} change={item.change} />
+        <StatCard
+          key={item.key}
+          label={item.label}
+          value={item.value}
+          valueLabel={item.valueLabel}
+          change={item.change}
+        />
       ))}
     </section>
   );

@@ -10,10 +10,12 @@ export function formatShortAddress(address: Pick<OrderAddress, 'street' | 'house
 }
 
 // For example "пр-т Притыцкого, 83, кв. 47, Минск": the address on the page of an order.
-export function formatFullAddress(address: OrderAddress): string {
+export function formatFullAddress(
+  address: Omit<OrderAddress, 'apartment'> & { apartment?: string | null },
+): string {
   const parts = [address.street, address.house];
 
-  if (address.apartment !== null) {
+  if (address.apartment !== null && address.apartment !== undefined) {
     parts.push(ORDER_TEXTS.apartment(address.apartment));
   }
 

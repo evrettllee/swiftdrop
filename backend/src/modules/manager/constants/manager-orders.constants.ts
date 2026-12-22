@@ -4,6 +4,7 @@ export const MANAGER_ORDERS_ROUTES = {
   BASE: 'manager/orders',
   COUNTS: 'counts',
   DETAILS: ':orderId',
+  CLIENT_AVATAR: ':orderId/client/avatar',
   ROUTE: ':orderId/route',
 } as const;
 

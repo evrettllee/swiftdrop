@@ -84,6 +84,16 @@ export class SupportStaffController {
     return this.tickets.get(params.ticketId);
   }
 
+  @Get(SUPPORT_STAFF_ROUTES.AUTHOR_AVATAR)
+  async authorAvatar(
+    @Param(ticketParam) params: TicketIdParamDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const avatar = await this.tickets.getAuthorAvatarStream(params.ticketId);
+
+    return streamPrivateImageResponse(res, avatar, MEDIA_CACHE_CONTROL_NO_STORE);
+  }
+
   @Get(SUPPORT_STAFF_ROUTES.MESSAGES)
   messages(
     @CurrentUser() user: AuthUser,

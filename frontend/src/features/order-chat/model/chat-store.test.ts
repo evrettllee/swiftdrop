@@ -104,6 +104,20 @@ test('should drop the kept messages when the newest page does not reach them', (
   expect(reloaded.nextBeforeId).toBe(40);
 });
 
+test('should preserve newer live socket messages and detect gap when HTTP page arrives late', () => {
+  const baseline = withLatestPage(EMPTY_CHAT, page([message(1), message(2)], null));
+  const withLive = withMessage(baseline, message(51, COURIER), CLIENT);
+
+  const reconciled = withLatestPage(withLive, page([message(40), message(41)], 40, 2), 2, CLIENT);
+
+  expect(ids(reconciled.messages)).toEqual([40, 41, 51]);
+  expect(reconciled.nextBeforeId).toBe(40);
+  expect(reconciled.unreadCount).toBe(3);
+
+  const bridged = withOlderPage(reconciled, page([message(2), message(39)], null));
+  expect(ids(bridged.messages)).toEqual([2, 39, 40, 41, 51]);
+});
+
 test('should tick the own messages the other side read', () => {
   const loaded = withLatestPage(
     EMPTY_CHAT,

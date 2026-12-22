@@ -25,6 +25,7 @@ const addressSchema = z.strictObject({
 const courierSchema = z.strictObject({
   id: z.number().int(),
   name: z.string(),
+  avatarUrl: z.string().nullable(),
   phone: z.string().nullable(),
   vehicle: z
     .strictObject({
@@ -106,6 +107,7 @@ export const managerOrderDetailsSchema = z.strictObject({
   client: z.strictObject({
     id: z.number().int(),
     name: z.string(),
+    avatarUrl: z.string().nullable(),
     phone: z.string().nullable(),
     email: z.string(),
   }),

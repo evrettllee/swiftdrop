@@ -8,6 +8,7 @@ import { refreshTokens } from '@/database/schema';
 import type { UserWithAvatar } from '@/modules/users/types/users.types';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
+  JWT_ALGORITHMS,
   MIN_ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_BYTES,
   REFRESH_TOKEN_TTL_MS,
@@ -22,7 +23,8 @@ import {
   deleteUserRefreshTokens,
   findRefreshTokenOwner,
   findReusedRevokedRefreshOwner,
-  revokeRefreshTokenByHash,
+  lockUserForSessionChange,
+  revokeRefreshSession,
   revokeUserRefreshTokens,
   type RefreshSessionOwner,
 } from '../utils/refresh-token-queries';
@@ -46,7 +48,9 @@ export class TokensService {
 
   async verifyAccessToken(token: string): Promise<IssuedAccessTokenPayload | null> {
     try {
-      return await this.jwtService.verifyAsync<IssuedAccessTokenPayload>(token);
+      return await this.jwtService.verifyAsync<IssuedAccessTokenPayload>(token, {
+        algorithms: [...JWT_ALGORITHMS],
+      });
     } catch {
       return null;
     }
@@ -67,8 +71,10 @@ export class TokensService {
       return this.jwtService.signAsync(payload);
     }
 
-    const remainingSeconds = nowSeconds + ACCESS_TOKEN_TTL_SECONDS - cutoffSeconds;
-    const expiresIn = Math.max(MIN_ACCESS_TOKEN_TTL_SECONDS, remainingSeconds);
+    const expiresIn = Math.max(
+      MIN_ACCESS_TOKEN_TTL_SECONDS,
+      nowSeconds + ACCESS_TOKEN_TTL_SECONDS - cutoffSeconds,
+    );
 
     return this.jwtService.signAsync({ ...payload, iat: cutoffSeconds }, { expiresIn });
   }
@@ -110,9 +116,7 @@ export class TokensService {
     token: string,
     executor: Database | Transaction = this.db,
   ): Promise<number | null> {
-    const owner = await findRefreshTokenOwner(executor, hashOpaqueToken(token));
-
-    return owner?.userId ?? null;
+    return (await findRefreshTokenOwner(executor, hashOpaqueToken(token)))?.userId ?? null;
   }
 
   async consumeRefreshToken(
@@ -121,11 +125,9 @@ export class TokensService {
   ): Promise<ConsumeRefreshTokenResult> {
     const tokenHash = hashOpaqueToken(token);
     const now = new Date();
-    let owner = await consumeActiveRefreshToken(executor, tokenHash, now);
-
-    if (owner === null) {
-      owner = await consumeRecentlyRotatedRefreshOwner(executor, tokenHash, now);
-    }
+    const owner =
+      (await consumeActiveRefreshToken(executor, tokenHash, now)) ??
+      (await consumeRecentlyRotatedRefreshOwner(executor, tokenHash, now));
 
     if (owner !== null) {
       return { owner, revokedAllForUserId: null };
@@ -140,18 +142,19 @@ export class TokensService {
     return { owner: null, revokedAllForUserId: null };
   }
 
-  async revokeRefreshToken(token: string): Promise<void> {
+  async revokeRefreshToken(token: string): Promise<string | null> {
+    const tokenHash = hashOpaqueToken(token);
     const now = new Date();
-    const revoked = await revokeRefreshTokenByHash(this.db, hashOpaqueToken(token), now);
-
-    if (revoked?.sessionId) {
-      await invalidateReauthTokensForSession(
-        this.db,
-        revoked.userId,
-        hashOpaqueToken(revoked.sessionId),
-        now,
-      );
-    }
+    return this.db.transaction(async (tx) => {
+      const owner = await findRefreshTokenOwner(tx, tokenHash);
+      if (!owner) return null;
+      await lockUserForSessionChange(tx, owner.userId);
+      await revokeRefreshSession(tx, tokenHash, owner, now);
+      if (!owner.sessionId) return null;
+      const sessionKey = hashOpaqueToken(owner.sessionId);
+      await invalidateReauthTokensForSession(tx, owner.userId, sessionKey, now);
+      return sessionKey;
+    });
   }
 
   async endAllSessions(userId: number, executor: Database | Transaction = this.db): Promise<Date> {

@@ -18,6 +18,7 @@ function socketData(overrides: Partial<ClientSocketData> = {}): ClientSocketData
   return {
     role: ROLE.CLIENT,
     userId: 1,
+    sessionKey: 'opaque-session-key',
     sessionExpiresAtMs: LATER_MS,
     orderJoinAttemptsMs: [NOW_MS],
     ...overrides,

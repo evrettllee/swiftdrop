@@ -63,9 +63,21 @@ test('should put the cards in two columns with the short notes of the phone', as
 
   const list = page.getByRole('list', { name: 'Курьеры за период' });
   await expect(list.getByRole('listitem')).toHaveCount(5);
-  await expect(list.getByRole('listitem').first()).toHaveText(
-    'Дмитрий СоколовЛегковой46 доставокВовремя 93%В среднем 31 минОтказы 2На линии 38 ч',
-  );
+  const firstCard = list.getByRole('listitem').first();
+  const courierButton = firstCard.getByRole('button', { name: 'Курьер: Дмитрий Соколов' });
+  const headerRow = firstCard.locator('> div').first();
+  const statsGrid = firstCard.locator('> div').nth(1);
+  await expect(courierButton.getByText('Дмитрий Соколов', { exact: true })).toBeVisible();
+  await expect(courierButton.getByText('Легковой', { exact: true })).toBeVisible();
+  await expect(headerRow.getByText('46 доставок', { exact: true })).toBeVisible();
+  for (const text of ['Вовремя 93%', 'В среднем 31 мин', 'Отказы 2', 'На линии 38 ч']) {
+    await expect(statsGrid.getByText(text, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await courierButton.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Закрыть' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('table', { name: 'Курьеры за период' })).toHaveCount(0);
   await expect(page.getByRole('table', { name: 'По зонам' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);

@@ -51,5 +51,7 @@ export {
   getCourierVehicleEligibility,
 } from './model/vehicle-eligibility';
 export { CourierProfileError } from './ui/CourierProfileError';
+export type { CourierQuickViewProps } from './ui/CourierQuickView';
+export { CourierQuickView } from './ui/CourierQuickView';
 export { CourierRatingBadge } from './ui/CourierRatingBadge';
 export { CourierSidebarRating } from './ui/CourierSidebarRating';

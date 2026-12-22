@@ -5,6 +5,7 @@ export const ENV_KEYS = {
   NODE_ENV: 'NODE_ENV',
   PORT: 'PORT',
   APP_URL: 'APP_URL',
+  TRUST_PROXY: 'TRUST_PROXY',
   DATABASE_URL: 'DATABASE_URL',
   OSRM_URL: 'OSRM_URL',
   JWT_ACCESS_SECRET: 'JWT_ACCESS_SECRET',
@@ -52,6 +53,9 @@ export const STRIPE_WEBHOOK_SECRET_PREFIX = 'whsec_';
 
 export const MAIL_SECURE_TRUE = 'true';
 export const MAIL_SECURE_VALUES = [MAIL_SECURE_TRUE, 'false'] as const;
+
+export const TRUST_PROXY_TRUE = 'true';
+export const TRUST_PROXY_VALUES = [TRUST_PROXY_TRUE, 'false'] as const;
 
 export const HTTP_PROTOCOL = 'http:';
 export const HTTPS_PROTOCOL = 'https:';

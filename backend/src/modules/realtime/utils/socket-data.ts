@@ -1,5 +1,12 @@
 import { ROLE } from '@/common/enums/role.enum';
-import { STAFF_ROLES } from '../constants/realtime.constants';
+import type { Socket } from 'socket.io';
+import {
+  courierRoom,
+  sessionRoom,
+  STAFF_ROLES,
+  STAFF_ROOM,
+  userRoom,
+} from '../constants/realtime.constants';
 import type {
   AppSocketData,
   ParticipantSocketData,
@@ -22,14 +29,49 @@ export function isParticipantSocket(data: AppSocketData): data is ParticipantSoc
   return data.role === ROLE.CLIENT || data.role === ROLE.COURIER;
 }
 
+export function businessRoomsOnConnect(data: AppSocketData): string[] {
+  const rooms = [userRoom(data.userId)];
+
+  if (data.role === ROLE.COURIER) {
+    rooms.push(courierRoom(data.courierProfileId));
+  } else if (isStaffSocket(data)) {
+    rooms.push(STAFF_ROOM);
+  }
+
+  return rooms;
+}
+
+export async function joinAuthorizedRooms(
+  socket: Socket,
+  data: AppSocketData,
+  verifyPending: () => Promise<boolean>,
+): Promise<boolean> {
+  await socket.join(sessionRoom(data.sessionKey));
+  if (!socket.connected) return false;
+
+  const stillActive = await verifyPending();
+  if (!stillActive || !socket.connected) {
+    socket.disconnect(true);
+    return false;
+  }
+
+  await socket.join(businessRoomsOnConnect(data));
+  return socket.connected;
+}
+
 // What a socket keeps about who opened it, or null when the role may not open one. The courier
 // profile is looked up only for a courier.
 export async function buildSocketData(
   session: SocketSession,
   findCourierProfileId: (userId: number) => Promise<number>,
 ): Promise<AppSocketData | null> {
-  const { user, expiresAtMs } = session;
-  const common = { userId: user.userId, sessionExpiresAtMs: expiresAtMs, orderJoinAttemptsMs: [] };
+  const { user, expiresAtMs, sessionKey } = session;
+  const common = {
+    userId: user.userId,
+    sessionKey,
+    sessionExpiresAtMs: expiresAtMs,
+    orderJoinAttemptsMs: [],
+  };
   let data: AppSocketData | null = null;
 
   if (user.role === ROLE.COURIER) {

@@ -3,6 +3,7 @@ import type { CourierVehicle } from '@/shared/api';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { APP_ROUTES } from '@/shared/routes';
 import { LinkButton } from '@/shared/ui/button';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { LINE_TEXTS } from '../config/texts';
 
 type VehicleRowProps = {
@@ -27,7 +28,7 @@ export function VehicleRow({ vehicle, canChange }: VehicleRowProps) {
       <div className="flex min-w-0 grow flex-col">
         <span>{label}</span>
         {details === null ? null : (
-          <span className="truncate text-small text-fg-secondary tabular-nums">{details}</span>
+          <TruncatedText text={details} className="text-small text-fg-secondary tabular-nums" />
         )}
       </div>
       {canChange ? (

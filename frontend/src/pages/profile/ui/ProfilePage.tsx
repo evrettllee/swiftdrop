@@ -10,6 +10,7 @@ import { useEmailChangeFlow } from '../model/useEmailChangeFlow';
 import { useEndSessions } from '../model/useEndSessions';
 import { usePasswordAction } from '../model/usePasswordAction';
 import { useProfileData } from '../model/useProfileData';
+import { useSignInMethodsFlow } from '../model/useSignInMethodsFlow';
 import { ProfileContent } from './ProfileContent';
 import { ProfileIdentitySection } from './ProfileIdentitySection';
 import { ProfileModals } from './ProfileModals';
@@ -33,6 +34,7 @@ export function ProfilePage() {
     onProfileUpdated: applyProfile,
   });
   const endSessions = useEndSessions();
+  const signInMethods = useSignInMethodsFlow({ profile, onProfileUpdated: applyProfile });
   const headerData = profile ?? user;
   const openAvatarPicker = () => {
     if (!avatarManager.isUploading && !avatarManager.isDeleting && !avatarManager.isPreparing) {
@@ -62,6 +64,8 @@ export function ProfilePage() {
         onCancelPendingEmail={() => void emailChange.cancelPending()}
         onOpenPasswordDialog={passwordAction.openDialog}
         onOpenEndSessionsDialog={endSessions.openDialog}
+        onConnectProvider={signInMethods.openConnect}
+        onDisconnectProvider={signInMethods.openDisconnect}
       />
       <SupportRow role={user?.role} />
       <div className="lg:hidden">
@@ -84,6 +88,7 @@ export function ProfilePage() {
         emailChange={emailChange}
         passwordAction={passwordAction}
         endSessions={endSessions}
+        signInMethods={signInMethods}
       />
     </div>
   );

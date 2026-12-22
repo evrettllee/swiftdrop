@@ -24,8 +24,6 @@ export const PROFILE_TEXTS = {
   PHONE_EMPTY: 'Не указан',
   SAVE_CHANGES: 'Сохранить',
   SAVING_CHANGES: 'Сохраняем',
-  OAUTH_SECTION_LABEL: 'Привязанный вход',
-  OAUTH_NONE: 'Нет привязанных сервисов',
   EMAIL_CHANGE_ACTION: 'Изменить email',
   PENDING_EMAIL_TITLE: 'Ожидает подтверждения новый email',
   PENDING_EMAIL_RESUME: 'Ввести код',

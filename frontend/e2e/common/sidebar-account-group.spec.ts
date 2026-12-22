@@ -65,12 +65,18 @@ test('should avoid duplicate logout dialogs and block double submissions', async
   await page.setViewportSize(DESKTOP);
   await openRoleCabinet(page, ROLE.CLIENT);
   let logoutCalls = 0;
-  let releaseLogout: () => void = () => {};
+  let resolveRequested!: () => void;
+  const logoutRequested = new Promise<void>((resolve) => {
+    resolveRequested = resolve;
+  });
+  let releaseLogout!: () => void;
+  const logoutReleased = new Promise<void>((resolve) => {
+    releaseLogout = resolve;
+  });
   await page.route('**/api/auth/logout', async (route) => {
     logoutCalls += 1;
-    await new Promise<void>((resolve) => {
-      releaseLogout = resolve;
-    });
+    resolveRequested();
+    await logoutReleased;
     await route.fulfill({ status: 204 });
   });
 
@@ -79,10 +85,16 @@ test('should avoid duplicate logout dialogs and block double submissions', async
   await expect(page.getByRole('dialog', { name: 'Выйти из аккаунта?' })).toHaveCount(1);
 
   const dialog = page.getByRole('dialog', { name: 'Выйти из аккаунта?' });
-  await dialog.getByRole('button', { name: 'Выйти', exact: true }).click();
-  await expect(dialog.getByRole('button', { name: 'Выходим', exact: true })).toBeDisabled();
-  expect(logoutCalls).toBe(1);
-
-  releaseLogout();
+  const confirmingButton = dialog.getByRole('button', { name: 'Выходим', exact: true });
+  try {
+    await dialog.getByRole('button', { name: 'Выйти', exact: true }).click();
+    await expect(confirmingButton).toBeDisabled();
+    await logoutRequested;
+    expect(logoutCalls).toBe(1);
+    await expect(confirmingButton).toBeDisabled();
+  } finally {
+    releaseLogout();
+  }
   await expect(page).toHaveURL(/\/auth/);
+  expect(logoutCalls).toBe(1);
 });

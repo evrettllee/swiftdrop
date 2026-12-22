@@ -13,6 +13,7 @@ import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config'
 import { formatMoney, formatShortDateTime } from '@/shared/lib/format';
 import { getOrderPath } from '@/shared/routes';
 import { Button } from '@/shared/ui/button';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { ORDER_CARD_LINK_CLASS, ORDER_CARD_SHELL_CLASS } from '../config/card';
 import { ORDERS_TEXTS } from '../config/texts';
 
@@ -40,7 +41,7 @@ function OrderCardReviewRow({
   onRateOrder: (orderId: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+    <div className="flex items-center justify-end gap-3 border-t border-border pt-2">
       {hasReview ? (
         <span className="inline-flex items-center gap-1.5 text-small text-fg-secondary">
           <CheckCircleIcon
@@ -53,16 +54,9 @@ function OrderCardReviewRow({
         </span>
       ) : (
         <Button
-          variant="text"
-          size="compact"
-          icon={
-            <StarIcon
-              size={ICON_SIZE.SMALL}
-              weight={ICON_WEIGHT}
-              aria-hidden="true"
-              className="text-star"
-            />
-          }
+          variant="secondary"
+          className="w-full lg:w-auto"
+          icon={<StarIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
           onClick={() => onRateOrder(orderId)}
         >
           {ORDER_REVIEW_TEXTS.RATE_ACTION}
@@ -92,9 +86,7 @@ export function OrderCard({ order, onRateOrder }: OrderCardProps) {
         <div className="flex min-w-0 flex-col gap-1 text-small [grid-area:rt] lg:flex-row lg:items-center lg:gap-2">
           <span className="flex min-w-0 items-center gap-1 lg:contents">
             {PIN}
-            <span className="truncate" title={pickup}>
-              {pickup}
-            </span>
+            <TruncatedText text={pickup} />
           </span>
           <ArrowRightIcon
             size={ICON_SIZE.SMALL}
@@ -104,16 +96,14 @@ export function OrderCard({ order, onRateOrder }: OrderCardProps) {
           />
           <span className="flex min-w-0 items-center gap-1 lg:contents">
             {PIN}
-            <span className="truncate" title={delivery}>
-              {delivery}
-            </span>
+            <TruncatedText text={delivery} />
           </span>
         </div>
-        <p
-          className={`hidden truncate text-small [grid-area:cr] lg:block ${order.courier === null ? 'text-fg-secondary' : ''}`}
-        >
-          {order.courier?.name ?? ORDERS_TEXTS.COURIER_NOT_ASSIGNED}
-        </p>
+        <TruncatedText
+          as="p"
+          text={order.courier?.name ?? ORDERS_TEXTS.COURIER_NOT_ASSIGNED}
+          className={`hidden text-small [grid-area:cr] lg:block ${order.courier === null ? 'text-fg-secondary' : ''}`}
+        />
         <p className="font-semibold whitespace-nowrap tabular-nums [grid-area:sum] lg:text-end">
           {formatMoney(order.price, order.currency)}
         </p>

@@ -47,6 +47,39 @@ export function tooltipPlacement(
   };
 }
 
+export function tooltipTextPlacement(
+  trigger: TriggerRect,
+  panel: PanelSize,
+  viewport: ViewportSize,
+): TooltipCoordinates {
+  const centeredLeft = trigger.left + trigger.width / 2 - panel.width / 2;
+  const maxLeft = viewport.width - VIEWPORT_MARGIN_PX - panel.width;
+  const left = clamp(centeredLeft, VIEWPORT_MARGIN_PX, maxLeft);
+  const aboveTop = trigger.top - TOOLTIP_GAP_PX - panel.height;
+  const belowTop = trigger.bottom + TOOLTIP_GAP_PX;
+  const maxTop = viewport.height - VIEWPORT_MARGIN_PX - panel.height;
+  const top =
+    aboveTop >= VIEWPORT_MARGIN_PX
+      ? aboveTop
+      : belowTop <= maxTop
+        ? belowTop
+        : clamp(aboveTop, VIEWPORT_MARGIN_PX, maxTop);
+
+  return { top, left };
+}
+
 export function getTooltipPortalTarget(trigger: Element | null, fallback: Element): Element {
-  return trigger?.closest(OPEN_DIALOG_SELECTOR) ?? fallback;
+  const dialog = trigger?.closest(OPEN_DIALOG_SELECTOR);
+
+  if (dialog !== null && dialog !== undefined) {
+    return dialog;
+  }
+
+  const fullscreen = typeof document === 'undefined' ? null : document.fullscreenElement;
+
+  if (fullscreen !== null && trigger !== null && fullscreen.contains(trigger)) {
+    return fullscreen;
+  }
+
+  return fallback;
 }

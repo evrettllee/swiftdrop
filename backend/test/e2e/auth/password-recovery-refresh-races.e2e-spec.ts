@@ -9,6 +9,7 @@ import { AUTH_ROUTES } from '@/modules/auth/constants/routes.constants';
 import { ACCESS_COOKIE_NAME } from '@/modules/auth/constants/tokens.constants';
 import { PasswordRecoveryService } from '@/modules/auth/services/password-recovery.service';
 import { TokensService } from '@/modules/auth/services/tokens.service';
+import { UsersService } from '@/modules/users/services/users.service';
 import { createAdmin, insertUser } from '@test/support/admin';
 import { postBlock } from '@test/support/admin-access';
 import { createTestApp } from '@test/support/app';
@@ -65,23 +66,20 @@ describe('Session cutoff and refresh races (e2e)', () => {
       .where(eq(users.userId, reg.body.user.userId));
 
     const tokensService = app.get(TokensService);
+    const usersService = app.get(UsersService);
     const firstCutoff = await tokensService.endAllSessions(reg.body.user.userId);
-    const midAccess = await tokensService.signAccessToken(
-      { sub: String(reg.body.user.userId), role: ROLE.CLIENT },
-      firstCutoff,
-    );
+    const midUser = await usersService.findById(reg.body.user.userId);
+    const midSession = await tokensService.issueSessionTokens(midUser!, ROLE.CLIENT);
     const secondCutoff = await tokensService.endAllSessions(reg.body.user.userId);
     expect(secondCutoff.getTime()).toBeGreaterThan(firstCutoff.getTime());
-    const latestAccess = await tokensService.signAccessToken(
-      { sub: String(reg.body.user.userId), role: ROLE.CLIENT },
-      secondCutoff,
-    );
+    const latestUser = await usersService.findById(reg.body.user.userId);
+    const latestSession = await tokensService.issueSessionTokens(latestUser!, ROLE.CLIENT);
 
     await getAuth(app, AUTH_ROUTES.ME)
-      .set(COOKIE_HEADER, `${ACCESS_COOKIE_NAME}=${midAccess}`)
+      .set(COOKIE_HEADER, `${ACCESS_COOKIE_NAME}=${midSession.accessToken}`)
       .expect(HttpStatus.UNAUTHORIZED);
     await getAuth(app, AUTH_ROUTES.ME)
-      .set(COOKIE_HEADER, `${ACCESS_COOKIE_NAME}=${latestAccess}`)
+      .set(COOKIE_HEADER, `${ACCESS_COOKIE_NAME}=${latestSession.accessToken}`)
       .expect(HttpStatus.OK);
 
     const loginRes = await postAuth(app, AUTH_ROUTES.LOGIN)

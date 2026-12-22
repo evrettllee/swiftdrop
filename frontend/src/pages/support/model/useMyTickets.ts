@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import type { ListPageSize } from '@/shared/config';
 import { useLoad } from '@/shared/lib/async';
-import { SOCKET_EVENTS, type TypedSocketEvent, useSocketEventBatch } from '@/shared/realtime';
+import {
+  SOCKET_EVENTS,
+  type TypedSocketEvent,
+  useSocketEventBatch,
+  useSocketReconnect,
+} from '@/shared/realtime';
 import { SUPPORT_TICKET_STATUS, type SupportTicketStatus } from '@/shared/staff-api';
 import {
   getMyTickets,
@@ -99,10 +104,13 @@ export function useMyTickets(status: SupportTicketStatus, sort: SupportSort, lim
   );
   const more = useMorePages(status, sort, limit, first.data);
 
-  useSocketEventBatch(TICKET_EVENTS, () => {
+  const reloadAll = () => {
     first.reload();
     otherFirst.reload();
-  });
+  };
+
+  useSocketEventBatch(TICKET_EVENTS, reloadAll);
+  useSocketReconnect(reloadAll);
 
   const counts: Record<SupportTicketStatus, number | null> = {
     [SUPPORT_TICKET_STATUS.OPEN]: null,

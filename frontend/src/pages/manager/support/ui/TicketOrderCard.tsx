@@ -6,6 +6,7 @@ import { buildTelHref, formatPhone } from '@/shared/lib/format';
 import { getManagerOrderPath } from '@/shared/routes';
 import type { ManagerOrderDetails } from '@/shared/staff-api';
 import type { SupportTicket } from '@/shared/support-api';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { DIALOG_TEXTS } from '../config/dialog-texts';
 import { orderLine } from '../lib/order-line';
 
@@ -17,6 +18,8 @@ type TicketOrderCardProps = {
 export function TicketOrderCard({ order, details }: TicketOrderCardProps) {
   const line = orderLine(order, details);
   const telHref = line.phone === null ? null : buildTelHref(line.phone);
+  const formattedPhone = line.phone === null ? null : formatPhone(line.phone);
+  const fullText = formattedPhone === null ? line.text : `${line.text}, ${formattedPhone}`;
 
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
@@ -30,21 +33,21 @@ export function TicketOrderCard({ order, details }: TicketOrderCardProps) {
         <span className="font-semibold">
           {DIALOG_TEXTS.orderTitle(formatOrderNumber(order.orderId))}
         </span>
-        <span className="truncate text-small text-fg-secondary tabular-nums">
+        <TruncatedText text={fullText} className="text-small text-fg-secondary tabular-nums">
           {line.text}
-          {line.phone === null ? null : (
+          {formattedPhone === null ? null : (
             <>
               {', '}
               {telHref === null ? (
-                formatPhone(line.phone)
+                formattedPhone
               ) : (
                 <a href={telHref} className="hover:text-accent hover:underline">
-                  {formatPhone(line.phone)}
+                  {formattedPhone}
                 </a>
               )}
             </>
           )}
-        </span>
+        </TruncatedText>
       </div>
       <Link
         to={getManagerOrderPath(order.orderId)}

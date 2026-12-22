@@ -14,6 +14,7 @@ import {
 export { COURIER_ID, minutesAhead };
 export const MANAGER_ORDER_ID = 48231;
 export const COURIER_POINT = { latitude: 53.905, longitude: 27.54 };
+const CLIENT_PHONE: string | null = '+375259041162';
 
 const TICKETS = [
   {
@@ -37,7 +38,7 @@ export function awaitingOrder() {
     statusChangedAt: minutesAgo(35),
     finishedAt: null as string | null,
     estimatedDeliveryAt: null as string | null,
-    client: { id: 7, name: 'Виктор Шуляк', phone: '+375259041162', email: 'v.shulyak@mail.by' },
+    client: { id: 7, name: 'Виктор Шуляк', phone: CLIENT_PHONE, email: 'v.shulyak@mail.by' },
     courier: null as object | null,
     recipient: { name: 'Светлана Шуляк', phone: '+375294056318' },
     route: {

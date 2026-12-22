@@ -1,8 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
-import { ENV_KEYS, NODE_ENV_PRODUCTION } from '@/config/env.constants';
+import { ENV_KEYS, HTTPS_PROTOCOL, NODE_ENV_PRODUCTION } from '@/config/env.constants';
 import type { OAuthProvider } from '@/common/enums/oauth-provider.enum';
+import {
+  OAUTH_LINK_INIT_COOKIE_NAME,
+  OAUTH_LINK_INIT_COOKIE_PATH,
+  OAUTH_LINK_INIT_TTL_MS,
+  OAUTH_LINK_PENDING_COOKIE_NAME,
+  OAUTH_LINK_PENDING_COOKIE_PATH,
+  OAUTH_LINK_TTL_MS,
+} from '../constants/oauth-link.constants';
 import {
   OAUTH_STATE_COOKIE_BASE_PATH,
   OAUTH_STATE_COOKIE_PREFIX,
@@ -83,6 +91,42 @@ export class AuthCookiesService {
     response.clearCookie(REAUTH_GRANT_COOKIE_NAME, this.buildBaseOptions(REAUTH_GRANT_COOKIE_PATH));
   }
 
+  setOAuthLinkPending(response: Response, value: string): void {
+    response.cookie(OAUTH_LINK_PENDING_COOKIE_NAME, value, {
+      ...this.buildBaseOptions(OAUTH_LINK_PENDING_COOKIE_PATH),
+      maxAge: OAUTH_LINK_TTL_MS,
+    });
+  }
+
+  getOAuthLinkPending(request: Request): string | undefined {
+    return readCookie(request, OAUTH_LINK_PENDING_COOKIE_NAME);
+  }
+
+  clearOAuthLinkPending(response: Response): void {
+    response.clearCookie(
+      OAUTH_LINK_PENDING_COOKIE_NAME,
+      this.buildBaseOptions(OAUTH_LINK_PENDING_COOKIE_PATH),
+    );
+  }
+
+  setOAuthLinkInit(response: Response, value: string): void {
+    response.cookie(OAUTH_LINK_INIT_COOKIE_NAME, value, {
+      ...this.buildBaseOptions(OAUTH_LINK_INIT_COOKIE_PATH),
+      maxAge: OAUTH_LINK_INIT_TTL_MS,
+    });
+  }
+
+  getOAuthLinkInit(request: Request): string | undefined {
+    return readCookie(request, OAUTH_LINK_INIT_COOKIE_NAME);
+  }
+
+  clearOAuthLinkInit(response: Response): void {
+    response.clearCookie(
+      OAUTH_LINK_INIT_COOKIE_NAME,
+      this.buildBaseOptions(OAUTH_LINK_INIT_COOKIE_PATH),
+    );
+  }
+
   private buildStateCookieName(provider: OAuthProvider): string {
     return `${OAUTH_STATE_COOKIE_PREFIX}${provider}`;
   }
@@ -92,11 +136,23 @@ export class AuthCookiesService {
     return `${OAUTH_STATE_COOKIE_BASE_PATH}/${provider}`;
   }
 
+  private isSecureCookie(): boolean {
+    if (this.config.get<string>(ENV_KEYS.NODE_ENV) === NODE_ENV_PRODUCTION) {
+      return true;
+    }
+
+    const appUrl = this.config.get<string>(ENV_KEYS.APP_URL);
+
+    return typeof appUrl === 'string' && URL.canParse(appUrl)
+      ? new URL(appUrl).protocol === HTTPS_PROTOCOL
+      : false;
+  }
+
   // Options must match between set and clear, otherwise the browser keeps the cookie.
   private buildBaseOptions(path: string): CookieOptions {
     return {
       httpOnly: true,
-      secure: this.config.get<string>(ENV_KEYS.NODE_ENV) === NODE_ENV_PRODUCTION,
+      secure: this.isSecureCookie(),
       sameSite: AUTH_COOKIE_SAME_SITE,
       path,
     };

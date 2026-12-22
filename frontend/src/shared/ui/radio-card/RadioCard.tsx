@@ -2,6 +2,7 @@ import type { Icon } from '@phosphor-icons/react';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { joinClassNames } from '@/shared/lib/class-names';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 
 export type RadioCardProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'children'> & {
   icon?: Icon;
@@ -47,7 +48,6 @@ export function RadioCard({
   isTruncated = false,
   ...inputProps
 }: RadioCardProps) {
-  const lineClass = isTruncated ? 'truncate' : '';
   const classes = DENSITY_CLASSES[density];
 
   return (
@@ -63,11 +63,15 @@ export function RadioCard({
         />
       )}
       <span className="flex min-w-0 grow flex-col">
-        <span className={joinClassNames(classes.title, lineClass)}>{title}</span>
-        {description === undefined ? null : (
-          <span className={joinClassNames('text-small text-fg-secondary', lineClass)}>
-            {description}
-          </span>
+        {isTruncated ? (
+          <TruncatedText text={title} className={classes.title} />
+        ) : (
+          <span className={classes.title}>{title}</span>
+        )}
+        {description === undefined ? null : isTruncated ? (
+          <TruncatedText text={description} className="text-small text-fg-secondary" />
+        ) : (
+          <span className="text-small text-fg-secondary">{description}</span>
         )}
       </span>
       {aside === undefined ? null : (

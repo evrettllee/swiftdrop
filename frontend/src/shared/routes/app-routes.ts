@@ -1,6 +1,7 @@
 export const APP_ROUTES = {
   HOME: '/',
   AUTH: '/auth',
+  AUTH_LINK: '/auth/link',
   PROFILE: '/profile',
   SETTINGS: '/settings',
   NOTIFICATIONS: '/notifications',

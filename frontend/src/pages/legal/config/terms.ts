@@ -6,7 +6,7 @@ import { TERMS_GENERAL_SECTIONS } from './terms-general';
 
 export const TERMS_DOCUMENT: LegalDocumentData = {
   title: UI_TEXTS.TERMS_TITLE,
-  updatedAt: '15 декабря 2026 г.',
+  updatedAt: '21 декабря 2026 г.',
   crossLinkPrompt: 'Порядок обработки сведений о пользователях описан в документе:',
   crossLinkLabel: UI_TEXTS.PRIVACY_TITLE,
   crossLinkTo: APP_ROUTES.PRIVACY,

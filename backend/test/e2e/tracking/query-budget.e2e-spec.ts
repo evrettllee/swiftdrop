@@ -69,19 +69,30 @@ describe('Database queries per request (e2e)', () => {
     await app.close();
   });
 
+  it('should admit courier and client sockets with predictable query counts', async () => {
+    const courierAdmission = await countQueries(async () => {
+      const socket = await sockets.connect(baseUrl, courier.cookies);
+      await roundTrip(socket);
+    });
+    const clientAdmission = await countQueries(async () => {
+      const socket = await sockets.connect(baseUrl, cookies);
+      await roundTrip(socket);
+    });
+
+    expect(courierAdmission).toBe(3);
+    expect(clientAdmission).toBe(2);
+  });
+
   it('should store a position with one query and refuse one with two', async () => {
     const first = await sockets.connect(baseUrl, courier.cookies);
     const second = await sockets.connect(baseUrl, courier.cookies);
+    await Promise.all([roundTrip(first), roundTrip(second)]);
 
     expect(await countQueries(() => sendLocation(first))).toBe(1);
-    // Another socket of the same courier within 5 seconds: the database refuses and tells why.
     expect(await countQueries(() => sendLocation(second))).toBe(2);
-    // The same socket within 5 seconds: refused by the socket, no query at all.
     expect(await countQueries(() => sendLocation(first))).toBe(0);
   });
 
-  // socket.io encodes a room message once and writes it to each socket: the cost grows with the
-  // sockets of the room, never with queries.
   it('should send one position to every tab of the room with one query', async () => {
     const tabs = await Promise.all(
       Array.from({ length: CLIENT_TABS }, () => sockets.connect(baseUrl, cookies)),
@@ -89,6 +100,7 @@ describe('Database queries per request (e2e)', () => {
     await Promise.all(tabs.map((tab) => joinOrderRoom(tab, { orderId })));
     const received = tabs.map((tab) => collectEvents(tab, SOCKET_EVENTS.COURIER_LOCATION));
     const socket = await sockets.connect(baseUrl, courier.cookies);
+    await roundTrip(socket);
 
     expect(await countQueries(() => sendLocation(socket))).toBe(1);
 
@@ -96,12 +108,11 @@ describe('Database queries per request (e2e)', () => {
     expect(received.map((events) => events.length)).toEqual(tabs.map(() => 1));
   });
 
-  // While the routing service is down every position asks for an estimate that cannot be made:
-  // it is skipped before the order is read, so the position costs only its own query.
   it('should read nothing for an estimate while the routing service is down', async () => {
     mocks.isTripAvailable.mockReturnValue(false);
     app.get(OrderEtaStore).delete(orderId);
     const socket = await sockets.connect(baseUrl, courier.cookies);
+    await roundTrip(socket);
 
     const count = await countQueries(async () => {
       await sendLocation(socket);
@@ -114,6 +125,7 @@ describe('Database queries per request (e2e)', () => {
 
   it('should open the order page of the client with a known number of queries', async () => {
     const socket = await sockets.connect(baseUrl, cookies);
+    await roundTrip(socket);
     const get = (path: string) =>
       getApi(app, path).set(COOKIE_HEADER, cookies).expect(HttpStatus.OK);
 
@@ -127,7 +139,6 @@ describe('Database queries per request (e2e)', () => {
       join: await countQueries(() => joinOrderRoom(socket, { orderId })),
     };
 
-    // Each HTTP request also reads its user in the session guard: one query of every count.
     expect(perStep).toEqual({ details: 6, courier: 3, route: 2, messages: 4, join: 1 });
   });
 });

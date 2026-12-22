@@ -9,6 +9,7 @@ export const clientOrderCourierSchema = z.object({
     .object({
       // "Дмитрий С.": the first name and the first letter of the last name.
       name: z.string(),
+      avatarUrl: z.string().nullable().default(null),
       vehicle: courierVehicleSchema.nullable(),
       ratingAverage: z.number().nullable().default(null),
       ratingCount: z.number().int().nonnegative().default(0),

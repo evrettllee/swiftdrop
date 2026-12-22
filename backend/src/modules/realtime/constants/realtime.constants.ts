@@ -35,6 +35,12 @@ export function userRoom(userId: number): string {
   return `${USER_ROOM_PREFIX}${userId}`;
 }
 
+const SESSION_ROOM_PREFIX = 'session:';
+
+export function sessionRoom(sessionKey: string): string {
+  return `${SESSION_ROOM_PREFIX}${sessionKey}`;
+}
+
 const ORDER_ROOM_PREFIX = 'order:';
 
 // The client who owns the order and its courier join this room; events of the order go there.

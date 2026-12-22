@@ -12,6 +12,7 @@ import {
 } from '@/shared/session';
 import { Button } from '@/shared/ui/button';
 import { InlineAlert } from '@/shared/ui/inline-alert';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { SET_PASSWORD_FIELD, SET_PASSWORD_INITIAL_VALUES } from '../config/forms';
 import { SET_PASSWORD_TEXTS } from '../config/texts';
 import { getExplanation } from '../lib/explanation';
@@ -72,7 +73,7 @@ export function SetPasswordForm({ token, link, onInvalid }: SetPasswordFormProps
       <form ref={formRef} onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <div className="mb-2 flex min-h-11.5 items-center justify-between gap-4 rounded-md border border-border px-4 text-small">
           <span className="text-fg-secondary">{SET_PASSWORD_TEXTS.LOGIN}</span>
-          <span className="min-w-0 truncate font-semibold">{link.email}</span>
+          <TruncatedText text={link.email} className="min-w-0 font-semibold" />
         </div>
         <div className="flex flex-col gap-2">
           <PasswordField

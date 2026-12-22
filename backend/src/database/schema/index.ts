@@ -3,6 +3,7 @@ export * from './users';
 export * from './user-avatars';
 export * from './user-settings';
 export * from './user-oauth-accounts';
+export * from './oauth-link-requests';
 export * from './courier-profiles';
 export * from './vehicles';
 export * from './courier-shifts';

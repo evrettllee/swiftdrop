@@ -1,99 +1,133 @@
 import { create } from 'zustand';
-import { setSessionExpiredHandler } from '@/shared/api';
+import { withRefreshLock } from '@/shared/api';
 import { MS_PER_SECOND } from '@/shared/config';
-import { AUTH_STATUS, type AuthStatus } from './auth-status';
+import { AUTH_STATUS } from './auth-status';
+import {
+  AUTH_SYNC_EVENT,
+  consumeOAuthFlowPending,
+  isAuthSyncGuestState,
+  isLogoutEventObsolete,
+  publishAuthSyncEvent,
+} from './auth-sync';
 import type { AuthUser, LoginInput, RegisterInput } from './auth-user';
 import { fetchCurrentUser, login, logout, register, setPasswordByLink } from './session-api';
+import {
+  applySyncedUser,
+  type AuthStateSnapshot,
+  publishAuthTransition,
+  registerSessionHttpHooks,
+  runSingleRevalidation,
+  toAuthenticatedState,
+  toGuestState,
+} from './session-store-helpers';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 export const EMAIL_VERIFICATION_RESEND_COOLDOWN_MS = RESEND_COOLDOWN_SECONDS * MS_PER_SECOND;
 
-type AuthState = {
-  user: AuthUser | null;
-  status: AuthStatus;
-  sessionEpoch: number;
-  verificationCooldownUntilMs: number | null;
+type RevalidateOptions = { source?: 'sync' | 'resume' | 'manual' };
+
+type AuthState = AuthStateSnapshot & {
   initialize: () => Promise<void>;
+  revalidateSession: (options?: RevalidateOptions) => Promise<void>;
+  applyRemoteLogout: (eventSeq?: number) => void;
   signIn: (input: LoginInput) => Promise<void>;
   signUp: (input: RegisterInput) => Promise<void>;
   signInByPasswordLink: (token: string, password: string) => Promise<AuthUser>;
+  adoptAuthenticatedUser: (user: AuthUser) => void;
+  notifySessionReplaced: () => void;
   syncUser: (user: AuthUser, expectedEpoch?: number) => void;
   markEmailVerified: () => void;
   startVerificationCooldown: (durationMs?: number) => void;
   signOut: () => Promise<void>;
 };
 
-const GUEST_STATE = {
-  user: null,
-  status: AUTH_STATUS.GUEST,
-  verificationCooldownUntilMs: null,
-} as const;
+let initialization: Promise<void> | null = null;
+let revalidationInFlight: Promise<void> | null = null;
+let followupRevalidation = false;
 
-function applySyncedUser(
-  state: AuthState,
-  nextUser: AuthUser,
-  expectedEpoch?: number,
-): Partial<AuthState> {
-  if (expectedEpoch !== undefined && state.sessionEpoch !== expectedEpoch) {
-    return state;
-  }
-
-  if (state.user === null || state.user.userId !== nextUser.userId) {
-    return state;
-  }
-
-  return {
-    user: nextUser,
-    verificationCooldownUntilMs: nextUser.emailVerified ? null : state.verificationCooldownUntilMs,
-  };
+function runInitialize(
+  get: () => AuthState,
+  set: (updater: (s: AuthState) => Partial<AuthState>) => void,
+): Promise<void> {
+  const startEpoch = get().sessionEpoch;
+  initialization ??= fetchCurrentUser().then(
+    (user) => {
+      if (get().sessionEpoch !== startEpoch) return;
+      if (isAuthSyncGuestState() || consumeOAuthFlowPending()) {
+        publishAuthSyncEvent(AUTH_SYNC_EVENT.LOGIN);
+      }
+      set((state) => toAuthenticatedState(state, user, state.verificationCooldownUntilMs));
+    },
+    () => {
+      if (get().sessionEpoch === startEpoch) {
+        consumeOAuthFlowPending();
+        set(toGuestState);
+      }
+    },
+  );
+  return initialization;
 }
 
-let initialization: Promise<void> | null = null;
+function runRevalidate(
+  get: () => AuthState,
+  set: (updater: (s: AuthState) => Partial<AuthState>) => void,
+): Promise<void> {
+  if (revalidationInFlight !== null) {
+    followupRevalidation = true;
+    return revalidationInFlight;
+  }
+  revalidationInFlight = (async () => {
+    try {
+      do {
+        followupRevalidation = false;
+        await runSingleRevalidation(get, set);
+      } while (followupRevalidation);
+    } finally {
+      revalidationInFlight = null;
+    }
+  })();
+  return revalidationInFlight;
+}
 
-function toAuthenticatedState(
-  state: AuthState,
+function applyAuthenticated(
+  get: () => AuthState,
+  set: (updater: (s: AuthState) => Partial<AuthState>) => void,
   user: AuthUser,
   cooldownMs: number | null,
-): Partial<AuthState> {
-  return {
-    user,
-    status: AUTH_STATUS.AUTHENTICATED,
-    verificationCooldownUntilMs: cooldownMs,
-    sessionEpoch: state.sessionEpoch + 1,
-  };
+): void {
+  const prevUserId = get().user?.userId ?? null;
+  set((state) => toAuthenticatedState(state, user, cooldownMs));
+  publishAuthTransition(prevUserId, user.userId);
 }
 
-function toGuestState(state: AuthState): Partial<AuthState> {
-  return { ...GUEST_STATE, sessionEpoch: state.sessionEpoch + 1 };
-}
-
-export const useAuthStore = create<AuthState>()((set) => ({
+export const useAuthStore = create<AuthState>()((set, get) => ({
   user: null,
   status: AUTH_STATUS.LOADING,
   sessionEpoch: 0,
   verificationCooldownUntilMs: null,
-  initialize: () => {
-    initialization ??= fetchCurrentUser().then(
-      (user) =>
-        set((state) => toAuthenticatedState(state, user, state.verificationCooldownUntilMs)),
-      () => set(toGuestState),
-    );
-    return initialization;
+  initialize: () => runInitialize(get, set),
+  revalidateSession: () => runRevalidate(get, set),
+  applyRemoteLogout: (eventSeq) => {
+    if (
+      (eventSeq === undefined || !isLogoutEventObsolete(eventSeq)) &&
+      get().status !== AUTH_STATUS.GUEST
+    ) {
+      set(toGuestState);
+    }
   },
-  signIn: async (input) => {
-    const user = await login(input);
-    set((state) => toAuthenticatedState(state, user, null));
-  },
+  signIn: async (input) => applyAuthenticated(get, set, await login(input), null),
   signUp: async (input) => {
     const user = await register(input);
     const cooldown = user.emailVerified ? null : Date.now() + EMAIL_VERIFICATION_RESEND_COOLDOWN_MS;
-    set((state) => toAuthenticatedState(state, user, cooldown));
+    applyAuthenticated(get, set, user, cooldown);
   },
   signInByPasswordLink: async (token, password) => {
     const user = await setPasswordByLink(token, password);
-    set((state) => toAuthenticatedState(state, user, null));
+    applyAuthenticated(get, set, user, null);
     return user;
   },
+  adoptAuthenticatedUser: (user) => applyAuthenticated(get, set, user, null),
+  notifySessionReplaced: () => void publishAuthSyncEvent(AUTH_SYNC_EVENT.SESSION_REPLACED),
   syncUser: (nextUser, expectedEpoch) =>
     set((state) => applySyncedUser(state, nextUser, expectedEpoch)),
   markEmailVerified: () =>
@@ -103,12 +137,21 @@ export const useAuthStore = create<AuthState>()((set) => ({
     })),
   startVerificationCooldown: (durationMs = EMAIL_VERIFICATION_RESEND_COOLDOWN_MS) =>
     set({ verificationCooldownUntilMs: Date.now() + durationMs }),
-  signOut: async () => {
-    await logout();
-    set(toGuestState);
-  },
+  signOut: () =>
+    withRefreshLock(async () => {
+      await logout();
+      set(toGuestState);
+      publishAuthSyncEvent(AUTH_SYNC_EVENT.LOGOUT);
+    }),
 }));
 
-setSessionExpiredHandler(() => {
-  useAuthStore.setState(toGuestState);
-});
+export function resetAuthInitializationForTests(): void {
+  initialization = null;
+  revalidationInFlight = null;
+  followupRevalidation = false;
+}
+
+registerSessionHttpHooks(
+  () => useAuthStore.getState(),
+  () => useAuthStore.setState(toGuestState),
+);

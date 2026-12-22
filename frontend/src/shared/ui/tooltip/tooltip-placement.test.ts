@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { getTooltipPortalTarget, tooltipPlacement } from './tooltip-placement';
+import {
+  getTooltipPortalTarget,
+  tooltipPlacement,
+  tooltipTextPlacement,
+} from './tooltip-placement';
 
 const VIEWPORT = { width: 1440, height: 900 };
 
@@ -30,6 +34,24 @@ test('should clamp vertical placement within viewport margins near bottom or top
 
   expect(tooltipPlacement(topTrigger, panel, VIEWPORT).top).toBe(8);
   expect(tooltipPlacement(bottomTrigger, panel, VIEWPORT).top).toBe(852);
+});
+
+test('should place text tooltip above trigger and flip below near top edge', () => {
+  const midTrigger = { top: 200, bottom: 224, left: 100, right: 300, width: 200, height: 24 };
+  const topTrigger = { top: 10, bottom: 34, left: 100, right: 300, width: 200, height: 24 };
+  const panel = { width: 240, height: 40 };
+
+  expect(tooltipTextPlacement(midTrigger, panel, VIEWPORT)).toEqual({ top: 150, left: 80 });
+  expect(tooltipTextPlacement(topTrigger, panel, VIEWPORT)).toEqual({ top: 44, left: 80 });
+});
+
+test('should clamp text tooltip horizontally within viewport margins', () => {
+  const leftTrigger = { top: 200, bottom: 224, left: 4, right: 60, width: 56, height: 24 };
+  const rightTrigger = { top: 200, bottom: 224, left: 1380, right: 1436, width: 56, height: 24 };
+  const panel = { width: 320, height: 40 };
+
+  expect(tooltipTextPlacement(leftTrigger, panel, VIEWPORT).left).toBe(8);
+  expect(tooltipTextPlacement(rightTrigger, panel, VIEWPORT).left).toBe(1112);
 });
 
 test('should target open dialog ancestor when present and fall back to document body', () => {

@@ -1,7 +1,12 @@
 import type { CourierMapItem } from '@/shared/staff-api';
 import { type LiveCourier, liveState, seenAtOf } from './courier-state';
 
-export type PositionUpdate = { lat: number; lng: number; seenAt: number };
+export type PositionUpdate = {
+  lat: number;
+  lng: number;
+  serverAtMs: number;
+  seenAt: number;
+};
 
 export function toLiveCouriers(
   items: readonly CourierMapItem[],
@@ -11,10 +16,13 @@ export function toLiveCouriers(
 ): LiveCourier[] {
   return items.map((item) => {
     const loadedSeenAt = seenAtOf(item, receivedAt);
+    const loadedServerAtMs = item.positionAt?.getTime() ?? null;
     const update = updates.get(item.courierId);
     const isUpdated =
-      update !== undefined && (loadedSeenAt === null || update.seenAt > loadedSeenAt);
-    const position = isUpdated ? update : { lat: item.lat, lng: item.lng, seenAt: loadedSeenAt };
+      update !== undefined && (loadedServerAtMs === null || update.serverAtMs > loadedServerAtMs);
+    const position = isUpdated
+      ? { lat: update.lat, lng: update.lng, seenAt: update.seenAt }
+      : { lat: item.lat, lng: item.lng, seenAt: loadedSeenAt };
     const courier = {
       courierId: item.courierId,
       name: item.name,

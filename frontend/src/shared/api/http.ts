@@ -1,5 +1,20 @@
-import { NO_RETRY_PATHS, REFRESH_PATH } from './endpoints/auth';
-import { ApiError, type FieldError, getApiErrorMessage, readJson, toApiError } from './http-error';
+import { NO_RETRY_PATHS } from './endpoints/auth';
+import {
+  ApiError,
+  type FieldError,
+  getApiErrorCode,
+  getApiErrorMessage,
+  readJson,
+  toApiError,
+} from './http-error';
+import { refreshSessionDetailed, setSessionExpiredHandler } from './http-refresh';
+import {
+  getHttpSessionGuard,
+  isSessionGuardValid,
+  REFRESH_RESULT,
+  setHttpSessionGuard,
+  withRefreshLock,
+} from './refresh-lock';
 import {
   API_BASE_PATH,
   API_ERROR_MESSAGES,
@@ -10,22 +25,22 @@ import {
   HTTP_STATUS,
   JSON_CONTENT_TYPE,
   NETWORK_ERROR_STATUS,
-  REFRESH_LOCK_NAME,
   REQUEST_CREDENTIALS,
 } from './request-config';
 
-export { ApiError, getApiErrorMessage, type FieldError };
+export {
+  ApiError,
+  getApiErrorCode,
+  getApiErrorMessage,
+  setHttpSessionGuard,
+  setSessionExpiredHandler,
+  withRefreshLock,
+  type FieldError,
+};
 
 export type HttpOptions = { signal?: AbortSignal; skipAuthRetry?: boolean };
 
 export type RequestOptions = HttpOptions & { method: string; body?: unknown };
-
-let sessionExpiredHandler: (() => void) | null = null;
-let refreshInFlight: Promise<boolean> | null = null;
-
-export function setSessionExpiredHandler(handler: (() => void) | null): void {
-  sessionExpiredHandler = handler;
-}
 
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const isFormData = options.body instanceof FormData;
@@ -55,58 +70,45 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   }
 }
 
-// The tabs of one browser share the session cookies, so they refresh one at a time: a tab that waited
-// for the lock sends the refresh cookie the tab before it has just rotated, not the spent one.
-// Without the Web Locks API (an old browser) every tab refreshes on its own, as before.
-function withRefreshLock(refresh: () => Promise<boolean>): Promise<boolean> {
-  return 'locks' in navigator ? navigator.locks.request(REFRESH_LOCK_NAME, refresh) : refresh();
+function sendRefresh(path: string, method: string): Promise<Response> {
+  return send(path, { method });
 }
 
-async function performRefresh(): Promise<boolean> {
-  try {
-    return await withRefreshLock(async () => {
-      const response = await send(REFRESH_PATH, { method: HTTP_METHOD.POST });
-
-      return response.ok;
-    });
-  } catch {
-    return false;
-  } finally {
-    refreshInFlight = null;
-  }
+export async function refreshSessionOrExpire(expectedEpoch?: number): Promise<boolean> {
+  const guard = getHttpSessionGuard();
+  const epoch = expectedEpoch ?? guard.getEpoch();
+  const result = await refreshSessionDetailed(sendRefresh, epoch, guard.getSyncSeq());
+  return result === REFRESH_RESULT.REFRESHED;
 }
 
-// Concurrent callers of one tab share one refresh: the refresh token rotates, so a second parallel
-// call would reuse a spent token.
-function refreshSession(): Promise<boolean> {
-  refreshInFlight ??= performRefresh();
-
-  return refreshInFlight;
-}
-
-// Refreshes the session after the backend refused an expired one; when the refresh fails too, the
-// session is over and the user is signed out. The socket of the courier uses it as well.
-export async function refreshSessionOrExpire(): Promise<boolean> {
-  const isRefreshed = await refreshSession();
-
-  if (!isRefreshed) {
-    sessionExpiredHandler?.();
-  }
-
-  return isRefreshed;
+function isRetryAllowed(options: RequestOptions, epoch: number, syncSeq: number): boolean {
+  return options.signal?.aborted !== true && isSessionGuardValid(epoch, syncSeq);
 }
 
 async function retryAfterRefresh(
   path: string,
   options: RequestOptions,
   failed: Response,
+  requestEpoch: number,
+  requestSyncSeq: number,
 ): Promise<Response> {
-  const isRefreshed = await refreshSessionOrExpire();
-
-  return isRefreshed ? send(path, options) : failed;
+  if (!isRetryAllowed(options, requestEpoch, requestSyncSeq)) {
+    return failed;
+  }
+  const result = await refreshSessionDetailed(sendRefresh, requestEpoch, requestSyncSeq);
+  if (
+    result !== REFRESH_RESULT.REFRESHED ||
+    !isRetryAllowed(options, requestEpoch, requestSyncSeq)
+  ) {
+    return failed;
+  }
+  return send(path, options);
 }
 
 export async function sendOk(path: string, options: RequestOptions): Promise<Response> {
+  const guard = getHttpSessionGuard();
+  const requestEpoch = guard.getEpoch();
+  const requestSyncSeq = guard.getSyncSeq();
   let response = await send(path, options);
 
   if (
@@ -114,7 +116,7 @@ export async function sendOk(path: string, options: RequestOptions): Promise<Res
     options.skipAuthRetry !== true &&
     !NO_RETRY_PATHS.includes(path)
   ) {
-    response = await retryAfterRefresh(path, options, response);
+    response = await retryAfterRefresh(path, options, response, requestEpoch, requestSyncSeq);
   }
 
   if (!response.ok) {

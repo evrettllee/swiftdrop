@@ -98,12 +98,17 @@ export async function transitionOrderStatus(
 ): Promise<{ orderId: number } | undefined> {
   const { orderId, from, to, changedBy, clientId, courierId, changes, comment, now } = transition;
   const changedAt = now ?? sql`now()`;
-  const finishedAt = finishedStatuses.has(to) ? changedAt : undefined;
+  const isFinished = finishedStatuses.has(to);
+  const finishedAt = isFinished ? changedAt : undefined;
+  const terminalOtpReset = isFinished
+    ? { otpCode: null, otpFailedAttempts: 0, otpLockedUntil: null }
+    : {};
   const [updated] = await orderTx.tx
     .update(orders)
     .set({
       ...changes,
       ...buildOrderFacts(transition),
+      ...terminalOtpReset,
       status: to,
       statusChangedAt: changedAt,
       ...(finishedAt && { finishedAt }),

@@ -91,6 +91,7 @@ describe('Order courier for the client (e2e)', () => {
     expect(response.body).toEqual({
       courier: {
         name: 'Дмитрий С.',
+        avatarUrl: null,
         vehicle: CAR,
         ratingAverage: null,
         ratingCount: 0,
@@ -108,10 +109,28 @@ describe('Order courier for the client (e2e)', () => {
     expect(response.body.deliveryCode).toBe(DELIVERY_CODE);
     expect(response.body.courier).toEqual({
       name: 'Дмитрий С.',
+      avatarUrl: null,
       vehicle: CAR,
       ratingAverage: null,
       ratingCount: 0,
       phone: COURIER_ACCOUNT.phone,
+    });
+  });
+
+  it('should hide license plate, phone, and code after delivery while keeping courier details', async () => {
+    await assignOrder(db, orderId, courierId, ORDER_STATUS.DELIVERED);
+
+    const response = await getOrderCourier(clientCookies).expect(HttpStatus.OK);
+
+    expect(response.body).toEqual({
+      courier: {
+        name: 'Дмитрий С.',
+        avatarUrl: null,
+        vehicle: { ...CAR, licensePlate: null },
+        ratingAverage: null,
+        ratingCount: 0,
+      },
+      deliveryCode: null,
     });
   });
 

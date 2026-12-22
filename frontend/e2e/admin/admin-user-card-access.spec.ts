@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { PASSWORD_LINK_TEXTS as LINK } from '../../src/features/password-link/config/texts';
 import { DIALOG_TEXTS as DIALOG } from '../../src/pages/admin/user-card/config/dialog-texts';
 import { USER_CARD_TEXTS as TEXTS } from '../../src/pages/admin/user-card/config/texts';
-import { type AdminSession, openAdminSession } from '../support/admin/admin-users';
+import { type AdminSession, openAdminSession, usersRows } from '../support/admin/admin-users';
 import {
   activeStaff,
   historyPanel,
@@ -107,14 +107,32 @@ test('should delete a client, leave no management and hide them from the list', 
   );
   await expect(historyPanel(page)).toContainText('Удалён, данные обезличены');
 
-  const userLink = page.locator(`a[href^="/admin/users/${client.userId}?"]`);
+  const userRow = usersRows(page).filter({
+    has: page.locator(`a[href^="/admin/users/${client.userId}?"]`),
+  });
   const listed = page.waitForResponse(
-    (response) => response.url().includes('/api/admin/users?') && response.ok(),
+    (response) =>
+      response.url().includes('/api/admin/users?') &&
+      response.url().includes('role=client') &&
+      !response.url().includes('status=deleted') &&
+      response.ok(),
   );
   await page.goto('/admin/users?role=client');
   await listed;
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(userLink).toHaveCount(0);
+  await expect(
+    page.getByRole('table', { name: 'Пользователи' }).or(page.getByText('Клиентов пока нет')),
+  ).toBeVisible();
+  await expect(userRow).toHaveCount(0);
+
+  const deletedListed = page.waitForResponse(
+    (response) =>
+      response.url().includes('/api/admin/users?') &&
+      response.url().includes('role=client') &&
+      response.url().includes('status=deleted') &&
+      response.ok(),
+  );
   await page.goto('/admin/users?role=client&status=deleted');
-  await expect(userLink).toHaveCount(1);
+  await deletedListed;
+  await expect(userRow).toHaveCount(1);
 });

@@ -28,6 +28,8 @@ export const IDENTITY_VERIFICATION_OPERATION_LABELS: Record<ReauthOperation, str
   [REAUTH_OPERATION.CHANGE_EMAIL]: 'смены email',
   [REAUTH_OPERATION.SET_PASSWORD]: 'создания пароля',
   [REAUTH_OPERATION.END_SESSIONS]: 'завершения других сеансов',
+  [REAUTH_OPERATION.LINK_OAUTH]: 'подключения способа входа',
+  [REAUTH_OPERATION.UNLINK_OAUTH]: 'отключения способа входа',
 };
 
 export const AUTH_MAIL_TEXTS = {

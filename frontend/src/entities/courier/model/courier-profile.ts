@@ -28,6 +28,7 @@ const INITIAL_STATE: CourierProfileState = {
 };
 
 const useCourierProfileStore = create<CourierProfileState>()(() => INITIAL_STATE);
+let refreshInFlight: { epoch: number; promise: Promise<boolean> } | null = null;
 
 export function useCourierProfile(): CourierMe | null {
   return useCourierProfileStore((state) => state.profile);
@@ -66,19 +67,25 @@ export async function loadCourierProfile(signal?: AbortSignal): Promise<void> {
   }
 }
 
-export async function refreshCourierProfile(): Promise<boolean> {
+export function refreshCourierProfile(): Promise<boolean> {
   const epoch = useAuthStore.getState().sessionEpoch;
-  try {
-    const profile = await getCourierMe();
-    if (useAuthStore.getState().sessionEpoch !== epoch) {
-      return false;
-    }
-    useCourierProfileStore.setState({ status: COURIER_PROFILE_STATUS.READY, profile });
-
-    return true;
-  } catch {
-    return false;
+  if (refreshInFlight !== null && refreshInFlight.epoch === epoch) {
+    return refreshInFlight.promise;
   }
+  const promise = getCourierMe()
+    .then(
+      (profile) => {
+        if (useAuthStore.getState().sessionEpoch !== epoch) return false;
+        useCourierProfileStore.setState({ status: COURIER_PROFILE_STATUS.READY, profile });
+        return true;
+      },
+      () => false,
+    )
+    .finally(() => {
+      if (refreshInFlight?.promise === promise) refreshInFlight = null;
+    });
+  refreshInFlight = { epoch, promise };
+  return promise;
 }
 
 // The profile the backend answered with, for example after a change of the line.
@@ -117,6 +124,7 @@ export function dropActiveOrder(orderId: number): void {
 }
 
 export function resetCourierSessionState(): void {
+  refreshInFlight = null;
   useCourierProfileStore.setState(INITIAL_STATE);
   setCourierPosition(null);
   resetAutoOfflineNoticeMemory();

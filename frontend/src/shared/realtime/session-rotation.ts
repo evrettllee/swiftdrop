@@ -64,6 +64,10 @@ export function clearSessionRotationGrace(): void {
   lastRotatedAtMs = null;
 }
 
+export function markSessionReplacedGrace(): void {
+  lastRotatedAtMs = Date.now();
+}
+
 export function invalidateSessionRotation(): void {
   rotationEpoch += 1;
   pendingCount = 0;

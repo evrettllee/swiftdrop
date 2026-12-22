@@ -4,6 +4,7 @@ import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import {
   emailVerificationTokens,
+  oauthLinkRequests,
   passwordResetTokens,
   reauthTokens,
   refreshTokens,
@@ -33,9 +34,13 @@ export class TokensCleanupService {
       .delete(reauthTokens)
       .where(lt(reauthTokens.expiresAt, now))
       .returning({ reauthTokenId: reauthTokens.reauthTokenId });
+    const deletedOAuthLinks = await this.db
+      .delete(oauthLinkRequests)
+      .where(lt(oauthLinkRequests.expiresAt, now))
+      .returning({ linkRequestId: oauthLinkRequests.linkRequestId });
 
     this.logger.log(
-      `Deleted ${deletedRefresh.length} expired refresh tokens, ${deletedPasswordLinks.length} expired password links, ${deletedVerifications.length} expired email verifications, ${deletedReauth.length} expired reauth tokens`,
+      `Deleted ${deletedRefresh.length} expired refresh tokens, ${deletedPasswordLinks.length} expired password links, ${deletedVerifications.length} expired email verifications, ${deletedReauth.length} expired reauth tokens, ${deletedOAuthLinks.length} expired OAuth link requests`,
     );
   }
 }

@@ -8,14 +8,23 @@ import { NotificationsModule } from '@/modules/notifications/notifications.modul
 import { RealtimeModule } from '@/modules/realtime/realtime.module';
 import { UsersModule } from '@/modules/users/users.module';
 import { AuthCookiesService } from './services/auth-cookies.service';
-import { ACCESS_TOKEN_TTL_SECONDS } from './constants/tokens.constants';
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  JWT_ALGORITHM,
+  JWT_ALGORITHMS,
+} from './constants/tokens.constants';
 import { AuthController } from './controllers/auth.controller';
 import { EmailVerificationController } from './controllers/email-verification.controller';
+import { OAuthLinkController } from './controllers/oauth-link.controller';
 import { OAuthController } from './controllers/oauth.controller';
 import { PasswordLinksController } from './controllers/password-links.controller';
 import { AuthService } from './services/auth.service';
 import { EmailVerificationService } from './services/email-verification.service';
 import { OAuthService } from './services/oauth.service';
+import { OAuthLinkCompletionService } from './services/oauth-link-completion.service';
+import { OAuthLinkOtpService } from './services/oauth-link-otp.service';
+import { OAuthLinkService } from './services/oauth-link.service';
+import { OAuthProfileLinkService } from './services/oauth-profile-link.service';
 import { OAuthStateService } from './services/oauth-state.service';
 import { PasswordLinksService } from './services/password-links.service';
 import { PasswordRecoveryService } from './services/password-recovery.service';
@@ -39,7 +48,8 @@ import { TokensService } from './services/tokens.service';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>(ENV_KEYS.JWT_ACCESS_SECRET),
-        signOptions: { expiresIn: ACCESS_TOKEN_TTL_SECONDS },
+        signOptions: { expiresIn: ACCESS_TOKEN_TTL_SECONDS, algorithm: JWT_ALGORITHM },
+        verifyOptions: { algorithms: [...JWT_ALGORITHMS] },
       }),
     }),
   ],
@@ -47,6 +57,7 @@ import { TokensService } from './services/tokens.service';
     AuthController,
     EmailVerificationController,
     OAuthController,
+    OAuthLinkController,
     PasswordLinksController,
   ],
   providers: [
@@ -56,6 +67,10 @@ import { TokensService } from './services/tokens.service';
     GoogleStrategy,
     JwtStrategy,
     OAuthService,
+    OAuthLinkService,
+    OAuthLinkCompletionService,
+    OAuthLinkOtpService,
+    OAuthProfileLinkService,
     OAuthStateService,
     PasswordLinksService,
     PasswordRecoveryService,
@@ -70,6 +85,8 @@ import { TokensService } from './services/tokens.service';
     AuthCookiesService,
     AuthService,
     EmailVerificationService,
+    OAuthLinkService,
+    OAuthProfileLinkService,
     PasswordLinksService,
     PasswordService,
     ReauthService,

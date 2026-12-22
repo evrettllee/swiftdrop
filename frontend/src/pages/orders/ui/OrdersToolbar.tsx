@@ -74,7 +74,7 @@ export function OrdersToolbar({
         aria-pressed={query.unrated}
         onClick={() => onUnratedToggle(!query.unrated)}
         className={joinClassNames(
-          'inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-small whitespace-nowrap lg:min-h-10',
+          'inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-body whitespace-nowrap lg:px-4',
           COLOR_TRANSITION_CLASS,
           query.unrated
             ? 'border-accent bg-selected font-semibold text-accent'
@@ -82,10 +82,10 @@ export function OrdersToolbar({
         )}
       >
         <StarIcon
-          size={ICON_SIZE.SMALL}
+          size={ICON_SIZE.MEDIUM}
           weight={query.unrated ? 'fill' : ICON_WEIGHT}
           aria-hidden="true"
-          className={query.unrated ? 'text-star' : 'text-fg-secondary'}
+          className={query.unrated ? 'shrink-0 text-star' : 'shrink-0 text-fg-secondary'}
         />
         <span>{ORDERS_TEXTS.UNRATED_FILTER}</span>
       </button>

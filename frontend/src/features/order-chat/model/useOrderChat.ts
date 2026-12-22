@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type ChatSenderRole, getChatHistory } from '@/shared/api';
 import { onOrderEvent, SOCKET_EVENTS } from '@/shared/realtime';
 import { type ChatState, EMPTY_CHAT, withLatestPage, withMessage, withRead } from './chat-store';
@@ -11,25 +11,32 @@ const NO_CHAT: StoredChat = { ...EMPTY_CHAT, orderId: null };
 
 // The newest page of the history, again each time `reloadToken` grows. A failed load keeps what is
 // shown; the next one asks again.
-function useLatestPage(orderId: number | null, reloadToken: number, update: ChatUpdate): void {
+function useLatestPage(
+  orderId: number | null,
+  reloadToken: number,
+  ownRole: ChatSenderRole,
+  getBaselineMaxId: () => number,
+  update: ChatUpdate,
+): void {
   useEffect(() => {
     if (orderId === null) {
       return undefined;
     }
 
     const controller = new AbortController();
+    const baselineMaxId = getBaselineMaxId();
 
     getChatHistory(orderId, {}, { signal: controller.signal }).then(
       (page) => {
         if (!controller.signal.aborted) {
-          update((state) => withLatestPage(state, page));
+          update((state) => withLatestPage(state, page, baselineMaxId, ownRole));
         }
       },
       () => undefined,
     );
 
     return () => controller.abort();
-  }, [orderId, reloadToken, update]);
+  }, [orderId, reloadToken, ownRole, getBaselineMaxId, update]);
 }
 
 // message:new and message:read of the order; the events of other orders are not its business.
@@ -76,11 +83,22 @@ function useStoredChat(orderId: number | null) {
 // history when the order is opened and each time `reloadToken` grows (the room was joined again
 // after a lost connection), every message of the order in between. The user writes as `ownRole`.
 // Null keeps no chat.
+function useBaselineMaxId(messages: readonly ChatState['messages'][number][]): () => number {
+  const ref = useRef(messages);
+
+  useEffect(() => {
+    ref.current = messages;
+  }, [messages]);
+
+  return useCallback(() => ref.current.at(-1)?.messageId ?? 0, []);
+}
+
 export function useOrderChat(orderId: number | null, ownRole: ChatSenderRole, reloadToken: number) {
   const { chat, update } = useStoredChat(orderId);
   const [conflicts, setConflicts] = useState(0);
+  const getBaselineMaxId = useBaselineMaxId(chat.messages);
 
-  useLatestPage(orderId, reloadToken + conflicts, update);
+  useLatestPage(orderId, reloadToken + conflicts, ownRole, getBaselineMaxId, update);
   useChatEvents(orderId, ownRole, update);
 
   const older = useOlderPages(orderId, chat.nextBeforeId, update);

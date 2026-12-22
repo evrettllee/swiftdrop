@@ -1,4 +1,4 @@
-export { connectAppSocket, onSocketEvent } from './app-socket';
+export { connectAppSocket, handleRemoteSessionReplaced, onSocketEvent } from './app-socket';
 export { invalidateSessionRotation, runWithSessionRotation } from './session-rotation';
 export type { ConnectionStatus } from './connection-status';
 export { CONNECTION_STATUS, useConnectionStatus } from './connection-status';

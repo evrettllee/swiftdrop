@@ -5,6 +5,7 @@ import { SupportLog } from '@/features/support-thread';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { useBodyScrollLock } from '@/shared/lib/dom';
 import type { SupportMessage } from '@/shared/support-api';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { THREAD_TEXTS } from '../config/thread-texts';
 import type { MyTicketModel } from '../model/useMyTicket';
 import type { SupportRole } from '../model/useSupportRole';
@@ -48,11 +49,15 @@ export function TicketScreen({ model, ticket, role }: TicketScreenProps) {
             ref={title}
             id="ticket-screen-title"
             tabIndex={-1}
-            className="truncate font-semibold outline-none"
+            className="min-w-0 font-semibold outline-none"
           >
-            {ticket.title}
+            <TruncatedText text={ticket.title} className="block" />
           </h1>
-          <p className="truncate text-small text-fg-secondary">{THREAD_TEXTS.SUPPORT_NAME}</p>
+          <TruncatedText
+            as="p"
+            text={THREAD_TEXTS.SUPPORT_NAME}
+            className="text-small text-fg-secondary"
+          />
         </div>
       </header>
       <SupportLog

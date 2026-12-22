@@ -54,7 +54,7 @@ export function Dialog({
   actions,
   children,
 }: DialogProps) {
-  const { ref, onClick } = useModalDialog(isOpen, onClose);
+  const { ref, onClick, onClose: onNativeClose } = useModalDialog(isOpen, onClose);
   const titleId = useId();
   const hasBody = children !== null && children !== undefined && children !== false;
 
@@ -69,11 +69,7 @@ export function Dialog({
         event.preventDefault();
         onClose();
       }}
-      onClose={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
+      onClose={onNativeClose}
       onClick={onClick}
       className={`${DIALOG_CLASS} ${WIDTH_CLASSES[width]} ${isBodyScrolling ? SCROLL_CLASSES.dialog : SCROLL_CLASSES.whole}`}
     >

@@ -1,6 +1,7 @@
 import { ADMIN_USER_STATUS } from '@/entities/admin-user';
 import { formatPhone, formatShortDate } from '@/shared/lib/format';
 import { Panel } from '@/shared/ui/panel';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import type { AdminUserCard } from '../api/admin-user-card';
 import { USER_CARD_TEXTS as TEXTS } from '../config/texts';
 import { lastLoginText, loginMethods } from '../lib/card-view';
@@ -25,8 +26,8 @@ export function ContactsPanel({ card, now }: ContactsPanelProps) {
   return (
     <Panel title={TEXTS.CONTACTS}>
       <Facts>
-        <Fact label={TEXTS.EMAIL} isMuted={isDeleted} className="truncate">
-          {isDeleted ? TEXTS.DELETED_VALUE : card.email}
+        <Fact label={TEXTS.EMAIL} isMuted={isDeleted}>
+          {isDeleted ? TEXTS.DELETED_VALUE : <TruncatedText text={card.email} className="block" />}
         </Fact>
         <Fact
           label={TEXTS.PHONE}

@@ -10,6 +10,7 @@ import type { Database } from '@/database/database.module';
 import { users } from '@/database/schema';
 import { OsrmService } from '@/integrations/osrm/services/osrm.service';
 import { ACCESS_COOKIE_NAME } from '@/modules/auth/constants/tokens.constants';
+import { TokensService } from '@/modules/auth/services/tokens.service';
 import { LOCATION_UPDATE_REJECTIONS } from '@/modules/couriers/constants/courier-location.constants';
 import {
   ORDER_JOIN_REJECTIONS,
@@ -64,14 +65,15 @@ describe('App socket connection (e2e)', () => {
     await app.close();
   });
 
-  // Signed like the server signs access tokens, only with a much shorter life.
   async function shortSessionCookie(email: string, role: RoleName): Promise<string> {
     const [user] = await db
       .select({ userId: users.userId })
       .from(users)
       .where(eq(users.email, email));
+    const sid = `short-session-${user.userId}`;
+    await app.get(TokensService).createRefreshToken(user.userId, db, sid);
     const token = await new JwtService().signAsync(
-      { sub: String(user.userId), role },
+      { sub: String(user.userId), role, sid },
       {
         secret: app.get(ConfigService).getOrThrow<string>(ENV_KEYS.JWT_ACCESS_SECRET),
         expiresIn: SHORT_SESSION_SECONDS,
@@ -103,6 +105,7 @@ describe('App socket connection (e2e)', () => {
     const cookies = await createUserWithRole(app, db, MANAGER_ACCOUNT, ROLE.MANAGER);
     const socket = await connectAppSocket(baseUrl, cookies);
     sockets.push(socket);
+    await roundTrip(socket);
     const received = waitForEvent<{ ok: boolean }>(socket, STAFF_TEST_EVENT);
 
     app.get(RealtimeEventsService).toStaff(STAFF_TEST_EVENT, { ok: true });

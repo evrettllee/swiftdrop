@@ -3,6 +3,7 @@ import { formatShortAddress } from '@/entities/order';
 import type { CourierHistoryItem } from '@/shared/api';
 import { ICON_SIZE, ICON_WEIGHT, ROUTE_POINT, type RoutePointKind } from '@/shared/config';
 import { RoutePointMark } from '@/shared/ui/route-point-mark';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 
 type HistoryRouteProps = Pick<CourierHistoryItem, 'pickup' | 'delivery'>;
 
@@ -10,9 +11,7 @@ function RoutePoint({ kind, address }: { kind: RoutePointKind; address: string }
   return (
     <span className="flex min-w-0 items-center gap-1">
       <RoutePointMark kind={kind} />
-      <span className="truncate" title={address}>
-        {address}
-      </span>
+      <TruncatedText text={address} />
     </span>
   );
 }

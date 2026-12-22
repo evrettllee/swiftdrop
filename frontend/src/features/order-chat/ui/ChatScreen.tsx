@@ -7,12 +7,21 @@ type ChatScreenProps = {
   id: string;
   label: string;
   person: ChatPerson;
+  renderPerson?: (content: ReactNode) => ReactNode;
   call: ReactNode;
   onBack: () => void;
   children: ReactNode;
 };
 
-export function ChatScreen({ id, label, person, call, onBack, children }: ChatScreenProps) {
+export function ChatScreen({
+  id,
+  label,
+  person,
+  renderPerson,
+  call,
+  onBack,
+  children,
+}: ChatScreenProps) {
   const screen = useRef<HTMLElement>(null);
 
   useBodyScrollLock(true);
@@ -30,6 +39,7 @@ export function ChatScreen({ id, label, person, call, onBack, children }: ChatSc
     >
       <ChatHeader
         person={person}
+        renderPerson={renderPerson}
         titleLevel="h1"
         start={<ChatBackButton onBack={onBack} />}
         end={call}

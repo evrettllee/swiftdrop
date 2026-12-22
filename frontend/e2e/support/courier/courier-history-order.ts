@@ -29,8 +29,8 @@ export function historyOrderBody(orderId: number, status: OrderStatus = ORDER_ST
     orderId,
     status,
     finishedAt: new Date(FINISHED_AT).toISOString(),
-    pickup: { ...SVERDLOVA, city: 'Минск', apartment: null },
-    delivery: { ...PRITYTSKOGO, city: 'Минск', apartment: '47' },
+    pickup: { ...SVERDLOVA, city: 'Минск' },
+    delivery: { ...PRITYTSKOGO, city: 'Минск' },
     parcel: { weightKg: 2.5, lengthCm: 40, widthCm: 30, heightCm: 20, isFragile: true },
     distanceKm: 7.98,
     history: stages.map((stage, index) => ({

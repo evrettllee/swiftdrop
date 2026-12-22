@@ -36,5 +36,6 @@ export {
 } from './lib/notification-filters';
 export type { NotificationDateGroup } from './lib/notification-groups';
 export { groupNotificationsByDate } from './lib/notification-groups';
+export { didLastUnreadSyncSucceed } from './model/notification-preview-loader';
 export { resetNotificationStore, useNotificationStore } from './model/notification-store';
 export type { NotificationActionResult } from './model/notification-types';

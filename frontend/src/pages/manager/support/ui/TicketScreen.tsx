@@ -3,12 +3,15 @@ import { useEffect, useRef } from 'react';
 import { SupportLog } from '@/features/support-thread';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { useBodyScrollLock } from '@/shared/lib/dom';
-import { buildTelHref } from '@/shared/lib/format';
+import { buildTelHref, getNameInitials } from '@/shared/lib/format';
+import { Avatar } from '@/shared/ui/avatar';
 import { IconButton } from '@/shared/ui/icon-button';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { DIALOG_TEXTS } from '../config/dialog-texts';
 import { ROLE_NAMES } from '../config/texts';
 import type { TicketModel } from '../model/useTicket';
 import { CloseTicketDialog } from './CloseTicketDialog';
+import { SupportAuthorQuickView } from './SupportAuthorQuickView';
 import { ClosedMark, TicketLoadState } from './TicketPanel';
 import { TicketFooter } from './TicketFooter';
 import { TicketOrderCard } from './TicketOrderCard';
@@ -21,6 +24,26 @@ type TicketScreenProps = {
 };
 
 const noAuthor = () => undefined;
+
+function TicketScreenAuthor({ ticket }: { ticket: NonNullable<TicketModel['ticket']> }) {
+  return (
+    <SupportAuthorQuickView
+      ticket={ticket}
+      triggerClassName="-m-1 inline-flex max-w-full min-w-0 items-center gap-1.5 p-1"
+    >
+      <Avatar
+        key={ticket.author.avatarUrl ?? 'initials'}
+        size="small"
+        initials={getNameInitials(ticket.author.name)}
+        src={ticket.author.avatarUrl}
+      />
+      <TruncatedText
+        text={`${ticket.author.name}, ${ROLE_NAMES[ticket.author.role]}`}
+        className="text-small text-fg-secondary"
+      />
+    </SupportAuthorQuickView>
+  );
+}
 
 export function TicketScreen({ model, onBack }: TicketScreenProps) {
   const screen = useRef<HTMLElement>(null);
@@ -46,14 +69,10 @@ export function TicketScreen({ model, onBack }: TicketScreenProps) {
           <ArrowLeftIcon {...ICON} />
         </IconButton>
         <div className="flex min-w-0 grow flex-col">
-          <h1 tabIndex={-1} className="truncate font-semibold outline-none">
-            {ticket?.title ?? ''}
+          <h1 tabIndex={-1} className="min-w-0 font-semibold outline-none">
+            <TruncatedText text={ticket?.title ?? ''} className="block" />
           </h1>
-          {ticket === null ? null : (
-            <p className="truncate text-small text-fg-secondary">
-              {`${ticket.author.name}, ${ROLE_NAMES[ticket.author.role]}`}
-            </p>
-          )}
+          {ticket === null ? null : <TicketScreenAuthor ticket={ticket} />}
         </div>
         {telHref === null ? null : (
           <a

@@ -6,7 +6,7 @@ import { PRIVACY_RIGHTS_SECTIONS } from './privacy-rights';
 
 export const PRIVACY_DOCUMENT: LegalDocumentData = {
   title: UI_TEXTS.PRIVACY_TITLE,
-  updatedAt: '15 декабря 2026 г.',
+  updatedAt: '21 декабря 2026 г.',
   crossLinkPrompt: 'Правила пользования сервисом и оформления заказов изложены в документе:',
   crossLinkLabel: UI_TEXTS.TERMS_TITLE,
   crossLinkTo: APP_ROUTES.TERMS,

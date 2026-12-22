@@ -24,6 +24,7 @@ export function EmailVerificationResendRow({
       <Button
         type="button"
         variant="secondary"
+        className="ms-auto shrink-0"
         loading={isResending}
         disabled={cooldownSeconds > 0 || isDisabled}
         onClick={onResend}

@@ -7,6 +7,7 @@ import type { ManagerOrderTicket } from '@/shared/staff-api';
 import { MANAGER_ORDER_TEXTS } from '../config/texts';
 import { ticketCaption, ticketTitle } from '../lib/order-facts';
 import { Panel } from '@/shared/ui/panel';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 
 type TicketsPanelProps = {
   tickets: readonly ManagerOrderTicket[];
@@ -32,7 +33,7 @@ export function TicketsPanel({ tickets, className = '' }: TicketsPanelProps) {
                 className="shrink-0 text-accent"
               />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold">{ticketTitle(ticket)}</span>
+                <TruncatedText text={ticketTitle(ticket)} className="font-semibold" />
                 <span className="hidden text-small text-fg-secondary tabular-nums lg:inline">
                   {ticketCaption(ticket, nowMs, true)}
                 </span>

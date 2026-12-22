@@ -30,8 +30,17 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
 
 const errorBodySchema = z.object({
   message: z.string().optional(),
+  code: z.string().optional(),
   errors: z.array(fieldErrorSchema).optional(),
 });
+
+export function getApiErrorCode(error: unknown): string | null {
+  if (!(error instanceof ApiError)) {
+    return null;
+  }
+  const parsed = errorBodySchema.safeParse(error.body);
+  return parsed.success && parsed.data.code ? parsed.data.code : null;
+}
 
 export async function readJson(response: Response): Promise<unknown> {
   try {

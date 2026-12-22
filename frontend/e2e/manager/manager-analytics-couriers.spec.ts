@@ -10,7 +10,10 @@ test('should sort the couriers by a click on a column and turn the pages', async
   await expect(page.getByText('1–20 из 23')).toBeVisible();
   expect(stub.couriers.at(-1)?.get('limit')).toBe('20');
 
-  await table.getByRole('button', { name: 'Вовремя' }).click();
+  const onTimeSort = table
+    .getByRole('columnheader', { name: 'Вовремя' })
+    .getByRole('button', { name: 'Вовремя', exact: true });
+  await onTimeSort.click();
   await expect(page).toHaveURL(`${COURIERS_PATH}?sort=onTimePct%3Adesc`);
   await expect(table.getByRole('columnheader', { name: 'Вовремя' })).toHaveAttribute(
     'aria-sort',
@@ -19,7 +22,7 @@ test('should sort the couriers by a click on a column and turn the pages', async
   await expect(table.getByRole('row').nth(1)).toContainText('Алина Гордей');
   expect(stub.couriers.at(-1)?.get('sort')).toBe('onTimePct:desc');
 
-  await table.getByRole('button', { name: 'Вовремя' }).click();
+  await onTimeSort.click();
   await expect(table.getByRole('columnheader', { name: 'Вовремя' })).toHaveAttribute(
     'aria-sort',
     'ascending',
@@ -32,7 +35,10 @@ test('should sort the couriers by a click on a column and turn the pages', async
   await expect(page.getByText('21–23 из 23')).toBeVisible();
   expect(stub.couriers.at(-1)?.get('page')).toBe('2');
 
-  await table.getByRole('button', { name: 'Курьер' }).click();
+  await table
+    .getByRole('columnheader', { name: 'Курьер' })
+    .getByRole('button', { name: 'Курьер', exact: true })
+    .click();
   await expect(page).toHaveURL(`${COURIERS_PATH}?sort=name%3Aasc`);
   await expect(table.getByRole('row').nth(1)).toContainText('Алина Гордей');
 });

@@ -7,8 +7,8 @@ import { API_BASE_PATH, HTTP_STATUS } from '../../src/shared/api/request-config'
 import { APP_ROUTES, getOrderPath } from '../../src/shared/routes/app-routes';
 import { ROLE } from '../../src/shared/session/auth-user';
 import { stubOrderLive } from '../support/app-socket';
-import { myOrders } from '../support/client/my-orders-fixtures';
 import { stubMyOrders } from '../support/client/my-orders';
+import { myOrders } from '../support/client/my-orders-fixtures';
 import { stubMapbox } from '../support/mapbox';
 import { buildTestOrderCourier, buildTestOrderDetails } from '../support/order-details';
 import { PARCEL_SEGMENT, stubClientOrderRoute } from '../support/routing';
@@ -18,7 +18,7 @@ const CREATED_STATUS = 201;
 const EXPIRED_HOURS = 25;
 const HOUR_MS = 60 * 60 * 1000;
 
-test('should filter unrated orders, submit review from order card dialog, and dismiss prompt persistently', async ({
+test('should show single inline aggregate reminder for multiple unrated orders and filter cleanly', async ({
   page,
 }) => {
   const orders = myOrders();
@@ -26,9 +26,7 @@ test('should filter unrated orders, submit review from order card dialog, and di
 
   await page.route(`**${API_BASE_PATH}${REVIEWS_API_PATHS.orderReview(48201)}`, async (route) => {
     const target = orders.find((item) => item.orderId === 48201);
-    if (target !== undefined) {
-      target.hasReview = true;
-    }
+    if (target !== undefined) target.hasReview = true;
     await route.fulfill({
       status: CREATED_STATUS,
       json: {
@@ -41,31 +39,19 @@ test('should filter unrated orders, submit review from order card dialog, and di
     });
   });
 
-  const prompt = page.getByRole('complementary', {
-    name: ORDER_REVIEW_TEXTS.promptTitle('№48201'),
-  });
   await page.goto(APP_ROUTES.PROFILE);
-  await expect(prompt).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: /оценк|доставлен/i })).toHaveCount(0);
+  await expect(page.locator('[data-floating-prompt="true"]')).toHaveCount(0);
   await page.goto(APP_ROUTES.ORDERS);
-  await expect(prompt).toBeVisible();
-  expect(
-    await prompt.evaluate((el) => {
-      const btns = Array.from(el.querySelectorAll('div > button'));
-      const d = btns.find((b) => b.textContent?.includes('Позже'))?.getBoundingClientRect();
-      const r = btns
-        .find((b) => b.textContent?.includes('Оценить доставку'))
-        ?.getBoundingClientRect();
-      return Boolean(d && r && Math.abs(d.top - r.top) <= 2 && d.right <= r.left);
-    }),
-  ).toBe(true);
-  await prompt.getByRole('button', { name: ORDER_REVIEW_TEXTS.PROMPT_DISMISS }).click();
-  await expect(prompt).toHaveCount(0);
-  await page.reload();
-  await expect(prompt).toHaveCount(0);
 
-  await expect(page.getByText(ORDERS_TEXTS.unratedReminder(6))).toBeVisible();
-  await page.getByRole('button', { name: ORDERS_TEXTS.UNRATED_FILTER }).click();
+  const reminder = page.getByRole('status').filter({ hasText: ORDERS_TEXTS.unratedReminder(6) });
+  await expect(reminder).toBeVisible();
+  expect(await reminder.evaluate((el) => getComputedStyle(el).position)).toBe('static');
+  await expect(page.locator('[data-floating-prompt="true"]')).toHaveCount(0);
+
+  await reminder.getByRole('button', { name: ORDERS_TEXTS.UNRATED_REMINDER_SHOW }).click();
   await expect(page).toHaveURL(`${APP_ROUTES.ORDERS}?unrated=true`);
+  await expect(reminder).toHaveCount(0);
 
   const firstCard = page.getByRole('tabpanel').locator('article').first();
   await expect(firstCard).toContainText('№48201');
@@ -131,20 +117,6 @@ test('should hide edit and delete after 24h and handle backend 409 window expira
   await page.goto(getOrderPath(7201));
   await page.getByRole('button', { name: ORDER_REVIEW_TEXTS.EDIT_ACTION }).click();
   const saveReviewButton = page.getByRole('button', { name: ORDER_REVIEW_TEXTS.SAVE_CHANGES });
-  const checkReviewButtons = () =>
-    saveReviewButton.evaluate((saveEl) => {
-      const formEl = saveEl.closest('form');
-      const cancelEl = Array.from(formEl?.querySelectorAll('button') ?? []).find((b) =>
-        b.textContent?.includes('Отмена'),
-      );
-      const s = saveEl.getBoundingClientRect();
-      const c = cancelEl?.getBoundingClientRect();
-      const f = formEl?.getBoundingClientRect();
-      return Boolean(
-        f && c && Math.abs(f.right - s.right) <= 2 && c.right <= s.left && s.bottom <= f.bottom + 2,
-      );
-    });
-  expect(await checkReviewButtons()).toBe(true);
   await page.setViewportSize({ width: 375, height: 844 });
   expect(
     await saveReviewButton.evaluate((el) => {

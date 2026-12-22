@@ -73,12 +73,17 @@ describe('Admin delete of staff (e2e)', () => {
     );
   });
 
-  it('should drop the avatar and the licence plate and keep the vehicle model', async () => {
+  it('should drop the avatar, coordinates, and vehicle personal details', async () => {
     const courier = await addCourierSession(app, db, COURIER_ACCOUNT, CAR, MINSK_PICKUP);
     const courierUserId = await findUserId(db, COURIER_ACCOUNT.email);
     await db
       .update(courierProfiles)
-      .set({ avatarUrl: 'https://cdn.example/avatar.png' })
+      .set({
+        avatarUrl: 'https://cdn.example/avatar.png',
+        currentLat: 53.9,
+        currentLng: 27.55,
+        locationUpdatedAt: new Date(),
+      })
       .where(eq(courierProfiles.courierProfileId, courier.courierProfileId));
     await db
       .insert(userAvatars)
@@ -87,18 +92,28 @@ describe('Admin delete of staff (e2e)', () => {
     await deleteAdminUser(app, admin, courierUserId).expect(HttpStatus.OK);
 
     const [profile] = await db
-      .select({ avatarUrl: courierProfiles.avatarUrl })
+      .select({
+        avatarUrl: courierProfiles.avatarUrl,
+        currentLat: courierProfiles.currentLat,
+        currentLng: courierProfiles.currentLng,
+        locationUpdatedAt: courierProfiles.locationUpdatedAt,
+      })
       .from(courierProfiles)
       .where(eq(courierProfiles.courierProfileId, courier.courierProfileId));
     const [vehicle] = await db
       .select()
       .from(vehicles)
       .where(eq(vehicles.courierProfileId, courier.courierProfileId));
-    expect(profile.avatarUrl).toBeNull();
+    expect(profile).toEqual({
+      avatarUrl: null,
+      currentLat: null,
+      currentLng: null,
+      locationUpdatedAt: null,
+    });
     expect(
       await db.select().from(userAvatars).where(eq(userAvatars.userId, courierUserId)),
     ).toEqual([]);
-    expect(vehicle).toMatchObject({ licensePlate: null, brand: CAR.brand, model: CAR.model });
+    expect(vehicle).toMatchObject({ licensePlate: null, brand: null, model: null });
   });
 
   it('should delete an invited courier and invite the same email and phone again', async () => {

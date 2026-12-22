@@ -1,5 +1,6 @@
 import { StarIcon } from '@phosphor-icons/react';
 import { formatRating } from '@/shared/lib/format';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { hasCourierRating } from '../lib/courier-rating';
 import {
   COURIER_PROFILE_STATUS,
@@ -18,7 +19,7 @@ export function CourierSidebarRating() {
   }
 
   if (!hasCourierRating(profile.ratingAverage, profile.ratingCount)) {
-    return <span className="truncate text-caption text-fg-secondary">{EMPTY_LABEL}</span>;
+    return <TruncatedText text={EMPTY_LABEL} className="text-caption text-fg-secondary" />;
   }
 
   return (

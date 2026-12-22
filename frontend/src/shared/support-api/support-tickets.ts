@@ -92,7 +92,10 @@ const ticketsPageSchema = z.object({
 export type SupportTicketsPage = z.infer<typeof ticketsPageSchema>;
 
 export const supportTicketSchema = supportTicketItemSchema.extend({
-  author: authorSchema.extend({ phone: z.string().nullable() }),
+  author: authorSchema.extend({
+    phone: z.string().nullable(),
+    avatarUrl: z.string().nullable().default(null),
+  }),
   order: z
     .object({ orderId: z.number(), status: orderStatusSchema, deliveryAddress: z.string() })
     .nullable(),
