@@ -13,7 +13,6 @@ import {
   validateAccessTokenSession,
   validateActiveSessionState,
 } from '@/modules/auth/utils/session-validation';
-import { UsersService } from '@/modules/users/services/users.service';
 import type { SocketSession } from '../types/realtime.types';
 import { parseCookieHeader } from '../utils/cookie-header';
 
@@ -28,7 +27,6 @@ export class SocketAuthService {
 
   constructor(
     private readonly jwt: JwtService,
-    private readonly users: UsersService,
     config: ConfigService,
     @Inject(DRIZZLE) private readonly db: Database,
   ) {
@@ -45,7 +43,7 @@ export class SocketAuthService {
           secret: this.secret,
           algorithms: [...JWT_ALGORITHMS],
         });
-        const validated = await validateAccessTokenSession(this.db, this.users, payload);
+        const validated = await validateAccessTokenSession(this.db, payload);
 
         if (validated) {
           session = {
@@ -82,7 +80,6 @@ export class SocketAuthService {
 
     const validated = await validateActiveSessionState(
       this.db,
-      this.users,
       pending.userId,
       pending.sessionId,
       pending.issuedAt,

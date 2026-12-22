@@ -1,9 +1,10 @@
+import { and, eq, exists, gt, isNull } from 'drizzle-orm';
+import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import type { Database } from '@/database/database.module';
-import type { UsersService } from '@/modules/users/services/users.service';
+import { refreshTokens, roles, userAvatars, users } from '@/database/schema';
 import type { UserWithRole } from '@/modules/users/types/users.types';
 import type { IssuedAccessTokenPayload } from '../types/auth.types';
 import { hashOpaqueToken } from './opaque-token';
-import { hasActiveRefreshSession } from './refresh-token-queries';
 import { isIssuedBeforeCutoff } from './session-cutoff';
 
 export type ValidatedAccessSession = {
@@ -14,25 +15,53 @@ export type ValidatedAccessSession = {
 
 export async function validateActiveSessionState(
   db: Database,
-  usersService: UsersService,
   userId: number,
   sessionId: string,
   issuedAt: number | undefined,
+  now: Date = new Date(),
 ): Promise<ValidatedAccessSession | null> {
-  const user = await usersService.findById(userId);
+  const activeRefreshSession = db
+    .select({ tokenId: refreshTokens.tokenId })
+    .from(refreshTokens)
+    .where(
+      and(
+        eq(refreshTokens.userId, userId),
+        eq(refreshTokens.sessionId, sessionId),
+        isNull(refreshTokens.revokedAt),
+        gt(refreshTokens.expiresAt, now),
+      ),
+    );
 
-  if (!user || user.isBlocked || isIssuedBeforeCutoff(issuedAt, user.sessionsValidAfter)) {
+  const [row] = await db
+    .select({ user: users, roleName: roles.name, avatarUpdatedAt: userAvatars.updatedAt })
+    .from(users)
+    .innerJoin(roles, eq(users.roleId, roles.roleId))
+    .leftJoin(userAvatars, eq(userAvatars.userId, users.userId))
+    .where(
+      and(
+        eq(users.userId, userId),
+        isNull(users.deletedAt),
+        eq(users.isBlocked, false),
+        exists(activeRefreshSession),
+      ),
+    )
+    .limit(SINGLE_ROW_LIMIT);
+
+  if (!row || isIssuedBeforeCutoff(issuedAt, row.user.sessionsValidAfter)) {
     return null;
   }
 
-  const isActive = await hasActiveRefreshSession(db, userId, sessionId);
+  const user: UserWithRole = {
+    ...row.user,
+    roleName: row.roleName,
+    avatarUpdatedAt: row.avatarUpdatedAt ?? null,
+  };
 
-  return isActive ? { user, sessionId, sessionKey: hashOpaqueToken(sessionId) } : null;
+  return { user, sessionId, sessionKey: hashOpaqueToken(sessionId) };
 }
 
 export async function validateAccessTokenSession(
   db: Database,
-  usersService: UsersService,
   payload: IssuedAccessTokenPayload,
 ): Promise<ValidatedAccessSession | null> {
   const userId = Number(payload.sub);
@@ -42,5 +71,5 @@ export async function validateAccessTokenSession(
     return null;
   }
 
-  return validateActiveSessionState(db, usersService, userId, sessionId, payload.iat);
+  return validateActiveSessionState(db, userId, sessionId, payload.iat);
 }

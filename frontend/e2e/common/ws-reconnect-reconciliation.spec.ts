@@ -1,61 +1,11 @@
-import { type Browser, expect, test } from '@playwright/test';
-import {
-  API_BASE_PATH,
-  CSRF_HEADER_NAME,
-  CSRF_HEADER_VALUE,
-} from '../../src/shared/api/request-config';
+import { expect, test } from '@playwright/test';
 import { APP_ROUTES } from '../../src/shared/routes/app-routes';
 import { registerClient } from '../support/client/client';
 import { confirmSidebarLogout } from '../support/cross-tab-auth';
-import { MANAGER_STORAGE_STATE_PATH } from '../support/stand';
+import { createStandTicket, managerPostStandMessage } from '../support/support-test-api';
 import { attachRealWsProxy } from '../support/ws-proxy';
 
 const DESKTOP = { width: 1440, height: 900 };
-
-async function createClientTicket(
-  pageRequest: Parameters<typeof registerClient>[0],
-  subject: string,
-): Promise<number> {
-  const response = await pageRequest.post(`${API_BASE_PATH}/support/tickets`, {
-    headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
-    data: {
-      topic: 'other',
-      subject,
-      message: 'Начальное сообщение клиента',
-    },
-  });
-  expect(response.ok(), await response.text()).toBe(true);
-  const body = (await response.json()) as { id: number };
-  return body.id;
-}
-
-async function managerReplyAndOptionallyClose(
-  browser: Browser,
-  ticketId: number,
-  text: string,
-  closeTicket = false,
-): Promise<void> {
-  const managerContext = await browser.newContext({ storageState: MANAGER_STORAGE_STATE_PATH });
-  try {
-    const reply = await managerContext.request.post(
-      `${API_BASE_PATH}/manager/support/tickets/${ticketId}/messages`,
-      {
-        headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
-        data: { text },
-      },
-    );
-    expect(reply.ok(), await reply.text()).toBe(true);
-    if (closeTicket) {
-      const closed = await managerContext.request.post(
-        `${API_BASE_PATH}/manager/support/tickets/${ticketId}/close`,
-        { headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE } },
-      );
-      expect(closed.ok(), await closed.text()).toBe(true);
-    }
-  } finally {
-    await managerContext.close();
-  }
-}
 
 test('should recover real support messages, notifications and keep one socket across repeated reconnects', async ({
   browser,
@@ -64,7 +14,11 @@ test('should recover real support messages, notifications and keep one socket ac
   await page.setViewportSize(DESKTOP);
   const proxy = await attachRealWsProxy(page);
   await registerClient(page.request);
-  const ticketId = await createClientTicket(page.request, 'Проверка переподключения');
+  const ticketId = await createStandTicket(
+    page.request,
+    'Проверка переподключения',
+    'Начальное сообщение клиента',
+  );
 
   let messageFetches = 0;
   let unreadFetches = 0;
@@ -86,7 +40,7 @@ test('should recover real support messages, notifications and keep one socket ac
     await expect.poll(() => proxy.getStats().active).toBe(0);
 
     const text = `Ответ менеджера цикл ${cycle}`;
-    await managerReplyAndOptionallyClose(browser, ticketId, text, cycle === 3);
+    await managerPostStandMessage(browser, ticketId, text, { closeTicket: cycle === 3 });
 
     proxy.releaseHold();
     await expect.poll(() => proxy.getStats().ticketJoinAcks).toBeGreaterThan(beforeJoins);
@@ -132,11 +86,15 @@ test('should reconcile notification center on tab resume without reload', async 
 }) => {
   await page.setViewportSize(DESKTOP);
   await registerClient(page.request);
-  const ticketId = await createClientTicket(page.request, 'Проверка вкладки');
+  const ticketId = await createStandTicket(
+    page.request,
+    'Проверка вкладки',
+    'Начальное сообщение клиента',
+  );
   await page.goto(APP_ROUTES.NOTIFICATIONS);
   await expect(page.getByText('Пока нет уведомлений')).toBeVisible();
 
-  await managerReplyAndOptionallyClose(browser, ticketId, 'Ответ для неактивной вкладки');
+  await managerPostStandMessage(browser, ticketId, 'Ответ для неактивной вкладки');
 
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });

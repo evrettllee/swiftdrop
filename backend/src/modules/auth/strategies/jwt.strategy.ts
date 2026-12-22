@@ -6,7 +6,6 @@ import { Strategy } from 'passport-jwt';
 import { ENV_KEYS } from '@/config/env.constants';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
-import { UsersService } from '@/modules/users/services/users.service';
 import { AUTH_ERROR_MESSAGES, JWT_STRATEGY_NAME } from '../constants/access.constants';
 import { ACCESS_COOKIE_NAME, JWT_ALGORITHMS } from '../constants/tokens.constants';
 import { toAuthUser } from '../mappers/auth-user.mapper';
@@ -18,7 +17,6 @@ import { validateAccessTokenSession } from '../utils/session-validation';
 export class JwtStrategy extends PassportStrategy(Strategy, JWT_STRATEGY_NAME) {
   constructor(
     config: ConfigService,
-    private readonly usersService: UsersService,
     @Inject(DRIZZLE) private readonly db: Database,
   ) {
     super({
@@ -34,7 +32,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, JWT_STRATEGY_NAME) {
     request: AuthenticatedRequest,
     payload: IssuedAccessTokenPayload,
   ): Promise<AuthUser> {
-    const validated = await validateAccessTokenSession(this.db, this.usersService, payload);
+    const validated = await validateAccessTokenSession(this.db, payload);
 
     if (!validated) {
       throw new UnauthorizedException(AUTH_ERROR_MESSAGES.INVALID_SESSION);

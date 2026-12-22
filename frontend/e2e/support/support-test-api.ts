@@ -4,7 +4,7 @@ import {
   CSRF_HEADER_NAME,
   CSRF_HEADER_VALUE,
 } from '../../src/shared/api/request-config';
-import { MANAGER_STORAGE_STATE_PATH } from './stand';
+import { withStandManagerContext } from './manager/stand-manager';
 
 export async function createStandTicket(
   request: APIRequestContext,
@@ -23,27 +23,34 @@ export async function managerPostStandMessages(
   browser: Browser,
   ticketId: number,
   texts: readonly string[],
+  options: { closeTicket?: boolean } = {},
 ): Promise<void> {
-  const ctx = await browser.newContext({ storageState: MANAGER_STORAGE_STATE_PATH });
-  try {
+  await withStandManagerContext(browser, async (request) => {
     for (const text of texts) {
-      const res = await ctx.request.post(
+      const res = await request.post(
         `${API_BASE_PATH}/manager/support/tickets/${ticketId}/messages`,
         { headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE }, data: { text } },
       );
       expect(res.ok(), await res.text()).toBe(true);
     }
-  } finally {
-    await ctx.close();
-  }
+
+    if (options.closeTicket) {
+      const closed = await request.post(
+        `${API_BASE_PATH}/manager/support/tickets/${ticketId}/close`,
+        { headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE } },
+      );
+      expect(closed.ok(), await closed.text()).toBe(true);
+    }
+  });
 }
 
 export async function managerPostStandMessage(
   browser: Browser,
   ticketId: number,
   text: string,
+  options: { closeTicket?: boolean } = {},
 ): Promise<void> {
-  await managerPostStandMessages(browser, ticketId, [text]);
+  await managerPostStandMessages(browser, ticketId, [text], options);
 }
 
 export function createDeferred<T>(): {

@@ -1,4 +1,5 @@
-import { type Browser, expect, type Page } from '@playwright/test';
+import { type APIRequestContext, type Browser, expect, type Page } from '@playwright/test';
+import { AUTH_API_PATHS } from '../../../src/shared/api/endpoints/auth';
 import { ORDER_STATUS } from '../../../src/shared/api/endpoints/order';
 import {
   API_BASE_PATH,
@@ -6,12 +7,34 @@ import {
   CSRF_HEADER_VALUE,
 } from '../../../src/shared/api/request-config';
 import { MANAGER_ORDERS_API_PATHS } from '../../../src/shared/staff-api/manager-orders';
-import { MANAGER_STORAGE_STATE_PATH } from '../stand';
+import { paceStandLogin } from '../admin/admin-pace';
+import { MANAGER_STORAGE_STATE_PATH, STAND, STAND_FRONTEND_URL } from '../stand';
 
 const MODERATION_CONFIRM_PATH = (orderId: number) =>
   `${API_BASE_PATH}${MANAGER_ORDERS_API_PATHS.ORDERS}/${orderId}/confirm`;
 const SEARCH_HEADING = 'Ищем курьера';
 const MODERATION_HEADING = 'Заказ оплачен и ожидает подтверждения менеджером.';
+
+export async function withStandManagerContext<T>(
+  browser: Browser,
+  work: (request: APIRequestContext) => Promise<T>,
+): Promise<T> {
+  const context = await browser.newContext({ baseURL: STAND_FRONTEND_URL });
+
+  try {
+    await paceStandLogin();
+    const login = await context.request.post(`${API_BASE_PATH}${AUTH_API_PATHS.LOGIN}`, {
+      headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
+      data: { email: STAND.MANAGER_EMAIL, password: STAND.MANAGER_PASSWORD },
+    });
+
+    expect(login.ok(), await login.text()).toBe(true);
+
+    return await work(context.request);
+  } finally {
+    await context.close();
+  }
+}
 
 export async function confirmStandOrder(browser: Browser, orderId: number): Promise<void> {
   const context = await browser.newContext({ storageState: MANAGER_STORAGE_STATE_PATH });

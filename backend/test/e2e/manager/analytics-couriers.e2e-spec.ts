@@ -45,6 +45,7 @@ describe('Manager analytics of couriers (e2e)', () => {
         {
           courierId: couriers.first,
           name: 'Дмитрий Соколов',
+          avatarUrl: null,
           vehicleType: 'car',
           delivered: 2,
           onTimePct: 50,
@@ -57,6 +58,7 @@ describe('Manager analytics of couriers (e2e)', () => {
         {
           courierId: couriers.second,
           name: 'Олег Новик',
+          avatarUrl: null,
           vehicleType: null,
           delivered: 0,
           onTimePct: null,
