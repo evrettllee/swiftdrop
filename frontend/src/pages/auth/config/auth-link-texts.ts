@@ -2,51 +2,43 @@ import { OAUTH_LINK_ERROR_CODES } from '@/shared/api';
 import { OAUTH_PROVIDER, type OAuthProvider } from '../api/oauth-link-api';
 
 export const OTP_CODE_LENGTH = 6;
-export const OTP_RESEND_COOLDOWN_SECONDS = 60;
+export const OTP_COOLDOWN_TICK_MS = 1000;
 
 export const PROVIDER_NAMES: Record<OAuthProvider, string> = {
   [OAUTH_PROVIDER.GOOGLE]: 'Google',
   [OAUTH_PROVIDER.YANDEX]: 'Яндекс',
 };
 
-export const PROVIDER_GENITIVE_NAMES: Record<OAuthProvider, string> = {
-  [OAUTH_PROVIDER.GOOGLE]: 'Google',
-  [OAUTH_PROVIDER.YANDEX]: 'Яндекса',
-};
-
 export const AUTH_LINK_TEXTS = {
-  BACK_HOME: 'На главную',
-  LOADING: 'Проверяем запрос на подключение…',
-  CONNECT_HEADING: (provider: OAuthProvider): string => `Подключение ${PROVIDER_NAMES[provider]}`,
-  CONSENT_DESCRIPTION:
-    'У вас уже есть аккаунт SwiftDrop с этим email. Подключите Google, чтобы в дальнейшем входить без пароля.',
-  SUBMIT_CONNECT: 'Подключить и войти',
-  SUBMITTING_CONNECT: 'Подключаем…',
-  RETURN_TO_LOGIN: 'Вернуться ко входу',
-  CANCELLING: 'Возвращаем…',
-  OTP_HEADING: (provider: OAuthProvider): string =>
-    `Подключение ${PROVIDER_GENITIVE_NAMES[provider]}`,
-  OTP_DESCRIPTION: 'Для подключения отправим код подтверждения на вашу электронную почту.',
-  OTP_SENT_DESCRIPTION: 'Код подтверждения отправлен на вашу электронную почту.',
+  LOADING: 'Проверяем запрос на вход…',
+  CONFIRM_SIGN_IN_HEADING: 'Подтвердите вход',
+  OTP_SENT_DESCRIPTION: (maskedEmail: string): string =>
+    `Мы отправили код подтверждения на ${maskedEmail}.`,
+  PROVIDER_FUTURE_SIGN_IN: (provider: OAuthProvider): string =>
+    `После подтверждения вы сможете входить в аккаунт через ${PROVIDER_NAMES[provider]}.`,
+  OTP_DELIVERY_FAILED: 'Не удалось отправить код подтверждения, попробуйте позже.',
+  OTP_NOT_SENT: 'Код подтверждения не был отправлен. Нажмите кнопку ниже, чтобы запросить код.',
   OTP_CODE_LABEL: 'Код подтверждения',
   OTP_CODE_HINT: 'Введите 6-значный код из письма.',
+  SUBMIT_SIGN_IN: 'Войти',
+  SUBMITTING_SIGN_IN: 'Входим…',
   OTP_SEND: 'Отправить код',
   OTP_SENDING: 'Отправляем код…',
-  OTP_RESEND: 'Отправить повторно',
+  OTP_RESEND: 'Отправить код повторно',
   OTP_RESEND_WAIT: (seconds: number): string => `Отправить повторно через ${seconds} с`,
+  RETURN_TO_LOGIN: 'Вернуться ко входу',
+  CANCELLING: 'Возвращаем…',
   VERIFY_EMAIL_HEADING: 'Подтвердите электронную почту',
   VERIFY_EMAIL_DESCRIPTION: (provider: OAuthProvider): string =>
     `Войдите в SwiftDrop прежним способом и подтвердите почту в профиле. Затем подключите ${PROVIDER_NAMES[provider]}.`,
   EXPIRED_HEADING: 'Время подтверждения истекло',
-  EXPIRED_DESCRIPTION: 'Повторите вход через выбранный сервис.',
   GENERIC_ERROR: 'Не удалось выполнить операцию. Попробуйте ещё раз.',
 } as const;
 
 export const AUTH_LINK_ERROR_MESSAGES: Record<string, string> = {
   [OAUTH_LINK_ERROR_CODES.PENDING_NOT_FOUND]:
     'Запрос на подключение не найден. Повторите вход через выбранный сервис.',
-  [OAUTH_LINK_ERROR_CODES.PENDING_EXPIRED]:
-    'Время подтверждения истекло. Повторите вход через выбранный сервис.',
+  [OAUTH_LINK_ERROR_CODES.PENDING_EXPIRED]: 'Повторите вход через выбранный сервис.',
   [OAUTH_LINK_ERROR_CODES.OTP_REQUIRED]:
     'Сначала запросите код подтверждения на электронную почту.',
   [OAUTH_LINK_ERROR_CODES.INVALID_OTP]:

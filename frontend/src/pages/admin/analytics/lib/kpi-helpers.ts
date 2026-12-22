@@ -105,7 +105,8 @@ export function buildPctKpi(
   return {
     key,
     label,
-    value: pct === null ? TEXTS.NO_DATA : `${pct}%`,
+    value: pct === null ? TEXTS.EMPTY_KPI : `${pct}%`,
+    valueLabel: pct === null ? TEXTS.NO_DATA : undefined,
     change: numericDeltaChange(pct, prevPct, higherIsBetter, prefix, (prev) => `${prev}%`),
   };
 }
@@ -123,7 +124,8 @@ export function buildMeasuredKpi(
   return {
     key,
     label,
-    value: value === null ? TEXTS.NO_DATA : formatValue(value),
+    value: value === null ? TEXTS.EMPTY_KPI : formatValue(value),
+    valueLabel: value === null ? TEXTS.NO_DATA : undefined,
     change: numericDeltaChange(value, previous, higherIsBetter, prefix, formatPrev),
   };
 }

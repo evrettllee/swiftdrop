@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { LIST_COLLECTION } from '@/shared/config';
 import { useCollectionListParams, usePageBoundsClamp } from '@/shared/lib/list-params';
-import { SOCKET_EVENTS, type TypedSocketEvent, useSocketEventBatch } from '@/shared/realtime';
+import {
+  SOCKET_EVENTS,
+  type TypedSocketEvent,
+  useSocketEventBatch,
+  useSocketReconnect,
+} from '@/shared/realtime';
 import { type CouriersMapQuery, isSearchUsable } from '@/shared/staff-api';
 import { MAP_PARAMS_CONFIG } from '../config/map-params';
 import { compareCouriers, type LiveCourier, pointOf, statesOf } from '../lib/courier-state';
@@ -14,6 +19,22 @@ const LIVE_EVENTS: readonly TypedSocketEvent[] = [
   SOCKET_EVENTS.STAFF_COURIER,
   SOCKET_EVENTS.STAFF_ORDER,
 ];
+
+function buildMapQuery(
+  state: ReturnType<
+    typeof useCollectionListParams<typeof MAP_PARAMS_CONFIG.defaults>
+  >['values']['state'],
+  vehicleType: ReturnType<
+    typeof useCollectionListParams<typeof MAP_PARAMS_CONFIG.defaults>
+  >['values']['vehicleType'],
+  q: string | null,
+): CouriersMapQuery {
+  return {
+    states: statesOf(state),
+    vehicleTypes: vehicleType.length === 0 ? null : vehicleType,
+    search: q !== null && isSearchUsable(q) ? q : null,
+  };
+}
 
 function useSelectionAndBounds(
   params: ReturnType<typeof useCollectionListParams<typeof MAP_PARAMS_CONFIG.defaults>>,
@@ -53,14 +74,9 @@ function useSelectionAndBounds(
 export function useManagerMap() {
   const params = useCollectionListParams(MAP_PARAMS_CONFIG, LIST_COLLECTION.MANAGER_COURIERS);
   const { state, vehicleType, q, sort, page, limit } = params.values;
-  const search = q !== null && isSearchUsable(q) ? q : null;
   const query = useMemo<CouriersMapQuery>(
-    () => ({
-      states: statesOf(state),
-      vehicleTypes: vehicleType.length === 0 ? null : vehicleType,
-      search,
-    }),
-    [state, vehicleType, search],
+    () => buildMapQuery(state, vehicleType, q),
+    [state, vehicleType, q],
   );
   const listInput = useMemo(() => ({ ...query, sort, page, limit }), [query, sort, page, limit]);
   const map = useCouriersMap(query);
@@ -71,9 +87,10 @@ export function useManagerMap() {
   }, [map, list]);
 
   useSocketEventBatch(LIVE_EVENTS, reloadAll);
+  useSocketReconnect(reloadAll);
   const live = useLiveCouriers(map.answer, list.answer, state);
   const shown = useMemo(() => [...live.shown].sort(compareCouriers), [live.shown]);
-  const { listTotal, selectedId, selected, select } = useSelectionAndBounds(
+  const { selectedId, selected, select } = useSelectionAndBounds(
     params,
     map,
     list,
@@ -84,7 +101,7 @@ export function useManagerMap() {
   return {
     ...live,
     shown,
-    listTotal,
+    listTotal: list.answer?.data?.total ?? 0,
     params,
     query,
     committedCount: live.chips?.find((chip) => chip.filter === state)?.count ?? null,

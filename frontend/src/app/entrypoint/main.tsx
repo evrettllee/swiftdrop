@@ -10,11 +10,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { router } from '../routes/router';
-import { bindCourierSessionCleanup } from './courier-session';
+import { bindAuthSyncToSession } from './auth-sync-session';
 import { bindFeedCachesToSession } from './feed-cache-session';
 import { bindNotificationsToSession } from './notification-session';
 import { bindOrderDraftToSession } from './order-draft-session';
-import { bindPostDeliveryPromptToSession } from './post-delivery-prompt-session';
 import { bindSessionRotationCleanup } from './session-rotation-session';
 import { bindToastToSession } from './toast-session';
 import { bindUserSettingsToSession } from './user-settings-session';
@@ -24,14 +23,13 @@ import '../styles/index.css';
 
 initTheme();
 // Before the session check, so no change of the session is missed.
-bindCourierSessionCleanup();
 bindOrderDraftToSession();
 bindFeedCachesToSession();
 bindUserSettingsToSession();
 bindNotificationsToSession();
 bindToastToSession();
-bindPostDeliveryPromptToSession();
 bindSessionRotationCleanup();
+bindAuthSyncToSession();
 void useAuthStore.getState().initialize();
 
 createRoot(document.getElementById('root')!).render(

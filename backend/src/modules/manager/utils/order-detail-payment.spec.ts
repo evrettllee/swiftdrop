@@ -1,4 +1,6 @@
 import { ORDER_STATUS_VALUES, type OrderStatus } from '@/common/enums/order-status.enum';
+import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
+import type { SettledPaymentRow } from './manager-order-related-queries';
 import { isConfirmPaymentBlocked, toPayment } from './order-detail-payment';
 
 const AT = new Date('2026-10-29T10:00:00.000Z');
@@ -70,11 +72,11 @@ describe('toPayment', () => {
   });
 
   it('should ignore excess payment review flags when settledPaymentId points to a valid primary payment', () => {
-    const rows = [
-      { paymentId: 1, status: 'paid', paidAt: AT, refundedAt: null, ...BASE_PAYMENT },
+    const rows: readonly SettledPaymentRow[] = [
+      { paymentId: 1, status: PAYMENT_STATUS.PAID, paidAt: AT, refundedAt: null, ...BASE_PAYMENT },
       {
         paymentId: 2,
-        status: 'paid',
+        status: PAYMENT_STATUS.PAID,
         paidAt: LATER,
         refundedAt: null,
         refundStatus: 'failed',

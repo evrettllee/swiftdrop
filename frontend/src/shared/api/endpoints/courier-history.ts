@@ -49,7 +49,6 @@ const pointSchema = z.object({
   city: z.string(),
   street: z.string(),
   house: z.string(),
-  apartment: z.string().nullable(),
   latitude: z.number(),
   longitude: z.number(),
 });

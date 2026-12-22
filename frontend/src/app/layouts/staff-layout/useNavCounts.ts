@@ -5,6 +5,7 @@ import {
   type TypedSocketEvent,
   useConnectionStatus,
   useSocketEventBatch,
+  useSocketReconnect,
 } from '@/shared/realtime';
 import { getManagerOrderCounts, getSupportCounts, orderCountsStore } from '@/shared/staff-api';
 import type { NavCounts } from './navigation';
@@ -48,6 +49,12 @@ function useAttentionCount(): number {
   }, [isConnected, load]);
 
   useSocketEventBatch(ORDER_EVENTS, () => {
+    if (!orderCountsStore.hasOrderCountsOwner()) {
+      load();
+    }
+  });
+
+  useSocketReconnect(() => {
     if (!orderCountsStore.hasOrderCountsOwner()) {
       load();
     }

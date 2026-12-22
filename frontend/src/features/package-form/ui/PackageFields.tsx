@@ -1,12 +1,17 @@
-import { PACKAGE_VALUE_MAX_LENGTH } from '@/shared/config';
-import { Checkbox } from '@/shared/ui/checkbox';
+import { CheckIcon, WineIcon } from '@phosphor-icons/react';
+import { useId } from 'react';
+import {
+  COLOR_TRANSITION_CLASS,
+  ICON_SIZE,
+  ICON_WEIGHT,
+  PACKAGE_VALUE_MAX_LENGTH,
+} from '@/shared/config';
+import { joinClassNames } from '@/shared/lib/class-names';
 import { Input } from '@/shared/ui/input';
 import { PACKAGE_DIMENSIONS, PACKAGE_FIELD } from '../config/package';
 import { PACKAGE_TEXTS } from '../config/texts';
 import type { PackageForm } from '../model/usePackageForm';
 
-// `stacked`: the weight above the three sizes (the calculator of the landing).
-// `row`: on the desktop the weight and the sizes in one row of four (the order form).
 type PackageFieldsLayout = 'stacked' | 'row';
 
 const GRID_CLASSES: Record<PackageFieldsLayout, string> = {
@@ -19,6 +24,22 @@ const WEIGHT_CLASSES: Record<PackageFieldsLayout, string> = {
   row: 'col-span-3 lg:col-span-1',
 };
 
+const FRAGILE_TILE_CLASS = joinClassNames(
+  'flex w-full cursor-pointer items-center gap-3 rounded-md border border-border bg-surface p-3 text-start',
+  'hover:bg-surface-muted',
+  'has-[:checked]:border-accent has-[:checked]:bg-selected',
+  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
+  'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
+  COLOR_TRANSITION_CLASS,
+);
+
+const FRAGILE_CHECKBOX_CLASS = joinClassNames(
+  'flex size-5 shrink-0 items-center justify-center rounded-sm border border-fg-muted bg-surface text-on-primary',
+  '[&>svg]:hidden peer-checked:[&>svg]:block peer-checked:border-primary peer-checked:bg-primary',
+  'peer-disabled:border-border peer-disabled:bg-field',
+  COLOR_TRANSITION_CLASS,
+);
+
 type PackageFieldsProps = {
   form: PackageForm;
   layout?: PackageFieldsLayout;
@@ -30,6 +51,8 @@ function Unit({ children }: { children: string }) {
 
 export function PackageFields({ form, layout = 'stacked' }: PackageFieldsProps) {
   const { field, checkbox } = form;
+  const fragileId = useId();
+  const fragileDescriptionId = `${fragileId}-description`;
 
   return (
     <div className="flex flex-col gap-4">
@@ -56,7 +79,30 @@ export function PackageFields({ form, layout = 'stacked' }: PackageFieldsProps) 
           />
         ))}
       </div>
-      <Checkbox label={PACKAGE_TEXTS.FRAGILE} {...checkbox(PACKAGE_FIELD.FRAGILE)} />
+      <label htmlFor={fragileId} className={FRAGILE_TILE_CLASS}>
+        <input
+          id={fragileId}
+          type="checkbox"
+          aria-describedby={fragileDescriptionId}
+          className="peer sr-only"
+          {...checkbox(PACKAGE_FIELD.FRAGILE)}
+        />
+        <WineIcon
+          size={ICON_SIZE.MEDIUM}
+          weight={ICON_WEIGHT}
+          aria-hidden="true"
+          className="shrink-0 text-fg-secondary peer-checked:text-accent"
+        />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-body font-semibold text-fg">{PACKAGE_TEXTS.FRAGILE}</span>
+          <span id={fragileDescriptionId} className="text-small text-fg-secondary">
+            {PACKAGE_TEXTS.FRAGILE_DESCRIPTION}
+          </span>
+        </span>
+        <span aria-hidden="true" className={FRAGILE_CHECKBOX_CLASS}>
+          <CheckIcon size={ICON_SIZE.SMALL} weight={ICON_WEIGHT} />
+        </span>
+      </label>
     </div>
   );
 }

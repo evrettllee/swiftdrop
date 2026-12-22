@@ -60,6 +60,15 @@ test('should disconnect OAuth provider via OTP even when client has a password',
   await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
   await dialog.getByRole('button', { name: SIGN_IN_METHODS_TEXTS.OTP_SEND_BUTTON }).click();
   await expect(dialog.getByText(SIGN_IN_METHODS_TEXTS.OTP_SENT_INTRO(STUB_EMAIL))).toBeVisible();
+  const introBox = await dialog
+    .getByText(SIGN_IN_METHODS_TEXTS.OTP_SENT_INTRO(STUB_EMAIL))
+    .boundingBox();
+  const resendBox = await dialog.getByRole('button', { name: 'Отправить повторно' }).boundingBox();
+  expect(
+    Math.abs(
+      (introBox?.x ?? 0) + (introBox?.width ?? 0) - ((resendBox?.x ?? 0) + (resendBox?.width ?? 0)),
+    ),
+  ).toBeLessThanOrEqual(2);
   await dialog.locator('input[inputmode="numeric"]').first().fill('123456');
   await dialog
     .getByRole('button', { name: SIGN_IN_METHODS_TEXTS.DISCONNECT_CONFIRM_BUTTON })

@@ -28,6 +28,8 @@ export const REFRESH_REUSE_GRACE_MS = REFRESH_REUSE_GRACE_SECONDS * MS_PER_SECON
 
 export const TOKEN_HASH_ALGORITHM = 'sha256';
 export const TOKEN_HASH_ENCODING = 'hex';
+export const JWT_ALGORITHM = 'HS256' as const;
+export const JWT_ALGORITHMS = [JWT_ALGORITHM] as const;
 
 // Cookies
 export const ACCESS_COOKIE_NAME = 'access_token';

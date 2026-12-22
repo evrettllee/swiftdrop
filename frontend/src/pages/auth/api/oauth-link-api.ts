@@ -10,7 +10,6 @@ export const OAUTH_PROVIDER = {
 export type OAuthProvider = (typeof OAUTH_PROVIDER)[keyof typeof OAUTH_PROVIDER];
 
 export const OAUTH_LINK_CONFIRMATION_METHOD = {
-  CONSENT: 'consent',
   OTP: 'otp',
   VERIFY_EMAIL_FIRST: 'verify_email_first',
 } as const;
@@ -18,19 +17,27 @@ export const OAUTH_LINK_CONFIRMATION_METHOD = {
 export const pendingOAuthLinkSchema = z.object({
   provider: z.enum([OAUTH_PROVIDER.GOOGLE, OAUTH_PROVIDER.YANDEX]),
   confirmationMethod: z.enum([
-    OAUTH_LINK_CONFIRMATION_METHOD.CONSENT,
     OAUTH_LINK_CONFIRMATION_METHOD.OTP,
     OAUTH_LINK_CONFIRMATION_METHOD.VERIFY_EMAIL_FIRST,
   ]),
+  maskedEmail: z.string().min(1),
   expiresAt: dateSchema,
+  otpSent: z.boolean(),
+  otpSentAt: dateSchema.nullable(),
+  resendAvailableAt: dateSchema.nullable(),
+  otpDeliveryFailed: z.boolean(),
 });
 
 export type PendingOAuthLink = z.infer<typeof pendingOAuthLinkSchema>;
 
-const otpRequestResponseSchema = z.object({
+export const otpRequestResponseSchema = z.object({
   message: z.string(),
   expiresAt: dateSchema,
+  otpSentAt: dateSchema,
+  resendAvailableAt: dateSchema,
 });
+
+export type OAuthLinkOtpResponse = z.infer<typeof otpRequestResponseSchema>;
 
 export async function getPendingOAuthLink(options: HttpOptions = {}): Promise<PendingOAuthLink> {
   return pendingOAuthLinkSchema.parse(
@@ -38,18 +45,10 @@ export async function getPendingOAuthLink(options: HttpOptions = {}): Promise<Pe
   );
 }
 
-export async function confirmOAuthLinkConsent(): Promise<AuthUser> {
-  const response = authResponseSchema.parse(
-    await http.post(AUTH_API_PATHS.OAUTH_LINK_CONSENT, undefined, { skipAuthRetry: true }),
-  );
-  return response.user;
-}
-
-export async function requestOAuthLinkOtp(): Promise<Date> {
-  const response = otpRequestResponseSchema.parse(
+export async function requestOAuthLinkOtp(): Promise<OAuthLinkOtpResponse> {
+  return otpRequestResponseSchema.parse(
     await http.post(AUTH_API_PATHS.OAUTH_LINK_OTP_REQUEST, undefined, { skipAuthRetry: true }),
   );
-  return response.expiresAt;
 }
 
 export async function confirmOAuthLinkOtp(code: string): Promise<AuthUser> {

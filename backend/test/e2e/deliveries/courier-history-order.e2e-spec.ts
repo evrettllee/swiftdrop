@@ -62,17 +62,18 @@ describe('Finished order of the courier (e2e)', () => {
     await app.close();
   });
 
-  it('should return the delivered order with the stages of the courier only', async () => {
+  it('should return the delivered order with the stages of the courier only and omit apartment', async () => {
     await finish(orderId, courierId, ORDER_STATUS.DELIVERED);
 
     const response = await get(historyOrderPath(orderId)).expect(HttpStatus.OK);
+    const { apartment: _deliveryApartment, ...expectedDelivery } = VALID_ORDER.delivery;
 
     expect(response.body).toEqual({
       orderId,
       status: ORDER_STATUS.DELIVERED,
       finishedAt: expect.any(String),
-      pickup: { ...VALID_ORDER.pickup, apartment: null },
-      delivery: VALID_ORDER.delivery,
+      pickup: VALID_ORDER.pickup,
+      delivery: expectedDelivery,
       parcel: SMALL_PACKAGE,
       distanceKm: ROUTE.distanceKm,
       history: [...COURIER_STAGES, ORDER_STATUS.DELIVERED].map((status) => ({
@@ -81,6 +82,8 @@ describe('Finished order of the courier (e2e)', () => {
       })),
       supportTicket: null,
     });
+    expect('apartment' in response.body.pickup).toBe(false);
+    expect('apartment' in response.body.delivery).toBe(false);
   });
 
   it('should tell nobody of the people of the order', async () => {

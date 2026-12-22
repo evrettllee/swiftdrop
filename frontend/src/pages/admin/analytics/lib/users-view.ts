@@ -43,7 +43,8 @@ function buildUsersKpis(data: UsersAnalytics, isWeekPreset: boolean): readonly K
     {
       key: 'repeatClients',
       label: USERS_TEXTS.KPI_REPEAT_CLIENTS,
-      value: repeatPct === null ? TEXTS.NO_DATA : `${repeatPct}%`,
+      value: repeatPct === null ? TEXTS.EMPTY_KPI : `${repeatPct}%`,
+      valueLabel: repeatPct === null ? TEXTS.NO_DATA : undefined,
       change: numericDeltaChange(repeatPct, prevRepeatPct, true, null, (prev) => `${prev}%`),
     },
     {

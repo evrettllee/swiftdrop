@@ -138,7 +138,9 @@ export {
   type HttpOptions,
   refreshSessionOrExpire,
   sendOk,
+  setHttpSessionGuard,
   setSessionExpiredHandler,
+  withRefreshLock,
 } from './http';
 export * from './request-config';
 export { isTransientStatus } from './transient-status';

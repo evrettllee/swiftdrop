@@ -15,11 +15,14 @@ import { APP_ROUTES } from '@/shared/routes';
 import { ToastViewport } from '@/shared/ui/toast';
 import { AccountShell } from '../account-shell/AccountShell';
 import { useSupportReplyToast } from '../account-shell/useSupportReplyToast';
+import { bindCourierSessionCleanup } from '../../entrypoint/courier-session';
 import { CourierStatusIndicator } from './CourierStatusIndicator';
 import { COURIER_BOTTOM_NAV_ITEMS, COURIER_LAYOUT_TEXTS, COURIER_NAV_ITEMS } from './navigation';
 import { useActiveOrderRoom } from './useActiveOrderRoom';
 import { useActiveOrderSender } from './useActiveOrderSender';
 import { useCourierAutoOfflineSync } from './useCourierAutoOfflineSync';
+
+bindCourierSessionCleanup();
 
 export function CourierLayout() {
   useAppSocket();

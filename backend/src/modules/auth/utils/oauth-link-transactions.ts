@@ -16,15 +16,28 @@ import type { NotificationsService } from '@/modules/notifications/services/noti
 import type { PublishedNotification } from '@/modules/notifications/types/notifications.types';
 import { buildOAuthSecurityNotificationInput } from '@/modules/notifications/utils/security-notification';
 import type { UserWithRole } from '@/modules/users/types/users.types';
-import { OAUTH_LINK_ERROR_CODES, OAUTH_LINK_MESSAGES } from '../constants/oauth-link.constants';
-import { isInvitedStaff } from './invited-staff';
 import {
-  assertValidPendingLinkRow,
-  buildLinkUnauthorized,
-  type ParsedPendingCookie,
-} from './oauth-link-cookie';
+  isActiveOAuthLinkMethod,
+  OAUTH_LINK_ERROR_CODES,
+  OAUTH_LINK_MESSAGES,
+} from '../constants/oauth-link.constants';
+import { isInvitedStaff } from './invited-staff';
+import { assertValidPendingLinkRow, type ParsedPendingCookie } from './oauth-link-cookie';
 
 export type OAuthLinkRequestRow = typeof oauthLinkRequests.$inferSelect;
+
+export async function lockOAuthLinkRequestById(
+  tx: Transaction,
+  linkRequestId: number,
+): Promise<OAuthLinkRequestRow | null> {
+  const [row] = await tx
+    .select()
+    .from(oauthLinkRequests)
+    .where(eq(oauthLinkRequests.linkRequestId, linkRequestId))
+    .limit(SINGLE_ROW_LIMIT)
+    .for(ROW_LOCK_UPDATE);
+  return row ?? null;
+}
 
 export async function lockOAuthLinkRequestByTokenHash(
   tx: Transaction,
@@ -66,27 +79,34 @@ export function assertClientEligibleForOAuthLink(user: UserWithRole | null): Use
   return user;
 }
 
+export type LockedLinkAndUser =
+  | { ok: true; row: OAuthLinkRequestRow; user: UserWithRole }
+  | { ok: false; code: string; message: string };
+
 export async function lockActiveLinkAndUserInTx(
   tx: Transaction,
   creds: ParsedPendingCookie,
   lockUser: (userId: number, tx: Transaction) => Promise<UserWithRole | null>,
-): Promise<{ row: OAuthLinkRequestRow; user: UserWithRole }> {
+): Promise<LockedLinkAndUser> {
   const row = assertValidPendingLinkRow(
     await lockOAuthLinkRequestByTokenHash(tx, creds.tokenHash),
     creds.browserBindingHash,
   );
-  const user = assertClientEligibleForOAuthLink(await lockUser(row.userId, tx));
-  if (user.email !== row.sourceEmail) {
+  const consumeExpired = async (): Promise<LockedLinkAndUser> => {
     await tx
       .update(oauthLinkRequests)
       .set({ consumedAt: new Date() })
       .where(eq(oauthLinkRequests.linkRequestId, row.linkRequestId));
-    throw buildLinkUnauthorized(
-      OAUTH_LINK_ERROR_CODES.PENDING_EXPIRED,
-      OAUTH_LINK_MESSAGES.PENDING_EXPIRED,
-    );
-  }
-  return { row, user };
+    return {
+      ok: false,
+      code: OAUTH_LINK_ERROR_CODES.PENDING_EXPIRED,
+      message: OAUTH_LINK_MESSAGES.PENDING_EXPIRED,
+    };
+  };
+  if (!isActiveOAuthLinkMethod(row.confirmationMethod)) return consumeExpired();
+  const user = assertClientEligibleForOAuthLink(await lockUser(row.userId, tx));
+  if (user.email !== row.sourceEmail) return consumeExpired();
+  return { ok: true, row, user };
 }
 
 export async function insertOAuthAccountAndNotifyInTx(

@@ -17,7 +17,7 @@ export function OrdersPage() {
   const nowMs = useMinuteNow();
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const [reviewOrderId, setReviewOrderId] = useState<number | null>(null);
-  const [isReminderDismissed, setIsReminderDismissed] = useState(false);
+  const [dismissedAggregateRevision, setDismissedAggregateRevision] = useState<number | null>(null);
 
   const hasFilters = query.unrated || query.q !== null || query.from !== null || query.to !== null;
   const hasNoOrders = !hasFilters && counts.all === 0;
@@ -53,8 +53,8 @@ export function OrdersPage() {
           orders={orders}
           now={now}
           empty={empty}
-          isReminderDismissed={isReminderDismissed}
-          onDismissReminder={() => setIsReminderDismissed(true)}
+          dismissedAggregateRevision={dismissedAggregateRevision}
+          onDismissAggregate={setDismissedAggregateRevision}
           onRateOrder={setReviewOrderId}
         />
       )}

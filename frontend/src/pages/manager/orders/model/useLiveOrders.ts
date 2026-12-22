@@ -6,6 +6,7 @@ import {
   STAFF_ORDER_EVENT_KIND,
   type TypedSocketEvent,
   useSocketEventBatch,
+  useSocketReconnect,
 } from '@/shared/realtime';
 import { ORDERS_TAB, type OrdersTab } from '../config/list';
 import { isInTab } from './orders-view';
@@ -54,13 +55,15 @@ export function useLiveOrders({
     [],
   );
 
-  useSocketEventBatch(ORDER_EVENTS, () => {
+  const syncNow = () => {
     onCountsChange();
-
     if (isAuto) {
       onListChange();
     }
-  });
+  };
+
+  useSocketEventBatch(ORDER_EVENTS, syncNow);
+  useSocketReconnect(syncNow);
 
   const clearNew = useCallback(() => setNewOrders({ listKey, count: 0 }), [listKey]);
 

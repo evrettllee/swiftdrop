@@ -21,6 +21,7 @@ import {
   getAuth,
   postAuth,
   registerUser,
+  validRegistration,
 } from '@test/support/auth';
 import { resetTestData } from '@test/support/database';
 import { mailGatewayOf } from '@test/support/mail';
@@ -46,51 +47,48 @@ describe('OAuth linking security guards (e2e)', () => {
     mailGatewayOf(app).clearSentMails();
   });
 
-  afterAll(async () => {
-    await app.close();
-  });
+  afterAll(async () => app.close());
 
-  it('should enforce attempt limits, browser binding, cancellation, and expiration', async () => {
-    const reg = await registerUser(app);
+  async function seedVerifiedUser(email: string): Promise<number> {
+    const reg = await registerUser(app, { ...validRegistration, email });
     await db
       .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(eq(users.userId, reg.body.user.userId));
+    return reg.body.user.userId as number;
+  }
+
+  it('should enforce attempt limits, browser binding, cancellation, and expiration', async () => {
+    const email = 'sec.guards.attempts@example.com';
+    await seedVerifiedUser(email);
     const profile = buildOAuthProfile({
       provider: OAUTH_PROVIDER.YANDEX,
       providerUserId: 'yandex-sec-1',
+      email,
     });
     const pendingCookie = await issuePendingLinkCookie(oauthService, oauthLinkService, profile);
-
     await getAuth(app, AUTH_ROUTES.OAUTH_LINK_PENDING)
       .set(COOKIE_HEADER, `${pendingCookie.slice(0, -4)}zzzz`)
       .expect(HttpStatus.UNAUTHORIZED);
 
-    await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_REQUEST)
-      .set(COOKIE_HEADER, pendingCookie)
-      .expect(HttpStatus.OK);
-    const mail = mailGatewayOf(app).lastMailTo(reg.body.user.email);
-    const validOtp = extractOtpFromMail(mail!.text);
+    const validOtp = extractOtpFromMail(mailGatewayOf(app).lastMailTo(email)!.text);
     const wrongOtp = validOtp === '000000' ? '000001' : '000000';
-
     for (let i = 0; i < OAUTH_LINK_MAX_ATTEMPTS - 1; i += 1) {
       await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
         .set(COOKIE_HEADER, pendingCookie)
         .send({ code: wrongOtp })
         .expect(HttpStatus.BAD_REQUEST);
     }
-
-    const lockoutRes = await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
+    const lockout = await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
       .set(COOKIE_HEADER, pendingCookie)
       .send({ code: wrongOtp })
       .expect(HttpStatus.UNAUTHORIZED);
-    expect(lockoutRes.body.code).toBe(OAUTH_LINK_ERROR_CODES.TOO_MANY_ATTEMPTS);
-
-    const exhaustedRes = await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
+    expect(lockout.body.code).toBe(OAUTH_LINK_ERROR_CODES.TOO_MANY_ATTEMPTS);
+    const exhausted = await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
       .set(COOKIE_HEADER, pendingCookie)
       .send({ code: validOtp })
       .expect(HttpStatus.UNAUTHORIZED);
-    expect(exhaustedRes.body.code).toBe(OAUTH_LINK_ERROR_CODES.PENDING_NOT_FOUND);
+    expect(exhausted.body.code).toBe(OAUTH_LINK_ERROR_CODES.PENDING_NOT_FOUND);
 
     const secondCookie = await issuePendingLinkCookie(oauthService, oauthLinkService, profile);
     await postAuth(app, AUTH_ROUTES.OAUTH_LINK_CANCEL)
@@ -102,38 +100,37 @@ describe('OAuth linking security guards (e2e)', () => {
 
     const thirdCookie = await issuePendingLinkCookie(oauthService, oauthLinkService, profile);
     await db.update(oauthLinkRequests).set({ expiresAt: new Date(Date.now() - 60_000) });
-    const expiredRes = await getAuth(app, AUTH_ROUTES.OAUTH_LINK_PENDING)
+    const expired = await getAuth(app, AUTH_ROUTES.OAUTH_LINK_PENDING)
       .set(COOKIE_HEADER, thirdCookie)
       .expect(HttpStatus.UNAUTHORIZED);
-    expect(expiredRes.body.code).toBe(OAUTH_LINK_ERROR_CODES.PENDING_EXPIRED);
+    expect(expired.body.code).toBe(OAUTH_LINK_ERROR_CODES.PENDING_EXPIRED);
   });
 
-  it('should prevent concurrent confirmation, email change during pending link, and invited staff linking', async () => {
-    const reg = await registerUser(app);
-    await db
-      .update(users)
-      .set({ emailVerifiedAt: new Date() })
-      .where(eq(users.userId, reg.body.user.userId));
+  it('should prevent concurrent OTP confirmation, email change, and invited staff linking', async () => {
+    const email = 'sec.guards.concurrent@gmail.com';
+    const userId = await seedVerifiedUser(email);
     const profile = buildOAuthProfile({
       provider: OAUTH_PROVIDER.GOOGLE,
       providerUserId: 'google-conc-1',
+      email,
       emailVerified: true,
     });
     const pendingCookie = await issuePendingLinkCookie(oauthService, oauthLinkService, profile);
+    const validOtp = extractOtpFromMail(mailGatewayOf(app).lastMailTo(email)!.text);
 
     const [r1, r2] = await Promise.all([
-      postAuth(app, AUTH_ROUTES.OAUTH_LINK_CONSENT).set(COOKIE_HEADER, pendingCookie),
-      postAuth(app, AUTH_ROUTES.OAUTH_LINK_CONSENT).set(COOKIE_HEADER, pendingCookie),
+      postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
+        .set(COOKIE_HEADER, pendingCookie)
+        .send({ code: validOtp }),
+      postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
+        .set(COOKIE_HEADER, pendingCookie)
+        .send({ code: validOtp }),
     ]);
-
     const statuses = [r1.status, r2.status].sort((a, b) => a - b);
     expect(statuses[0]).toBe(HttpStatus.OK);
     expect([HttpStatus.UNAUTHORIZED, HttpStatus.CONFLICT]).toContain(statuses[1]);
     expect(await findLinks(db)).toHaveLength(1);
-    const notifs = await db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.userId, reg.body.user.userId));
+    const notifs = await db.select().from(notifications).where(eq(notifications.userId, userId));
     expect(
       notifs.filter((n) => n.eventType === NOTIFICATION_EVENT_TYPE.SECURITY_OAUTH_LINKED),
     ).toHaveLength(1);
@@ -141,15 +138,9 @@ describe('OAuth linking security guards (e2e)', () => {
     const emailChangeCookie = await issuePendingLinkCookie(
       oauthService,
       oauthLinkService,
-      buildOAuthProfile({
-        provider: OAUTH_PROVIDER.YANDEX,
-        providerUserId: 'yandex-chg-1',
-      }),
+      buildOAuthProfile({ provider: OAUTH_PROVIDER.YANDEX, providerUserId: 'y-chg-1', email }),
     );
-    await db
-      .update(users)
-      .set({ email: 'changed@example.com' })
-      .where(eq(users.userId, reg.body.user.userId));
+    await db.update(users).set({ email: 'changed@example.com' }).where(eq(users.userId, userId));
     await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_REQUEST)
       .set(COOKIE_HEADER, emailChangeCookie)
       .expect(HttpStatus.UNAUTHORIZED);

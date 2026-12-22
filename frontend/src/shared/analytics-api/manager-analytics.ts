@@ -88,12 +88,15 @@ export type AnalyticsHour = AnalyticsSummary['hours'][number];
 export const analyticsCourierSchema = z.object({
   courierId: z.number(),
   name: z.string(),
+  avatarUrl: z.string().nullable().default(null),
   vehicleType: z.enum(VEHICLE_TYPE).nullable(),
   delivered: z.number(),
   onTimePct: z.number().nullable(),
   avgDeliveryMin: z.number().nullable(),
   declinedOffers: z.number(),
   hoursOnline: z.number(),
+  ratingAverage: z.number().nullable().default(null),
+  ratingCount: z.number().default(0),
 });
 
 export type AnalyticsCourier = z.infer<typeof analyticsCourierSchema>;

@@ -4,7 +4,15 @@ import { courierRatingsCteSql } from '@/common/database/courier-ratings';
 import { ORDER_OFFER_STATUS } from '@/common/enums/order-offer-status.enum';
 import { displayNameSql } from '@/database/sql-expressions';
 import { sqlLiteral } from '@/database/sql-literal';
-import { courierProfiles, courierShifts, orderOffers, users, vehicles } from '@/database/schema';
+import {
+  courierProfiles,
+  courierShifts,
+  orderOffers,
+  roles,
+  userAvatars,
+  users,
+  vehicles,
+} from '@/database/schema';
 import {
   ANALYTICS_DECIMALS,
   ANALYTICS_OPEN_SHIFT_TAIL,
@@ -77,10 +85,16 @@ function courierRowsSql(range: AnalyticsRange): SQL {
       ${roundedSql(sql`done.avg_delivery`, ANALYTICS_DECIMALS.MINUTES)} as avg_delivery_min,
       coalesce(offers.declined, 0) as declined_offers,
       ${roundedSql(sql`coalesce(shifts.hours, 0)`, ANALYTICS_DECIMALS.HOURS_ONLINE)} as hours_online,
+      ${users.isBlocked} as is_blocked,
+      ${users.deletedAt} as deleted_at,
+      ${roles.name} as role_name,
+      ${userAvatars.updatedAt} as avatar_updated_at,
       ratings.rating_average as rating_average,
       coalesce(ratings.rating_count, 0)::int as rating_count
     from ${courierProfiles}
     inner join ${users} on ${users.userId} = ${courierProfiles.userId}
+    inner join ${roles} on ${roles.roleId} = ${users.roleId}
+    left join ${userAvatars} on ${userAvatars.userId} = ${users.userId}
     left join ${vehicles} on ${vehicles.courierProfileId} = ${courierProfiles.courierProfileId}
     left join done on done.courier_id = ${courierProfiles.courierProfileId}
     left join offers on offers.courier_id = ${courierProfiles.courierProfileId}
@@ -98,7 +112,9 @@ export function analyticsCouriersSql({ period, sort, page, limit }: AnalyticsCou
   select courier_id as "courierId", name, vehicle_type as "vehicleType", delivered,
     on_time_pct as "onTimePct", avg_delivery_min as "avgDeliveryMin",
     declined_offers as "declinedOffers", hours_online as "hoursOnline",
-    rating_average as "ratingAverage", rating_count as "ratingCount"
+    rating_average as "ratingAverage", rating_count as "ratingCount",
+    is_blocked as "isBlocked", deleted_at as "deletedAt",
+    role_name as "roleName", avatar_updated_at as "avatarUpdatedAt"
   from courier_rows
   order by ${SORT_COLUMNS[sort.key]} ${direction} nulls last, courier_id ${direction}
   limit ${limit} offset ${offset}`;

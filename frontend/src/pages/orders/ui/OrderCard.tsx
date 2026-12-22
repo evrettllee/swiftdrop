@@ -41,7 +41,7 @@ function OrderCardReviewRow({
   onRateOrder: (orderId: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-border pt-2">
+    <div className="flex items-center justify-end gap-3 border-t border-border pt-2">
       {hasReview ? (
         <span className="inline-flex items-center gap-1.5 text-small text-fg-secondary">
           <CheckCircleIcon
@@ -54,16 +54,9 @@ function OrderCardReviewRow({
         </span>
       ) : (
         <Button
-          variant="text"
-          size="compact"
-          icon={
-            <StarIcon
-              size={ICON_SIZE.SMALL}
-              weight={ICON_WEIGHT}
-              aria-hidden="true"
-              className="text-star"
-            />
-          }
+          variant="secondary"
+          className="w-full lg:w-auto"
+          icon={<StarIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
           onClick={() => onRateOrder(orderId)}
         >
           {ORDER_REVIEW_TEXTS.RATE_ACTION}

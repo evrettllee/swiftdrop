@@ -27,6 +27,26 @@ test('should scale distribution bars by max bucket and keep active share percent
   expect(view.kpis[3].value).toBe('14 из 37');
   expect(view.ordersPerClient[0]).toMatchObject({ barWidthPct: 100, sharePct: 62 });
   expect(view.ordersPerClient[1]).toMatchObject({ barWidthPct: 35, sharePct: 22 });
+
+  const emptyUsers = buildUsersTabView(
+    {
+      period: { from: '2026-11-06', to: '2026-11-12' },
+      kpis: {
+        newClients: { value: 0, previous: 0 },
+        activeClients: { value: 0, previous: 0 },
+        repeatClients: {
+          value: { repeat: 0, active: 0 },
+          previous: { repeat: 0, active: 0 },
+        },
+        couriersOnline: { onShift: 0, total: 0 },
+        averageDeliveriesPerCourier: { value: null, previous: null },
+      },
+      newClientsByDay: [],
+      ordersPerClient: { one: 0, two: 0, threeToFive: 0, sixPlus: 0 },
+    },
+    true,
+  );
+  expect(emptyUsers.kpis[2]).toMatchObject({ value: '—', valueLabel: 'Нет данных' });
 });
 
 test('should map support topics with v0.7.0 labels and format minsk mail failures in service view', () => {

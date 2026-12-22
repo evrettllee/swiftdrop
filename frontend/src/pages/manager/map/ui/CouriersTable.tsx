@@ -47,7 +47,6 @@ export function CouriersTable({
   onSort,
   onPage,
   onLimit,
-  onSelect,
   onShowOnMap,
 }: CouriersTableProps) {
   const footer = (
@@ -89,7 +88,6 @@ export function CouriersTable({
               courier={courier}
               now={now}
               isSelected={courier.courierId === selectedId}
-              onSelect={onSelect}
               onShowOnMap={onShowOnMap}
             />
           ))}

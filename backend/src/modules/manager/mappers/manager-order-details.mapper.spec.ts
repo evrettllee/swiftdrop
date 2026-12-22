@@ -43,7 +43,16 @@ describe('toManagerOrderDetails', () => {
   });
 
   it('should give no courier while the order has none', () => {
-    const order = { ...ROWS.order, courierId: null, courier: null, vehicle: null };
+    const emptyCourier = {
+      firstName: null,
+      lastName: null,
+      phone: null,
+      role: null,
+      isBlocked: null,
+      deletedAt: null,
+      avatarUpdatedAt: null,
+    };
+    const order = { ...ROWS.order, courierId: null, courier: emptyCourier, vehicle: null };
     expect(toManagerOrderDetails({ ...ROWS, order }).courier).toBeNull();
   });
 

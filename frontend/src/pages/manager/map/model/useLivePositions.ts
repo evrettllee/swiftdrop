@@ -11,12 +11,25 @@ export function useLivePositions(
   useEffect(() => {
     const stopLocation = onTypedSocketEvent(
       SOCKET_EVENTS.STAFF_COURIER_LOCATION,
-      ({ courierId, lat, lng }) => {
-        if (isLoaded(courierId)) {
-          setUpdates((previous) =>
-            new Map(previous).set(courierId, { lat, lng, seenAt: Date.now() }),
-          );
+      ({ courierId, lat, lng, at }) => {
+        if (!isLoaded(courierId)) {
+          return;
         }
+        const rawServerAt = at.getTime();
+        const serverAtMs = Number.isFinite(rawServerAt) ? rawServerAt : Date.now();
+        const receivedNow = Date.now();
+        setUpdates((previous) => {
+          const existing = previous.get(courierId);
+          if (existing !== undefined && serverAtMs <= existing.serverAtMs) {
+            return previous;
+          }
+          return new Map(previous).set(courierId, {
+            lat,
+            lng,
+            serverAtMs,
+            seenAt: receivedNow,
+          });
+        });
       },
     );
     const stopShift = onTypedSocketEvent(SOCKET_EVENTS.STAFF_COURIER, ({ courierId, kind }) => {
@@ -25,10 +38,8 @@ export function useLivePositions(
           if (!previous.has(courierId)) {
             return previous;
           }
-
           const next = new Map(previous);
           next.delete(courierId);
-
           return next;
         });
       }

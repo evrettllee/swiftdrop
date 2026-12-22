@@ -86,7 +86,8 @@ test('should open the order from its card with the route, the stages and the par
   await expect(page.getByText(/Завершён 12 октября 2026/)).toBeVisible();
   const route = section(HISTORY_ORDER_TEXTS.SECTION_ROUTE);
   await expect(route).toContainText('улица Свердлова, 13а, Минск');
-  await expect(route).toContainText('проспект Притыцкого, 83, кв. 47, Минск');
+  await expect(route).toContainText('проспект Притыцкого, 83, Минск');
+  await expect(route).not.toContainText('кв. 47');
   const steps = section(HISTORY_ORDER_TEXTS.SECTION_PROGRESS).getByRole('listitem');
   await expect(steps).toHaveText(
     COURIER_PROGRESS_STEPS.map((step) => new RegExp(`^${step.label}\\d{2}:\\d{2}$`)),
@@ -117,7 +118,6 @@ test('should end the stages of a cancelled order with the cancellation', async (
 test('should lead back to the same page of the history', async () => {
   await page.goto(getCourierHistoryPath('page=2'));
   await expect(page.getByText(PAGINATION_TEXTS.range(PAGE_SIZE + 1, TOTAL, TOTAL))).toBeVisible();
-
   await page.getByRole('link', { name: new RegExp(`№${NEWEST_ORDER_ID - PAGE_SIZE}`) }).click();
   await expect(page).toHaveURL(getCourierHistoryOrderPath(NEWEST_ORDER_ID - PAGE_SIZE, 'page=2'));
   await backLink().click();
@@ -182,6 +182,5 @@ test('should stack the sections on a phone with the way back above the title', a
   await expect(title(NEWEST_ORDER_ID)).toBeVisible();
   await expect(section(HISTORY_ORDER_TEXTS.SECTION_PARCEL)).toContainText('7,98 км');
   const back = await backLink().boundingBox();
-  const heading = await title(NEWEST_ORDER_ID).boundingBox();
-  expect(back?.y).toBeLessThan(heading?.y ?? 0);
+  expect(back?.y).toBeLessThan((await title(NEWEST_ORDER_ID).boundingBox())?.y ?? 0);
 });

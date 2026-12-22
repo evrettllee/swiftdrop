@@ -4,6 +4,7 @@ import { describeError } from '@/common/utils/describe-error';
 import {
   courierRoom,
   orderRoom,
+  sessionRoom,
   STAFF_ROOM,
   ticketRoom,
   userRoom,
@@ -73,6 +74,12 @@ export class RealtimeEventsService {
   removeCourierFromOrder(orderId: number, courierProfileId: number): void {
     this.run(`removal of courier ${courierProfileId} from order ${orderId}`, (namespace) =>
       namespace.in(courierRoom(courierProfileId)).socketsLeave(orderRoom(orderId)),
+    );
+  }
+
+  disconnectSession(sessionKey: string): void {
+    this.run('disconnection of session', (namespace) =>
+      namespace.in(sessionRoom(sessionKey)).disconnectSockets(true),
     );
   }
 

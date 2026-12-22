@@ -56,7 +56,7 @@ export function ClientSection({ orderId, client }: ClientSectionProps) {
   return (
     <Section title={TEXTS.SECTION_CLIENT}>
       <dl className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
-        <Fact label={TEXTS.NAME}>
+        <Fact label={TEXTS.NAME} className="gap-2">
           <UserQuickView
             name={client.name}
             initials={getNameInitials(client.name)}
@@ -76,10 +76,12 @@ export function ClientSection({ orderId, client }: ClientSectionProps) {
             <TruncatedText text={client.name} className="min-w-0 text-fg" />
           </UserQuickView>
         </Fact>
-        <Fact label={TEXTS.PHONE}>
+        <Fact label={TEXTS.PHONE} className="gap-2" valueClassName="lg:leading-8">
           {client.phone === null ? TEXTS.NO_PHONE : formatPhone(client.phone)}
         </Fact>
-        <Fact label={TEXTS.EMAIL}>{client.email}</Fact>
+        <Fact label={TEXTS.EMAIL} className="gap-2" valueClassName="lg:leading-8">
+          {client.email}
+        </Fact>
       </dl>
     </Section>
   );

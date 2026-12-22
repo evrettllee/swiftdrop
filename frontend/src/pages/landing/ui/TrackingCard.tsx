@@ -1,5 +1,6 @@
 import { ChatCircleIcon, ClockIcon, MapPinIcon, StarIcon } from '@phosphor-icons/react';
 import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
+import { TruncatedText } from '@/shared/ui/truncated-text';
 import { TRACKING } from '../config/sections';
 import { ButtonLookalike } from './ButtonLookalike';
 import { TrackingMap } from './tracking-map/TrackingMap';
@@ -33,7 +34,7 @@ export function TrackingCard() {
             aria-hidden="true"
             className="shrink-0"
           />
-          <span className="min-w-0 truncate">{DEMO.ROUTE}</span>
+          <TruncatedText text={DEMO.ROUTE} className="min-w-0" />
         </p>
 
         <div className="flex items-center gap-4 border-t border-border pt-4">

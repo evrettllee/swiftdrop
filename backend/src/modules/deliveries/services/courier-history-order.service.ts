@@ -6,10 +6,7 @@ import { parcelColumns } from '@/common/database/parcel-columns';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { orders, orderStatusHistory, packages } from '@/database/schema';
-import {
-  addressPointColumns,
-  aliasOrderAddresses,
-} from '@/modules/orders/utils/order-address-columns';
+import { aliasOrderAddresses } from '@/modules/orders/utils/order-address-columns';
 import {
   COURIER_STAGE_STATUSES,
   DELIVERIES_ERROR_MESSAGES,
@@ -20,6 +17,19 @@ import type { CourierHistoryOrder } from '../types/deliveries.types';
 type HistoryOrderRow = Omit<CourierHistoryOrder, 'finishedAt' | 'history' | 'supportTicket'> & {
   finishedAt: Date | null;
 };
+
+type OrderAddresses = ReturnType<typeof aliasOrderAddresses>;
+type OrderAddressAlias = OrderAddresses[keyof OrderAddresses];
+
+function historyAddressColumns<T extends OrderAddressAlias>(address: T) {
+  return {
+    city: address.city,
+    street: address.street,
+    house: address.house,
+    latitude: address.latitude,
+    longitude: address.longitude,
+  };
+}
 
 // A finished order of the courier with the stages they went through. Only the courier's own
 // finished order is found: a foreign, a missing and an active one answer the same 404, so ids
@@ -65,8 +75,8 @@ export class CourierHistoryOrderService {
         orderId: orders.orderId,
         status: orders.status,
         finishedAt: orders.finishedAt,
-        pickup: addressPointColumns(pickup),
-        delivery: addressPointColumns(delivery),
+        pickup: historyAddressColumns(pickup),
+        delivery: historyAddressColumns(delivery),
         parcel: parcelColumns(),
         distanceKm: orders.distanceKm,
       })

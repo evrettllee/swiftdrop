@@ -1,5 +1,4 @@
 export const LEGAL_TEXTS = {
-  BACK_HOME: 'На главную',
   TOC_TITLE: 'Содержание',
   LAST_UPDATED_PREFIX: 'Последнее обновление:',
   SUPPORT_PREFIX_AUTH:

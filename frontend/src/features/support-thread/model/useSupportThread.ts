@@ -1,26 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onTypedSocketEvent, SOCKET_EVENTS, SUPPORT_READ_BY } from '@/shared/realtime';
+import { SUPPORT_SIDE, type SupportMessage, type SupportSide } from '@/shared/support-api';
+import { markOwnMessagesRead, mergeMessages } from '../lib/messages';
 import {
-  getSupportMessages,
-  SUPPORT_SIDE,
-  type SupportMessage,
-  type SupportSide,
-} from '@/shared/support-api';
-import { markOwnMessagesRead, mergeFirstSupportPage, mergeMessages } from '../lib/messages';
+  type SupportThreadData,
+  type ThreadUpdate,
+  useFirstSupportPage,
+  useLoadOlderSupportMessages,
+} from './useSupportThreadLoader';
 
-type Thread = {
-  ticketId: number;
-  items: SupportMessage[];
-  nextCursor: string | null;
-  isLoaded: boolean;
-  isLoadingOlder: boolean;
-};
-
-function emptyThread(ticketId: number): Thread {
+function emptyThread(ticketId: number): SupportThreadData {
   return { ticketId, items: [], nextCursor: null, isLoaded: false, isLoadingOlder: false };
 }
-
-type ThreadUpdate = (change: (thread: Thread) => Thread) => void;
 
 const READER_OF_OWN: Record<SupportSide, string> = {
   [SUPPORT_SIDE.STAFF]: SUPPORT_READ_BY.AUTHOR,
@@ -47,101 +38,35 @@ function useThreadEvents(side: SupportSide, ticketId: number, update: ThreadUpda
   }, [side, ticketId, update]);
 }
 
-function useFirstPage(side: SupportSide, ticketId: number, rejoins: number, update: ThreadUpdate) {
+function useBaselineMaxMessageId(items: readonly SupportMessage[]): () => number {
+  const ref = useRef(items);
   useEffect(() => {
-    const controller = new AbortController();
-
-    getSupportMessages(side, ticketId, null, { signal: controller.signal }).then(
-      (page) =>
-        update((value) => ({
-          ...value,
-          ...mergeFirstSupportPage(
-            value.items,
-            value.nextCursor,
-            value.isLoaded,
-            page.items,
-            page.nextCursor,
-          ),
-          isLoaded: true,
-        })),
-      () => {
-        if (!controller.signal.aborted) {
-          update((value) => ({ ...value, isLoaded: true }));
-        }
-      },
-    );
-
-    return () => controller.abort();
-  }, [side, ticketId, rejoins, update]);
-}
-
-function useLoadOlder(
-  side: SupportSide,
-  ticketId: number,
-  nextCursor: string | null,
-  isLoadingOlder: boolean,
-  update: ThreadUpdate,
-) {
-  const abortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-      abortRef.current = null;
-    };
-  }, [side, ticketId]);
-
-  return useCallback(async () => {
-    if (nextCursor === null || isLoadingOlder) {
-      return;
-    }
-
-    const controller = new AbortController();
-    abortRef.current?.abort();
-    abortRef.current = controller;
-    update((value) => ({ ...value, isLoadingOlder: true }));
-
-    try {
-      const page = await getSupportMessages(side, ticketId, nextCursor, {
-        signal: controller.signal,
-      });
-      if (!controller.signal.aborted) {
-        update((value) => ({
-          ...value,
-          items: mergeMessages(value.items, page.items),
-          nextCursor: page.nextCursor,
-          isLoadingOlder: false,
-        }));
-      }
-    } catch {
-      if (!controller.signal.aborted) {
-        update((value) => ({ ...value, isLoadingOlder: false }));
-      }
-    } finally {
-      if (abortRef.current === controller) {
-        abortRef.current = null;
-      }
-    }
-  }, [side, ticketId, nextCursor, isLoadingOlder, update]);
+    ref.current = items;
+  }, [items]);
+  return useCallback(
+    () => (ref.current.length > 0 ? Math.max(...ref.current.map((item) => item.id)) : 0),
+    [],
+  );
 }
 
 export function useSupportThread(side: SupportSide, ticketId: number, joins: number) {
-  const [thread, setThread] = useState<Thread>(() => emptyThread(ticketId));
+  const [thread, setThread] = useState<SupportThreadData>(() => emptyThread(ticketId));
   const current = thread.ticketId === ticketId ? thread : emptyThread(ticketId);
+  const getBaselineMaxId = useBaselineMaxMessageId(current.items);
   const rejoins = Math.max(joins - 1, 0);
 
   const update = useCallback(
-    (change: (value: Thread) => Thread) =>
+    (change: (value: SupportThreadData) => SupportThreadData) =>
       setThread((previous) =>
         change(previous.ticketId === ticketId ? previous : emptyThread(ticketId)),
       ),
     [ticketId],
   );
 
-  useFirstPage(side, ticketId, rejoins, update);
+  useFirstSupportPage(side, ticketId, rejoins, getBaselineMaxId, update);
   useThreadEvents(side, ticketId, update);
 
-  const loadOlder = useLoadOlder(
+  const loadOlder = useLoadOlderSupportMessages(
     side,
     ticketId,
     current.nextCursor,

@@ -57,7 +57,7 @@ test('should render legal documents, revision date, back button alignment and th
       .getByRole('link', { name: UI_TEXTS.LOGO_LABEL })
       .boundingBox();
     const backBox = await page
-      .getByRole('link', { name: LEGAL_TEXTS.BACK_HOME, exact: true })
+      .getByRole('link', { name: UI_TEXTS.BACK_HOME, exact: true })
       .boundingBox();
     expect(Math.abs((logoBox?.x ?? 0) - (backBox?.x ?? 100))).toBeLessThanOrEqual(2);
 
@@ -112,7 +112,7 @@ test('should navigate desktop table of contents, direct section URLs, browser hi
 });
 
 async function expectWideGutterLayout(page: Page, title: string, width: number): Promise<void> {
-  const backLink = page.getByRole('link', { name: LEGAL_TEXTS.BACK_HOME, exact: true });
+  const backLink = page.getByRole('link', { name: UI_TEXTS.BACK_HOME, exact: true });
   await expect(backLink).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
@@ -151,7 +151,7 @@ test('should place back button in left gutter on wide desktop screens without fi
     .getByRole('heading', { level: 1, name: TERMS_DOCUMENT.title })
     .boundingBox();
   const stackedBack = await page
-    .getByRole('link', { name: LEGAL_TEXTS.BACK_HOME, exact: true })
+    .getByRole('link', { name: UI_TEXTS.BACK_HOME, exact: true })
     .boundingBox();
   expect((stackedBack?.y ?? 0) + (stackedBack?.height ?? 0)).toBeLessThan(stackedH1?.y ?? 0);
 
@@ -170,7 +170,7 @@ test('should place back button in left gutter on wide desktop screens without fi
 
   await page.evaluate(() => window.scrollTo(0, 600));
   const scrolledBack = await page
-    .getByRole('link', { name: LEGAL_TEXTS.BACK_HOME, exact: true })
+    .getByRole('link', { name: UI_TEXTS.BACK_HOME, exact: true })
     .boundingBox();
   expect(scrolledBack?.y ?? 0).toBeLessThan(0);
 });

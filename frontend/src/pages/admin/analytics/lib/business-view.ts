@@ -1,7 +1,6 @@
 import type { BusinessAnalytics } from '@/shared/analytics-api';
-import { APP_CURRENCY } from '@/shared/config';
 import { formatDayMonth, formatDayShort } from '@/shared/lib/calendar';
-import { formatMoney, formatWhole, pluralize, shareOf } from '@/shared/lib/format';
+import { formatWhole, pluralize, shareOf } from '@/shared/lib/format';
 import type { HorizontalBarItem, KpiChange, VerticalBarDatum } from '@/shared/ui/analytics';
 import { BUSINESS_TEXTS } from '../config/tab-texts';
 import {
@@ -16,9 +15,13 @@ import {
   percentComparisonChange,
 } from './kpi-helpers';
 
-const MONEY_DIGITS = 2;
-
-export type KpiCardView = { key: string; label: string; value: string; change: KpiChange | null };
+export type KpiCardView = {
+  key: string;
+  label: string;
+  value: string;
+  valueLabel?: string;
+  change: KpiChange | null;
+};
 export type LossRowView = { key: string; label: string; count: number };
 export type BusinessTabView = {
   kpis: readonly KpiCardView[];
@@ -65,12 +68,12 @@ function buildBusinessKpis(
       averageCheck.value,
       averageCheck.previous,
       true,
-      (val) => formatMoney(val, APP_CURRENCY, MONEY_DIGITS),
+      formatMoneyCompact,
     ),
     {
       key: 'refunds',
       label: BUSINESS_TEXTS.KPI_REFUNDS,
-      value: formatMoney(refunds.value.amount, APP_CURRENCY, MONEY_DIGITS),
+      value: formatMoneyCompact(refunds.value.amount),
       change: {
         direction: refundDelta > 0 ? 'up' : refundDelta < 0 ? 'down' : undefined,
         tone: comparisonTone(refundDelta, false),

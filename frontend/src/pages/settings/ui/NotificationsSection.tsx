@@ -67,6 +67,7 @@ function NotificationsRows({
             description={copy.description}
             checked={Reflect.get(settings.notifications, category) === true}
             disabled={pendingKeys[category] === true}
+            icon={copy.icon}
             onChange={(nextValue) => onToggleCategory(category, nextValue)}
           />
         );
@@ -76,7 +77,7 @@ function NotificationsRows({
         description={SETTINGS_PAGE_TEXTS.SECURITY_DESCRIPTION}
         checked
         disabled
-        trailingIcon={LockIcon}
+        icon={LockIcon}
         onChange={() => undefined}
       />
       <Divider />
@@ -85,7 +86,7 @@ function NotificationsRows({
         description={SETTINGS_PAGE_TEXTS.SOUND_DESCRIPTION}
         checked={settings.soundEnabled}
         disabled={pendingKeys[SOUND_PREFERENCE_KEY] === true}
-        leadingIcon={SpeakerHighIcon}
+        icon={SpeakerHighIcon}
         onChange={onToggleSound}
       />
     </>

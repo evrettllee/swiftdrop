@@ -16,21 +16,22 @@ import type {
   SUPPORT_TICKET_EVENT_KIND_VALUES,
 } from '../constants/socket-events.constants';
 
-// Who opened a socket and until when their access token was valid at that moment.
 export type SocketSession = {
   user: AuthUser;
   expiresAtMs: number;
+  sessionId: string;
+  sessionKey: string;
+  issuedAt: number | undefined;
 };
 
 export type SocketRole = (typeof SOCKET_ROLES)[number];
 
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
-// What every socket keeps, whoever opened it.
 type SocketSessionState = {
   userId: number;
+  sessionKey: string;
   sessionExpiresAtMs: number;
-  // When this socket tried to join an order room within the last window, the oldest first.
   orderJoinAttemptsMs: number[];
 };
 

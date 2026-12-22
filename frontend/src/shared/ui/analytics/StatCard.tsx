@@ -14,6 +14,7 @@ export type KpiChange = {
 type StatCardProps = {
   label: string;
   value: string;
+  valueLabel?: string;
   change: KpiChange | null;
 };
 
@@ -23,7 +24,7 @@ const TONE_CLASSES: Record<KpiTone, string> = {
   neutral: 'text-fg-secondary',
 };
 
-export function StatCard({ label, value, change }: StatCardProps) {
+export function StatCard({ label, value, valueLabel, change }: StatCardProps) {
   const DirectionIcon =
     change?.direction === 'up' ? ArrowUpIcon : change?.direction === 'down' ? ArrowDownIcon : null;
 
@@ -31,7 +32,14 @@ export function StatCard({ label, value, change }: StatCardProps) {
     <div className="flex min-w-0 flex-col gap-1 rounded-lg bg-surface p-4 shadow-md dark:border dark:border-border">
       <span className="text-small text-fg-secondary">{label}</span>
       <span className="text-heading-md font-bold text-fg tabular-nums lg:text-heading-lg">
-        {value}
+        {valueLabel === undefined ? (
+          value
+        ) : (
+          <>
+            <span aria-hidden="true">{value}</span>
+            <span className="sr-only">{valueLabel}</span>
+          </>
+        )}
       </span>
       {change === null ? null : (
         <span

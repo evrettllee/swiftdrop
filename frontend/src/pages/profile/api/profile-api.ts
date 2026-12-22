@@ -1,5 +1,6 @@
 import { http, type HttpOptions, sendOk } from '@/shared/api';
 import { runWithSessionRotation } from '@/shared/realtime';
+import { useAuthStore } from '@/shared/session';
 import {
   type ChangePasswordInput,
   type EmailChangeRequestInput,
@@ -88,9 +89,13 @@ export async function resendEmailChange(): Promise<EmailChangeStatusResponse> {
 }
 
 export async function confirmEmailChange(code: string): Promise<ProfileResponse> {
-  return runWithSessionRotation(async () =>
-    profileSchema.parse(await http.post(PROFILE_API_PATHS.EMAIL_CHANGE_CONFIRM, { code })),
-  );
+  return runWithSessionRotation(async () => {
+    const profile = profileSchema.parse(
+      await http.post(PROFILE_API_PATHS.EMAIL_CHANGE_CONFIRM, { code }),
+    );
+    useAuthStore.getState().notifySessionReplaced();
+    return profile;
+  });
 }
 
 export async function cancelEmailChange(): Promise<EmailChangeStatusResponse> {
@@ -102,15 +107,20 @@ export async function changePassword(input: ChangePasswordInput): Promise<string
     const response = messageResponseSchema.parse(
       await http.post(PROFILE_API_PATHS.PASSWORD_CHANGE, input),
     );
+    useAuthStore.getState().notifySessionReplaced();
 
     return response.message;
   });
 }
 
 export async function setInitialPassword(password: string): Promise<ProfileResponse> {
-  return runWithSessionRotation(async () =>
-    profileSchema.parse(await http.post(PROFILE_API_PATHS.PASSWORD_INITIAL, { password })),
-  );
+  return runWithSessionRotation(async () => {
+    const profile = profileSchema.parse(
+      await http.post(PROFILE_API_PATHS.PASSWORD_INITIAL, { password }),
+    );
+    useAuthStore.getState().notifySessionReplaced();
+    return profile;
+  });
 }
 
 export async function endOtherSessions(currentPassword?: string): Promise<string> {
@@ -119,6 +129,7 @@ export async function endOtherSessions(currentPassword?: string): Promise<string
     const response = messageResponseSchema.parse(
       await http.post(PROFILE_API_PATHS.END_OTHER_SESSIONS, body),
     );
+    useAuthStore.getState().notifySessionReplaced();
 
     return response.message;
   });

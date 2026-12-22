@@ -62,7 +62,7 @@ test('should collapse mobile contents on selection and navigate footer, anchors 
   ).toBeVisible();
 
   await page.goto(APP_ROUTES.PRIVACY);
-  await page.getByRole('link', { name: LEGAL_TEXTS.BACK_HOME, exact: true }).click();
+  await page.getByRole('link', { name: UI_TEXTS.BACK_HOME, exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 

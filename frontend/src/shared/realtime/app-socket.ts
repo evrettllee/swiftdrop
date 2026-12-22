@@ -2,7 +2,11 @@ import { io, type Socket } from 'socket.io-client';
 import { refreshSessionOrExpire } from '@/shared/api';
 import { CONNECTION_STATUS, setConnectionStatus } from './connection-status';
 import { runServerDisconnect } from './server-disconnect';
-import { clearSessionRotationGrace, invalidateSessionRotation } from './session-rotation';
+import {
+  clearSessionRotationGrace,
+  invalidateSessionRotation,
+  markSessionReplacedGrace,
+} from './session-rotation';
 import {
   APP_SOCKET_NAMESPACE,
   DISCONNECT_REASON,
@@ -46,14 +50,14 @@ export async function reconnectWithFreshSession(current: Socket): Promise<void> 
   }
 
   hasRefreshed = true;
+  const generation = socketGeneration;
   setConnectionStatus(CONNECTION_STATUS.RECONNECTING);
   const attempt = refreshSessionOrExpire().finally(() => {
     refreshInFlight = null;
   });
   refreshInFlight = attempt;
 
-  // A failed refresh signs the user out, which closes the cabinet or the page and the socket.
-  if ((await attempt) && isWanted()) {
+  if ((await attempt) && generation === socketGeneration && isWanted()) {
     current.connect();
   }
 }
@@ -75,6 +79,12 @@ function handleServerDisconnect(created: Socket): Promise<void> {
 // The account was blocked: the backend closes the socket, and a refreshed session would not let it
 // in again. It stays closed, even when a refresh started by the close of the backend ends later;
 // the next request of the page signs the user out.
+export function handleRemoteSessionReplaced(): void {
+  markSessionReplacedGrace();
+  hasRefreshed = false;
+  if (socket !== null && isWanted() && !socket.connected) socket.connect();
+}
+
 export function closeRefusedSocket(current: Socket): void {
   isRefused = true;
   socketGeneration += 1;
@@ -153,13 +163,9 @@ export function connectAppSocket(): () => void {
   }
 
   return () => {
-    if (isReleased) {
-      return;
-    }
-
+    if (isReleased) return;
     isReleased = true;
     owners -= 1;
-
     if (owners === 0) {
       socketGeneration += 1;
       invalidateSessionRotation();
@@ -169,24 +175,15 @@ export function connectAppSocket(): () => void {
   };
 }
 
-// Calls `handler` with the payload of every `event` of the backend until the returned function is
-// called; the payload is not checked here. Works before the first connection too.
 export function onSocketEvent(event: SocketEvent, handler: (payload: unknown) => void): () => void {
   const current = getSocket();
   current.on(event, handler);
-
-  return () => {
-    current.off(event, handler);
-  };
+  return () => void current.off(event, handler);
 }
 
-// Calls `handler` with the socket on every connection, the first one and each one after a loss.
 export function onSocketConnect(handler: (connected: Socket) => void): () => void {
   const current = getSocket();
   const listener = () => handler(current);
   current.on(SOCKET_EVENT.CONNECT, listener);
-
-  return () => {
-    current.off(SOCKET_EVENT.CONNECT, listener);
-  };
+  return () => void current.off(SOCKET_EVENT.CONNECT, listener);
 }

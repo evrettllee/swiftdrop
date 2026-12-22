@@ -1,4 +1,9 @@
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef } from 'react';
+import {
+  getHorizontalFadeStyle,
+  scrollItemIntoHorizontalView,
+  useHorizontalOverflow,
+} from '@/shared/lib/dom';
 import { TabButton } from './TabButton';
 import {
   FIT_GAP_CLASSES,
@@ -10,12 +15,6 @@ import {
   type TabsLayout,
   tabDomId,
 } from './tabs-navigation';
-import {
-  type FitOverflowState,
-  getFitFadeStyle,
-  getFitOverflowState,
-  scrollTabIntoView,
-} from './tabs-overflow';
 
 type TabsProps<TId extends string> = {
   tabs: TabItem<TId>[];
@@ -26,39 +25,6 @@ type TabsProps<TId extends string> = {
   layout?: TabsLayout;
   density?: TabsDensity;
 };
-
-const NO_FIT_OVERFLOW: FitOverflowState = { left: false, right: false };
-
-function useFitHorizontalOverflow(
-  listRef: RefObject<HTMLDivElement | null>,
-  layout: TabsLayout,
-  refreshKey: string,
-): FitOverflowState {
-  const [overflowState, setOverflowState] = useState<FitOverflowState>(NO_FIT_OVERFLOW);
-
-  useEffect(() => {
-    const tablist = listRef.current;
-
-    if (tablist === null || layout !== 'fit') {
-      setOverflowState(NO_FIT_OVERFLOW);
-      return undefined;
-    }
-
-    const update = () => setOverflowState(getFitOverflowState(tablist));
-    update();
-
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
-    observer?.observe(tablist);
-    tablist.addEventListener('scroll', update, { passive: true });
-
-    return () => {
-      observer?.disconnect();
-      tablist.removeEventListener('scroll', update);
-    };
-  }, [listRef, layout, refreshKey]);
-
-  return overflowState;
-}
 
 export function Tabs<TId extends string>({
   tabs,
@@ -78,11 +44,11 @@ export function Tabs<TId extends string>({
     const activeElement = document.getElementById(tabDomId(idPrefix, value));
 
     if (tablist !== null && activeElement !== null && layout === 'fit') {
-      scrollTabIntoView(tablist, activeElement);
+      scrollItemIntoHorizontalView(tablist, activeElement);
     }
   }, [idPrefix, layout, value]);
 
-  const overflowState = useFitHorizontalOverflow(listRef, layout, refreshKey);
+  const overflowState = useHorizontalOverflow(listRef, layout === 'fit', refreshKey);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const current = tabs.findIndex((tab) => tab.id === value);
@@ -99,7 +65,7 @@ export function Tabs<TId extends string>({
 
     if (targetElement !== null) {
       if (listRef.current !== null && layout === 'fit') {
-        scrollTabIntoView(listRef.current, targetElement);
+        scrollItemIntoHorizontalView(listRef.current, targetElement);
       }
 
       targetElement.focus({ preventScroll: true });
@@ -107,7 +73,7 @@ export function Tabs<TId extends string>({
   }
 
   const listGap = layout === 'fit' ? FIT_GAP_CLASSES[density] : '';
-  const fadeStyle = layout === 'fit' ? getFitFadeStyle(overflowState) : undefined;
+  const fadeStyle = layout === 'fit' ? getHorizontalFadeStyle(overflowState) : undefined;
 
   return (
     <div
@@ -130,7 +96,7 @@ export function Tabs<TId extends string>({
           onSelect={onChange}
           onTabFocus={(event) => {
             if (listRef.current !== null && layout === 'fit') {
-              scrollTabIntoView(listRef.current, event.currentTarget);
+              scrollItemIntoHorizontalView(listRef.current, event.currentTarget);
             }
           }}
         />

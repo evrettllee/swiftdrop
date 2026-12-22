@@ -16,6 +16,11 @@ import {
 import type { NotificationStoreGetter, NotificationStoreSetter } from './notification-types';
 
 const MAX_UNREAD_SYNC_RETRIES = 2;
+let lastUnreadSyncSucceeded = false;
+
+export function didLastUnreadSyncSucceed(): boolean {
+  return lastUnreadSyncSucceeded;
+}
 
 export async function runUnreadCountSync(
   options: { silent: boolean },
@@ -25,6 +30,7 @@ export async function runUnreadCountSync(
 ): Promise<void> {
   const context = resolveSessionContext(get, set);
   if (context === null) {
+    lastUnreadSyncSucceeded = false;
     return;
   }
   const startSeq = getUnreadMutationSeq();
@@ -39,9 +45,13 @@ export async function runUnreadCountSync(
         await runUnreadCountSync(options, get, set, attempt + 1);
         return;
       }
+      lastUnreadSyncSucceeded = true;
       set(() => ({ unreadCount: result.unreadCount }));
     }
   } catch {
+    if (!controller.signal.aborted) {
+      lastUnreadSyncSucceeded = false;
+    }
     return;
   } finally {
     if (activeNotificationControllers.unread === controller) {

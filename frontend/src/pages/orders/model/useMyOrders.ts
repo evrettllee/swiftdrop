@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { DESKTOP_MEDIA_QUERY, LIST_COLLECTION, LIST_STATUS } from '@/shared/config';
-import { useMediaQuery } from '@/shared/lib/dom';
+import { useMediaQuery, useTabResume } from '@/shared/lib/dom';
 import { useCollectionListParams, usePageBoundsClamp } from '@/shared/lib/list-params';
+import { useSocketReconnect } from '@/shared/realtime';
 import type { OrdersQuery } from '../api/list-orders';
 import { ORDERS_TAB, type OrdersTab } from '../config/list';
 import { ORDERS_PARAMS_CONFIG, type OrdersParams } from '../config/list-params';
@@ -63,7 +64,13 @@ export function useMyOrders() {
   const tab: OrdersTab = status ?? ORDERS_TAB.ALL;
   const list = isDesktop ? pages : feed;
   const isEmpty = list.status === LIST_STATUS.READY && list.items.length === 0;
-  const refresh = useCallback(() => setReloadToken((token) => token + 1), []);
+  const resetUntil = params.resetUntil;
+  const refresh = useCallback(() => {
+    resetUntil();
+    setReloadToken((token) => token + 1);
+  }, [resetUntil]);
+  useTabResume(refresh);
+  useSocketReconnect(refresh);
 
   return { params, isDesktop, query, tab, pages, feed, counts, isEmpty, refresh };
 }

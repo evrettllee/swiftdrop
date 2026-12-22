@@ -53,19 +53,19 @@ export async function issuePendingLinkCookie(
   return cookieHeader;
 }
 
-export async function confirmPendingLinkByOtp(
+export function confirmPendingLinkByOtp(
   app: NestExpressApplication,
   cookieHeader: string,
   email: string,
 ) {
-  await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_REQUEST)
-    .set(COOKIE_HEADER, cookieHeader)
-    .expect(HttpStatus.OK);
   const mail = mailGatewayOf(app).lastMailTo(email, MAIL_KIND.IDENTITY_VERIFICATION);
+  if (!mail) {
+    throw new Error(`Expected initial OTP mail to ${email}`);
+  }
 
   return postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_CONFIRM)
     .set(COOKIE_HEADER, cookieHeader)
-    .send({ code: extractOtpFromMail(mail!.text) })
+    .send({ code: extractOtpFromMail(mail.text) })
     .expect(HttpStatus.OK);
 }
 

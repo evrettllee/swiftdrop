@@ -95,7 +95,7 @@ test('should list the top 5 couriers and open all of them for the same period', 
 
   const table = page.getByRole('table', { name: 'Курьеры за период' });
   await expect(table.getByRole('row')).toHaveCount(6);
-  await expect(table.getByRole('row').nth(1)).toHaveText('Дмитрий СоколовЛегковой4693%31 мин238');
+  await expect(table.getByRole('row').nth(1)).toHaveText('ДСДмитрий СоколовЛегковой4693%31 мин238');
   await expect(table.getByRole('columnheader', { name: 'Доставок' })).toHaveAttribute(
     'aria-sort',
     'descending',

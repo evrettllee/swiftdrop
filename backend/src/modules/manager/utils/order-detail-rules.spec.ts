@@ -4,6 +4,8 @@ import {
   MODERATION_DEADLINE_MS,
 } from '@/common/constants/orders.constants';
 import { ORDER_STATUS_VALUES, type OrderStatus } from '@/common/enums/order-status.enum';
+import { PAYMENT_STATUS } from '@/common/enums/payment-status.enum';
+import type { SettledPaymentRow } from './manager-order-related-queries';
 import { nextActionsChangeAt, toActions, toActor } from './order-detail-rules';
 import { isConfirmPaymentBlocked } from './order-detail-payment';
 
@@ -122,9 +124,9 @@ describe('toActions', () => {
   });
 
   it('should align confirm payment blocking across paid, review, refunded, ambiguous and pending refund states', () => {
-    const paid = {
+    const paid: SettledPaymentRow = {
       paymentId: 1,
-      status: 'paid',
+      status: PAYMENT_STATUS.PAID,
       paidAt: AT,
       refundedAt: null,
       refundStatus: null,
@@ -137,9 +139,15 @@ describe('toActions', () => {
     expect(isConfirmPaymentBlocked([{ ...paid, refundRequiresReview: true }], 1, AT)).toBe(true);
     expect(isConfirmPaymentBlocked([{ ...paid, refundStatus: 'pending' }], 1, AT)).toBe(true);
     expect(isConfirmPaymentBlocked([{ ...paid, refundInitiatedAt: AT }], 1, AT)).toBe(true);
-    expect(isConfirmPaymentBlocked([{ ...paid, status: 'refunded' }], 1, AT)).toBe(true);
+    expect(isConfirmPaymentBlocked([{ ...paid, status: PAYMENT_STATUS.REFUNDED }], 1, AT)).toBe(
+      true,
+    );
     expect(
-      isConfirmPaymentBlocked([paid, { ...paid, paymentId: 2, status: 'refunded' }], null, AT),
+      isConfirmPaymentBlocked(
+        [paid, { ...paid, paymentId: 2, status: PAYMENT_STATUS.REFUNDED }],
+        null,
+        AT,
+      ),
     ).toBe(true);
   });
 });

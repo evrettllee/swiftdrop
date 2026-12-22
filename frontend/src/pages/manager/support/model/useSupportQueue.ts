@@ -1,7 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import { useLoad } from '@/shared/lib/async';
 import { type CollectionListParams, usePageBoundsClamp } from '@/shared/lib/list-params';
-import { SOCKET_EVENTS, type TypedSocketEvent, useSocketEventBatch } from '@/shared/realtime';
+import {
+  SOCKET_EVENTS,
+  type TypedSocketEvent,
+  useSocketEventBatch,
+  useSocketReconnect,
+} from '@/shared/realtime';
 import { isSearchUsable } from '@/shared/staff-api';
 import { getSupportTickets } from '@/shared/support-api';
 import type { SupportParams } from '../config/params';
@@ -74,6 +79,7 @@ export function useSupportQueue(params: CollectionListParams<SupportParams>) {
   }, [resetUntil, reloadList, reloadCounts]);
 
   useSocketEventBatch(SUPPORT_EVENTS, reload);
+  useSocketReconnect(reload);
 
   return { list, counts: counts.data, filters, search, reload };
 }

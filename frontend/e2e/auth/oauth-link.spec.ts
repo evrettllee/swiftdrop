@@ -17,6 +17,21 @@ const CLIENT_AUTH = {
   },
 };
 
+function pendingPayload(provider: 'google' | 'yandex', overrides: Record<string, unknown> = {}) {
+  const now = Date.now();
+  return {
+    provider,
+    confirmationMethod: 'otp',
+    maskedEmail: provider === 'google' ? 'm***a@gmail.com' : 'm***a@yandex.ru',
+    expiresAt: new Date(now + 10 * 60_000).toISOString(),
+    otpSent: true,
+    otpSentAt: new Date(now).toISOString(),
+    resendAvailableAt: new Date(now + 60_000).toISOString(),
+    otpDeliveryFailed: false,
+    ...overrides,
+  };
+}
+
 async function stubGuestSession(page: Page): Promise<void> {
   await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.ME}`, (route) =>
     route.fulfill({ status: 401, json: { message: 'Unauthorized' } }),
@@ -26,53 +41,70 @@ async function stubGuestSession(page: Page): Promise<void> {
   );
 }
 
-test('should confirm trusted Google linking by explicit consent without password', async ({
+test('should show immediate OTP screen for Google without consent screen or password field', async ({
   page,
 }) => {
   await stubGuestSession(page);
+  let otpRequests = 0;
   await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_PENDING}`, (route) =>
-    route.fulfill({
-      json: {
-        provider: 'google',
-        confirmationMethod: 'consent',
-        expiresAt: '2026-12-18T12:10:00.000Z',
-      },
-    }),
+    route.fulfill({ json: pendingPayload('google') }),
   );
-  let consentCalls = 0;
-  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_CONSENT}`, (route) => {
-    consentCalls += 1;
-    return route.fulfill({ json: CLIENT_AUTH });
+  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_OTP_REQUEST}`, (route) => {
+    otpRequests += 1;
+    return route.fulfill({ json: { message: 'Sent', ...pendingPayload('google') } });
   });
+  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_OTP_CONFIRM}`, (route) =>
+    route.fulfill({ json: CLIENT_AUTH }),
+  );
 
-  await page.goto(`${APP_ROUTES.AUTH_LINK}?provider=google`);
+  await page.goto(`${APP_ROUTES.AUTH_LINK}?provider=yandex`);
+  const heading = page.getByRole('heading', { name: AUTH_LINK_TEXTS.CONFIRM_SIGN_IN_HEADING });
+  await expect(heading).toBeVisible();
+  await expect(heading.locator('svg')).toHaveCount(0);
+  expect(await heading.evaluate((el) => el.previousElementSibling === null)).toBe(true);
   await expect(
-    page.getByRole('heading', { name: AUTH_LINK_TEXTS.CONNECT_HEADING('google') }),
+    page.getByText(AUTH_LINK_TEXTS.OTP_SENT_DESCRIPTION('m***a@gmail.com')),
   ).toBeVisible();
-  await expect(page.getByText(AUTH_LINK_TEXTS.CONSENT_DESCRIPTION)).toBeVisible();
+  await expect(page.getByText(AUTH_LINK_TEXTS.PROVIDER_FUTURE_SIGN_IN('google'))).toBeVisible();
+  await expect(page.getByText('Подключение Google')).toHaveCount(0);
+  await expect(page.getByText('Подключить и войти')).toHaveCount(0);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: AUTH_LINK_TEXTS.OTP_SEND })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Отправить повторно через/ })).toBeDisabled();
+  await expect(page.locator('input[inputmode="numeric"]').first()).toBeFocused();
 
-  await page.getByRole('button', { name: AUTH_LINK_TEXTS.SUBMIT_CONNECT }).click();
+  await page.reload();
+  await expect(
+    page.getByText(AUTH_LINK_TEXTS.OTP_SENT_DESCRIPTION('m***a@gmail.com')),
+  ).toBeVisible();
+  expect(otpRequests).toBe(0);
+
+  const submitButton = page.getByRole('button', { name: AUTH_LINK_TEXTS.SUBMIT_SIGN_IN });
+  await expect(submitButton).toBeDisabled();
+  await page.locator('input[inputmode="numeric"]').first().fill('123456');
+  await expect(submitButton).toBeEnabled();
+  await submitButton.click();
   await expect(page).toHaveURL(APP_ROUTES.ORDERS);
-  expect(consentCalls).toBe(1);
 });
 
-test('should confirm Yandex linking with OTP, handle invalid code and cooldown', async ({
+test('should confirm Yandex OTP, handle invalid code, and clear stale code on resend', async ({
   page,
 }) => {
   await stubGuestSession(page);
+  let state = pendingPayload('yandex', {
+    resendAvailableAt: new Date(Date.now() - 1_000).toISOString(),
+  });
   await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_PENDING}`, (route) =>
-    route.fulfill({
-      json: {
-        provider: 'yandex',
-        confirmationMethod: 'otp',
-        expiresAt: '2026-12-18T12:10:00.000Z',
-      },
-    }),
+    route.fulfill({ json: state }),
   );
-  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_OTP_REQUEST}`, (route) =>
-    route.fulfill({ json: { message: 'OTP sent', expiresAt: '2026-12-18T12:10:00.000Z' } }),
-  );
+  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_OTP_REQUEST}`, (route) => {
+    const now = Date.now();
+    state = pendingPayload('yandex', {
+      otpSentAt: new Date(now).toISOString(),
+      resendAvailableAt: new Date(now + 60_000).toISOString(),
+    });
+    return route.fulfill({ json: { message: 'Sent', ...state } });
+  });
   let otpCalls = 0;
   await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_OTP_CONFIRM}`, (route) => {
     otpCalls += 1;
@@ -86,61 +118,24 @@ test('should confirm Yandex linking with OTP, handle invalid code and cooldown',
   });
 
   await page.goto(`${APP_ROUTES.AUTH_LINK}?provider=yandex`);
+  await expect(page.getByText(AUTH_LINK_TEXTS.PROVIDER_FUTURE_SIGN_IN('yandex'))).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: AUTH_LINK_TEXTS.OTP_HEADING('yandex') }),
-  ).toBeVisible();
-  await expect(page.getByText(AUTH_LINK_TEXTS.OTP_DESCRIPTION)).toBeVisible();
+    page.getByRole('heading', { name: AUTH_LINK_TEXTS.CONFIRM_SIGN_IN_HEADING }).locator('svg'),
+  ).toHaveCount(0);
 
-  await page.getByRole('button', { name: AUTH_LINK_TEXTS.OTP_SEND }).click();
-  await expect(page.getByText(AUTH_LINK_TEXTS.OTP_SENT_DESCRIPTION)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Отправить повторно через/ })).toBeDisabled();
-  await expect(page.locator('input[inputmode="numeric"]').first()).toBeFocused();
-
-  await page.locator('input[inputmode="numeric"]').first().fill('000000');
-  await page.getByRole('button', { name: AUTH_LINK_TEXTS.SUBMIT_CONNECT }).click();
+  const otpInput = page.locator('input[inputmode="numeric"]').first();
+  await otpInput.fill('000000');
+  await page.getByRole('button', { name: AUTH_LINK_TEXTS.SUBMIT_SIGN_IN }).click();
   await expect(
     page.getByText('Неверный код подтверждения. Проверьте письмо и попробуйте ещё раз.'),
   ).toBeVisible();
+  await expect(otpInput).toBeFocused();
 
-  await page.locator('input[inputmode="numeric"]').first().fill('123456');
-  await page.getByRole('button', { name: AUTH_LINK_TEXTS.SUBMIT_CONNECT }).click();
+  await page.getByRole('button', { name: AUTH_LINK_TEXTS.OTP_RESEND }).click();
+  await expect(otpInput).toHaveValue('');
+  await expect(page.getByRole('button', { name: /Отправить повторно через/ })).toBeDisabled();
+
+  await otpInput.fill('654321');
+  await page.getByRole('button', { name: AUTH_LINK_TEXTS.SUBMIT_SIGN_IN }).click();
   await expect(page).toHaveURL(APP_ROUTES.ORDERS);
-});
-
-test('should handle verify-email-first, expired link and explicit cancellation', async ({
-  page,
-}) => {
-  await stubGuestSession(page);
-  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_PENDING}`, (route) =>
-    route.fulfill({
-      json: {
-        provider: 'google',
-        confirmationMethod: 'verify_email_first',
-        expiresAt: '2026-12-18T12:10:00.000Z',
-      },
-    }),
-  );
-  let cancelled = 0;
-  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_CANCEL}`, (route) => {
-    cancelled += 1;
-    return route.fulfill({ status: 204, body: '' });
-  });
-
-  await page.goto(`${APP_ROUTES.AUTH_LINK}?provider=google`);
-  await expect(page.getByText(AUTH_LINK_TEXTS.VERIFY_EMAIL_DESCRIPTION('google'))).toBeVisible();
-  await page.getByRole('button', { name: AUTH_LINK_TEXTS.RETURN_TO_LOGIN }).click();
-  await expect(page).toHaveURL(APP_ROUTES.AUTH);
-  expect(cancelled).toBe(1);
-
-  await page.unroute(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_PENDING}`);
-  await page.route(`**${API_BASE_PATH}${AUTH_API_PATHS.OAUTH_LINK_PENDING}`, (route) =>
-    route.fulfill({
-      status: 404,
-      json: { code: OAUTH_LINK_ERROR_CODES.PENDING_EXPIRED, message: 'Expired' },
-    }),
-  );
-  await page.goto(`${APP_ROUTES.AUTH_LINK}?provider=google`);
-  await expect(
-    page.getByText('Время подтверждения истекло. Повторите вход через выбранный сервис.'),
-  ).toBeVisible();
 });
