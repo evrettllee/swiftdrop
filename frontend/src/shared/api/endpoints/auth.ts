@@ -7,7 +7,6 @@ export const AUTH_API_PATHS = {
   GOOGLE: '/auth/google',
   YANDEX: '/auth/yandex',
   OAUTH_LINK_PENDING: '/auth/oauth/link/pending',
-  OAUTH_LINK_CONSENT: '/auth/oauth/link/consent',
   OAUTH_LINK_OTP_REQUEST: '/auth/oauth/link/otp/request',
   OAUTH_LINK_OTP_CONFIRM: '/auth/oauth/link/otp/confirm',
   OAUTH_LINK_CANCEL: '/auth/oauth/link/cancel',

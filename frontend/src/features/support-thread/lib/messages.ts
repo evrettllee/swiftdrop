@@ -23,20 +23,28 @@ export function mergeFirstSupportPage(
   isLoaded: boolean,
   incoming: readonly SupportMessage[],
   incomingNextCursor: string | null,
+  baselineMaxId?: number,
 ): { items: SupportMessage[]; nextCursor: string | null } {
   if (!isLoaded) {
     return { items: mergeMessages(current, incoming), nextCursor: incomingNextCursor };
   }
 
+  const effectiveBaseline =
+    baselineMaxId ?? (current.length > 0 ? Math.max(...current.map((item) => item.id)) : 0);
+  const incomingMin = incoming.length > 0 ? Math.min(...incoming.map((item) => item.id)) : 0;
+  const incomingMax = incoming.length > 0 ? Math.max(...incoming.map((item) => item.id)) : 0;
   const hasGap =
     incomingNextCursor !== null &&
-    current.length > 0 &&
+    effectiveBaseline > 0 &&
     incoming.length > 0 &&
-    Math.min(...incoming.map((item) => item.id)) > Math.max(...current.map((item) => item.id));
+    incomingMin > effectiveBaseline;
 
-  return hasGap
-    ? { items: [...incoming].toSorted((a, b) => a.id - b.id), nextCursor: incomingNextCursor }
-    : { items: mergeMessages(current, incoming), nextCursor: currentNextCursor };
+  if (!hasGap) {
+    return { items: mergeMessages(current, incoming), nextCursor: currentNextCursor };
+  }
+
+  const liveNewer = current.filter((item) => item.id > incomingMax);
+  return { items: mergeMessages(incoming, liveNewer), nextCursor: incomingNextCursor };
 }
 
 export function markOwnMessagesRead(

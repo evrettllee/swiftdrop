@@ -12,7 +12,7 @@ export function HeroSection() {
       id={LANDING_SECTION_ID.TOP}
       className={`${PUBLIC_SCROLL_OFFSET_CLASS} flex flex-col items-center gap-6 text-center`}
     >
-      <h1 className="max-w-220 text-display-sm font-bold lg:text-display">
+      <h1 className="max-w-220 text-heading-lg font-bold min-[390px]:text-display-sm lg:text-display">
         {LANDING_TEXTS.HERO_TITLE}
       </h1>
       <p className="max-w-2xl text-body text-fg-secondary lg:text-heading-sm">

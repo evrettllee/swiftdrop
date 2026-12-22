@@ -1,16 +1,17 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
-import { OAUTH_PROVIDER, type OAuthProvider } from '@/common/enums/oauth-provider.enum';
+import type { OAuthProvider } from '@/common/enums/oauth-provider.enum';
 import type { Database, Transaction } from '@/database/database.module';
 import { oauthLinkRequests } from '@/database/schema';
 import type { UserWithRole } from '@/modules/users/types/users.types';
 import {
+  OAUTH_LINK_ADVISORY_LOCK_NAMESPACE,
   OAUTH_LINK_CONFIRMATION_METHOD,
   OAUTH_LINK_ERROR_CODES,
   OAUTH_LINK_MAX_ATTEMPTS,
+  OAUTH_LINK_RESEND_COOLDOWN_MS,
   type OAuthLinkConfirmationMethod,
 } from '../constants/oauth-link.constants';
-import type { OAuthProfile } from '../types/auth.types';
 import {
   invalidateUserOAuthLinkRequests,
   lockOAuthLinkRequestByTokenHash,
@@ -41,21 +42,19 @@ export async function findPendingLinkSourceEmail(
   return row?.sourceEmail ?? null;
 }
 
-export function resolveLinkConfirmationMethod(
-  user: UserWithRole,
-  profile: OAuthProfile,
-): OAuthLinkConfirmationMethod {
-  if (user.emailVerifiedAt === null) {
-    return OAUTH_LINK_CONFIRMATION_METHOD.VERIFY_EMAIL_FIRST;
-  }
-  if (
-    profile.provider === OAUTH_PROVIDER.GOOGLE &&
-    profile.emailVerified &&
-    profile.email === user.email
-  ) {
-    return OAUTH_LINK_CONFIRMATION_METHOD.CONSENT;
-  }
-  return OAUTH_LINK_CONFIRMATION_METHOD.OTP;
+export function resolveLinkConfirmationMethod(user: UserWithRole): OAuthLinkConfirmationMethod {
+  return user.emailVerifiedAt === null
+    ? OAUTH_LINK_CONFIRMATION_METHOD.VERIFY_EMAIL_FIRST
+    : OAUTH_LINK_CONFIRMATION_METHOD.OTP;
+}
+
+export function getOtpResendAvailableAt(
+  row: Pick<OAuthLinkRequestRow, 'otpSentAt' | 'otpHash' | 'createdAt'>,
+): Date | null {
+  const lastSentAt = row.otpSentAt ?? (row.otpHash !== null ? row.createdAt : null);
+  return lastSentAt === null
+    ? null
+    : new Date(lastSentAt.getTime() + OAUTH_LINK_RESEND_COOLDOWN_MS);
 }
 
 export async function insertPendingOAuthLinkInTx(
@@ -71,9 +70,26 @@ export async function insertPendingOAuthLinkInTx(
     expiresAt: Date;
   },
   now = new Date(),
-): Promise<void> {
+): Promise<OAuthLinkRequestRow> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(${OAUTH_LINK_ADVISORY_LOCK_NAMESPACE}, ${params.userId})`,
+  );
   await invalidateUserOAuthLinkRequests(tx, params.userId, now);
-  await tx.insert(oauthLinkRequests).values(params);
+  const [inserted] = await tx.insert(oauthLinkRequests).values(params).returning();
+  return inserted;
+}
+
+export async function consumeLinkRequestByIdInTx(
+  executor: Database | Transaction,
+  linkRequestId: number,
+  now = new Date(),
+): Promise<void> {
+  await executor
+    .update(oauthLinkRequests)
+    .set({ consumedAt: now })
+    .where(
+      and(eq(oauthLinkRequests.linkRequestId, linkRequestId), isNull(oauthLinkRequests.consumedAt)),
+    );
 }
 
 export async function consumePendingOAuthLinkByTokenInTx(

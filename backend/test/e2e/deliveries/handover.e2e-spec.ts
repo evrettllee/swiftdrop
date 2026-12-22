@@ -40,7 +40,11 @@ describe('Delivery handover (e2e)', () => {
 
   async function readCodeState() {
     const [order] = await db
-      .select({ attempts: orders.otpFailedAttempts, lockedUntil: orders.otpLockedUntil })
+      .select({
+        otpCode: orders.otpCode,
+        attempts: orders.otpFailedAttempts,
+        lockedUntil: orders.otpLockedUntil,
+      })
       .from(orders)
       .where(eq(orders.orderId, orderId));
 
@@ -72,20 +76,27 @@ describe('Delivery handover (e2e)', () => {
     await app.close();
   });
 
-  it('should deliver the order when the code is right', async () => {
+  it('should deliver the order, clear the otp state, and omit phones from the response', async () => {
     const response = await deliver(RIGHT_CODE).expect(HttpStatus.OK);
 
     expect(response.body.status).toBe(ORDER_STATUS.DELIVERED);
+    expect(response.body.sender.phone).toBeNull();
+    expect(response.body.recipient.phone).toBeNull();
     expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.DELIVERED);
+    expect(await readCodeState()).toEqual({
+      otpCode: null,
+      attempts: 0,
+      lockedUntil: null,
+    });
   });
 
-  it('should count the attempt and tell how many are left when the code is wrong', async () => {
+  it('should count the attempt and keep otpCode when the code is wrong', async () => {
     const response = await deliver(WRONG_CODE).expect(HttpStatus.UNPROCESSABLE_ENTITY);
 
     expect(response.body.message).toBe(
       DELIVERIES_ERROR_MESSAGES.WRONG_CODE(DELIVERY_CODE_MAX_ATTEMPTS - 1),
     );
-    expect((await readCodeState()).attempts).toBe(1);
+    expect(await readCodeState()).toMatchObject({ otpCode: RIGHT_CODE, attempts: 1 });
     expect(await readOrderStatus(db, orderId)).toBe(ORDER_STATUS.IN_TRANSIT);
   });
 

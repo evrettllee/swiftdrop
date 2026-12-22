@@ -9,8 +9,7 @@ type NotificationPreferenceRowProps = {
   description: string;
   checked: boolean;
   disabled?: boolean;
-  leadingIcon?: Icon;
-  trailingIcon?: Icon;
+  icon: Icon;
   onChange: (nextValue: boolean) => void;
 };
 
@@ -19,8 +18,7 @@ export function NotificationPreferenceRow({
   description,
   checked,
   disabled = false,
-  leadingIcon: LeadingIcon,
-  trailingIcon: TrailingIcon,
+  icon: LeadingIcon,
   onChange,
 }: NotificationPreferenceRowProps): ReactNode {
   const descriptionId = useId();
@@ -28,27 +26,12 @@ export function NotificationPreferenceRow({
 
   return (
     <div className="flex items-center justify-between gap-4 py-1">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="inline-flex items-center gap-2 text-small font-semibold">
-          {LeadingIcon === undefined ? null : (
-            <LeadingIcon
-              size={ICON_SIZE.MEDIUM}
-              weight={ICON_WEIGHT}
-              aria-hidden="true"
-              className="shrink-0 text-fg-secondary"
-            />
-          )}
-          <span>{title}</span>
-          {TrailingIcon === undefined ? null : (
-            <TrailingIcon
-              size={ICON_SIZE.SMALL}
-              weight={ICON_WEIGHT}
-              aria-hidden="true"
-              className="shrink-0 text-fg-secondary"
-            />
-          )}
+      <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5">
+        <span className="flex h-5 w-5 items-center justify-center text-fg-secondary">
+          <LeadingIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />
         </span>
-        <span id={descriptionId} className="text-small text-fg-secondary">
+        <span className="text-small font-semibold leading-5 text-fg">{title}</span>
+        <span id={descriptionId} className="col-start-2 text-small text-fg-secondary">
           {description}
         </span>
       </div>

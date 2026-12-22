@@ -8,13 +8,15 @@ import {
   courierProfiles,
   emailVerificationTokens,
   notifications,
+  oauthLinkRequests,
+  passwordResetTokens,
+  reauthTokens,
   userAvatars,
   userOauthAccounts,
   userSettings,
   users,
   vehicles,
 } from '@/database/schema';
-import { PasswordLinksService } from '@/modules/auth/services/password-links.service';
 import { UserAvatarsService } from '@/modules/users/services/user-avatars.service';
 import {
   ADMIN_DELETE_LOG_MESSAGES as LOG,
@@ -48,6 +50,9 @@ async function anonymize(tx: Transaction, userId: number): Promise<string | null
   await tx.delete(notifications).where(eq(notifications.userId, userId));
   await tx.delete(userSettings).where(eq(userSettings.userId, userId));
   await tx.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, userId));
+  await tx.delete(reauthTokens).where(eq(reauthTokens.userId, userId));
+  await tx.delete(oauthLinkRequests).where(eq(oauthLinkRequests.userId, userId));
+  await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
 
   const [removedAvatar] = await tx
     .delete(userAvatars)
@@ -56,14 +61,19 @@ async function anonymize(tx: Transaction, userId: number): Promise<string | null
 
   const [profile] = await tx
     .update(courierProfiles)
-    .set({ avatarUrl: null })
+    .set({
+      avatarUrl: null,
+      currentLat: null,
+      currentLng: null,
+      locationUpdatedAt: null,
+    })
     .where(eq(courierProfiles.userId, userId))
     .returning({ courierProfileId: courierProfiles.courierProfileId });
 
   if (profile) {
     await tx
       .update(vehicles)
-      .set({ licensePlate: null })
+      .set({ brand: null, model: null, licensePlate: null })
       .where(eq(vehicles.courierProfileId, profile.courierProfileId));
   }
 
@@ -76,7 +86,6 @@ export class AdminUserDeleteService {
 
   constructor(
     private readonly effects: AdminAccessEffectsService,
-    private readonly links: PasswordLinksService,
     private readonly cards: AdminUserCardService,
     private readonly userAvatars: UserAvatarsService,
   ) {}
@@ -95,7 +104,6 @@ export class AdminUserDeleteService {
         const avatarKey = await anonymize(tx, userId);
 
         await this.effects.endSessions(tx, userId);
-        await this.links.invalidateAll(tx, userId);
         await recordUserAction(tx, {
           actorId: adminId,
           targetUserId: userId,

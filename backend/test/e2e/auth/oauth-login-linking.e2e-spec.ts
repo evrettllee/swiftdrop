@@ -6,6 +6,7 @@ import { OAUTH_PROVIDER } from '@/common/enums/oauth-provider.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import { notifications, users } from '@/database/schema';
+import { MAIL_KIND } from '@/integrations/mail/constants/mail.constants';
 import { OAUTH_LINK_CONFIRMATION_METHOD } from '@/modules/auth/constants/oauth-link.constants';
 import { AUTH_ROUTES } from '@/modules/auth/constants/routes.constants';
 import { OAuthLinkService } from '@/modules/auth/services/oauth-link.service';
@@ -25,7 +26,7 @@ import { mailGatewayOf } from '@test/support/mail';
 import { confirmPendingLinkByOtp, issuePendingLinkCookie } from '@test/support/oauth-linking';
 import { findLinks, findUsers } from '@test/support/users';
 
-describe('OAuth login-time linking for password clients (e2e)', () => {
+describe('OAuth unified login-time linking for password clients (e2e)', () => {
   let app: NestExpressApplication;
   let db: Database;
   let oauthService: OAuthService;
@@ -43,67 +44,83 @@ describe('OAuth login-time linking for password clients (e2e)', () => {
     mailGatewayOf(app).clearSentMails();
   });
 
-  afterAll(async () => {
-    await app.close();
-  });
+  afterAll(async () => app.close());
 
-  it('should link trusted Google by consent and Yandex by OTP for an existing verified password client', async () => {
-    const reg = await registerUser(app);
+  const countOtpMails = (email: string) =>
+    mailGatewayOf(app).sentMails.filter(
+      (m) => m.to === email && m.kind === MAIL_KIND.IDENTITY_VERIFICATION,
+    ).length;
+
+  it('should link Google and Yandex via automatic initial email OTP without consent path', async () => {
+    const email = 'unified.login.link@gmail.com';
+    const reg = await registerUser(app, { ...validRegistration, email });
     const originalUserId = reg.body.user.userId;
     await db
       .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(eq(users.userId, originalUserId));
 
+    const googleProfile = buildOAuthProfile({
+      provider: OAUTH_PROVIDER.GOOGLE,
+      providerUserId: 'google-uid-unified-1',
+      email,
+      emailVerified: true,
+    });
     const googleCookie = await issuePendingLinkCookie(
       oauthService,
       oauthLinkService,
-      buildOAuthProfile({
-        provider: OAUTH_PROVIDER.GOOGLE,
-        providerUserId: 'google-uid-1',
-        email: validRegistration.email,
-        emailVerified: true,
-      }),
+      googleProfile,
     );
+    expect(countOtpMails(email)).toBe(1);
+
     const googleState = await getAuth(app, AUTH_ROUTES.OAUTH_LINK_PENDING)
+      .set(COOKIE_HEADER, googleCookie)
+      .expect(HttpStatus.OK);
+    await getAuth(app, AUTH_ROUTES.OAUTH_LINK_PENDING)
       .set(COOKIE_HEADER, googleCookie)
       .expect(HttpStatus.OK);
     expect(googleState.body).toMatchObject({
       provider: OAUTH_PROVIDER.GOOGLE,
-      confirmationMethod: OAUTH_LINK_CONFIRMATION_METHOD.CONSENT,
+      confirmationMethod: OAUTH_LINK_CONFIRMATION_METHOD.OTP,
+      maskedEmail: 'u***k@gmail.com',
+      otpSent: true,
+      otpDeliveryFailed: false,
     });
-    await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_REQUEST)
-      .set(COOKIE_HEADER, googleCookie)
-      .expect(HttpStatus.BAD_REQUEST);
+    expect(googleState.body.otpSentAt).toBeTruthy();
+    expect(googleState.body.resendAvailableAt).toBeTruthy();
+    expect(JSON.stringify(googleState.body)).not.toContain(email);
+    expect(countOtpMails(email)).toBe(1);
 
-    const googleConfirm = await postAuth(app, AUTH_ROUTES.OAUTH_LINK_CONSENT)
+    await postAuth(app, 'oauth/link/consent')
       .set(COOKIE_HEADER, googleCookie)
-      .expect(HttpStatus.OK);
+      .expect(HttpStatus.NOT_FOUND);
+    const googleConfirm = await confirmPendingLinkByOtp(app, googleCookie, email);
     expect(googleConfirm.body.user.userId).toBe(originalUserId);
     expect(getSetCookies(googleConfirm).some((c) => c.startsWith('access_token='))).toBe(true);
+    expect(await oauthService.resolveLoginAttempt(googleProfile)).toMatchObject({
+      kind: 'authenticated',
+      user: { userId: originalUserId },
+    });
 
+    const yandexProfile = buildOAuthProfile({
+      provider: OAUTH_PROVIDER.YANDEX,
+      providerUserId: 'yandex-uid-unified-1',
+      email,
+      emailVerified: true,
+    });
     const yandexCookie = await issuePendingLinkCookie(
       oauthService,
       oauthLinkService,
-      buildOAuthProfile({
-        provider: OAUTH_PROVIDER.YANDEX,
-        providerUserId: 'yandex-uid-1',
-        email: validRegistration.email,
-      }),
+      yandexProfile,
     );
-    const yandexState = await getAuth(app, AUTH_ROUTES.OAUTH_LINK_PENDING)
-      .set(COOKIE_HEADER, yandexCookie)
-      .expect(HttpStatus.OK);
-    expect(yandexState.body).toMatchObject({
-      provider: OAUTH_PROVIDER.YANDEX,
-      confirmationMethod: OAUTH_LINK_CONFIRMATION_METHOD.OTP,
-    });
-    await postAuth(app, AUTH_ROUTES.OAUTH_LINK_CONSENT)
-      .set(COOKIE_HEADER, yandexCookie)
-      .expect(HttpStatus.BAD_REQUEST);
-
-    const yandexConfirm = await confirmPendingLinkByOtp(app, yandexCookie, validRegistration.email);
+    expect(countOtpMails(email)).toBe(2);
+    const yandexConfirm = await confirmPendingLinkByOtp(app, yandexCookie, email);
     expect(yandexConfirm.body.user.userId).toBe(originalUserId);
+    expect(await oauthService.resolveLoginAttempt(yandexProfile)).toMatchObject({
+      kind: 'authenticated',
+      user: { userId: originalUserId },
+    });
+
     expect(await findUsers(db)).toHaveLength(1);
     expect(await findLinks(db)).toHaveLength(2);
     const notifs = await db
@@ -113,5 +130,19 @@ describe('OAuth login-time linking for password clients (e2e)', () => {
     expect(
       notifs.filter((n) => n.eventType === NOTIFICATION_EVENT_TYPE.SECURITY_OAUTH_LINKED),
     ).toHaveLength(2);
+  });
+
+  it('should preserve direct registration without link OTP for a new OAuth client', async () => {
+    const email = 'brand.new.oauth@gmail.com';
+    const attempt = await oauthService.resolveLoginAttempt(
+      buildOAuthProfile({
+        provider: OAUTH_PROVIDER.GOOGLE,
+        providerUserId: 'google-brand-new-1',
+        email,
+        emailVerified: true,
+      }),
+    );
+    expect(attempt.kind).toBe('authenticated');
+    expect(countOtpMails(email)).toBe(0);
   });
 });

@@ -5,10 +5,11 @@ import type { DeliveryZoneRow } from '@/common/types/delivery-zone.types';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
 import type { AnalyticsCouriersDto, AnalyticsSummaryDto } from '../dto/manager-analytics.dto';
+import { toAnalyticsCourier } from '../mappers/analytics-courier.mapper';
 import { toAnalyticsSummary } from '../mappers/manager-analytics.mapper';
 import type {
   AnalyticsActivityRow,
-  AnalyticsCourier,
+  AnalyticsCourierQueryRow,
   AnalyticsCouriersPage,
   AnalyticsKpiRow,
   AnalyticsSummary,
@@ -36,12 +37,12 @@ export class ManagerAnalyticsService {
     const period = resolveAnalyticsPeriod(query, now, APP_TIME_ZONE);
     const request = { period, sort: query.sort, page: query.page, limit: query.limit };
     const [items, counted] = await Promise.all([
-      this.db.execute<AnalyticsCourier>(analyticsCouriersSql(request)),
+      this.db.execute<AnalyticsCourierQueryRow>(analyticsCouriersSql(request)),
       this.db.execute<{ total: number }>(analyticsCouriersCountSql(request)),
     ]);
 
     return {
-      items: items.rows,
+      items: items.rows.map(toAnalyticsCourier),
       total: counted.rows[0]?.total ?? 0,
       page: query.page,
       limit: query.limit,

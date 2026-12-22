@@ -2,14 +2,19 @@ import { type RefObject, useEffect, useId } from 'react';
 import { Button } from '@/shared/ui/button';
 import { InlineAlert } from '@/shared/ui/inline-alert';
 import { NumericCodeField } from '@/shared/ui/numeric-code';
+import type { OAuthProvider } from '../api/oauth-link-api';
 import { AUTH_LINK_TEXTS, OTP_CODE_LENGTH } from '../config/auth-link-texts';
 
 type LinkOtpFormProps = {
+  provider: OAuthProvider;
+  maskedEmail: string;
+  otpSent: boolean;
+  otpDeliveryFailed: boolean;
   actionError: string | null;
-  hasSentOtp: boolean;
   otpCode: string;
   cooldown: number;
   isSubmitting: boolean;
+  isResending: boolean;
   isCancelling: boolean;
   otpRef: RefObject<HTMLInputElement | null>;
   onCodeChange: (code: string) => void;
@@ -18,91 +23,82 @@ type LinkOtpFormProps = {
   onCancel: () => void;
 };
 
-function OtpActionButtons({
-  hasSentOtp,
-  canSubmit,
-  cooldown,
-  isSubmitting,
-  isCancelling,
-  onRequestOtp,
-  onCancel,
-}: {
-  hasSentOtp: boolean;
+function resolveAlert(
+  actionError: string | null,
+  otpSent: boolean,
+  otpDeliveryFailed: boolean,
+): { variant: 'error' | 'warning'; message: string } | null {
+  if (actionError !== null) return { variant: 'error', message: actionError };
+  if (otpSent) return null;
+  return otpDeliveryFailed
+    ? { variant: 'error', message: AUTH_LINK_TEXTS.OTP_DELIVERY_FAILED }
+    : { variant: 'warning', message: AUTH_LINK_TEXTS.OTP_NOT_SENT };
+}
+
+function OtpActionButtons(props: {
+  otpSent: boolean;
   canSubmit: boolean;
   cooldown: number;
   isSubmitting: boolean;
+  isResending: boolean;
   isCancelling: boolean;
   onRequestOtp: () => void;
   onCancel: () => void;
 }) {
+  const isConfirming = props.isSubmitting && !props.isResending;
+  const resendLabel =
+    props.cooldown > 0
+      ? AUTH_LINK_TEXTS.OTP_RESEND_WAIT(props.cooldown)
+      : props.isResending
+        ? AUTH_LINK_TEXTS.OTP_SENDING
+        : props.otpSent
+          ? AUTH_LINK_TEXTS.OTP_RESEND
+          : AUTH_LINK_TEXTS.OTP_SEND;
   return (
     <>
-      {hasSentOtp ? (
-        <>
-          <Button
-            type="submit"
-            fullWidth
-            loading={isSubmitting}
-            disabled={!canSubmit || isCancelling}
-          >
-            {isSubmitting ? AUTH_LINK_TEXTS.SUBMITTING_CONNECT : AUTH_LINK_TEXTS.SUBMIT_CONNECT}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth
-            disabled={isSubmitting || cooldown > 0 || isCancelling}
-            onClick={onRequestOtp}
-          >
-            {cooldown > 0 ? AUTH_LINK_TEXTS.OTP_RESEND_WAIT(cooldown) : AUTH_LINK_TEXTS.OTP_RESEND}
-          </Button>
-        </>
-      ) : (
+      {props.otpSent ? (
         <Button
-          type="button"
+          type="submit"
           fullWidth
-          loading={isSubmitting}
-          disabled={isCancelling}
-          onClick={onRequestOtp}
+          loading={isConfirming}
+          disabled={!props.canSubmit || props.isCancelling || props.isResending}
         >
-          {isSubmitting ? AUTH_LINK_TEXTS.OTP_SENDING : AUTH_LINK_TEXTS.OTP_SEND}
+          {isConfirming ? AUTH_LINK_TEXTS.SUBMITTING_SIGN_IN : AUTH_LINK_TEXTS.SUBMIT_SIGN_IN}
         </Button>
-      )}
+      ) : null}
+      <Button
+        type="button"
+        variant={props.otpSent ? 'secondary' : 'primary'}
+        fullWidth
+        loading={props.isResending}
+        disabled={props.isSubmitting || props.cooldown > 0 || props.isCancelling}
+        className="whitespace-normal! text-center leading-tight"
+        onClick={props.onRequestOtp}
+      >
+        {resendLabel}
+      </Button>
       <Button
         type="button"
         variant="secondary"
         fullWidth
-        loading={isCancelling}
-        disabled={isSubmitting}
-        onClick={onCancel}
+        loading={props.isCancelling}
+        disabled={props.isSubmitting}
+        onClick={props.onCancel}
       >
-        {isCancelling ? AUTH_LINK_TEXTS.CANCELLING : AUTH_LINK_TEXTS.RETURN_TO_LOGIN}
+        {props.isCancelling ? AUTH_LINK_TEXTS.CANCELLING : AUTH_LINK_TEXTS.RETURN_TO_LOGIN}
       </Button>
     </>
   );
 }
 
-export function LinkOtpForm({
-  actionError,
-  hasSentOtp,
-  otpCode,
-  cooldown,
-  isSubmitting,
-  isCancelling,
-  otpRef,
-  onCodeChange,
-  onRequestOtp,
-  onSubmitOtp,
-  onCancel,
-}: LinkOtpFormProps) {
+export function LinkOtpForm(props: LinkOtpFormProps) {
   const hintId = useId();
-  const canSubmit = otpCode.length === OTP_CODE_LENGTH;
+  const canSubmit = props.otpSent && props.otpCode.length === OTP_CODE_LENGTH;
+  const alert = resolveAlert(props.actionError, props.otpSent, props.otpDeliveryFailed);
 
   useEffect(() => {
-    if (hasSentOtp) {
-      otpRef.current?.focus();
-    }
-  }, [hasSentOtp, otpRef]);
+    if (props.otpSent) props.otpRef.current?.focus();
+  }, [props.otpSent, props.otpRef]);
 
   return (
     <form
@@ -110,38 +106,42 @@ export function LinkOtpForm({
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (hasSentOtp) onSubmitOtp();
+        if (canSubmit && !props.isSubmitting) props.onSubmitOtp();
       }}
     >
-      <p id={hintId} className="text-small text-fg-secondary">
-        {hasSentOtp ? AUTH_LINK_TEXTS.OTP_SENT_DESCRIPTION : AUTH_LINK_TEXTS.OTP_DESCRIPTION}
-      </p>
-      {hasSentOtp ? (
+      <div className="flex flex-col gap-1.5 text-small text-fg-secondary">
+        {props.otpSent ? (
+          <p id={hintId}>{AUTH_LINK_TEXTS.OTP_SENT_DESCRIPTION(props.maskedEmail)}</p>
+        ) : null}
+        <p>{AUTH_LINK_TEXTS.PROVIDER_FUTURE_SIGN_IN(props.provider)}</p>
+      </div>
+      {props.otpSent ? (
         <>
           <NumericCodeField
             length={OTP_CODE_LENGTH}
             size="compact"
             label={AUTH_LINK_TEXTS.OTP_CODE_LABEL}
-            code={otpCode}
+            code={props.otpCode}
             error={null}
-            isWrong={actionError !== null}
-            isPending={isSubmitting}
+            isWrong={props.actionError !== null}
+            isPending={props.isSubmitting}
             hintId={hintId}
-            inputRef={otpRef}
-            onChange={onCodeChange}
+            inputRef={props.otpRef}
+            onChange={props.onCodeChange}
           />
           <p className="text-small text-fg-secondary">{AUTH_LINK_TEXTS.OTP_CODE_HINT}</p>
         </>
       ) : null}
-      {actionError === null ? null : <InlineAlert variant="error">{actionError}</InlineAlert>}
+      {alert === null ? null : <InlineAlert variant={alert.variant}>{alert.message}</InlineAlert>}
       <OtpActionButtons
-        hasSentOtp={hasSentOtp}
+        otpSent={props.otpSent}
         canSubmit={canSubmit}
-        cooldown={cooldown}
-        isSubmitting={isSubmitting}
-        isCancelling={isCancelling}
-        onRequestOtp={onRequestOtp}
-        onCancel={onCancel}
+        cooldown={props.cooldown}
+        isSubmitting={props.isSubmitting}
+        isResending={props.isResending}
+        isCancelling={props.isCancelling}
+        onRequestOtp={props.onRequestOtp}
+        onCancel={props.onCancel}
       />
     </form>
   );

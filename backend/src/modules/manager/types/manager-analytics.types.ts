@@ -89,6 +89,7 @@ export type AnalyticsCouriersQuery = {
 export type AnalyticsCourier = {
   courierId: number;
   name: string;
+  avatarUrl: string | null;
   vehicleType: VehicleType | null;
   delivered: number;
   onTimePct: number | null;
@@ -97,6 +98,13 @@ export type AnalyticsCourier = {
   hoursOnline: number;
   ratingAverage: number | null;
   ratingCount: number;
+};
+
+export type AnalyticsCourierQueryRow = Omit<AnalyticsCourier, 'avatarUrl'> & {
+  isBlocked: boolean;
+  deletedAt: Date | null;
+  roleName: string;
+  avatarUpdatedAt: Date | null;
 };
 
 export type AnalyticsCouriersPage = {
@@ -109,7 +117,7 @@ export type AnalyticsCouriersPage = {
 
 export type AnalyticsCourierExportRow = Omit<
   AnalyticsCourier,
-  'name' | 'ratingAverage' | 'ratingCount'
+  'name' | 'avatarUrl' | 'ratingAverage' | 'ratingCount'
 > & {
   firstName: string;
   lastName: string;

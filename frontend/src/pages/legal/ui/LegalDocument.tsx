@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { ICON_SIZE, ICON_WEIGHT, PUBLIC_CONTAINER_CLASS } from '@/shared/config';
+import { ICON_SIZE, ICON_WEIGHT, PUBLIC_CONTAINER_CLASS, UI_TEXTS } from '@/shared/config';
 import { APP_ROUTES } from '@/shared/routes';
 import { ROLE, type Role, useAuthStore } from '@/shared/session';
 import { LinkButton } from '@/shared/ui/button';
@@ -70,11 +70,11 @@ function LegalHeader({ title, updatedAt }: { title: string; updatedAt: string })
     <header className="relative mb-8 flex flex-col gap-2 lg:mb-10">
       <div className="mb-4 min-[100rem]:absolute min-[100rem]:end-full min-[100rem]:top-0 min-[100rem]:me-8 min-[100rem]:mb-0">
         <LinkButton
-          variant="secondary"
+          variant="text"
           to={APP_ROUTES.HOME}
           icon={<ArrowLeftIcon size={ICON_SIZE.MEDIUM} weight={ICON_WEIGHT} aria-hidden="true" />}
         >
-          {LEGAL_TEXTS.BACK_HOME}
+          {UI_TEXTS.BACK_HOME}
         </LinkButton>
       </div>
       <h1 className="text-heading-md font-bold wrap-break-word text-fg lg:text-display-sm">

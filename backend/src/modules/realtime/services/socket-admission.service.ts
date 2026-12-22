@@ -44,6 +44,8 @@ export class SocketAdmissionService {
       throw new Error(SOCKET_ERRORS.UNAUTHORIZED);
     }
 
+    this.socketAuth.rememberPendingSession(socket, session);
+
     return data;
   }
 }

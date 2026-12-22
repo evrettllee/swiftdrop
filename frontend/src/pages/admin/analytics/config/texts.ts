@@ -57,6 +57,7 @@ export const ADMIN_ANALYTICS_TEXTS = {
   LOAD_FAILED: 'Не удалось загрузить аналитику',
   TOO_MANY: 'Слишком много запросов, попробуйте через минуту',
   NO_DATA: 'Нет данных',
+  EMPTY_KPI: '—',
   EMPTY_CELL: '-',
   TO_LAST_WEEK: 'к прошлой неделе',
   TO_PREVIOUS_PERIOD: 'к прошлому периоду',

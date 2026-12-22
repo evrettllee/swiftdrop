@@ -28,6 +28,7 @@ export const oauthLinkRequests = pgTable(
       .default(DEFAULT_CONFIRMATION_METHOD),
     otpHash: varchar({ length: TOKEN_FIELD_LENGTH.HASH }).unique(),
     challengeSalt: varchar({ length: TOKEN_FIELD_LENGTH.OTP_SALT }),
+    otpSentAt: timestamp({ withTimezone: true }),
     failedAttempts: smallint().notNull().default(0),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     consumedAt: timestamp({ withTimezone: true }),

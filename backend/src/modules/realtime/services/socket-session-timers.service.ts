@@ -14,6 +14,7 @@ export class SocketSessionTimersService {
   }
 
   schedule(socket: Socket, expiresAtMs: number, nowMs: number = Date.now()): void {
+    this.clear(socket.id);
     const delayMs = Math.max(sessionDisconnectDelayMs(expiresAtMs, nowMs), 0);
     const timer = setTimeout(() => {
       this.logger.log(`Socket ${socket.id} closed: its session expired`);

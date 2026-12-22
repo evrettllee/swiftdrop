@@ -1,6 +1,12 @@
 import { Logger } from '@nestjs/common';
 import type { Namespace } from 'socket.io';
-import { courierRoom, orderRoom, STAFF_ROOM, userRoom } from '../constants/realtime.constants';
+import {
+  courierRoom,
+  orderRoom,
+  sessionRoom,
+  STAFF_ROOM,
+  userRoom,
+} from '../constants/realtime.constants';
 import { RealtimeEventsService } from './realtime-events.service';
 
 const EVENT = 'test:event';
@@ -78,9 +84,14 @@ describe('RealtimeEventsService', () => {
     service.attach(fake.namespace);
 
     service.removeCourierFromOrder(1, 2);
+    service.disconnectSession('session-key');
     service.disconnectUser(3);
 
-    expect(fake.inRoom.mock.calls).toEqual([[courierRoom(2)], [userRoom(3)]]);
+    expect(fake.inRoom.mock.calls).toEqual([
+      [courierRoom(2)],
+      [sessionRoom('session-key')],
+      [userRoom(3)],
+    ]);
     expect(fake.socketsLeave).toHaveBeenCalledWith(orderRoom(1));
     expect(fake.disconnectSockets).toHaveBeenCalledWith(true);
   });

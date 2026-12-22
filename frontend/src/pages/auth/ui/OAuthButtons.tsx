@@ -1,3 +1,4 @@
+import { markOAuthFlowStarted } from '@/shared/session';
 import { LinkButton } from '@/shared/ui/button';
 import { GoogleMark, YandexMark } from '@/shared/ui/oauth-marks';
 import { OAUTH_START_URLS } from '../config/oauth';
@@ -16,6 +17,7 @@ export function OAuthButtons({ showConsent = false }: OAuthButtonsProps) {
         variant="secondary"
         fullWidth
         href={OAUTH_START_URLS.google}
+        onClick={markOAuthFlowStarted}
         icon={<GoogleMark className="me-1 shrink-0" />}
       >
         {AUTH_TEXTS.OAUTH_GOOGLE}
@@ -24,6 +26,7 @@ export function OAuthButtons({ showConsent = false }: OAuthButtonsProps) {
         variant="secondary"
         fullWidth
         href={OAUTH_START_URLS.yandex}
+        onClick={markOAuthFlowStarted}
         icon={<YandexMark className="me-1" />}
       >
         {AUTH_TEXTS.OAUTH_YANDEX}

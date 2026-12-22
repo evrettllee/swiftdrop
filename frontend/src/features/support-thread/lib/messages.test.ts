@@ -39,3 +39,17 @@ test('should reset stale messages and cursor when a multi-page gap occurs during
   expect(result.items.map((m) => m.id)).toEqual([11, 12]);
   expect(result.nextCursor).toBe('cursor-fresh');
 });
+
+test('should keep newer live support message and reset cursor when HTTP page arrives after gap', () => {
+  const result = mergeFirstSupportPage(
+    [makeMessage(1), makeMessage(2), makeMessage(51)],
+    'cursor-stale',
+    true,
+    [makeMessage(40), makeMessage(41)],
+    'cursor-40',
+    2,
+  );
+
+  expect(result.items.map((m) => m.id)).toEqual([40, 41, 51]);
+  expect(result.nextCursor).toBe('cursor-40');
+});

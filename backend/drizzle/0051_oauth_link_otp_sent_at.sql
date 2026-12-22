@@ -1,0 +1,1 @@
+ALTER TABLE "oauth_link_requests" ADD COLUMN "otp_sent_at" timestamp with time zone;

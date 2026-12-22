@@ -42,7 +42,7 @@ export const ORDER_REVIEW_TEXTS = {
   RATE_ACTION: 'Оценить доставку',
   RATED_BADGE: 'Отзыв оставлен',
   promptTitle: (orderNumber: string): string => `Заказ ${orderNumber} доставлен`,
-  PROMPT_TEXT: 'Поделитесь впечатлением о доставке, это займёт пару секунд.',
+  PROMPT_TEXT: 'Поделитесь впечатлением о доставке.',
   PROMPT_DISMISS: 'Позже',
   PROMPT_CLOSE: UI_TEXTS.CLOSE,
 } as const;

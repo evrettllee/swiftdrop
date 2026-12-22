@@ -1,14 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@/shared/session';
 import {
-  confirmOAuthLinkConsent,
   confirmOAuthLinkOtp,
   getPendingOAuthLink,
+  type OAuthLinkOtpResponse,
   type PendingOAuthLink,
   requestOAuthLinkOtp,
 } from '../api/oauth-link-api';
-import { OTP_CODE_LENGTH, OTP_RESEND_COOLDOWN_SECONDS } from '../config/auth-link-texts';
-import { mapOAuthLinkError, useOAuthLinkRunner, useOtpCooldown } from './useOAuthLinkActions';
+import { OTP_CODE_LENGTH } from '../config/auth-link-texts';
+import { mapOAuthLinkError, useOAuthLinkRunner, useResendCooldown } from './useOAuthLinkActions';
+
+function mergeSentOtpState(
+  pending: PendingOAuthLink,
+  result: OAuthLinkOtpResponse,
+): PendingOAuthLink {
+  return {
+    ...pending,
+    expiresAt: result.expiresAt,
+    otpSent: true,
+    otpSentAt: result.otpSentAt,
+    resendAvailableAt: result.resendAvailableAt,
+    otpDeliveryFailed: false,
+  };
+}
 
 function usePendingOAuthLinkLoader() {
   const [pending, setPending] = useState<PendingOAuthLink | null>(null);
@@ -33,50 +47,88 @@ function usePendingOAuthLinkLoader() {
   return { pending, setPending, isLoading, terminalError, setTerminalError };
 }
 
+async function refreshPendingIfCurrent(
+  seq: number,
+  seqRef: { current: number },
+  setPending: (next: PendingOAuthLink) => void,
+): Promise<void> {
+  try {
+    const latest = await getPendingOAuthLink();
+    if (seqRef.current === seq) setPending(latest);
+  } catch {
+    void 0;
+  }
+}
+
+function useResendHandler(params: {
+  pending: PendingOAuthLink | null;
+  cooldown: number;
+  setPending: (next: PendingOAuthLink) => void;
+  setOtpCode: (next: string) => void;
+  otpRef: { current: HTMLInputElement | null };
+  runSubmit: (work: () => Promise<void>, onError?: () => void) => Promise<void>;
+}) {
+  const [isResending, setIsResending] = useState(false);
+  const seqRef = useRef(0);
+  const sendOtp = async () => {
+    const current = params.pending;
+    if (params.cooldown > 0 || !current) return;
+    const seq = ++seqRef.current;
+    setIsResending(true);
+    try {
+      await params.runSubmit(
+        async () => {
+          const result = await requestOAuthLinkOtp();
+          if (seqRef.current !== seq) return;
+          params.setOtpCode('');
+          params.setPending(mergeSentOtpState(current, result));
+          params.otpRef.current?.focus();
+        },
+        () => void refreshPendingIfCurrent(seq, seqRef, params.setPending),
+      );
+    } finally {
+      setIsResending(false);
+    }
+  };
+  return { isResending, sendOtp };
+}
+
 export function useOAuthLinkPage() {
-  const adoptAuthenticatedUser = useAuthStore((state) => state.adoptAuthenticatedUser);
-  const { pending, setPending, isLoading, terminalError, setTerminalError } =
-    usePendingOAuthLinkLoader();
-  const { actionError, setActionError, isSubmitting, isCancelling, runSubmit, cancelAndReturn } =
-    useOAuthLinkRunner({ setPending, setTerminalError });
-  const [hasSentOtp, setHasSentOtp] = useState(false);
+  const adoptUser = useAuthStore((state) => state.adoptAuthenticatedUser);
+  const loader = usePendingOAuthLinkLoader();
+  const runner = useOAuthLinkRunner({
+    setPending: loader.setPending,
+    setTerminalError: loader.setTerminalError,
+  });
   const [otpCode, setOtpCode] = useState('');
-  const [cooldown, setCooldown] = useOtpCooldown();
   const otpRef = useRef<HTMLInputElement>(null);
-
-  const sendOtp = () =>
-    cooldown > 0
-      ? Promise.resolve()
-      : runSubmit(async () => {
-          await requestOAuthLinkOtp();
-          setHasSentOtp(true);
-          setCooldown(OTP_RESEND_COOLDOWN_SECONDS);
-        });
-
+  const cooldown = useResendCooldown(loader.pending?.resendAvailableAt ?? null);
+  const resend = useResendHandler({
+    pending: loader.pending,
+    cooldown,
+    setPending: loader.setPending,
+    setOtpCode,
+    otpRef,
+    runSubmit: runner.runSubmit,
+  });
   const submitOtp = () =>
     otpCode.length !== OTP_CODE_LENGTH
       ? Promise.resolve()
-      : runSubmit(async () => adoptAuthenticatedUser(await confirmOAuthLinkOtp(otpCode)));
-
+      : runner.runSubmit(
+          async () => adoptUser(await confirmOAuthLinkOtp(otpCode)),
+          () => otpRef.current?.focus(),
+        );
   return {
-    pending,
-    isLoading,
-    terminalError,
-    actionError,
-    isSubmitting,
-    isCancelling,
-    hasSentOtp,
+    ...loader,
+    ...runner,
+    ...resend,
     otpCode,
     cooldown,
     otpRef,
     changeOtpCode: (next: string) => {
-      setActionError(null);
+      runner.setActionError(null);
       setOtpCode(next);
     },
-    submitConsent: () =>
-      runSubmit(async () => adoptAuthenticatedUser(await confirmOAuthLinkConsent())),
-    sendOtp,
     submitOtp,
-    cancelAndReturn,
   };
 }

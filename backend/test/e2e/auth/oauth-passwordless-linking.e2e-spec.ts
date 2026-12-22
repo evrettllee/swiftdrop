@@ -4,6 +4,7 @@ import { OAUTH_PROVIDER } from '@/common/enums/oauth-provider.enum';
 import { ROLE } from '@/common/enums/role.enum';
 import { DRIZZLE } from '@/database/database.constants';
 import type { Database } from '@/database/database.module';
+import { MAIL_KIND } from '@/integrations/mail/constants/mail.constants';
 import {
   OAUTH_LINK_CONFIRMATION_METHOD,
   OAUTH_LINK_ERROR_CODES,
@@ -89,6 +90,12 @@ describe('OAuth login-time linking for passwordless clients (e2e)', () => {
       .set(COOKIE_HEADER, unverifiedCookie)
       .expect(HttpStatus.OK);
     expect(state.body.confirmationMethod).toBe(OAUTH_LINK_CONFIRMATION_METHOD.VERIFY_EMAIL_FIRST);
+    expect(
+      mailGatewayOf(app).sentMails.filter(
+        (m) =>
+          m.to === 'unverified.oauth@example.com' && m.kind === MAIL_KIND.IDENTITY_VERIFICATION,
+      ),
+    ).toHaveLength(0);
     const otpReq = await postAuth(app, AUTH_ROUTES.OAUTH_LINK_OTP_REQUEST)
       .set(COOKIE_HEADER, unverifiedCookie)
       .expect(HttpStatus.FORBIDDEN);

@@ -45,22 +45,24 @@ export type CourierOrderRow = {
   distanceKm: number;
 };
 
-// A finished order of the courier: the places, the parcel and the stages, without the people of the
-// order (no names and no phones).
+type HistoryOrderAddress = Omit<OrderAddress, 'apartment'>;
+
 export type CourierHistoryOrder = {
   orderId: number;
   status: OrderStatus;
   finishedAt: string | null;
-  pickup: OrderAddress;
-  delivery: OrderAddress;
+  pickup: HistoryOrderAddress;
+  delivery: HistoryOrderAddress;
   parcel: PackageSpec;
   distanceKm: number;
   history: { status: OrderStatus; changedAt: Date }[];
   supportTicket: OrderSupportTicket | null;
 };
 
-// An order as the courier sees it after accepting.
-export type CourierOrder = Omit<CourierOrderRow, 'sender'> & { sender: Contact };
+export type CourierOrder = Omit<CourierOrderRow, 'sender' | 'recipient'> & {
+  sender: Contact;
+  recipient: { name: string; phone: string | null };
+};
 
 export type CurrentCourierOrderView = CourierOrder & { supportTicket: OrderSupportTicket | null };
 

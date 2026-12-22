@@ -1,7 +1,11 @@
 import { JwtService } from '@nestjs/jwt';
 import { ROLE } from '@/common/enums/role.enum';
 import type { Database } from '@/database/database.module';
-import { ACCESS_TOKEN_TTL_SECONDS } from '../constants/tokens.constants';
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  JWT_ALGORITHM,
+  JWT_ALGORITHMS,
+} from '../constants/tokens.constants';
 import { TokensService } from './tokens.service';
 
 describe('TokensService.signAccessToken', () => {
@@ -70,5 +74,37 @@ describe('TokensService.signAccessToken', () => {
 
     expect(decoded.iat).toBe(Math.floor(repeatedCutoff.getTime() / 1000));
     expect(decoded.exp).toBe(nowSeconds + ACCESS_TOKEN_TTL_SECONDS);
+  });
+
+  it('should accept HS256 tokens and reject HS384 or unsigned tokens', async () => {
+    const secret = 'unit-test-jwt-secret-long-enough-32';
+    const realJwt = new JwtService({
+      secret,
+      signOptions: { expiresIn: ACCESS_TOKEN_TTL_SECONDS, algorithm: JWT_ALGORITHM },
+      verifyOptions: { algorithms: [...JWT_ALGORITHMS] },
+    });
+    const realService = new TokensService(realJwt, {} as Database);
+    const validToken = await realService.signAccessToken({
+      sub: '1',
+      role: ROLE.CLIENT,
+      sid: 'sid-1',
+    });
+    const wrongAlgToken = await realJwt.signAsync(
+      { sub: '1', role: ROLE.CLIENT, sid: 'sid-1' },
+      { algorithm: 'HS384' },
+    );
+
+    const verified = await realService.verifyAccessToken(validToken);
+    expect(verified?.sub).toBe('1');
+    await expect(realService.verifyAccessToken(wrongAlgToken)).resolves.toBeNull();
+    const noneHeader = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString(
+      'base64url',
+    );
+    const nonePayload = Buffer.from(
+      JSON.stringify({ sub: '1', role: ROLE.CLIENT, sid: 'sid-1' }),
+    ).toString('base64url');
+    await expect(
+      realService.verifyAccessToken(`${noneHeader}.${nonePayload}.`),
+    ).resolves.toBeNull();
   });
 });

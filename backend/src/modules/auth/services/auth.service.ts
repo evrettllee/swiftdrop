@@ -157,9 +157,9 @@ export class AuthService {
   }
 
   async logout(refreshToken: string | undefined): Promise<void> {
-    if (refreshToken) {
-      await this.tokensService.revokeRefreshToken(refreshToken);
-    }
+    if (!refreshToken) return;
+    const sessionKey = await this.tokensService.revokeRefreshToken(refreshToken);
+    if (sessionKey !== null) this.realtimeEvents.disconnectSession(sessionKey);
   }
 
   issueFreshSession(

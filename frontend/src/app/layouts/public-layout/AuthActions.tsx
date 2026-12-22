@@ -12,7 +12,7 @@ export function AuthActions({ stacked = false }: AuthActionsProps) {
   const status = useAuthStore((state) => state.status);
 
   const signIn = (
-    <LinkButton variant="secondary" to={APP_ROUTES.AUTH} fullWidth={stacked}>
+    <LinkButton variant={stacked ? 'secondary' : 'text'} to={APP_ROUTES.AUTH} fullWidth={stacked}>
       {PUBLIC_CHROME_TEXTS.SIGN_IN}
     </LinkButton>
   );
@@ -22,14 +22,23 @@ export function AuthActions({ stacked = false }: AuthActionsProps) {
     </LinkButton>
   );
 
-  return status === AUTH_STATUS.LOADING ? null : user === null ? (
+  if (status === AUTH_STATUS.LOADING) {
+    return null;
+  }
+
+  return (
     <>
-      {stacked ? signUp : signIn}
-      {stacked ? signIn : signUp}
+      {stacked ? null : <span aria-hidden="true" className="hidden h-5 w-px bg-border lg:block" />}
+      {user === null ? (
+        <>
+          {stacked ? signUp : signIn}
+          {stacked ? signIn : signUp}
+        </>
+      ) : (
+        <LinkButton to={ROLE_HOME_ROUTE[user.role]} fullWidth={stacked}>
+          {PUBLIC_CHROME_TEXTS.PROFILE}
+        </LinkButton>
+      )}
     </>
-  ) : (
-    <LinkButton to={ROLE_HOME_ROUTE[user.role]} fullWidth={stacked}>
-      {PUBLIC_CHROME_TEXTS.PROFILE}
-    </LinkButton>
   );
 }

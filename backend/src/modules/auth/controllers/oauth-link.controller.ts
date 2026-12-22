@@ -7,9 +7,8 @@ import { AUTH_ROUTES } from '../constants/routes.constants';
 import { Public } from '../decorators/public.decorator';
 import { confirmOAuthLinkOtpSchema, type ConfirmOAuthLinkOtpDto } from '../dto/oauth-link.dto';
 import { AuthCookiesService } from '../services/auth-cookies.service';
-import { OAuthLinkService } from '../services/oauth-link.service';
+import { OAuthLinkService, type PendingOAuthLinkState } from '../services/oauth-link.service';
 import { OAuthLinkOtpService, type OAuthLinkOtpResponse } from '../services/oauth-link-otp.service';
-import type { PendingOAuthLinkState } from '../services/oauth-link.service';
 import type { AuthResponse } from '../types/auth.types';
 
 @Controller(AUTH_ROUTES.BASE)
@@ -24,20 +23,6 @@ export class OAuthLinkController {
   @Get(AUTH_ROUTES.OAUTH_LINK_PENDING)
   getPendingLink(@Req() request: Request): Promise<PendingOAuthLinkState> {
     return this.oauthLinkService.getPendingState(request);
-  }
-
-  @Public()
-  @Throttle(AUTH_THROTTLE)
-  @Post(AUTH_ROUTES.OAUTH_LINK_CONSENT)
-  @HttpCode(HttpStatus.OK)
-  async confirmWithConsent(
-    @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-  ): Promise<AuthResponse> {
-    const result = await this.oauthLinkService.confirmWithConsent(request, response);
-    this.authCookiesService.setSession(response, result);
-
-    return { user: result.user };
   }
 
   @Public()

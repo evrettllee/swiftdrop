@@ -33,7 +33,7 @@ const ROW: CourierOrderRow = {
 };
 
 describe('toCourierOrder', () => {
-  it('should include versioned sender avatarUrl for active assignments', () => {
+  it('should include versioned sender avatarUrl and phones for active assignments', () => {
     const order = toCourierOrder(ROW);
 
     expect(order.sender).toEqual({
@@ -41,12 +41,19 @@ describe('toCourierOrder', () => {
       phone: '+375291234567',
       avatarUrl: `/api/couriers/me/orders/55/sender/avatar?v=${UPDATED_AT.getTime()}`,
     });
+    expect(order.recipient).toEqual({
+      name: 'Анна Козлова',
+      phone: '+375291112233',
+    });
   });
 
-  it('should omit sender avatarUrl for inactive statuses', () => {
-    expect(toCourierOrder({ ...ROW, status: ORDER_STATUS.DELIVERED }).sender.avatarUrl).toBeNull();
-    expect(toCourierOrder({ ...ROW, status: ORDER_STATUS.CANCELLED }).sender.avatarUrl).toBeNull();
-    expect(toCourierOrder({ ...ROW, status: ORDER_STATUS.CONFIRMED }).sender.avatarUrl).toBeNull();
+  it('should omit sender avatarUrl and clear sender and recipient phones for inactive statuses', () => {
+    for (const status of [ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED, ORDER_STATUS.CONFIRMED]) {
+      const order = toCourierOrder({ ...ROW, status });
+      expect(order.sender.avatarUrl).toBeNull();
+      expect(order.sender.phone).toBeNull();
+      expect(order.recipient.phone).toBeNull();
+    }
   });
 
   it('should return null sender avatarUrl when missing, blocked, deleted or non-client', () => {

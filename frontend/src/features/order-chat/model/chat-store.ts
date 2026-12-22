@@ -47,19 +47,44 @@ function newestId(messages: readonly ChatMessage[]): number {
 // The newest page, on opening or after a lost connection. When more messages came meanwhile than a
 // page holds, the page does not reach the kept ones: they are dropped, and older pages are asked
 // for from this page on, so no message is ever missing in between.
-export function withLatestPage(state: ChatState, page: ChatHistory): ChatState {
+export function withLatestPage(
+  state: ChatState,
+  page: ChatHistory,
+  baselineMaxId: number = newestId(state.messages),
+  ownRole?: ChatSenderRole,
+): ChatState {
   const oldestOfPage = page.items[0]?.messageId;
+  const newestOfPage = page.items.at(-1)?.messageId;
   const hasGap =
-    state.messages.length > 0 &&
+    baselineMaxId > 0 &&
     page.nextBeforeId !== null &&
     oldestOfPage !== undefined &&
-    oldestOfPage > newestId(state.messages);
-  const isFresh = state.messages.length === 0 || hasGap;
+    oldestOfPage > baselineMaxId;
+
+  if (!hasGap) {
+    const isFirst = state.messages.length === 0;
+    return {
+      messages: isFirst ? [...page.items] : mergeMessages(state.messages, page.items),
+      nextBeforeId: isFirst ? page.nextBeforeId : state.nextBeforeId,
+      unreadCount: page.unreadCount,
+      canSend: page.canSend,
+      isLoaded: true,
+    };
+  }
+
+  const liveNewer =
+    newestOfPage === undefined
+      ? []
+      : state.messages.filter((message) => message.messageId > newestOfPage);
+  const liveUnread =
+    ownRole === undefined
+      ? 0
+      : liveNewer.filter((message) => message.senderRole !== ownRole && !message.isRead).length;
 
   return {
-    messages: isFresh ? [...page.items] : mergeMessages(state.messages, page.items),
-    nextBeforeId: isFresh ? page.nextBeforeId : state.nextBeforeId,
-    unreadCount: page.unreadCount,
+    messages: mergeMessages(page.items, liveNewer),
+    nextBeforeId: page.nextBeforeId,
+    unreadCount: page.unreadCount + liveUnread,
     canSend: page.canSend,
     isLoaded: true,
   };

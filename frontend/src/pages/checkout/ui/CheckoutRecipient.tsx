@@ -28,6 +28,7 @@ export function CheckoutRecipient({ field }: CheckoutRecipientProps) {
           {...field(CHECKOUT_FIELD.RECIPIENT_PHONE)}
         />
       </div>
+      <p className="text-small text-fg-secondary">{CHECKOUT_TEXTS.RECIPIENT_PRIVACY_NOTICE}</p>
     </Section>
   );
 }

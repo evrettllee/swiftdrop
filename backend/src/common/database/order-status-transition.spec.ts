@@ -147,12 +147,17 @@ describe('transitionOrderStatus finish time', () => {
       });
 
       expect(sets[0]).toHaveProperty('finishedAt');
-      expect(sets[0].status).toBe(to);
+      expect(sets[0]).toMatchObject({
+        status: to,
+        otpCode: null,
+        otpFailedAttempts: 0,
+        otpLockedUntil: null,
+      });
     },
   );
 
   it.each([ORDER_STATUS.CONFIRMED, ORDER_STATUS.COURIER_ASSIGNED, ORDER_STATUS.IN_TRANSIT])(
-    'should leave the finish time alone when the order becomes %s',
+    'should leave the finish time and otpCode alone when the order becomes %s',
     async (to) => {
       const sets: Record<string, unknown>[] = [];
 
@@ -164,6 +169,7 @@ describe('transitionOrderStatus finish time', () => {
       });
 
       expect(sets[0]).not.toHaveProperty('finishedAt');
+      expect(sets[0]).not.toHaveProperty('otpCode');
     },
   );
 });

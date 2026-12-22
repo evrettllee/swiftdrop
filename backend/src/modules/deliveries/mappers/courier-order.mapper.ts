@@ -10,8 +10,9 @@ import type { CourierOrder, CourierOrderRow } from '../types/deliveries.types';
 
 const activeOrderStatuses = new Set<OrderStatus>(COURIER_ACTIVE_ORDER_STATUSES);
 
-export function toCourierOrder({ sender, ...row }: CourierOrderRow): CourierOrder {
-  const avatarUpdatedAt = activeOrderStatuses.has(row.status)
+export function toCourierOrder({ sender, recipient, ...row }: CourierOrderRow): CourierOrder {
+  const isActive = activeOrderStatuses.has(row.status);
+  const avatarUpdatedAt = isActive
     ? eligibleAvatarUpdatedAt(
         sender.avatarUpdatedAt,
         sender.isBlocked,
@@ -24,8 +25,12 @@ export function toCourierOrder({ sender, ...row }: CourierOrderRow): CourierOrde
     ...row,
     sender: {
       name: fullPersonName(sender.firstName, sender.lastName),
-      phone: sender.phone,
+      phone: isActive ? sender.phone : null,
       avatarUrl: buildCourierOrderSenderAvatarUrl(row.orderId, avatarUpdatedAt),
+    },
+    recipient: {
+      name: recipient.name,
+      phone: isActive ? recipient.phone : null,
     },
   };
 }

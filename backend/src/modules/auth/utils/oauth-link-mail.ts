@@ -7,6 +7,32 @@ import { MailGateway } from '@/integrations/mail/contracts/mail.gateway';
 import { mailFailureOf } from '@/integrations/mail/utils/mail-failure';
 import { ServiceFailuresService } from '@/modules/service-failures/services/service-failures.service';
 import { buildReauthOtpMail } from '../mail/reauth-otp.mail';
+import { clearFailedLinkOtpChallenge, type IssuedLinkOtp } from './oauth-link-otp';
+import type { Database } from '@/database/database.module';
+
+export async function deliverLinkOtpOrClear(
+  deps: {
+    db: Database;
+    mail: MailGateway;
+    failures: ServiceFailuresService;
+    config: ConfigService;
+    logger: Logger;
+  },
+  issued: IssuedLinkOtp,
+): Promise<boolean> {
+  try {
+    await sendOAuthLinkOtpMail(
+      deps,
+      { email: issued.user.email, firstName: issued.user.firstName },
+      issued.code,
+      issued.expiresAt,
+    );
+    return true;
+  } catch {
+    await clearFailedLinkOtpChallenge(deps.db, issued.linkRequestId, issued.otpHash);
+    return false;
+  }
+}
 
 export async function sendOAuthLinkOtpMail(
   deps: {

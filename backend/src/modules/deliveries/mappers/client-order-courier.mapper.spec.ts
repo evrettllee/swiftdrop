@@ -50,6 +50,17 @@ describe('toClientOrderCourier', () => {
     expect(view.deliveryCode).toBeNull();
   });
 
+  it.each(ORDER_STATUS_VALUES.map((status) => [status, PHONE_BY_STATUS[status]] as const))(
+    'should expose the vehicle license plate only in active status %s: %s',
+    (status, hasPlate) => {
+      const courier = toClientOrderCourier({ ...ROW, status }).courier;
+
+      if (courier !== null) {
+        expect(courier.vehicle?.licensePlate).toBe(hasPlate ? ROW.licensePlate : null);
+      }
+    },
+  );
+
   it('should keep avatarUrl null when courier has no avatar or is blocked or deleted', () => {
     expect(
       toClientOrderCourier({ ...ROW, courierAvatarUpdatedAt: null }).courier?.avatarUrl,

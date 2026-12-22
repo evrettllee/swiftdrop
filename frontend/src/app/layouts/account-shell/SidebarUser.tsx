@@ -51,11 +51,15 @@ export function SidebarUser({
       to={profileTo}
       aria-label={`${UI_TEXTS.PROFILE}: ${fullName}`}
       aria-current={isCurrent ? 'page' : undefined}
-      className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-1.5 ${COLOR_TRANSITION_CLASS} ${stateClass}`}
+      className={`flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 py-1.5 ${COLOR_TRANSITION_CLASS} ${stateClass}`}
     >
       <Avatar initials={initials} src={user.avatarUrl} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <TruncatedText text={fullName} className="text-small font-semibold" />
+        <TruncatedText
+          text={fullName}
+          multiline
+          className="line-clamp-2 text-small leading-snug font-semibold [overflow-wrap:anywhere]"
+        />
         {meta}
       </span>
       <CaretRightIcon

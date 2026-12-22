@@ -1,9 +1,8 @@
 import { MapPinIcon } from '@phosphor-icons/react';
 import { memo } from 'react';
 import { Link } from 'react-router';
-import { CourierRatingBadge } from '@/entities/courier';
-import { COLOR_TRANSITION_CLASS, ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
-import { joinClassNames } from '@/shared/lib/class-names';
+import { CourierQuickView, CourierRatingBadge } from '@/entities/courier';
+import { ICON_SIZE, ICON_WEIGHT } from '@/shared/config';
 import { getNameInitials } from '@/shared/lib/format';
 import { getManagerOrderPath } from '@/shared/routes';
 import { Avatar } from '@/shared/ui/avatar';
@@ -21,7 +20,6 @@ type CourierTableRowProps = {
   courier: LiveCourier;
   now: number;
   isSelected: boolean;
-  onSelect: (courierId: number) => void;
   onShowOnMap: (courierId: number) => void;
 };
 
@@ -29,7 +27,6 @@ export const CourierTableRow = memo(function CourierTableRow({
   courier,
   now,
   isSelected,
-  onSelect,
   onShowOnMap,
 }: CourierTableRowProps) {
   const order = orderLinkOf(courier);
@@ -39,20 +36,19 @@ export const CourierTableRow = memo(function CourierTableRow({
   return (
     <TableRow isSelected={isSelected}>
       <TableCell className="max-w-40">
-        <button
-          type="button"
-          aria-pressed={isSelected}
-          aria-label={WORKSPACE_TEXTS.selectCourier(courier.name)}
-          onClick={() => onSelect(courier.courierId)}
-          className={joinClassNames(
-            'flex w-full max-w-36 items-center gap-2 rounded-md py-1 text-start',
-            COLOR_TRANSITION_CLASS,
-            isSelected ? 'font-semibold text-accent' : 'hover:text-accent',
-          )}
+        <CourierQuickView
+          courierId={courier.courierId}
+          name={courier.name}
+          avatarUrl={courier.avatarUrl}
+          vehicleType={courier.vehicleType}
+          phone={courier.phone}
+          ratingAverage={courier.ratingAverage}
+          ratingCount={courier.ratingCount}
+          triggerClassName="-m-1 flex w-full max-w-38 items-center gap-2 p-1"
         >
           <Avatar src={courier.avatarUrl} initials={getNameInitials(courier.name)} size="small" />
-          <TruncatedText text={courier.name} className="font-semibold" />
-        </button>
+          <TruncatedText text={courier.name} className="min-w-0 font-semibold text-fg" />
+        </CourierQuickView>
       </TableCell>
       <TableCell className="whitespace-nowrap">
         <CourierPhoneCell phone={courier.phone} />

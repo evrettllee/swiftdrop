@@ -1,3 +1,11 @@
+import { useEffect } from 'react';
+import {
+  clearStalePostDeliveryPrompt,
+  dismissPostDeliveryPrompt,
+  isPromptDismissed,
+  usePostDeliveryPromptStore,
+} from '@/features/order-review';
+import { useAuthStore } from '@/shared/session';
 import { TabPanel, Tabs } from '@/shared/ui/tabs';
 import {
   ORDER_STATUS_GROUP,
@@ -8,6 +16,7 @@ import {
 } from '../config/list';
 import { ORDER_TAB_LABELS, ORDERS_TEXTS } from '../config/texts';
 import { appliedFilters } from '../lib/applied-filters';
+import { findStaleReviewedPromptOrderId, resolveOrdersReminder } from '../lib/orders-reminder';
 import type { MyOrders } from '../model/useMyOrders';
 import { AppliedFilters } from './AppliedFilters';
 import { OrdersContent } from './OrdersContent';
@@ -19,12 +28,48 @@ function shouldResetUnrated(status: OrdersTab): boolean {
   return status === ORDER_STATUS_GROUP.ACTIVE || status === ORDER_STATUS_GROUP.CANCELLED;
 }
 
+function useOrdersReminder(orders: MyOrders, dismissedAggregateRevision: number | null) {
+  const userId = useAuthStore((state) => state.user?.userId ?? null);
+  const promptUserId = usePostDeliveryPromptStore((state) => state.userId);
+  const promptOrderId = usePostDeliveryPromptStore((state) => state.orderId);
+  const latestOrderId = usePostDeliveryPromptStore((state) => state.latestOrderId);
+  const promptRevision = usePostDeliveryPromptStore((state) => state.revision);
+  const visibleItems = orders.isDesktop ? orders.pages.items : orders.feed.items;
+  const staleOrderId = findStaleReviewedPromptOrderId(
+    userId,
+    promptUserId,
+    promptOrderId,
+    visibleItems,
+  );
+
+  useEffect(() => {
+    if (userId !== null && staleOrderId !== null)
+      clearStalePostDeliveryPrompt(userId, staleOrderId);
+  }, [userId, staleOrderId]);
+
+  return {
+    userId,
+    promptRevision,
+    reminder: resolveOrdersReminder({
+      unratedCount: orders.counts.unratedAll ?? 0,
+      isUnratedFilterActive: orders.query.unrated,
+      userId,
+      promptUserId,
+      promptOrderId,
+      latestOrderId,
+      isOrderDismissed: isPromptDismissed,
+      isAggregateDismissed: dismissedAggregateRevision === promptRevision,
+      visibleItems,
+    }),
+  };
+}
+
 type OrdersBodyProps = {
   orders: MyOrders;
   now: Date;
   empty: OrdersListEmpty;
-  isReminderDismissed: boolean;
-  onDismissReminder: () => void;
+  dismissedAggregateRevision: number | null;
+  onDismissAggregate: (revision: number) => void;
   onRateOrder: (orderId: number) => void;
 };
 
@@ -32,22 +77,30 @@ export function OrdersBody({
   orders,
   now,
   empty,
-  isReminderDismissed,
-  onDismissReminder,
+  dismissedAggregateRevision,
+  onDismissAggregate,
   onRateOrder,
 }: OrdersBodyProps) {
   const { params, query, tab, counts } = orders;
+  const { userId, promptRevision, reminder } = useOrdersReminder(
+    orders,
+    dismissedAggregateRevision,
+  );
   const tabs = ORDERS_TABS.map((id) => ({ id, label: ORDER_TAB_LABELS[id], count: counts[id] }));
 
   return (
     <>
-      {!isReminderDismissed && !query.unrated && (counts.unratedAll ?? 0) > 0 ? (
+      {reminder.kind === 'none' ? null : (
         <UnratedReminder
-          count={counts.unratedAll ?? 0}
+          state={reminder}
+          onRateOrder={onRateOrder}
+          onDismissOrder={(orderId) => {
+            if (userId !== null) dismissPostDeliveryPrompt(userId, orderId);
+          }}
           onShow={() => params.update({ unrated: true, status: null })}
-          onDismiss={onDismissReminder}
+          onDismissAggregate={() => onDismissAggregate(promptRevision)}
         />
-      ) : null}
+      )}
       <Tabs
         layout="fit"
         tabs={tabs}

@@ -18,7 +18,12 @@ function fakeSocket(data: AppSocketData) {
 }
 
 function socketData(role: AppSocketData['role']): AppSocketData {
-  const common = { userId: 7, sessionExpiresAtMs: LATER_MS, orderJoinAttemptsMs: [] };
+  const common = {
+    userId: 7,
+    sessionKey: 'opaque-session-key',
+    sessionExpiresAtMs: LATER_MS,
+    orderJoinAttemptsMs: [],
+  };
 
   return role === ROLE.COURIER
     ? { ...common, role, courierProfileId: 3, lastLocationAtMs: null }

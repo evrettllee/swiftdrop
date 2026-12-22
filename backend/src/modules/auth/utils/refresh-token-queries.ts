@@ -1,7 +1,7 @@
 import { and, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import { SINGLE_ROW_LIMIT } from '@/common/constants/database.constants';
 import type { Database, Transaction } from '@/database/database.module';
-import { refreshTokens } from '@/database/schema';
+import { refreshTokens, users } from '@/database/schema';
 import { REFRESH_REUSE_GRACE_MS } from '../constants/tokens.constants';
 
 export type RefreshSessionOwner = {
@@ -20,6 +20,34 @@ export async function findRefreshTokenOwner(
     .limit(SINGLE_ROW_LIMIT);
 
   return row ?? null;
+}
+
+export async function lockUserForSessionChange(tx: Transaction, userId: number): Promise<void> {
+  await tx.execute(
+    sql`SELECT ${users.userId} FROM ${users} WHERE ${users.userId} = ${userId} FOR NO KEY UPDATE`,
+  );
+}
+
+export async function hasActiveRefreshSession(
+  executor: Database | Transaction,
+  userId: number,
+  sessionId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const [row] = await executor
+    .select({ tokenId: refreshTokens.tokenId })
+    .from(refreshTokens)
+    .where(
+      and(
+        eq(refreshTokens.userId, userId),
+        eq(refreshTokens.sessionId, sessionId),
+        isNull(refreshTokens.revokedAt),
+        gt(refreshTokens.expiresAt, now),
+      ),
+    )
+    .limit(SINGLE_ROW_LIMIT);
+
+  return row !== undefined;
 }
 
 export async function consumeActiveRefreshToken(
@@ -42,27 +70,21 @@ export async function consumeActiveRefreshToken(
   return consumed ?? null;
 }
 
-export async function revokeRefreshTokenByHash(
+export async function revokeRefreshSession(
   executor: Database | Transaction,
   tokenHash: string,
+  owner: RefreshSessionOwner,
   now: Date,
-): Promise<RefreshSessionOwner | null> {
-  const [revoked] = await executor
-    .update(refreshTokens)
-    .set({ revokedAt: now })
-    .where(and(eq(refreshTokens.tokenHash, tokenHash), isNull(refreshTokens.revokedAt)))
-    .returning({ userId: refreshTokens.userId, sessionId: refreshTokens.sessionId });
-
-  if (!revoked) {
-    return null;
-  }
+): Promise<void> {
+  const scope =
+    owner.sessionId !== null
+      ? and(eq(refreshTokens.userId, owner.userId), eq(refreshTokens.sessionId, owner.sessionId))
+      : eq(refreshTokens.tokenHash, tokenHash);
 
   await executor
     .update(refreshTokens)
-    .set({ rotatedAt: null })
-    .where(and(eq(refreshTokens.userId, revoked.userId), isNotNull(refreshTokens.rotatedAt)));
-
-  return revoked;
+    .set({ revokedAt: sql`coalesce(${refreshTokens.revokedAt}, ${now})`, rotatedAt: null })
+    .where(and(scope, or(isNull(refreshTokens.revokedAt), isNotNull(refreshTokens.rotatedAt))));
 }
 
 export async function deleteUserRefreshTokens(

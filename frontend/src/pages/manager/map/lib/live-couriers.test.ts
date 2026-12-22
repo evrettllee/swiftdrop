@@ -50,18 +50,49 @@ test('should bring the signal back with a newer position and move the courier', 
       activeOrder: { orderId: 4, status: 'picked_up' },
     }),
   ];
-  const updates = new Map([[1, { lat: 53.91, lng: 27.57, seenAt: NOW + 1000 }]]);
+  const updates = new Map([
+    [1, { lat: 53.91, lng: 27.57, serverAtMs: NOW + 1000, seenAt: NOW + 1000 }],
+  ]);
   const [courier] = toLiveCouriers(items, NOW, updates, NOW + 2000);
 
   expect(courier).toMatchObject({ lat: 53.91, lng: 27.57, state: 'on_order' });
 });
 
 test('should keep the loaded position when the update is older', () => {
-  const items = [item(1, { positionAgeSec: 1 })];
-  const updates = new Map([[1, { lat: 1, lng: 2, seenAt: NOW - 30_000 }]]);
+  const items = [item(1, { positionAgeSec: 1, positionAt: new Date(NOW - 1000) })];
+  const updates = new Map([[1, { lat: 1, lng: 2, serverAtMs: NOW - 30_000, seenAt: NOW }]]);
   const [courier] = toLiveCouriers(items, NOW, updates, NOW);
 
   expect(courier).toMatchObject({ lat: 53.9, lng: 27.56, seenAt: NOW - 1000 });
+});
+
+test('should compare server ordering independently from client clock skew ahead or behind', () => {
+  const serverNow = NOW;
+  const twoMinutesAhead = serverNow + 120_000;
+  const twoMinutesBehind = serverNow - 120_000;
+  const items = [item(1, { positionAt: new Date(serverNow - 5000), positionAgeSec: 5 })];
+
+  const aheadUpdates = new Map([
+    [1, { lat: 53.92, lng: 27.58, serverAtMs: serverNow - 1000, seenAt: twoMinutesAhead }],
+  ]);
+  const [aheadCourier] = toLiveCouriers(
+    items,
+    twoMinutesAhead,
+    aheadUpdates,
+    twoMinutesAhead + 1000,
+  );
+  expect(aheadCourier).toMatchObject({ lat: 53.92, lng: 27.58, state: 'free' });
+
+  const behindUpdates = new Map([
+    [1, { lat: 53.93, lng: 27.59, serverAtMs: serverNow - 1000, seenAt: twoMinutesBehind }],
+  ]);
+  const [behindCourier] = toLiveCouriers(
+    items,
+    twoMinutesBehind,
+    behindUpdates,
+    twoMinutesBehind + 61_000,
+  );
+  expect(behindCourier).toMatchObject({ lat: 53.93, lng: 27.59, state: 'no_signal' });
 });
 
 test('should return null point when courier coordinates are unavailable', () => {

@@ -47,7 +47,7 @@ export function toClientOrderCourier(
                 type: vehicleType,
                 brand: row.brand,
                 model: row.model,
-                licensePlate: row.licensePlate,
+                licensePlate: contactVisible.has(row.status) ? row.licensePlate : null,
               })
             : null,
           ratingAverage: rating.ratingAverage,

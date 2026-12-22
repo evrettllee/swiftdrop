@@ -5,7 +5,6 @@ import {
   COLOR_TRANSITION_CLASS,
   ICON_SIZE,
   ICON_WEIGHT,
-  PUBLIC_CONTAINER_CLASS,
   PUBLIC_HEADER_HEIGHT_CLASS,
   UI_TEXTS,
 } from '@/shared/config';
@@ -62,7 +61,7 @@ export function PublicHeader() {
       ) : null}
       <header className="sticky top-0 z-20 border-b border-border bg-surface">
         <div
-          className={`${PUBLIC_CONTAINER_CLASS} ${PUBLIC_HEADER_HEIGHT_CLASS} flex items-center gap-8`}
+          className={`mx-auto max-w-7xl px-4 min-[64rem]:px-6 min-[75rem]:px-12 ${PUBLIC_HEADER_HEIGHT_CLASS} flex items-center gap-4 min-[1200px]:gap-8`}
         >
           <Link
             to={APP_ROUTES.HOME}
@@ -74,21 +73,21 @@ export function PublicHeader() {
           </Link>
           <nav
             aria-label={PUBLIC_CHROME_TEXTS.NAV_LABEL}
-            className="hidden min-w-0 flex-1 items-center justify-center gap-2 lg:flex"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-1 min-[1200px]:gap-2 lg:flex"
           >
             {PUBLIC_NAV_ITEMS.map((item) => (
               <Link
                 key={item.id}
                 to={getLandingSectionPath(item.id)}
-                className={`rounded-md px-2 py-2.5 text-body whitespace-nowrap text-fg hover:bg-selected active:bg-border ${COLOR_TRANSITION_CLASS}`}
+                className={`rounded-md px-1.5 py-2.5 text-small whitespace-nowrap text-fg hover:bg-selected active:bg-border min-[1200px]:px-2 min-[1200px]:text-body ${COLOR_TRANSITION_CLASS}`}
               >
                 {item.label}
               </Link>
             ))}
           </nav>
-          <div className="ms-auto flex shrink-0 items-center gap-2">
+          <div className="ms-auto flex shrink-0 items-center gap-2 min-[1200px]:gap-3">
             <ThemeToggle />
-            <div className="hidden items-center gap-2 lg:flex">
+            <div className="hidden items-center gap-2 min-[1200px]:gap-3 lg:flex">
               <AuthActions />
             </div>
             <IconButton

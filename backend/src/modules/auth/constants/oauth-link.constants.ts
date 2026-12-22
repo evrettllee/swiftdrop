@@ -4,11 +4,20 @@ import type { OAuthProvider } from '@/common/enums/oauth-provider.enum';
 import { AUTH_ROUTES } from './routes.constants';
 
 export const OAUTH_LINK_TOKEN_BYTES = 32;
+export const OAUTH_LINK_ADVISORY_LOCK_NAMESPACE = 3781;
 export const OAUTH_LINK_TTL_MINUTES = 10;
 export const OAUTH_LINK_TTL_MS = OAUTH_LINK_TTL_MINUTES * MS_PER_MINUTE;
 export const OAUTH_LINK_INIT_TTL_MS = 5 * MS_PER_MINUTE;
 export const OAUTH_LINK_MAX_ATTEMPTS = 5;
-export const OAUTH_LINK_RESEND_COOLDOWN_MS = 60 * MS_PER_SECOND;
+export const OAUTH_LINK_RESEND_COOLDOWN_SECONDS = 60;
+export const OAUTH_LINK_RESEND_COOLDOWN_MS = OAUTH_LINK_RESEND_COOLDOWN_SECONDS * MS_PER_SECOND;
+export const OAUTH_LINK_EMAIL_THROTTLE_LIMIT = 5;
+export const OAUTH_LINK_EMAIL_THROTTLE_TTL_MS = 15 * MS_PER_MINUTE;
+export const OAUTH_LINK_EMAIL_THROTTLE = {
+  keyPrefix: 'oauth-link:email:',
+  ttlMs: OAUTH_LINK_EMAIL_THROTTLE_TTL_MS,
+  limit: OAUTH_LINK_EMAIL_THROTTLE_LIMIT,
+} as const;
 export const OAUTH_LINK_OTP_DOMAIN = 'oauth-link-otp';
 
 export const OAUTH_LINK_PENDING_COOKIE_NAME = 'oauth_link_pending';
@@ -25,13 +34,19 @@ export const OAUTH_STATE_INTENT = {
 export type OAuthStateIntent = (typeof OAUTH_STATE_INTENT)[keyof typeof OAUTH_STATE_INTENT];
 
 export const OAUTH_LINK_CONFIRMATION_METHOD = {
-  CONSENT: 'consent',
   OTP: 'otp',
   VERIFY_EMAIL_FIRST: 'verify_email_first',
 } as const;
 
 export type OAuthLinkConfirmationMethod =
   (typeof OAUTH_LINK_CONFIRMATION_METHOD)[keyof typeof OAUTH_LINK_CONFIRMATION_METHOD];
+
+export function isActiveOAuthLinkMethod(method: string): method is OAuthLinkConfirmationMethod {
+  return (
+    method === OAUTH_LINK_CONFIRMATION_METHOD.OTP ||
+    method === OAUTH_LINK_CONFIRMATION_METHOD.VERIFY_EMAIL_FIRST
+  );
+}
 
 export const OAUTH_LINK_ERROR_CODES = {
   PENDING_NOT_FOUND: 'OAUTH_LINK_PENDING_NOT_FOUND',
@@ -73,6 +88,8 @@ export const OAUTH_LINK_LOG_MESSAGES = {
   PENDING_CREATED: 'OAuth pending link request created',
   PENDING_COMPLETED: 'OAuth pending link completed',
   PENDING_CANCELLED: 'OAuth pending link cancelled',
+  INITIAL_OTP_THROTTLED: 'OAuth link initial OTP delivery throttled',
+  INITIAL_OTP_FAILED: 'OAuth link initial OTP delivery failed',
   PROFILE_LINKED: 'Profile OAuth provider linked',
   PROFILE_UNLINKED: 'Profile OAuth provider unlinked',
   PROFILE_LINK_REJECTED: 'Profile OAuth link rejected',

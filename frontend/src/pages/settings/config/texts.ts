@@ -1,3 +1,11 @@
+import {
+  ClipboardTextIcon,
+  CreditCardIcon,
+  HeadsetIcon,
+  type Icon,
+  PackageIcon,
+  StarIcon,
+} from '@phosphor-icons/react';
 import type { ConfigurableNotificationCategory } from '@/entities/user-setting';
 import { UI_TEXTS } from '@/shared/config';
 
@@ -29,6 +37,7 @@ export const SETTINGS_PAGE_TEXTS = {
 export type NotificationCategoryCopy = {
   title: string;
   description: string;
+  icon: Icon;
 };
 
 export const NOTIFICATION_CATEGORY_META: Record<
@@ -38,21 +47,26 @@ export const NOTIFICATION_CATEGORY_META: Record<
   orders: {
     title: 'Заказы и доставки',
     description: 'Изменения статуса заказа и назначения курьеров',
+    icon: PackageIcon,
   },
   payments: {
     title: 'Оплата и возвраты',
     description: 'Успешная оплата заказа и возврат средств',
+    icon: CreditCardIcon,
   },
   support: {
     title: 'Поддержка',
     description: 'Новые обращения, ответы и закрытие обращений',
+    icon: HeadsetIcon,
   },
   reviews: {
     title: 'Отзывы и рейтинг',
     description: 'Новые оценки и отзывы клиентов',
+    icon: StarIcon,
   },
   operations: {
     title: 'Операционные события',
     description: 'Заказы, требующие ручного назначения курьера',
+    icon: ClipboardTextIcon,
   },
 };

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
-import { onTypedSocketEvent, SOCKET_EVENTS } from '@/shared/realtime';
+import { onTypedSocketEvent, SOCKET_EVENTS, useSocketReconnect } from '@/shared/realtime';
 
 export function useZoneLive(zoneId: number | null, onChange: () => void): void {
   const handleChange = useEffectEvent(onChange);
@@ -15,4 +15,10 @@ export function useZoneLive(zoneId: number | null, onChange: () => void): void {
       }
     });
   }, [zoneId]);
+
+  useSocketReconnect(() => {
+    if (zoneId !== null) {
+      onChange();
+    }
+  });
 }
